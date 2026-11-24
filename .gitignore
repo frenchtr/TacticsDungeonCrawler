@@ -112,3 +112,7 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Domain test build
+tools/Domain.Tests/bin/
+tools/Domain.Tests/obj/

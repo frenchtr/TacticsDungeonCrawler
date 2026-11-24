@@ -1,0 +1,16 @@
+{
+    "name": "TacticsDungeonCrawler.Catalog",
+    "rootNamespace": "TacticsDungeonCrawler.Catalog",
+    "references": [
+        "TacticsDungeonCrawler.Domain"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
