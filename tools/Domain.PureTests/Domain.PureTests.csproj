@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>TacticsDungeon.Domain.PureTests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/Domain/**/*.cs" Exclude="../../Assets/Scripts/Domain/**/Editor/**/*.cs" />
+    <ProjectReference Include="../UnityEngine.Stub/UnityEngine.Stub.csproj" />
+  </ItemGroup>
+</Project>
