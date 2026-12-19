@@ -355,6 +355,7 @@ namespace Tactics.Runtime.Domain.Data
                 ["pendant_mercy"] = new ItemDef { id = "pendant_mercy", name = "Pendant of Mercy", slot = "accessory", wis = 1, perkKind = EquipmentPerkKind.AbilityMod, perk = new ModDef { name = "Mercy", requires = T("heal"), addEffect = EffectDef.Status("shield", 2, 4) }, desc = "+1 WIS. Heals also grant a 4-point Shield." },
                 ["focus_band"] = new ItemDef { id = "focus_band", name = "Focus Band", slot = "accessory", wis = 1, perkKind = EquipmentPerkKind.AfterHealBonus, perkAmount = 3, perkAp = 1, desc = "+1 WIS. After using a healing ability, restore 3 health and gain 1 AP." },
                 ["luck_charm"] = new ItemDef { id = "luck_charm", name = "Luck Charm", slot = "accessory", dex = 1, critChance = 5, desc = "+1 DEX, +5% crit chance." },
+                ["health_potion"] = new ItemDef { id = "health_potion", name = "Health Potion", slot = "consumable", usable = true, desc = "Drink to consume. Restores health during an expedition." },
             };
         }
 

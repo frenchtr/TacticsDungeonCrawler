@@ -72,6 +72,8 @@ namespace Tactics.Runtime.Domain.Builds
             loadout.AddEquipment("war_hammer");
             loadout.AddEquipment("scout_cloak");
             loadout.AddEquipment("luck_charm");
+            loadout.AddEquipment("health_potion");
+            loadout.AddEquipment("health_potion");
             loadout.AddPassive("passive_vitality");
             loadout.AddPassive("passive_precision");
             loadout.AddPassive("passive_retaliation");
@@ -146,6 +148,11 @@ namespace Tactics.Runtime.Domain.Builds
                 return CompatibilityResult.Incompatible("Unknown equipment.");
             }
 
+            if (item.IsConsumable)
+            {
+                return CompatibilityResult.Incompatible($"{item.name} cannot be equipped.");
+            }
+
             if (this.EquipmentCount(itemId) <= 0)
             {
                 return CompatibilityResult.Incompatible($"{item.name} is not in the party inventory.");
@@ -211,6 +218,82 @@ namespace Tactics.Runtime.Domain.Builds
             character.PassiveOrbIds.Remove(passiveId);
             this.AddPassive(passiveId);
             return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryUseItem(string itemId)
+        {
+            if (!this.catalog.Items.TryGetValue(itemId, out var item))
+            {
+                return CompatibilityResult.Incompatible("Unknown item.");
+            }
+
+            if (!item.IsConsumable)
+            {
+                return CompatibilityResult.Incompatible($"{item.name} cannot be used.");
+            }
+
+            if (this.EquipmentCount(itemId) <= 0)
+            {
+                return CompatibilityResult.Incompatible($"{item.name} is not in the party inventory.");
+            }
+
+            this.RemoveEquipment(itemId);
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryDropEquipment(string itemId)
+        {
+            if (!this.catalog.Items.TryGetValue(itemId, out var item))
+            {
+                return CompatibilityResult.Incompatible("Unknown item.");
+            }
+
+            if (this.EquipmentCount(itemId) <= 0)
+            {
+                return CompatibilityResult.Incompatible($"{item.name} is not in the party inventory.");
+            }
+
+            this.RemoveEquipment(itemId);
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryDropPassive(string passiveId)
+        {
+            if (!this.catalog.Passives.TryGetValue(passiveId, out var passive) || string.IsNullOrEmpty(passive.id))
+            {
+                return CompatibilityResult.Incompatible("Unknown Passive Orb.");
+            }
+
+            if (this.PassiveCount(passiveId) <= 0)
+            {
+                return CompatibilityResult.Incompatible($"{passive.name} is not in the party inventory.");
+            }
+
+            this.RemovePassive(passiveId);
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryDropEquipped(string heroDefId, EquipmentSlot slot)
+        {
+            string itemId = this.EquippedItemId(heroDefId, slot);
+            var unequip = this.TryUnequip(heroDefId, slot);
+            if (!unequip.IsCompatible)
+            {
+                return unequip;
+            }
+
+            return this.TryDropEquipment(itemId);
+        }
+
+        public CompatibilityResult TryDropAssignedPassive(string heroDefId, string passiveId)
+        {
+            var unassign = this.TryUnassignPassive(heroDefId, passiveId);
+            if (!unassign.IsCompatible)
+            {
+                return unassign;
+            }
+
+            return this.TryDropPassive(passiveId);
         }
 
         public CompatibilityResult TryTransferEquipment(string fromHeroId, string toHeroId, EquipmentSlot slot)

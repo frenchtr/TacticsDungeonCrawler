@@ -22,11 +22,28 @@ namespace Tactics.Runtime.Domain.Data
         public int damage;
         public int critChance;
         public int range = 1;
+        public bool usable;
         public EquipmentPerkKind perkKind;
         public int perkAmount;
         public int perkAp;
         public float perkMult = 1f;
         public ModDef perk;
+
+        public bool IsConsumable
+        {
+            get
+            {
+                return this.usable || string.Equals(this.slot, "consumable", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        public bool IsEquipment
+        {
+            get
+            {
+                return !this.IsConsumable;
+            }
+        }
 
         public EquipmentSlot SlotKind
         {
