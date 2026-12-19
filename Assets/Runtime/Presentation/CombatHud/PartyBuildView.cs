@@ -983,7 +983,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
         private void SetFeedback(CompatibilityResult result)
         {
-            this.SetFeedback(result.IsCompatible ? "Build updated." : result.Reason, result.IsCompatible);
+            this.SetFeedback(result.IsCompatible ? "" : result.Reason, result.IsCompatible);
         }
 
         private void SetFeedback(CompatibilityResult result, string successText)
@@ -997,6 +997,7 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 this.feedback.text = text ?? "";
                 this.feedback.EnableInClassList("success", success);
+                this.feedback.style.display = string.IsNullOrEmpty(this.feedback.text) ? DisplayStyle.None : DisplayStyle.Flex;
             }
         }
     }
