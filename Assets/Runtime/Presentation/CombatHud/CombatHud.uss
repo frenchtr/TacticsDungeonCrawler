@@ -1848,9 +1848,9 @@
 
 .build-identity {
     align-items: flex-start;
-    width: 168px;
+    width: 188px;
     flex-shrink: 0;
-    margin-right: 8px;
+    margin-right: 12px;
 }
 
 .build-hero-title {
@@ -1896,10 +1896,62 @@
 }
 
 .build-stat-row {
-    flex-direction: row;
-    flex-wrap: wrap;
+    flex-direction: column;
     flex-grow: 1;
     margin-top: 6px;
+}
+
+.build-stat-resources {
+    flex-direction: column;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.build-resource-bar {
+    margin-bottom: 6px;
+}
+
+.build-resource-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3px;
+}
+
+.build-resource-label {
+    color: var(--muted);
+    font-size: var(--caption);
+}
+
+.build-resource-value {
+    color: var(--text);
+    font-size: var(--caption);
+}
+
+.build-resource-track {
+    height: 10px;
+    background-color: var(--track);
+    border-width: 1px;
+    border-color: var(--iron-dim);
+    overflow: hidden;
+}
+
+.build-resource-fill {
+    height: 10px;
+}
+
+.build-resource-fill.health {
+    background-color: var(--hp-hero);
+}
+
+.build-resource-fill.ap {
+    background-color: var(--ally);
+}
+
+.build-stat-attributes,
+.build-stat-secondary {
+    flex-direction: row;
+    flex-wrap: wrap;
 }
 
 .build-stat-chip {
@@ -1912,6 +1964,13 @@
     border-color: var(--iron-dim);
 }
 
+.build-stat-chip.secondary {
+    min-width: 44px;
+    margin-right: 4px;
+    margin-bottom: 4px;
+    padding: 2px 5px;
+}
+
 .build-stat-label {
     color: var(--muted);
     font-size: var(--caption);
@@ -1920,6 +1979,14 @@
 .build-stat-value {
     color: var(--text);
     font-size: var(--body);
+}
+
+.build-stat-chip.secondary .build-stat-label {
+    font-size: 11px;
+}
+
+.build-stat-chip.secondary .build-stat-value {
+    font-size: var(--caption);
 }
 
 .build-equipment-slots {

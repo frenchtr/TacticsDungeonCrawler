@@ -40,6 +40,7 @@
                                     <ui:Label name="build-hero-name" class="build-hero-title" picking-mode="Ignore" />
                                     <ui:Label name="build-hero-class" class="build-hero-class" picking-mode="Ignore" />
                                     <ui:VisualElement name="build-hero-roles" class="build-hero-roles" picking-mode="Ignore" />
+                                    <ui:VisualElement name="build-resource-bars" class="build-stat-resources" />
                                 </ui:VisualElement>
                                 <ui:VisualElement name="build-stat-row" class="build-stat-row" />
                             </ui:VisualElement>

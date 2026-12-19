@@ -21,6 +21,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private readonly Label heroName;
         private readonly Label heroClass;
         private readonly VisualElement heroRoles;
+        private readonly VisualElement resourceBars;
         private readonly VisualElement statRow;
         private readonly VisualElement equipmentSlots;
         private readonly VisualElement abilityOrbSlots;
@@ -51,6 +52,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.heroName = this.root.Q<Label>("build-hero-name");
             this.heroClass = this.root.Q<Label>("build-hero-class");
             this.heroRoles = this.root.Q("build-hero-roles");
+            this.resourceBars = this.root.Q("build-resource-bars");
             this.statRow = this.root.Q("build-stat-row");
             this.equipmentSlots = this.root.Q("build-equipment-slots");
             this.abilityOrbSlots = this.root.Q("build-ability-orb-slots");
@@ -581,27 +583,73 @@ namespace Tactics.Runtime.Presentation.Hud
 
         private void RebuildStats(CharacterBuild build)
         {
+            if (this.resourceBars != null)
+            {
+                this.resourceBars.Clear();
+                int maxAp = new CombatRules().maxAp;
+                this.AddResourceBar(this.resourceBars, "Health", build.MaxHp, build.MaxHp, "health", () => BuildInspector.DescribeStat(build, "HP"));
+                this.AddResourceBar(this.resourceBars, "AP", maxAp, maxAp, "ap", () => "AP " + maxAp + "\nAction points available each turn.");
+            }
+
             if (this.statRow == null)
             {
                 return;
             }
 
             this.statRow.Clear();
-            this.AddStat("HP", build.MaxHp.ToString(), build);
-            this.AddStat("Armor", build.Armor.ToString(), build);
-            this.AddStat("STR", build.Str.ToString(), build);
-            this.AddStat("DEX", build.Dex.ToString(), build);
-            this.AddStat("INT", build.Int.ToString(), build);
-            this.AddStat("CON", build.Con.ToString(), build);
-            this.AddStat("WIS", build.Wis.ToString(), build);
-            this.AddStat("Crit", build.CritChance + "%", build);
-            this.AddStat("Range", build.AttackRange.ToString(), build);
+
+            var attributes = new VisualElement();
+            attributes.AddToClassList("build-stat-attributes");
+            this.AddStat(attributes, "STR", build.Str.ToString(), build, false);
+            this.AddStat(attributes, "DEX", build.Dex.ToString(), build, false);
+            this.AddStat(attributes, "INT", build.Int.ToString(), build, false);
+            this.AddStat(attributes, "CON", build.Con.ToString(), build, false);
+            this.AddStat(attributes, "WIS", build.Wis.ToString(), build, false);
+            this.statRow.Add(attributes);
+
+            var secondary = new VisualElement();
+            secondary.AddToClassList("build-stat-secondary");
+            this.AddStat(secondary, "Armor", build.Armor.ToString(), build, true);
+            this.AddStat(secondary, "Crit", build.CritChance + "%", build, true);
+            this.AddStat(secondary, "Range", build.AttackRange.ToString(), build, true);
+            this.statRow.Add(secondary);
         }
 
-        private void AddStat(string label, string value, CharacterBuild build)
+        private void AddResourceBar(VisualElement parent, string label, int current, int maximum, string fillClass, System.Func<string> tooltipFactory)
+        {
+            var bar = new VisualElement();
+            bar.AddToClassList("build-resource-bar");
+            var header = new VisualElement();
+            header.AddToClassList("build-resource-header");
+            var caption = new Label(label);
+            caption.AddToClassList("build-resource-label");
+            caption.pickingMode = PickingMode.Ignore;
+            var amount = new Label(current + " / " + maximum);
+            amount.AddToClassList("build-resource-value");
+            amount.pickingMode = PickingMode.Ignore;
+            header.Add(caption);
+            header.Add(amount);
+
+            var track = new VisualElement();
+            track.AddToClassList("build-resource-track");
+            var fill = new VisualElement();
+            fill.AddToClassList("build-resource-fill");
+            fill.AddToClassList(fillClass);
+            float ratio = maximum > 0 ? (float)current / maximum : 0f;
+            fill.style.width = Length.Percent(Mathf.Clamp01(ratio) * 100f);
+            track.Add(fill);
+
+            bar.Add(header);
+            bar.Add(track);
+            parent.Add(bar);
+            this.host?.BindHover(bar, tooltipFactory);
+        }
+
+        private void AddStat(VisualElement parent, string label, string value, CharacterBuild build, bool secondary)
         {
             var chip = new VisualElement();
             chip.AddToClassList("build-stat-chip");
+            chip.EnableInClassList("secondary", secondary);
             var caption = new Label(label);
             caption.AddToClassList("build-stat-label");
             caption.pickingMode = PickingMode.Ignore;
@@ -610,7 +658,7 @@ namespace Tactics.Runtime.Presentation.Hud
             amount.pickingMode = PickingMode.Ignore;
             chip.Add(caption);
             chip.Add(amount);
-            this.statRow.Add(chip);
+            parent.Add(chip);
             string statLabel = label;
             this.host?.BindHover(chip, () => BuildInspector.DescribeStat(build, statLabel));
         }
