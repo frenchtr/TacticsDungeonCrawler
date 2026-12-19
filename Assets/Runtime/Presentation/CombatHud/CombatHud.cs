@@ -1683,7 +1683,6 @@ namespace Tactics.Runtime.Presentation.Hud
                 var tile = new HudIconTile("Item", null, 0, false, true, true);
                 this.abilities.Add(tile);
                 this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", true, heroId));
-                this.iconHost?.BindHover(tile, () => "Empty item slot");
             }
         }
 

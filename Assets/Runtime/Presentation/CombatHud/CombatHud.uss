@@ -1935,8 +1935,46 @@
 
 .build-orb-row {
     flex-direction: row;
-    align-items: flex-start;
-    margin-bottom: 6px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.build-ability-socket {
+    margin-right: 10px;
+    margin-bottom: 0;
+}
+
+.build-support-sockets {
+    flex-direction: row;
+    align-items: center;
+    padding-left: 8px;
+    border-left-width: 1px;
+    border-left-color: #3E3428;
+}
+
+.icon-slot.build-support-socket,
+.unity-button.icon-slot.build-support-socket {
+    width: 40px;
+    height: 40px;
+    margin-right: 5px;
+    margin-bottom: 0;
+    padding: 2px;
+    border-radius: 20px;
+    overflow: hidden;
+    background-color: #14110E;
+    border-color: #4A3E30;
+}
+
+.icon-slot.build-support-socket .icon-slot-art {
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    background-color: #100E0C;
+}
+
+.icon-slot.build-support-socket.empty {
+    border-color: #4A3C2C;
+    background-color: #100E0C;
 }
 
 .build-orb-subtitle {

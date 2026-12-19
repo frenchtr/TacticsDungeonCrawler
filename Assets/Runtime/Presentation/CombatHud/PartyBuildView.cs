@@ -648,10 +648,6 @@ namespace Tactics.Runtime.Presentation.Hud
                 var payload = new HudIconPayload(HudIconKind.Equipment, itemId, slot.ToString(), false, sprite, caption, null, this.heroId);
                 this.host?.BindIcon(tile, payload, true);
             }
-            else
-            {
-                this.host?.BindHover(tile, () => "Empty " + slotName);
-            }
         }
 
         private void RebuildAbilityOrbs()
@@ -678,12 +674,15 @@ namespace Tactics.Runtime.Presentation.Hud
                     var orb = this.catalog.AbilityOrbs[equipped.AbilityOrbId];
                     var sprite = this.art != null ? this.art.AbilityIcon(orb.abilityId) : null;
                     var tile = new HudIconTile(orb.name, sprite, 0, equipped.AbilityOrbId == this.selectedAbilityOrbId, false, false);
+                    tile.AddToClassList("build-ability-socket");
                     row.Add(tile);
                     this.host?.RegisterDropTarget(tile, new HudDropTarget("ability-orb", false, this.heroId, equipped.AbilityOrbId));
                     var payload = new HudIconPayload(HudIconKind.AbilityOrb, equipped.AbilityOrbId, "assigned", false, sprite, orb.name, null, this.heroId);
                     this.host?.BindIcon(tile, payload, true);
                     tile.RegisterCallback<ClickEvent>(_ => this.selectedAbilityOrbId = equipped.AbilityOrbId);
 
+                    var supportGroup = new VisualElement();
+                    supportGroup.AddToClassList("build-support-sockets");
                     int supportSlots = System.Math.Min(PartyOrbLoadout.MaxSupportOrbsPerAbility, orb.maxSupports);
                     for (int supportIndex = 0; supportIndex < supportSlots; supportIndex++)
                     {
@@ -693,7 +692,8 @@ namespace Tactics.Runtime.Presentation.Hud
                             var support = this.catalog.SupportOrbs[supportId];
                             var supportSprite = this.art != null ? this.art.SupportIcon(supportId) : null;
                             var supportTile = new HudIconTile(support.name, supportSprite, 0, false, false, false);
-                            row.Add(supportTile);
+                            supportTile.AddToClassList("build-support-socket");
+                            supportGroup.Add(supportTile);
                             this.host?.RegisterDropTarget(supportTile, new HudDropTarget("support-orb", false, this.heroId, equipped.AbilityOrbId));
                             var supportPayload = new HudIconPayload(HudIconKind.SupportOrb, supportId, "assigned", false, supportSprite, support.name, equipped.AbilityOrbId, this.heroId);
                             this.host?.BindIcon(supportTile, supportPayload, true);
@@ -701,18 +701,20 @@ namespace Tactics.Runtime.Presentation.Hud
                         else
                         {
                             var emptySupport = new HudIconTile("Support", null, 0, false, true, false);
-                            row.Add(emptySupport);
+                            emptySupport.AddToClassList("build-support-socket");
+                            supportGroup.Add(emptySupport);
                             this.host?.RegisterDropTarget(emptySupport, new HudDropTarget("support-orb", true, this.heroId, equipped.AbilityOrbId));
-                            this.host?.BindHover(emptySupport, () => "Empty Support Orb socket");
                         }
                     }
+
+                    row.Add(supportGroup);
                 }
                 else
                 {
                     var empty = new HudIconTile("Ability", null, 0, false, true, false);
+                    empty.AddToClassList("build-ability-socket");
                     row.Add(empty);
                     this.host?.RegisterDropTarget(empty, new HudDropTarget("ability-orb", true, this.heroId));
-                    this.host?.BindHover(empty, () => "Empty Ability Orb socket");
                 }
 
                 this.abilityOrbSlots.Add(row);
@@ -746,7 +748,6 @@ namespace Tactics.Runtime.Presentation.Hud
                     var empty = new HudIconTile("Passive", null, 0, false, true, false);
                     this.passiveSlots.Add(empty);
                     this.host?.RegisterDropTarget(empty, new HudDropTarget("passive", true, this.heroId));
-                    this.host?.BindHover(empty, () => "Empty Passive Orb socket");
                 }
             }
         }
@@ -862,7 +863,6 @@ namespace Tactics.Runtime.Presentation.Hud
                 var empty = new HudIconTile("", null, 0, false, true, false);
                 grid.Add(empty);
                 this.host?.RegisterDropTarget(empty, new HudDropTarget("bags", true));
-                this.host?.BindHover(empty, () => "Empty inventory slot");
             }
         }
 

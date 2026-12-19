@@ -288,7 +288,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 empty.pickingMode = PickingMode.Ignore;
                 abilitySocket.Add(icon);
                 abilitySocket.Add(empty);
-                abilitySocket.tooltip = "Drop an Ability Orb here.";
+                abilitySocket.tooltip = "";
                 abilitySocket.clicked += () =>
                 {
                     this.Click();
@@ -358,9 +358,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 plus.AddToClassList("orb-support-plus");
                 plus.pickingMode = PickingMode.Ignore;
                 socket.Add(plus);
-                socket.tooltip = equipped == null
-                    ? "Socket an Ability Orb first."
-                    : "Drop a compatible Support Orb here.";
+                socket.tooltip = "";
                 socket.clicked += () =>
                 {
                     this.Click();
