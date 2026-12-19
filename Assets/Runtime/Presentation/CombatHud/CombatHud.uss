@@ -1770,7 +1770,12 @@
 .build-hero-row {
     width: 92px;
     margin-right: 12px;
+    padding-right: 10px;
     flex-direction: column;
+    flex-shrink: 0;
+    align-self: stretch;
+    border-right-width: 1px;
+    border-right-color: var(--iron-dim);
 }
 
 .build-hero-pick,
@@ -1831,10 +1836,9 @@
 }
 
 .build-identity {
-    align-items: center;
+    align-items: flex-start;
     width: 168px;
     flex-shrink: 0;
-    margin-left: 8px;
     margin-right: 8px;
 }
 
@@ -1842,20 +1846,20 @@
     color: var(--text);
     font-size: var(--label);
     -unity-font-style: bold;
-    -unity-text-align: middle-center;
+    -unity-text-align: middle-left;
 }
 
 .build-hero-class {
     color: var(--muted);
     font-size: var(--caption);
     margin-top: 2px;
-    -unity-text-align: middle-center;
+    -unity-text-align: middle-left;
 }
 
 .build-hero-roles {
     flex-direction: row;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: flex-start;
     margin-top: 4px;
 }
 

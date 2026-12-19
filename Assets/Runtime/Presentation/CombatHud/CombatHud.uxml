@@ -31,9 +31,9 @@
                     <ui:Button name="build-close" class="orb-back" text="Close" />
                 </ui:VisualElement>
                 <ui:VisualElement class="party-build-body">
+                    <ui:VisualElement name="build-hero-row" class="build-hero-row" />
                     <ui:VisualElement class="party-build-column party-build-sheet">
                         <ui:VisualElement class="build-identity-row">
-                            <ui:VisualElement name="build-hero-row" class="build-hero-row" />
                             <ui:VisualElement class="build-identity">
                                 <ui:VisualElement name="build-portrait" class="build-portrait" picking-mode="Ignore" />
                                 <ui:Label name="build-hero-name" class="build-hero-title" picking-mode="Ignore" />
