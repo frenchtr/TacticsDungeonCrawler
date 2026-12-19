@@ -86,6 +86,28 @@ namespace Tactics.Runtime.Domain.Data
                     heroes = new[] { S("brakka_s1", -3, 1), S("vex_s1", -3, 2) },
                     enemies = new[] { S("grunt", 3, -1), S("archer", 3, 1) }
                 },
+                ["slice2a"] = new EncounterDef
+                {
+                    name = "Tactical Introduction",
+                    type = "Combat",
+                    radius = 5,
+                    blocks = false,
+                    statuses = true,
+                    rocks = new[] { V(0, -1), V(0, 1), V(1, -2) },
+                    heroes = new[] { S("brakka_s2", -4, 1), S("iona_s2", -4, 2), S("vex_s2", -3, 0), S("orin_s2", -3, 3) },
+                    enemies = new[] { S("bruiser", 3, 0), S("skirmisher", 4, -2), S("skirmisher", 3, 2) }
+                },
+                ["slice2b"] = new EncounterDef
+                {
+                    name = "Role Coordination",
+                    type = "Combat",
+                    radius = 5,
+                    blocks = false,
+                    statuses = true,
+                    rocks = new[] { V(0, -1), V(0, 0), V(0, 1), V(-1, 2), V(1, -2), V(2, 1) },
+                    heroes = new[] { S("brakka_s2", -4, 1), S("iona_s2", -4, 2), S("vex_s2", -3, 0), S("orin_s2", -3, 3) },
+                    enemies = new[] { S("bruiser", 3, 0), S("skirmisher", 4, -2), S("caster", 4, 1) }
+                },
                 ["prototype"] = new EncounterDef
                 {
                     name = "Goblin Warband",
@@ -144,6 +166,22 @@ namespace Tactics.Runtime.Domain.Data
                 A("hex", "Hex", "skull", 3, 5, TargetKind.Enemy, T("spell"), "A weakening curse.", EffectDef.Dmg(1, 2, StatKind.Int), EffectDef.Status("weaken", 2)),
                 A("smash", "Smash", "hand-fist", 3, 1, TargetKind.Enemy, T("attack", "melee"), "A crushing blow.", EffectDef.Dmg(5, 8, StatKind.Str)),
                 A("ground_slam", "Ground Slam", "hammer", 4, 3, TargetKind.Area, T("attack", "aoe"), "Telegraphed: marks an area, then smashes it at the start of its next turn.", EffectDef.Dmg(8, 11, StatKind.Str)).Aoe(1, AffectsKind.Enemy).Cd(2).Telegraphed(),
+                A("s2_strike", "Strike", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A solid melee blow.", EffectDef.Dmg(4, 6, StatKind.Str)),
+                A("s2_guard", "Guard", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Brace: gain temporary damage reduction until your next turn.", EffectDef.Status("guard", 1)),
+                A("s2_challenge", "Challenge", "megaphone", 2, 0, TargetKind.Self, T("control"), "Enemies within 2 tiles must attack you on their next turn.", EffectDef.Status("taunt", 1)).Aoe(2, AffectsKind.Enemy).Cd(2),
+                A("s2_smite", "Smite", "hammer", 2, 1, TargetKind.Enemy, T("attack", "melee"), "Strike with a blessed mace.", EffectDef.Dmg(3, 5, StatKind.Str)),
+                A("s2_heal", "Heal", "heart", 2, 4, TargetKind.Ally, T("heal", "spell"), "Restore health to an ally.", EffectDef.Heal(6, 9, StatKind.Int)),
+                A("s2_ward", "Ward", "shield-plus", 2, 3, TargetKind.Ally, T("buff", "spell", "defensive"), "Protect an ally with temporary damage reduction until their next turn.", EffectDef.Status("guard", 1)),
+                A("s2_stab", "Stab", "knife", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A precise melee stab.", EffectDef.Dmg(4, 7, StatKind.Dex)),
+                A("s2_step", "Shadowstep", "ghost", 1, 4, TargetKind.Tile, T("movement"), "Teleport to an empty tile, ignoring obstacles.", EffectDef.Teleport()),
+                A("s2_hamstring", "Hamstring", "lightning", 2, 1, TargetKind.Enemy, T("attack", "melee", "control"), "Cut an adjacent enemy so they cannot move on their next turn.", EffectDef.Dmg(2, 4, StatKind.Dex), EffectDef.Status("root", 1)).Cd(1),
+                A("s2_bolt", "Arc Bolt", "fire", 2, 5, TargetKind.Enemy, T("spell", "ranged", "projectile"), "Hurl a bolt of force at a distant enemy. Rocks block line of sight.", EffectDef.Dmg(4, 6, StatKind.Int)),
+                A("s2_burst", "Arc Burst", "bomb", 3, 5, TargetKind.Area, T("spell", "aoe"), "Detonate arcane force in a small area.", EffectDef.Dmg(3, 5, StatKind.Int)).Aoe(1, AffectsKind.Enemy).Cd(1),
+                A("s2_snare", "Frost Snare", "snowflake", 2, 4, TargetKind.Enemy, T("spell", "ranged", "control"), "Chill an enemy so they cannot move on their next turn.", EffectDef.Dmg(1, 3, StatKind.Int), EffectDef.Status("root", 1)),
+                A("s2_crush", "Crush", "hand-fist", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A heavy melee blow.", EffectDef.Dmg(5, 7, StatKind.Str)),
+                A("s2_lunge", "Lunge", "knife", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A quick strike against a nearby foe.", EffectDef.Dmg(3, 5, StatKind.Dex)),
+                A("s2_hexbolt", "Hex Bolt", "skull", 2, 5, TargetKind.Enemy, T("spell", "ranged"), "A ranged curse bolt. Rocks block line of sight.", EffectDef.Dmg(3, 5, StatKind.Int)),
+                A("s2_cinder", "Cinder Burst", "bomb", 3, 4, TargetKind.Area, T("spell", "aoe"), "Scorch a small area from a distance.", EffectDef.Dmg(3, 5, StatKind.Int)).Aoe(1, AffectsKind.Enemy).Cd(1),
             }.ToDictionary(a => a.id);
         }
 
@@ -233,6 +271,30 @@ namespace Tactics.Runtime.Domain.Data
                     equipment = T("emberwood_staff", "silk_robe"), passives = T("arcane_flow"),
                     abilities = new[] { L("firebolt", "multishot", "ignite"), L("fireball", "amplify"), L("chill") }
                 },
+                ["brakka_s2"] = new HeroDef
+                {
+                    name = "Brakka", cls = "Warrior", roles = "Tank / Damage", color = Hex("4A7BD0"),
+                    str = 6, dex = 2, intl = 1, con = 7, armor = 2, moveRange = 4, initiative = 3,
+                    abilities = new[] { L("s2_strike"), L("s2_guard"), L("s2_challenge") }
+                },
+                ["iona_s2"] = new HeroDef
+                {
+                    name = "Iona", cls = "Cleric", roles = "Healer / Support", color = Hex("E8C55A"),
+                    str = 3, dex = 2, intl = 6, con = 5, armor = 1, moveRange = 4, initiative = 2,
+                    abilities = new[] { L("s2_smite"), L("s2_heal"), L("s2_ward") }
+                },
+                ["vex_s2"] = new HeroDef
+                {
+                    name = "Vex", cls = "Rogue", roles = "Damage / Controller", color = Hex("4FB477"),
+                    str = 3, dex = 7, intl = 2, con = 4, armor = 0, moveRange = 5, initiative = 7,
+                    abilities = new[] { L("s2_stab"), L("s2_step"), L("s2_hamstring") }
+                },
+                ["orin_s2"] = new HeroDef
+                {
+                    name = "Orin", cls = "Mage", roles = "Damage / Controller", color = Hex("9B6BE0"),
+                    str = 1, dex = 3, intl = 7, con = 3, armor = 0, moveRange = 4, initiative = 4,
+                    abilities = new[] { L("s2_bolt"), L("s2_burst"), L("s2_snare") }
+                },
             };
         }
 
@@ -244,6 +306,9 @@ namespace Tactics.Runtime.Domain.Data
                 ["archer"] = new EnemyDef { name = "Goblin Archer", shortName = "Archer", hp = 12, armor = 0, moveRange = 3, initiative = 5, color = Hex("D9863A"), scale = 0.8f, str = 2, dex = 4, intl = 1, ai = "ranged", abilities = T("shoot") },
                 ["shaman"] = new EnemyDef { name = "Goblin Shaman", shortName = "Shaman", hp = 14, armor = 0, moveRange = 4, initiative = 2, color = Hex("A15CC2"), scale = 0.8f, str = 1, dex = 2, intl = 4, ai = "healer", abilities = T("mend", "hex") },
                 ["brute"] = new EnemyDef { name = "Ogre Brute", shortName = "Brute", hp = 32, armor = 2, moveRange = 3, initiative = 1, color = Hex("8E2B2B"), scale = 1.25f, str = 5, dex = 1, intl = 1, ai = "brute", abilities = T("ground_slam", "smash") },
+                ["bruiser"] = new EnemyDef { name = "Ogre Bruiser", shortName = "Bruiser", hp = 30, armor = 2, moveRange = 3, initiative = 2, color = Hex("8E2B2B"), scale = 1.2f, str = 6, dex = 1, intl = 1, ai = "bruiser", abilities = T("s2_crush") },
+                ["skirmisher"] = new EnemyDef { name = "Goblin Skirmisher", shortName = "Skirmisher", hp = 14, armor = 0, moveRange = 5, initiative = 6, color = Hex("D9863A"), scale = 0.82f, str = 2, dex = 6, intl = 1, ai = "skirmisher", abilities = T("s2_lunge") },
+                ["caster"] = new EnemyDef { name = "Goblin Caster", shortName = "Caster", hp = 16, armor = 0, moveRange = 3, initiative = 4, color = Hex("A15CC2"), scale = 0.85f, str = 1, dex = 3, intl = 5, ai = "caster", abilities = T("s2_hexbolt", "s2_cinder") },
             };
         }
     }

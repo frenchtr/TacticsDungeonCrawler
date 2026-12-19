@@ -1,6 +1,16 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <ui:Style src="CombatHud.uss" />
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
+        <ui:VisualElement name="encounter-select" class="encounter-select">
+            <ui:VisualElement class="encounter-card">
+                <ui:Label class="encounter-title" text="Choose encounter" picking-mode="Ignore" />
+                <ui:Label class="encounter-copy" text="Slice 1 stays available. Slice 2 fields a four-character party." picking-mode="Ignore" />
+                <ui:Button name="pick-slice1" class="encounter-pick" text="Slice 1: Goblin Scouts" />
+                <ui:Button name="pick-slice2a" class="encounter-pick" text="Slice 2A: Tactical Introduction" />
+                <ui:Button name="pick-slice2b" class="encounter-pick" text="Slice 2B: Role Coordination" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <ui:VisualElement name="top-row" class="top-row" picking-mode="Ignore">
             <ui:VisualElement name="initiative" class="initiative" picking-mode="Ignore" />
         </ui:VisualElement>
@@ -58,6 +68,7 @@
                 <ui:Label name="result-title" class="result-title" picking-mode="Ignore" />
                 <ui:Label name="result-body" class="result-body" picking-mode="Ignore" />
                 <ui:Button name="play-again" class="play-again" text="Play again" />
+                <ui:Button name="choose-encounter" class="play-again" text="Choose encounter" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

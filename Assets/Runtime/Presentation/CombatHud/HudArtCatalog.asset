@@ -33,6 +33,20 @@ MonoBehaviour:
     texture: {fileID: 2800000, guid: a07d3aa08b1c2f94ead121005b925636, type: 3}
   - defId: brute
     texture: {fileID: 2800000, guid: 3a0831b9a560570479faf9f865d5a734, type: 3}
+  - defId: brakka_s2
+    texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
+  - defId: iona_s2
+    texture: {fileID: 2800000, guid: 675e3048d7b8a1a46acf1fa92354afa2, type: 3}
+  - defId: vex_s2
+    texture: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
+  - defId: orin_s2
+    texture: {fileID: 2800000, guid: 4a72f5b56602d264fa3838e8b2f2c528, type: 3}
+  - defId: bruiser
+    texture: {fileID: 2800000, guid: 3a0831b9a560570479faf9f865d5a734, type: 3}
+  - defId: skirmisher
+    texture: {fileID: 2800000, guid: f3ec92c7cd8e23a43a7fcf8c6b264fbe, type: 3}
+  - defId: caster
+    texture: {fileID: 2800000, guid: a07d3aa08b1c2f94ead121005b925636, type: 3}
   abilityIcons:
   - abilityId: melee_attack
     sprite: {fileID: 21300000, guid: 0597f54c28a314f45b756bfd90e63689, type: 3}
@@ -76,5 +90,37 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 020da19832d84ac4aac66f3b9a1ccf9c, type: 3}
   - abilityId: ground_slam
     sprite: {fileID: 21300000, guid: b7f5b5e45837aa14587f55c25b149fa4, type: 3}
+  - abilityId: s2_strike
+    sprite: {fileID: 21300000, guid: 20a317df46daa3346a96f68f0b6dd8fc, type: 3}
+  - abilityId: s2_guard
+    sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
+  - abilityId: s2_challenge
+    sprite: {fileID: 21300000, guid: fbd632ef653a6f243919fcd15e305313, type: 3}
+  - abilityId: s2_smite
+    sprite: {fileID: 21300000, guid: 8ffd55e22ab06884987888c82690dc8e, type: 3}
+  - abilityId: s2_heal
+    sprite: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
+  - abilityId: s2_ward
+    sprite: {fileID: 21300000, guid: 4277d6e027ece9447866ae90b991b81a, type: 3}
+  - abilityId: s2_stab
+    sprite: {fileID: 21300000, guid: 9978c2413c7ccd34a878ce8a2de1d5d3, type: 3}
+  - abilityId: s2_step
+    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+  - abilityId: s2_hamstring
+    sprite: {fileID: 21300000, guid: 3670c09a996619f489f101046b20b291, type: 3}
+  - abilityId: s2_bolt
+    sprite: {fileID: 21300000, guid: dddff5c17c3909840b06b38d83d20e39, type: 3}
+  - abilityId: s2_burst
+    sprite: {fileID: 21300000, guid: cc5887a7055f4e049910cfd007fd01a4, type: 3}
+  - abilityId: s2_snare
+    sprite: {fileID: 21300000, guid: 7d64987803082f84f854dc48de571837, type: 3}
+  - abilityId: s2_crush
+    sprite: {fileID: 21300000, guid: 020da19832d84ac4aac66f3b9a1ccf9c, type: 3}
+  - abilityId: s2_lunge
+    sprite: {fileID: 21300000, guid: 9978c2413c7ccd34a878ce8a2de1d5d3, type: 3}
+  - abilityId: s2_hexbolt
+    sprite: {fileID: 21300000, guid: 2b20d68c673637348beacef952ef2b03, type: 3}
+  - abilityId: s2_cinder
+    sprite: {fileID: 21300000, guid: cc5887a7055f4e049910cfd007fd01a4, type: 3}
   endTurnIcon: {fileID: 21300000, guid: a049e92b7fb73784da5ed6da8fa99fc7, type: 3}
   logIcon: {fileID: 0}

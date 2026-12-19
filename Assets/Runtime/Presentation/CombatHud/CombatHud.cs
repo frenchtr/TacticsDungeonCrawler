@@ -51,6 +51,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private VisualElement flashToast;
         private VisualElement inspect;
         private VisualElement combatLog;
+        private VisualElement encounterSelect;
         private Label flashText;
         private Label actorName;
         private Label actorApText;
@@ -64,7 +65,15 @@ namespace Tactics.Runtime.Presentation.Hud
         private VisualElement actorPortraitIcon;
         private Button endTurn;
         private Button playAgain;
+        private Button chooseEncounter;
         private Button logToggle;
+        private Button pickSlice1;
+        private Button pickSlice2A;
+        private Button pickSlice2B;
+        private System.Action<string> encounterChosen;
+        private bool wantsEncounterSelect;
+        public System.Action ChooseEncounterRequested;
+        public System.Action ReplayRequested;
         private readonly Dictionary<int, VisualElement> plateByUid = new Dictionary<int, VisualElement>();
         private readonly Dictionary<int, Texture2D> portraits = new Dictionary<int, Texture2D>();
         private readonly List<Button> abilityButtons = new List<Button>();
@@ -167,6 +176,11 @@ namespace Tactics.Runtime.Presentation.Hud
             this.uiVersion = version;
             this.Root = rootElement;
             this.BindTree();
+            if (this.wantsEncounterSelect)
+            {
+                this.ShowEncounterSelect(this.encounterChosen);
+            }
+
             this.builtHeroCount = -1;
             this.builtAbilityUid = -1;
             this.lastLog = "";
@@ -191,6 +205,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.inspectName = this.Root.Q<Label>("inspect-name");
             this.inspectBody = this.Root.Q<Label>("inspect-body");
             this.combatLog = this.Root.Q("combat-log");
+            this.encounterSelect = this.Root.Q("encounter-select");
             this.logCaret = this.Root.Q<Label>("log-caret");
             this.actorName = this.Root.Q<Label>("actor-name");
             this.actorApText = this.Root.Q<Label>("actor-ap-text");
@@ -201,7 +216,11 @@ namespace Tactics.Runtime.Presentation.Hud
             this.actorPortraitIcon = this.Root.Q("actor-portrait-icon");
             this.endTurn = this.Root.Q<Button>("end-turn");
             this.playAgain = this.Root.Q<Button>("play-again");
+            this.chooseEncounter = this.Root.Q<Button>("choose-encounter");
             this.logToggle = this.Root.Q<Button>("log-toggle");
+            this.pickSlice1 = this.Root.Q<Button>("pick-slice1");
+            this.pickSlice2A = this.Root.Q<Button>("pick-slice2a");
+            this.pickSlice2B = this.Root.Q<Button>("pick-slice2b");
             if (this.tooltipBody != null)
             {
                 this.tooltipBody.enableRichText = true;
@@ -232,6 +251,17 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.playAgain.clicked += this.OnPlayAgain;
             }
 
+            if (this.chooseEncounter != null)
+            {
+                this.chooseEncounter.style.backgroundImage = StyleKeyword.None;
+                this.chooseEncounter.clicked -= this.OnChooseEncounter;
+                this.chooseEncounter.clicked += this.OnChooseEncounter;
+            }
+
+            this.BindEncounterPick(this.pickSlice1, this.OnPickSlice1);
+            this.BindEncounterPick(this.pickSlice2A, this.OnPickSlice2A);
+            this.BindEncounterPick(this.pickSlice2B, this.OnPickSlice2B);
+
             if (this.logToggle != null)
             {
                 this.logToggle.text = "";
@@ -250,7 +280,97 @@ namespace Tactics.Runtime.Presentation.Hud
         private void OnPlayAgain()
         {
             this.UiClicked?.Invoke();
+            this.ReplayRequested?.Invoke();
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        private void OnChooseEncounter()
+        {
+            this.UiClicked?.Invoke();
+            this.ChooseEncounterRequested?.Invoke();
+        }
+
+        private void BindEncounterPick(Button button, System.Action handler)
+        {
+            if (button == null)
+            {
+                return;
+            }
+
+            button.style.backgroundImage = StyleKeyword.None;
+            button.clicked -= handler;
+            button.clicked += handler;
+        }
+
+        private void OnPickSlice1()
+        {
+            this.ChooseEncounter("slice1");
+        }
+
+        private void OnPickSlice2A()
+        {
+            this.ChooseEncounter("slice2a");
+        }
+
+        private void OnPickSlice2B()
+        {
+            this.ChooseEncounter("slice2b");
+        }
+
+        private void ChooseEncounter(string encounterId)
+        {
+            this.UiClicked?.Invoke();
+            this.encounterChosen?.Invoke(encounterId);
+        }
+
+        public void ShowEncounterSelect(System.Action<string> onChosen)
+        {
+            this.encounterChosen = onChosen;
+            this.wantsEncounterSelect = true;
+            if (this.Root != null)
+            {
+                this.Root.style.display = DisplayStyle.Flex;
+            }
+
+            if (this.encounterSelect != null)
+            {
+                this.encounterSelect.AddToClassList("visible");
+            }
+        }
+
+        public void HideEncounterSelect()
+        {
+            this.encounterChosen = null;
+            this.wantsEncounterSelect = false;
+            if (this.encounterSelect != null)
+            {
+                this.encounterSelect.RemoveFromClassList("visible");
+            }
+
+            this.SetCombatChromeVisible(true);
+        }
+
+        private void SetCombatChromeVisible(bool visible)
+        {
+            if (this.Root == null)
+            {
+                return;
+            }
+
+            DisplayStyle display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            this.SetDisplay(this.Root.Q("top-row"), display);
+            this.SetDisplay(this.party, display);
+            this.SetDisplay(this.Root.Q("action-bar"), display);
+            this.SetDisplay(this.combatLog, display);
+            this.SetDisplay(this.Root.Q("context-panel"), display);
+        }
+
+        private void SetDisplay(VisualElement element, DisplayStyle display)
+        {
+            if (element != null)
+            {
+                element.style.display = display;
+            }
         }
 
         private void OnLogToggle()
@@ -297,10 +417,14 @@ namespace Tactics.Runtime.Presentation.Hud
 
             if (this.session == null || !this.session.isReady)
             {
-                this.Root.style.display = DisplayStyle.None;
+                bool selecting = this.encounterSelect != null && this.encounterSelect.ClassListContains("visible");
+                this.Root.style.display = selecting ? DisplayStyle.Flex : DisplayStyle.None;
+                this.SetCombatChromeVisible(!selecting);
                 this.hoverAbility = -1;
                 return;
             }
+
+            this.SetCombatChromeVisible(true);
 
             this.Root.style.display = DisplayStyle.Flex;
             this.EnsureArt();
@@ -399,6 +523,19 @@ namespace Tactics.Runtime.Presentation.Hud
                 card.Q<Label>("party-class").text = c.isAlive ? c.className : "Fallen";
                 card.Q<Label>("party-hp").text = c.isAlive ? $"{c.hp}/{c.maxHp}" : "0/" + c.maxHp;
                 card.Q<Label>("party-status").text = PartyStatus(c, active, ready);
+                var ap = card.Q<Label>("party-ap");
+                if (ap != null)
+                {
+                    ap.text = c.isAlive ? $"AP {c.ap}/{c.maxAp}" : "AP 0";
+                }
+
+                var effects = card.Q<Label>("party-effects");
+                if (effects != null)
+                {
+                    effects.text = StripSizeTags(c.StatusLine());
+                    effects.style.display = string.IsNullOrEmpty(effects.text) ? DisplayStyle.None : DisplayStyle.Flex;
+                }
+
                 this.ApplyPortrait(card.Q("party-portrait-icon"), card.Q<Label>("party-initial"), c);
                 var forecast = this.ForecastFor(c.uid);
                 SetHpBar(card.Q("party-hp-fill"), card.Q("party-hp-preview"), c, forecast.dmg, forecast.heal, 0f);
@@ -447,9 +584,16 @@ namespace Tactics.Runtime.Presentation.Hud
             top.Add(status);
             var cls = new Label { name = "party-class" };
             cls.AddToClassList("party-class");
+            var ap = new Label { name = "party-ap" };
+            ap.AddToClassList("party-ap");
+            var effects = new Label { name = "party-effects" };
+            effects.AddToClassList("party-effects");
+            effects.enableRichText = true;
             copy.Add(top);
             copy.Add(cls);
             copy.Add(this.MakeHpRow("party-hp-fill", "party-hp-preview", "party-hp"));
+            copy.Add(ap);
+            copy.Add(effects);
             card.Add(copy);
             int captured = index;
             card.RegisterCallback<ClickEvent>(_ =>
@@ -684,15 +828,21 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             int o = this.session.Board.InBounds(this.session.Hover) ? this.session.Board.Occupant(this.session.Hover) : 0;
-            if (o <= 0 || !this.session.Units.TryGetValue(o, out var c) || !c.isAlive || c.IsHero || this.session.ResultTitle != null)
+            if (o <= 0)
+            {
+                o = this.session.Selected;
+            }
+
+            if (o <= 0 || !this.session.Units.TryGetValue(o, out var c) || !c.isAlive || this.session.ResultTitle != null)
             {
                 this.inspect.style.display = DisplayStyle.None;
                 return;
             }
 
             this.inspect.style.display = DisplayStyle.Flex;
+            this.inspect.EnableInClassList("ally", c.IsHero);
             this.inspectName.text = c.displayName;
-            string body = $"{c.className}\nHP {c.hp}/{c.maxHp}   Armor {c.ArmorValue()}";
+            string body = $"{c.className}  ·  {c.roles}\nHP {c.hp}/{c.maxHp}   AP {c.ap}/{c.maxAp}   Armor {c.ArmorValue()}\nSTR {c.str}  DEX {c.dex}  INT {c.intl}  CON {c.con}";
             var status = c.StatusLine();
             if (!string.IsNullOrEmpty(status))
             {
@@ -700,7 +850,8 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             int prevAction = this.session.Pending >= 0 ? this.session.Pending : this.session.HoverAction;
-            if (this.session.Selected > 0 && prevAction >= 0 && this.session.Actions.CheckTarget(this.session.Selected, prevAction, this.session.Hover) == "")
+            HexCoord inspectCell = this.session.Board.InBounds(this.session.Hover) ? this.session.Hover : c.cell;
+            if (this.session.Selected > 0 && prevAction >= 0 && this.session.Actions.CheckTarget(this.session.Selected, prevAction, inspectCell) == "")
             {
                 var p = this.session.Actions.Predict(this.session.Selected, prevAction, o);
                 if (p.max > 0)
@@ -996,6 +1147,12 @@ namespace Tactics.Runtime.Presentation.Hud
                 {
                     predict.text = "";
                 }
+
+                var plateStatus = plate.Q<Label>("plate-status");
+                if (plateStatus != null)
+                {
+                    plateStatus.text = StripSizeTags(c.StatusLine());
+                }
             }
         }
 
@@ -1021,9 +1178,14 @@ namespace Tactics.Runtime.Presentation.Hud
             var predict = new Label { name = "plate-predict" };
             predict.AddToClassList("plate-predict");
             predict.pickingMode = PickingMode.Ignore;
+            var status = new Label { name = "plate-status" };
+            status.AddToClassList("plate-status");
+            status.pickingMode = PickingMode.Ignore;
+            status.enableRichText = true;
             plate.Add(name);
             plate.Add(track);
             plate.Add(predict);
+            plate.Add(status);
             return plate;
         }
 

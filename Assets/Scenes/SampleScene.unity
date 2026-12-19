@@ -479,6 +479,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Combat.CombatEncounter
   encounterId: slice1
+  showEncounterSelect: 1
   rules:
     startAp: 6
     apPerRound: 6

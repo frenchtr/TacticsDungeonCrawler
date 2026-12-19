@@ -761,3 +761,96 @@
 .hidden {
     display: none;
 }
+
+.party-ap {
+    color: var(--accent);
+    font-size: var(--caption);
+    margin-top: 2px;
+}
+
+.party-effects {
+    color: var(--muted);
+    font-size: 12px;
+    white-space: normal;
+    margin-top: 2px;
+}
+
+.plate-status {
+    color: var(--accent-soft);
+    font-size: 11px;
+    -unity-text-align: middle-center;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: #000000;
+}
+
+.inspect.ally {
+    border-left-color: var(--ally);
+}
+
+.inspect.ally .inspect-name {
+    color: #D7E8F6;
+}
+
+.encounter-select {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(8, 7, 6, 0.82);
+}
+
+.encounter-select.visible {
+    display: flex;
+}
+
+.encounter-card {
+    width: 420px;
+    padding: 22px 24px;
+    background-color: rgba(14, 12, 10, 0.96);
+    border-width: 1px;
+    border-color: var(--iron);
+}
+
+.encounter-title {
+    color: var(--accent);
+    font-size: var(--heading);
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+    -unity-text-align: middle-center;
+}
+
+.encounter-copy {
+    color: var(--muted);
+    font-size: var(--caption);
+    white-space: normal;
+    margin-bottom: 16px;
+    -unity-text-align: middle-center;
+}
+
+.encounter-pick {
+    height: 38px;
+    margin-bottom: 8px;
+    background-color: var(--slot);
+    background-image: none;
+    border-width: 1px;
+    border-color: var(--iron);
+    color: var(--text);
+}
+
+.encounter-pick:hover {
+    background-color: var(--slot-hover);
+    border-color: var(--accent);
+}
+
+.unity-button.encounter-pick,
+.unity-button.play-again {
+    background-image: none;
+}
+
+#choose-encounter {
+    margin-top: 8px;
+}
