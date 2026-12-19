@@ -194,7 +194,7 @@ namespace Tactics.Session
         public void Log(string s)
         {
             LogLines.Add(s);
-            if (LogLines.Count > 10) LogLines.RemoveAt(0);
+            if (LogLines.Count > 16) LogLines.RemoveAt(0);
         }
 
         public void SetBanner(string s) => Banner = s;
@@ -297,6 +297,7 @@ namespace Tactics.Session
             var result = Actions.PerformMove(uid, t);
             if (!result.ok) return result;
             Walking = true;
+            Log($"{Units[uid].Tag} moves.");
             Moved?.Invoke(result);
             return result;
         }
