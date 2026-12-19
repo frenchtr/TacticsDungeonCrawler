@@ -31,25 +31,27 @@
                     <ui:Button name="build-close" class="orb-back" text="Close" />
                 </ui:VisualElement>
                 <ui:VisualElement class="party-build-body">
-                    <ui:VisualElement name="build-hero-row" class="build-hero-row" />
-                    <ui:VisualElement class="party-build-column party-build-sheet">
-                        <ui:VisualElement class="build-identity-row">
-                            <ui:VisualElement class="build-identity">
-                                <ui:VisualElement name="build-portrait" class="build-portrait" picking-mode="Ignore" />
-                                <ui:Label name="build-hero-name" class="build-hero-title" picking-mode="Ignore" />
-                                <ui:Label name="build-hero-class" class="build-hero-class" picking-mode="Ignore" />
-                                <ui:VisualElement name="build-hero-roles" class="build-hero-roles" picking-mode="Ignore" />
+                    <ui:VisualElement class="party-build-left">
+                        <ui:VisualElement name="build-hero-row" class="build-hero-row" />
+                        <ui:VisualElement class="party-build-column party-build-sheet">
+                            <ui:VisualElement class="build-identity-row">
+                                <ui:VisualElement class="build-identity">
+                                    <ui:VisualElement name="build-portrait" class="build-portrait" picking-mode="Ignore" />
+                                    <ui:Label name="build-hero-name" class="build-hero-title" picking-mode="Ignore" />
+                                    <ui:Label name="build-hero-class" class="build-hero-class" picking-mode="Ignore" />
+                                    <ui:VisualElement name="build-hero-roles" class="build-hero-roles" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                                <ui:VisualElement name="build-stat-row" class="build-stat-row" />
                             </ui:VisualElement>
-                            <ui:VisualElement name="build-stat-row" class="build-stat-row" />
+                            <ui:Label class="orb-section-title" text="Equipment" picking-mode="Ignore" />
+                            <ui:VisualElement name="build-equipment-slots" class="build-equipment-slots" />
+                            <ui:Label class="orb-section-title" text="Orbs" picking-mode="Ignore" />
+                            <ui:Label class="build-orb-subtitle" text="Ability" picking-mode="Ignore" />
+                            <ui:VisualElement name="build-ability-orb-slots" class="build-ability-orb-slots" />
+                            <ui:Label class="build-orb-subtitle" text="Passive" picking-mode="Ignore" />
+                            <ui:VisualElement name="build-passive-slots" class="build-passive-slots" />
+                            <ui:Label name="build-feedback" class="orb-feedback" picking-mode="Ignore" />
                         </ui:VisualElement>
-                        <ui:Label class="orb-section-title" text="Equipment" picking-mode="Ignore" />
-                        <ui:VisualElement name="build-equipment-slots" class="build-equipment-slots" />
-                        <ui:Label class="orb-section-title" text="Orbs" picking-mode="Ignore" />
-                        <ui:Label class="build-orb-subtitle" text="Ability" picking-mode="Ignore" />
-                        <ui:VisualElement name="build-ability-orb-slots" class="build-ability-orb-slots" />
-                        <ui:Label class="build-orb-subtitle" text="Passive" picking-mode="Ignore" />
-                        <ui:VisualElement name="build-passive-slots" class="build-passive-slots" />
-                        <ui:Label name="build-feedback" class="orb-feedback" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:VisualElement class="party-build-column party-build-side">
                         <ui:Label class="orb-section-title" text="Abilities" picking-mode="Ignore" />

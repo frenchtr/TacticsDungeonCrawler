@@ -1732,16 +1732,27 @@
     min-height: 0;
 }
 
+.party-build-left {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    flex-direction: row;
+    min-width: 0;
+    min-height: 0;
+    margin-right: 14px;
+}
+
 .party-build-sheet {
-    flex-grow: 1.2;
+    flex-grow: 1;
     flex-shrink: 1;
     overflow: visible;
 }
 
 .party-build-side {
-    flex-grow: 0.9;
+    flex-grow: 1;
     flex-shrink: 1;
-    min-width: 280px;
+    flex-basis: 0;
+    min-width: 240px;
     margin-right: 0;
     overflow: hidden;
 }

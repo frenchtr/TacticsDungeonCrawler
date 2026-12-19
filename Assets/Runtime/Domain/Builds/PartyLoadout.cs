@@ -11,7 +11,7 @@ namespace Tactics.Runtime.Domain.Builds
     /// </summary>
     public sealed class PartyLoadout
     {
-        public const int MaxPassiveOrbsPerCharacter = 2;
+        public const int MaxPassiveOrbsPerCharacter = 4;
         public const int MaxActionBarItems = 4;
         public static readonly string[] Slice4HeroIds = { "brakka_s4", "iona_s4", "vex_s4", "orin_s4" };
 
@@ -202,7 +202,7 @@ namespace Tactics.Runtime.Domain.Builds
             var character = this.EnsureCharacter(heroDefId);
             if (character.PassiveOrbIds.Count >= MaxPassiveOrbsPerCharacter)
             {
-                return CompatibilityResult.Incompatible("This character already has 2 Passive Orbs.");
+                return CompatibilityResult.Incompatible("This character already has " + MaxPassiveOrbsPerCharacter + " Passive Orbs.");
             }
 
             this.RemovePassive(passiveId);

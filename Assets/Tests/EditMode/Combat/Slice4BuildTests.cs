@@ -402,6 +402,81 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
+        public void GivenEmptyOrbSockets_WhenFourAbilityOrbsAreAssigned_ThenAFifthIsRejected()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = new PartyLoadout(catalog);
+            loadout.EnsureCharacter("brakka_s4");
+
+            // When
+            var first = loadout.Orbs.TryAssignAbility("brakka_s4", "orb_heavy_strike");
+            var second = loadout.Orbs.TryAssignAbility("brakka_s4", "orb_challenge");
+            var third = loadout.Orbs.TryAssignAbility("brakka_s4", "orb_shield_wall");
+            var fourth = loadout.Orbs.TryAssignAbility("brakka_s4", "orb_hamstring");
+            var fifth = loadout.Orbs.TryAssignAbility("brakka_s4", "orb_shadowstep");
+
+            // Then
+            Assert.IsTrue(first.IsCompatible);
+            Assert.IsTrue(second.IsCompatible);
+            Assert.IsTrue(third.IsCompatible);
+            Assert.IsTrue(fourth.IsCompatible);
+            Assert.IsFalse(fifth.IsCompatible);
+            Assert.AreEqual(4, loadout.Orbs.Character("brakka_s4").AbilityOrbs.Count);
+            Assert.AreEqual(4, catalog.AbilityOrbs["orb_heavy_strike"].maxSupports);
+        }
+
+        [Test]
+        public void GivenAssignedAbilityOrb_WhenFourSupportsAreLinked_ThenAFifthIsRejected()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = new PartyLoadout(catalog);
+            loadout.EnsureCharacter("orin_s4");
+            loadout.Orbs.TryAssignAbility("orin_s4", "orb_fireball");
+
+            // When
+            var first = loadout.Orbs.TryLinkSupport("orin_s4", "orb_fireball", "support_increased_area");
+            var second = loadout.Orbs.TryLinkSupport("orin_s4", "orb_fireball", "support_burning");
+            var third = loadout.Orbs.TryLinkSupport("orin_s4", "orb_fireball", "support_multicast");
+            var fourth = loadout.Orbs.TryLinkSupport("orin_s4", "orb_fireball", "support_increased_damage");
+            var fifth = loadout.Orbs.TryLinkSupport("orin_s4", "orb_fireball", "support_reduced_cost");
+
+            // Then
+            Assert.IsTrue(first.IsCompatible, first.Reason);
+            Assert.IsTrue(second.IsCompatible, second.Reason);
+            Assert.IsTrue(third.IsCompatible, third.Reason);
+            Assert.IsTrue(fourth.IsCompatible, fourth.Reason);
+            Assert.IsFalse(fifth.IsCompatible);
+            Assert.AreEqual(4, loadout.Orbs.Character("orin_s4").FindAbility("orb_fireball").SupportOrbIds.Count);
+        }
+
+        [Test]
+        public void GivenEmptyPassiveSockets_WhenFourPassivesAreAssigned_ThenAFifthIsRejected()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = PartyLoadout.CreateSandbox(catalog);
+            loadout.TryUnassignPassive("brakka_s4", "passive_vitality");
+            loadout.TryUnassignPassive("brakka_s4", "passive_bulwark");
+
+            // When
+            var first = loadout.TryAssignPassive("brakka_s4", "passive_vitality");
+            var second = loadout.TryAssignPassive("brakka_s4", "passive_bulwark");
+            var third = loadout.TryAssignPassive("brakka_s4", "passive_momentum");
+            var fourth = loadout.TryAssignPassive("brakka_s4", "passive_executioner");
+            var fifth = loadout.TryAssignPassive("brakka_s4", "passive_ironhide");
+
+            // Then
+            Assert.IsTrue(first.IsCompatible, first.Reason);
+            Assert.IsTrue(second.IsCompatible, second.Reason);
+            Assert.IsTrue(third.IsCompatible, third.Reason);
+            Assert.IsTrue(fourth.IsCompatible, fourth.Reason);
+            Assert.IsFalse(fifth.IsCompatible);
+            Assert.AreEqual(4, loadout.Evaluate("brakka_s4").PassiveOrbIds.Count);
+        }
+
+        [Test]
         public void GivenHealthPotion_WhenPlacedOnActionBar_ThenActionBarContainsPotion()
         {
             // Given

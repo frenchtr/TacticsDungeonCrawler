@@ -9,8 +9,8 @@ namespace Tactics.Runtime.Domain.Orbs
     /// </summary>
     public sealed class PartyOrbLoadout
     {
-        public const int MaxAbilityOrbsPerCharacter = 3;
-        public const int MaxSupportOrbsPerAbility = 3;
+        public const int MaxAbilityOrbsPerCharacter = 4;
+        public const int MaxSupportOrbsPerAbility = 4;
 
         private readonly GameCatalog catalog;
         private readonly AbilityComposer composer = new AbilityComposer();
@@ -99,7 +99,7 @@ namespace Tactics.Runtime.Domain.Orbs
             var character = this.EnsureCharacter(heroDefId);
             if (character.AbilityOrbs.Count >= MaxAbilityOrbsPerCharacter)
             {
-                return CompatibilityResult.Incompatible("This character already has 3 Ability Orbs.");
+                return CompatibilityResult.Incompatible("This character already has " + MaxAbilityOrbsPerCharacter + " Ability Orbs.");
             }
 
             this.abilityOrbPool.Remove(abilityOrbId);
