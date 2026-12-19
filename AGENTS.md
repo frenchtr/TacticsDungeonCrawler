@@ -2,7 +2,7 @@
 
 These documents are the project's engineering rules. Follow them for new and changed work.
 
-Existing code does not yet match every rule. Do not refactor or restructure the project solely to fit these rules unless that work is explicitly requested.
+Apply these rules to new and changed work. The project has been aligned to them.
 
 ## Rules
 

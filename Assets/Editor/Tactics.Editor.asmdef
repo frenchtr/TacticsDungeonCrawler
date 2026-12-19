@@ -1,0 +1,21 @@
+{
+    "name": "Tactics.Editor",
+    "rootNamespace": "Tactics.Editor",
+    "references": [
+        "Tactics.Domain",
+        "Tactics.Application",
+        "Tactics.Presentation",
+        "Tactics.Infrastructure"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

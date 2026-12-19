@@ -1,0 +1,25 @@
+{
+    "name": "Tactics.Tests.PlayMode",
+    "rootNamespace": "Tactics.Tests.PlayMode",
+    "references": [
+        "Tactics.Domain",
+        "Tactics.Application",
+        "Tactics.Presentation",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Unity.UI.TestFramework.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
