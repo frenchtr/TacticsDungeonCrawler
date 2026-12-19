@@ -142,6 +142,38 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
   - abilityId: s3_shadowstep
     sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+  - abilityId: attack_warrior
+    sprite: {fileID: 21300000, guid: 0597f54c28a314f45b756bfd90e63689, type: 3}
+  - abilityId: attack_cleric
+    sprite: {fileID: 21300000, guid: 8ffd55e22ab06884987888c82690dc8e, type: 3}
+  - abilityId: attack_rogue
+    sprite: {fileID: 21300000, guid: 9978c2413c7ccd34a878ce8a2de1d5d3, type: 3}
+  - abilityId: attack_mage
+    sprite: {fileID: 21300000, guid: dddff5c17c3909840b06b38d83d20e39, type: 3}
+  - abilityId: defend
+    sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
+  - abilityId: cleave
+    sprite: {fileID: 21300000, guid: 20a317df46daa3346a96f68f0b6dd8fc, type: 3}
+  - abilityId: shield_bash
+    sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
+  - abilityId: charge
+    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+  - abilityId: prayer_of_healing
+    sprite: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
+  - abilityId: mass_ward
+    sprite: {fileID: 21300000, guid: 4277d6e027ece9447866ae90b991b81a, type: 3}
+  - abilityId: sanctuary
+    sprite: {fileID: 21300000, guid: 4277d6e027ece9447866ae90b991b81a, type: 3}
+  - abilityId: hamstring
+    sprite: {fileID: 21300000, guid: 3670c09a996619f489f101046b20b291, type: 3}
+  - abilityId: stealth
+    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+  - abilityId: smoke_bomb
+    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+  - abilityId: blink
+    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+  - abilityId: ice_block
+    sprite: {fileID: 21300000, guid: 7d64987803082f84f854dc48de571837, type: 3}
   supportIcons:
   - supportId: support_increased_area
     sprite: {fileID: 21300000, guid: b7f5b5e45837aa14587f55c25b149fa4, type: 3}

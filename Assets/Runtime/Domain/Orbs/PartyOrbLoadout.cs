@@ -41,22 +41,20 @@ namespace Tactics.Runtime.Domain.Orbs
 
             loadout.abilityOrbPool.Sort(StringComparer.Ordinal);
             loadout.supportOrbPool.Sort(StringComparer.Ordinal);
-            loadout.EnsureCharacter("brakka_s3");
-            loadout.EnsureCharacter("iona_s3");
-            loadout.EnsureCharacter("vex_s3");
-            loadout.EnsureCharacter("orin_s3");
+            foreach (var heroId in new[] { "brakka_s3", "iona_s3", "vex_s3", "orin_s3" })
+            {
+                loadout.EnsureCharacter(heroId);
+                if (!catalog.Heroes.TryGetValue(heroId, out var hero) || hero.startingAbilityOrbs == null)
+                {
+                    continue;
+                }
 
-            loadout.TryAssignAbility("brakka_s3", "orb_heavy_strike");
-            loadout.TryAssignAbility("brakka_s3", "orb_shield_wall");
-            loadout.TryLinkSupport("brakka_s3", "orb_heavy_strike", "support_increased_damage");
-            loadout.TryAssignAbility("iona_s3", "orb_healing_light");
-            loadout.TryLinkSupport("iona_s3", "orb_healing_light", "support_extended_range");
-            loadout.TryAssignAbility("vex_s3", "orb_shadowstep");
-            loadout.TryAssignAbility("orin_s3", "orb_fireball");
-            loadout.TryAssignAbility("orin_s3", "orb_frost_nova");
-            loadout.TryLinkSupport("orin_s3", "orb_fireball", "support_increased_area");
-            loadout.TryLinkSupport("orin_s3", "orb_fireball", "support_burning");
-            loadout.TryLinkSupport("orin_s3", "orb_frost_nova", "support_reduced_cost");
+                foreach (var orbId in hero.startingAbilityOrbs)
+                {
+                    loadout.TryAssignAbility(heroId, orbId);
+                }
+            }
+
             return loadout;
         }
 

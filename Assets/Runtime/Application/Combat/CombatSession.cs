@@ -106,7 +106,7 @@ namespace Tactics.Runtime.Application.Combat
                 var unit = this.Spawn("hero", h.id, new HexCoord(h.x, h.z), uid);
                 if (this.OrbLoadout != null)
                 {
-                    unit.ReplaceAbilities(this.OrbLoadout.BuildAbilities(h.id));
+                    unit.AppendAbilities(this.OrbLoadout.BuildAbilities(h.id));
                 }
 
                 this.HeroUids.Add(uid);

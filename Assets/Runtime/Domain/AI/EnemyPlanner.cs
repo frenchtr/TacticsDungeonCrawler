@@ -25,7 +25,9 @@ namespace Tactics.Runtime.Domain.AI
                 return new List<UnitState> { t };
             }
 
-            return this.units.Values.Where(o => o.isAlive && o.team != c.team).ToList();
+            var foes = this.units.Values.Where(o => o.isAlive && o.team != c.team).ToList();
+            var visible = foes.Where(o => !o.HasStatus("stealth")).ToList();
+            return visible.Count > 0 ? visible : foes;
         }
 
         public EnemyPlan MakePlan(int uid)
@@ -208,6 +210,16 @@ namespace Tactics.Runtime.Domain.AI
                 yield break;
             }
 
+            if (ability.target == TargetKind.Enemy)
+            {
+                foreach (var foe in this.Foes(actor))
+                {
+                    yield return foe.cell;
+                }
+
+                yield break;
+            }
+
             foreach (var unit in this.units.Values)
             {
                 if (unit.isAlive)
@@ -313,10 +325,17 @@ namespace Tactics.Runtime.Domain.AI
             var hits = new List<UnitState>();
             HexCoord previous = actor.cell;
             actor.cell = origin;
+            var visibleFoes = this.Foes(actor);
+            bool hasVisibleFoe = visibleFoes.Count > 0 && visibleFoes.Exists(f => !f.HasStatus("stealth"));
             foreach (int uid in this.board.Affected(actor, ability, targetCell))
             {
                 if (this.units.TryGetValue(uid, out var unit) && unit.isAlive)
                 {
+                    if (hasVisibleFoe && unit.team != actor.team && unit.HasStatus("stealth"))
+                    {
+                        continue;
+                    }
+
                     hits.Add(unit);
                 }
             }

@@ -208,6 +208,11 @@ namespace Tactics.Runtime.Domain.Combat
             var sp = this.Spec(uid, i);
             var result = new AbilityResult { isOk = true, uid = uid, index = i, target = t };
             c.SpendAP(this.Cost(uid, i));
+            if (c.HasStatus("stealth") && (sp.HasTag("attack") || sp.effects.Any(e => e.type == EffectKind.Damage)))
+            {
+                c.RemoveStatus("stealth");
+            }
+
             if (sp.HasTag("spell"))
             {
                 c.hasUsedSpell = true;
@@ -230,7 +235,7 @@ namespace Tactics.Runtime.Domain.Combat
             {
                 this.board.Teleport(c.uid, t);
                 result.hasTeleported = true;
-                result.logs.Add($"{c.Tag} shadowsteps.");
+                result.logs.Add($"{c.Tag} uses {sp.name}.");
             }
 
             this.ResolveCasts(c, sp, t, result);
