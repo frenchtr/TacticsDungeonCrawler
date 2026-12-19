@@ -1,0 +1,23 @@
+using System;
+
+namespace Tactics.Runtime.Domain.Data
+{
+    [Serializable]
+    public class EnemyDef
+    {
+        public string name;
+        public string shortName;
+        public string ai;
+        public ColorRgba color;
+        public float scale = 1f;
+        public int hp;
+        public int armor;
+        public int moveRange;
+        public int initiative;
+        public int str;
+        public int dex;
+        public int intl;
+        public int con;
+        public string[] abilities = Array.Empty<string>();
+    }
+}

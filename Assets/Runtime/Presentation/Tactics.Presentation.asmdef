@@ -1,0 +1,19 @@
+{
+    "name": "Tactics.Presentation",
+    "rootNamespace": "Tactics.Runtime.Presentation",
+    "references": [
+        "Tactics.Domain",
+        "Tactics.Application",
+        "Tactics.Infrastructure",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

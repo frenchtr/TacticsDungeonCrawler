@@ -1,0 +1,1255 @@
+using System.Collections.Generic;
+using Tactics.Runtime.Application.Combat;
+using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Presentation.Combat;
+using Tactics.Runtime.Presentation.Input;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace Tactics.Runtime.Presentation.Hud
+{
+    public class CombatHud : MonoBehaviour
+    {
+        [Header("Dependencies")]
+        [SerializeField] private Camera cam;
+        [SerializeField] private PanelSettings panelSettings;
+        [SerializeField] private VisualTreeAsset hudAsset;
+        [SerializeField] private HudArtCatalog art;
+        [SerializeField] private PanelRenderer panelRenderer;
+        private CombatSession session;
+        private TacticsInput input;
+        private Dictionary<int, UnitView> views;
+        public System.Action UiClicked;
+
+        public Camera Cam => this.cam;
+
+        public void Bind(CombatSession combatSession, TacticsInput tacticsInput)
+        {
+            this.session = combatSession;
+            this.input = tacticsInput;
+        }
+
+        public void SetWorld(Camera camera, Dictionary<int, UnitView> unitViews)
+        {
+            this.cam = camera;
+            this.views = unitViews;
+        }
+
+        public VisualElement Root { get; private set; }
+
+        private int uiVersion = -1;
+        private VisualElement party;
+        private VisualElement initiative;
+        private VisualElement abilities;
+        private VisualElement plates;
+        private VisualElement actorAp;
+        private VisualElement tooltip;
+        private VisualElement result;
+        private VisualElement logLines;
+        private VisualElement flashToast;
+        private VisualElement inspect;
+        private VisualElement combatLog;
+        private Label flashText;
+        private Label actorName;
+        private Label actorApText;
+        private Label actorInitial;
+        private Label tooltipBody;
+        private Label resultTitle;
+        private Label resultBody;
+        private Label inspectName;
+        private Label inspectBody;
+        private Label logCaret;
+        private VisualElement actorPortraitIcon;
+        private Button endTurn;
+        private Button playAgain;
+        private Button logToggle;
+        private readonly Dictionary<int, VisualElement> plateByUid = new Dictionary<int, VisualElement>();
+        private readonly Dictionary<int, Texture2D> portraits = new Dictionary<int, Texture2D>();
+        private readonly List<Button> abilityButtons = new List<Button>();
+        private int hoverAbility = -1;
+        private CombatSession boundSession;
+        private int builtHeroCount = -1;
+        private int builtAbilityUid = -1;
+        private int builtAbilityCount = -1;
+        private string lastLog = "";
+        private string lastTimeline = "";
+        private string lastSide = "";
+        private int lastRound = -1;
+        private string turnToast = "";
+        private float turnToastUntil;
+        private bool logCollapsed;
+
+        public bool IsMouseOverUI
+        {
+            get
+            {
+                if (this.Root == null || this.Root.panel == null)
+                {
+                    return false;
+                }
+
+                Vector2 screen = this.PointerScreen();
+                Vector2 panelPos = this.ScreenToHud(screen);
+                var picked = this.Root.panel.Pick(panelPos);
+                if (picked == null)
+                {
+                    return false;
+                }
+
+                if (picked == this.Root || picked.name == "hud-root" || picked.name == "plates" || picked.name == "top-row")
+                {
+                    return false;
+                }
+
+                return picked.pickingMode == PickingMode.Position;
+            }
+        }
+
+        private Vector2 PointerScreen()
+        {
+            if (this.input != null)
+            {
+                return this.input.Pointer;
+            }
+
+            return Vector2.zero;
+        }
+
+        public void SetPortrait(int uid, Texture2D portrait)
+        {
+            if (portrait == null)
+            {
+                this.portraits.Remove(uid);
+            }
+            else
+            {
+                this.portraits[uid] = portrait;
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (this.panelRenderer == null)
+            {
+                throw new System.InvalidOperationException("CombatHud requires a PanelRenderer.");
+            }
+
+            if (this.panelSettings != null)
+            {
+                this.panelRenderer.panelSettings = this.panelSettings;
+            }
+
+            if (this.hudAsset != null)
+            {
+                this.panelRenderer.visualTreeAsset = this.hudAsset;
+            }
+
+            this.panelRenderer.RegisterUIReloadCallback(this.OnUIReload);
+        }
+
+        private void OnDisable()
+        {
+            if (this.panelRenderer)
+            {
+                this.panelRenderer.UnregisterUIReloadCallback(this.OnUIReload);
+            }
+        }
+
+        private void OnUIReload(PanelRenderer renderer, VisualElement rootElement, int version)
+        {
+            if (version == this.uiVersion && this.Root == rootElement)
+            {
+                return;
+            }
+
+            this.uiVersion = version;
+            this.Root = rootElement;
+            this.BindTree();
+            this.builtHeroCount = -1;
+            this.builtAbilityUid = -1;
+            this.lastLog = "";
+            this.lastTimeline = "";
+            this.plateByUid.Clear();
+            this.Refresh();
+        }
+
+        private void BindTree()
+        {
+            this.party = this.Root.Q("party");
+            this.initiative = this.Root.Q("initiative");
+            this.abilities = this.Root.Q("abilities");
+            this.plates = this.Root.Q("plates");
+            this.actorAp = this.Root.Q("actor-ap");
+            this.tooltip = this.Root.Q("tooltip");
+            this.result = this.Root.Q("result");
+            this.logLines = this.Root.Q("log-lines");
+            this.flashToast = this.Root.Q("flash-toast");
+            this.flashText = this.Root.Q<Label>("flash-text");
+            this.inspect = this.Root.Q("inspect");
+            this.inspectName = this.Root.Q<Label>("inspect-name");
+            this.inspectBody = this.Root.Q<Label>("inspect-body");
+            this.combatLog = this.Root.Q("combat-log");
+            this.logCaret = this.Root.Q<Label>("log-caret");
+            this.actorName = this.Root.Q<Label>("actor-name");
+            this.actorApText = this.Root.Q<Label>("actor-ap-text");
+            this.actorInitial = this.Root.Q<Label>("actor-initial");
+            this.tooltipBody = this.Root.Q<Label>("tooltip-body");
+            this.resultTitle = this.Root.Q<Label>("result-title");
+            this.resultBody = this.Root.Q<Label>("result-body");
+            this.actorPortraitIcon = this.Root.Q("actor-portrait-icon");
+            this.endTurn = this.Root.Q<Button>("end-turn");
+            this.playAgain = this.Root.Q<Button>("play-again");
+            this.logToggle = this.Root.Q<Button>("log-toggle");
+            if (this.tooltipBody != null)
+            {
+                this.tooltipBody.enableRichText = true;
+            }
+
+            if (this.resultBody != null)
+            {
+                this.resultBody.enableRichText = true;
+            }
+
+            if (this.inspectBody != null)
+            {
+                this.inspectBody.enableRichText = true;
+            }
+
+            if (this.endTurn != null)
+            {
+                this.endTurn.text = "";
+                this.endTurn.style.backgroundImage = StyleKeyword.None;
+                this.endTurn.clicked -= this.OnEndTurn;
+                this.endTurn.clicked += this.OnEndTurn;
+            }
+
+            if (this.playAgain != null)
+            {
+                this.playAgain.style.backgroundImage = StyleKeyword.None;
+                this.playAgain.clicked -= this.OnPlayAgain;
+                this.playAgain.clicked += this.OnPlayAgain;
+            }
+
+            if (this.logToggle != null)
+            {
+                this.logToggle.text = "";
+                this.logToggle.style.backgroundImage = StyleKeyword.None;
+                this.logToggle.clicked -= this.OnLogToggle;
+                this.logToggle.clicked += this.OnLogToggle;
+            }
+        }
+
+        private void OnEndTurn()
+        {
+            this.UiClicked?.Invoke();
+            this.session?.EndTurn();
+        }
+
+        private void OnPlayAgain()
+        {
+            this.UiClicked?.Invoke();
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        private void OnLogToggle()
+        {
+            this.UiClicked?.Invoke();
+            this.logCollapsed = !this.logCollapsed;
+            this.ApplyLogCollapsed();
+        }
+
+        private void ApplyLogCollapsed()
+        {
+            if (this.combatLog != null)
+            {
+                this.combatLog.EnableInClassList("collapsed", this.logCollapsed);
+            }
+
+            if (this.logLines != null)
+            {
+                this.logLines.style.display = this.logCollapsed ? DisplayStyle.None : DisplayStyle.Flex;
+            }
+
+            if (this.logCaret != null)
+            {
+                this.logCaret.text = this.logCollapsed ? "▴" : "▾";
+            }
+        }
+
+        private void Update()
+        {
+            this.Refresh();
+        }
+
+        private void LateUpdate()
+        {
+            this.UpdatePlates();
+        }
+
+        public void Refresh()
+        {
+            if (this.Root == null)
+            {
+                return;
+            }
+
+            if (this.session == null || !this.session.isReady)
+            {
+                this.Root.style.display = DisplayStyle.None;
+                this.hoverAbility = -1;
+                return;
+            }
+
+            this.Root.style.display = DisplayStyle.Flex;
+            this.EnsureArt();
+            if (this.boundSession != this.session)
+            {
+                this.boundSession = this.session;
+                this.hoverAbility = -1;
+                this.lastSide = "";
+                this.lastRound = -1;
+            }
+
+            this.RefreshToast();
+            this.RefreshParty();
+            this.RefreshInitiative();
+            this.RefreshInspect();
+            this.RefreshLog();
+            this.RefreshActionBar();
+            this.RefreshTooltip();
+            this.RefreshResult();
+        }
+
+        private void RefreshToast()
+        {
+            if (this.flashToast == null || this.flashText == null)
+            {
+                return;
+            }
+
+            string side = this.session.Turns.CurrentSide ?? "";
+            int round = this.session.Turns.Round;
+            if (!this.session.isOver && (side != this.lastSide || round != this.lastRound) && !string.IsNullOrEmpty(side))
+            {
+                bool roundChanged = round != this.lastRound && round > 0;
+                this.lastSide = side;
+                this.lastRound = round;
+                if (roundChanged)
+                {
+                    this.turnToast = "Round " + round;
+                }
+                else
+                {
+                    this.turnToast = side == "enemy" ? "Enemy turn" : "Your turn";
+                }
+
+                this.turnToastUntil = Time.time + 1.8f;
+            }
+
+            string text = null;
+            if (Time.time < this.session.FlashUntil && !string.IsNullOrEmpty(this.session.FlashText))
+            {
+                text = this.session.FlashText;
+            }
+            else if (!this.session.isOver && Time.time < this.turnToastUntil)
+            {
+                text = this.turnToast;
+            }
+
+            if (string.IsNullOrEmpty(text))
+            {
+                this.flashToast.RemoveFromClassList("visible");
+                return;
+            }
+
+            this.flashText.text = StripSizeTags(text);
+            this.flashToast.AddToClassList("visible");
+        }
+
+        private void RefreshParty()
+        {
+            if (this.party == null)
+            {
+                return;
+            }
+
+            if (this.builtHeroCount != this.session.HeroUids.Count)
+            {
+                this.party.Clear();
+                for (int i = 0; i < this.session.HeroUids.Count; i++)
+                {
+                    this.party.Add(this.MakePartyCard(i));
+                }
+
+                this.builtHeroCount = this.session.HeroUids.Count;
+            }
+
+            for (int i = 0; i < this.session.HeroUids.Count; i++)
+            {
+                var card = this.party[i];
+                var c = this.session.Units[this.session.HeroUids[i]];
+                bool active = c.uid == this.session.Selected;
+                bool ready = c.isAlive && this.session.Turns.CanAct(c.uid);
+                card.EnableInClassList("selected", active);
+                card.EnableInClassList("ready", ready && !active);
+                card.EnableInClassList("fallen", !c.isAlive);
+                card.Q<Label>("party-name").text = c.displayName;
+                card.Q<Label>("party-class").text = c.isAlive ? c.className : "Fallen";
+                card.Q<Label>("party-hp").text = c.isAlive ? $"{c.hp}/{c.maxHp}" : "0/" + c.maxHp;
+                card.Q<Label>("party-status").text = PartyStatus(c, active, ready);
+                this.ApplyPortrait(card.Q("party-portrait-icon"), card.Q<Label>("party-initial"), c);
+                var forecast = this.ForecastFor(c.uid);
+                SetHpBar(card.Q("party-hp-fill"), card.Q("party-hp-preview"), c, forecast.dmg, forecast.heal, 0f);
+            }
+        }
+
+        private static string PartyStatus(UnitState c, bool active, bool ready)
+        {
+            if (!c.isAlive)
+            {
+                return "Fallen";
+            }
+
+            if (active)
+            {
+                return "Acting";
+            }
+
+            if (ready)
+            {
+                return "Ready";
+            }
+
+            if (c.isDone)
+            {
+                return "Done";
+            }
+
+            return "Waiting";
+        }
+
+        private VisualElement MakePartyCard(int index)
+        {
+            var card = new VisualElement { name = "party-card-" + index };
+            card.AddToClassList("party-card");
+            card.Add(this.MakePortraitFrame("party-portrait", "party-portrait-icon", "party-initial", false));
+            var copy = new VisualElement();
+            copy.AddToClassList("party-copy");
+            var top = new VisualElement();
+            top.AddToClassList("party-top");
+            var name = new Label { name = "party-name" };
+            name.AddToClassList("party-name");
+            var status = new Label { name = "party-status" };
+            status.AddToClassList("party-status");
+            top.Add(name);
+            top.Add(status);
+            var cls = new Label { name = "party-class" };
+            cls.AddToClassList("party-class");
+            copy.Add(top);
+            copy.Add(cls);
+            copy.Add(this.MakeHpRow("party-hp-fill", "party-hp-preview", "party-hp"));
+            card.Add(copy);
+            int captured = index;
+            card.RegisterCallback<ClickEvent>(_ =>
+            {
+                this.UiClicked?.Invoke();
+                this.session?.PartyClicked(captured);
+            });
+            return card;
+        }
+
+        private void RefreshInitiative()
+        {
+            if (this.initiative == null || this.session.Units.Count == 0)
+            {
+                return;
+            }
+
+            var living = this.LivingOrdered();
+            if (living.Count == 0)
+            {
+                this.initiative.Clear();
+                this.lastTimeline = "";
+                return;
+            }
+
+            float minWidth = 844f;
+            if (this.Root.layout.width > 0f)
+            {
+                minWidth = Mathf.Max(844f, this.Root.layout.width * 0.44f);
+            }
+
+            float chipW = 68f;
+            float sepW = 18f;
+            int rounds = 1;
+            float width = living.Count * chipW;
+            while (width < minWidth && rounds < 8)
+            {
+                rounds++;
+                width += sepW + living.Count * chipW;
+            }
+
+            string stamp = rounds + "|" + this.session.Selected + "|" + this.session.Turns.ActingUid;
+            foreach (var c in living)
+            {
+                stamp += "|" + c.uid + ":" + c.hp + ":" + (c.isDone ? 1 : 0);
+            }
+
+            if (stamp != this.lastTimeline)
+            {
+                this.lastTimeline = stamp;
+                this.initiative.Clear();
+                bool first = true;
+                for (int r = 0; r < rounds; r++)
+                {
+                    if (r > 0)
+                    {
+                        this.initiative.Add(this.MakeRoundBreak(r));
+                    }
+
+                    foreach (var c in living)
+                    {
+                        this.initiative.Add(this.MakePortraitChip(c, r, first));
+                        first = false;
+                    }
+                }
+            }
+
+            int chipIndex = 0;
+            for (int i = 0; i < this.initiative.childCount; i++)
+            {
+                var child = this.initiative[i];
+                if (child.ClassListContains("round-break"))
+                {
+                    continue;
+                }
+
+                if (chipIndex >= living.Count * rounds)
+                {
+                    break;
+                }
+
+                int round = chipIndex / living.Count;
+                var c = living[chipIndex % living.Count];
+                bool current = round == 0 && (c.uid == this.session.Selected || c.uid == this.session.Turns.ActingUid);
+                child.EnableInClassList("selected", current);
+                child.EnableInClassList("upcoming", round > 0);
+                child.EnableInClassList("spent", round == 0 && c.isDone && c.IsHero);
+                this.ApplyPortrait(child.Q(className: "portrait-icon"), child.Q<Label>(className: "portrait-initial"), c);
+                var fill = child.Q(className: "chip-hp-fill");
+                if (fill != null)
+                {
+                    fill.EnableInClassList("enemy", !c.IsHero);
+                    var forecast = this.ForecastFor(c.uid);
+                    SetHpBar(fill, child.Q(className: "chip-hp-preview"), c, forecast.dmg, forecast.heal, 0f);
+                }
+
+                chipIndex++;
+            }
+        }
+
+        private List<UnitState> LivingOrdered()
+        {
+            var list = this.OrderedUnits();
+            list.RemoveAll(c => !c.isAlive);
+            return list;
+        }
+
+        private List<UnitState> OrderedUnits()
+        {
+            var list = new List<UnitState>(this.session.Units.Values);
+            list.Sort((a, b) =>
+            {
+                if (a.initiative != b.initiative)
+                {
+                    return b.initiative.CompareTo(a.initiative);
+                }
+
+                if (a.team != b.team)
+                {
+                    return a.IsHero ? -1 : 1;
+                }
+
+                return a.uid.CompareTo(b.uid);
+            });
+            return list;
+        }
+
+        private VisualElement MakeRoundBreak(int round)
+        {
+            var mark = new VisualElement { name = "round-break-" + round };
+            mark.AddToClassList("round-break");
+            mark.pickingMode = PickingMode.Ignore;
+            return mark;
+        }
+
+        private VisualElement MakePortraitChip(UnitState c, int round, bool first)
+        {
+            var chip = new VisualElement { name = first ? "chip-" + c.uid : "chip-" + c.uid + "-r" + round };
+            chip.AddToClassList("portrait-chip");
+            chip.pickingMode = PickingMode.Ignore;
+            var frame = this.MakePortraitFrame(
+                first ? "chip-portrait" : "chip-portrait-" + c.uid + "-r" + round,
+                first ? "chip-portrait-icon" : "chip-portrait-icon-" + c.uid + "-r" + round,
+                first ? "chip-initial" : "chip-initial-" + c.uid + "-r" + round,
+                false);
+            chip.Add(frame);
+            var track = new VisualElement { name = first ? "chip-hp" : "chip-hp-" + c.uid + "-r" + round };
+            track.AddToClassList("chip-hp");
+            var preview = new VisualElement { name = first ? "chip-hp-preview" : "chip-hp-preview-" + c.uid + "-r" + round };
+            preview.AddToClassList("chip-hp-preview");
+            var fill = new VisualElement { name = first ? "chip-hp-fill" : "chip-hp-fill-" + c.uid + "-r" + round };
+            fill.AddToClassList("chip-hp-fill");
+            track.Add(preview);
+            track.Add(fill);
+            chip.Add(track);
+            return chip;
+        }
+
+        private VisualElement MakePortraitFrame(string frameName, string iconName, string initialName, bool large)
+        {
+            var frame = new VisualElement { name = frameName };
+            frame.AddToClassList("portrait-frame");
+            if (large)
+            {
+                frame.AddToClassList("portrait-lg");
+            }
+
+            var icon = new VisualElement { name = iconName };
+            icon.AddToClassList("portrait-icon");
+            icon.pickingMode = PickingMode.Ignore;
+            var initial = new Label { name = initialName };
+            initial.AddToClassList("portrait-initial");
+            initial.pickingMode = PickingMode.Ignore;
+            frame.Add(icon);
+            frame.Add(initial);
+            return frame;
+        }
+
+        private VisualElement MakeHpRow(string fillName, string previewName, string textName)
+        {
+            var hpRow = new VisualElement();
+            hpRow.AddToClassList("hp-row");
+            var track = new VisualElement();
+            track.AddToClassList("hp-track");
+            var preview = new VisualElement { name = previewName };
+            preview.AddToClassList("hp-preview");
+            var fill = new VisualElement { name = fillName };
+            fill.AddToClassList("hp-fill");
+            track.Add(preview);
+            track.Add(fill);
+            var hp = new Label { name = textName };
+            hp.AddToClassList("hp-text");
+            hpRow.Add(track);
+            hpRow.Add(hp);
+            return hpRow;
+        }
+
+        private void ApplyPortrait(VisualElement icon, Label initial, UnitState c)
+        {
+            if (icon == null)
+            {
+                return;
+            }
+
+            if (this.portraits.TryGetValue(c.uid, out var tex) && tex != null)
+            {
+                icon.style.backgroundImage = tex;
+                icon.style.backgroundColor = Color.clear;
+                icon.style.unityBackgroundImageTintColor = Color.white;
+                if (initial != null)
+                {
+                    initial.style.display = DisplayStyle.None;
+                }
+            }
+            else
+            {
+                icon.style.backgroundImage = StyleKeyword.None;
+                icon.style.backgroundColor = ColorUtil.ToUnity(c.color);
+                if (initial != null)
+                {
+                    initial.style.display = DisplayStyle.Flex;
+                    initial.text = Initial(c.displayName);
+                }
+            }
+        }
+
+        private void RefreshInspect()
+        {
+            if (this.inspect == null)
+            {
+                return;
+            }
+
+            int o = this.session.Board.InBounds(this.session.Hover) ? this.session.Board.Occupant(this.session.Hover) : 0;
+            if (o <= 0 || !this.session.Units.TryGetValue(o, out var c) || !c.isAlive || c.IsHero || this.session.ResultTitle != null)
+            {
+                this.inspect.style.display = DisplayStyle.None;
+                return;
+            }
+
+            this.inspect.style.display = DisplayStyle.Flex;
+            this.inspectName.text = c.displayName;
+            string body = $"{c.className}\nHP {c.hp}/{c.maxHp}   Armor {c.ArmorValue()}";
+            var status = c.StatusLine();
+            if (!string.IsNullOrEmpty(status))
+            {
+                body += "\n" + status;
+            }
+
+            int prevAction = this.session.Pending >= 0 ? this.session.Pending : this.session.HoverAction;
+            if (this.session.Selected > 0 && prevAction >= 0 && this.session.Actions.CheckTarget(this.session.Selected, prevAction, this.session.Hover) == "")
+            {
+                var p = this.session.Actions.Predict(this.session.Selected, prevAction, o);
+                if (p.max > 0)
+                {
+                    body += $"\n{this.session.Actions.Spec(this.session.Selected, prevAction).name}: {p.min}-{p.max} damage";
+                }
+            }
+
+            this.inspectBody.text = StripSizeTags(body);
+        }
+
+        private void RefreshLog()
+        {
+            if (this.logLines == null)
+            {
+                return;
+            }
+
+            string joined = string.Join("\n", this.session.LogLines);
+            if (joined == this.lastLog)
+            {
+                return;
+            }
+
+            this.lastLog = joined;
+            this.logLines.Clear();
+            foreach (var line in this.session.LogLines)
+            {
+                var label = new Label();
+                label.enableRichText = true;
+                label.text = StripSizeTags(line);
+                label.AddToClassList("log-line");
+                label.AddToClassList(LogClass(line));
+                label.pickingMode = PickingMode.Ignore;
+                this.logLines.Add(label);
+            }
+        }
+
+        private static string LogClass(string line)
+        {
+            string s = line.ToLowerInvariant();
+            if (s.Contains("falls") || s.Contains("defeated") || s.Contains("damage") || s.Contains("hits"))
+            {
+                return "log-harm";
+            }
+
+            if (s.Contains("heal") || s.Contains("mend") || s.Contains("restores"))
+            {
+                return "log-heal";
+            }
+
+            if (s.Contains("round") || s.Contains("initiative") || s.Contains("combat:"))
+            {
+                return "log-meta";
+            }
+
+            if (s.Contains("moves") || s.Contains("ends the turn"))
+            {
+                return "log-move";
+            }
+
+            if (s.Contains("stun") || s.Contains("root") || s.Contains("taunt") || s.Contains("weaken") || s.Contains("shield"))
+            {
+                return "log-status";
+            }
+
+            return "log-plain";
+        }
+
+        private void RefreshActionBar()
+        {
+            var bar = this.Root.Q("action-bar");
+            bool canShow = this.session.Selected > 0 && this.session.Turns.CanAct(this.session.Selected) && !this.session.isOver;
+            if (bar != null)
+            {
+                bar.style.display = canShow ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            if (!canShow)
+            {
+                this.hoverAbility = -1;
+                this.session.HoverAction = -1;
+                return;
+            }
+
+            var c = this.session.Units[this.session.Selected];
+            if (this.actorName != null)
+            {
+                this.actorName.text = c.displayName;
+            }
+
+            this.ApplyPortrait(this.actorPortraitIcon, this.actorInitial, c);
+            int spend = this.PreviewSpend();
+            if (this.actorApText != null)
+            {
+                this.actorApText.text = Mathf.Max(0, c.ap - spend) + " / " + c.maxAp + " AP";
+            }
+
+            FillAp(this.actorAp, c.ap, c.maxAp, spend);
+
+            int n = this.session.Actions.Count(this.session.Selected);
+            if (this.builtAbilityUid != this.session.Selected || this.builtAbilityCount != n)
+            {
+                this.RebuildAbilities(n);
+            }
+
+            for (int i = 0; i < this.abilityButtons.Count; i++)
+            {
+                var btn = this.abilityButtons[i];
+                var sp = this.session.Actions.Spec(this.session.Selected, i);
+                string reason = this.session.Actions.Check(this.session.Selected, i);
+                bool ok = reason == "";
+                int cd = c.cooldowns[i];
+                btn.EnableInClassList("selected", this.session.Pending == i);
+                btn.EnableInClassList("disabled", !ok);
+                btn.tooltip = sp != null ? (ok ? sp.name : reason) : "";
+                var cost = btn.Q<Label>("ability-cost");
+                if (cost != null)
+                {
+                    cost.text = this.session.Actions.Cost(this.session.Selected, i).ToString();
+                }
+
+                var cdOverlay = btn.Q("ability-cd");
+                var cdText = btn.Q<Label>("ability-cd-text");
+                if (cdOverlay != null)
+                {
+                    cdOverlay.EnableInClassList("visible", cd > 0);
+                }
+
+                if (cdText != null)
+                {
+                    cdText.text = cd > 0 ? cd.ToString() : "";
+                }
+
+                this.SetAbilityIcon(btn.Q("ability-icon"), sp);
+            }
+
+            this.session.HoverAction = this.hoverAbility;
+        }
+
+        private void RebuildAbilities(int n)
+        {
+            this.abilities.Clear();
+            this.abilityButtons.Clear();
+            this.builtAbilityUid = this.session.Selected;
+            this.builtAbilityCount = n;
+            this.hoverAbility = -1;
+            for (int i = 0; i < n; i++)
+            {
+                int index = i;
+                var btn = new Button { name = "ability-" + i, text = "" };
+                btn.AddToClassList("ability");
+                btn.style.backgroundImage = StyleKeyword.None;
+                var icon = new VisualElement { name = "ability-icon" };
+                icon.AddToClassList("ability-icon");
+                icon.pickingMode = PickingMode.Ignore;
+                var cdOverlay = new VisualElement { name = "ability-cd" };
+                cdOverlay.AddToClassList("ability-cd");
+                cdOverlay.pickingMode = PickingMode.Ignore;
+                var cdText = new Label { name = "ability-cd-text" };
+                cdText.AddToClassList("ability-cd-text");
+                cdText.pickingMode = PickingMode.Ignore;
+                cdOverlay.Add(cdText);
+                var key = new Label((i + 1).ToString()) { name = "ability-key" };
+                key.AddToClassList("ability-key");
+                key.pickingMode = PickingMode.Ignore;
+                var cost = new Label { name = "ability-cost" };
+                cost.AddToClassList("ability-cost");
+                cost.pickingMode = PickingMode.Ignore;
+                btn.Add(icon);
+                btn.Add(cdOverlay);
+                btn.Add(key);
+                btn.Add(cost);
+                btn.clicked += () =>
+                {
+                    this.UiClicked?.Invoke();
+                    this.session?.ChooseAbility(index);
+                };
+                btn.RegisterCallback<PointerEnterEvent>(_ => this.hoverAbility = index);
+                btn.RegisterCallback<PointerLeaveEvent>(_ =>
+                {
+                    if (this.hoverAbility == index)
+                    {
+                        this.hoverAbility = -1;
+                    }
+                });
+                this.abilities.Add(btn);
+                this.abilityButtons.Add(btn);
+            }
+        }
+
+        private void RefreshTooltip()
+        {
+            if (this.tooltip == null)
+            {
+                return;
+            }
+
+            string text = null;
+            if (this.hoverAbility >= 0 && this.session.Selected > 0)
+            {
+                text = this.session.Actions.Describe(this.session.Selected, this.hoverAbility);
+            }
+
+            if (string.IsNullOrEmpty(text))
+            {
+                this.tooltip.RemoveFromClassList("visible");
+                return;
+            }
+
+            this.tooltipBody.text = StripSizeTags(text);
+            this.tooltip.AddToClassList("visible");
+            this.tooltip.style.left = this.Root.layout.width * 0.5f - 170f;
+            this.tooltip.style.top = this.Root.layout.height - 240f;
+        }
+
+        private void RefreshResult()
+        {
+            if (this.result == null)
+            {
+                return;
+            }
+
+            bool show = this.session.ResultTitle != null;
+            this.result.EnableInClassList("visible", show);
+            if (!show)
+            {
+                return;
+            }
+
+            this.resultTitle.text = this.session.ResultTitle;
+            this.resultTitle.EnableInClassList("victory", this.session.ResultTitle == "Victory");
+            this.resultTitle.EnableInClassList("defeat", this.session.ResultTitle != "Victory");
+            this.resultBody.text = this.session.ResultBody ?? "";
+        }
+
+        private void UpdatePlates()
+        {
+            if (this.plates == null || this.cam == null || this.views == null || this.session == null || !this.session.isReady)
+            {
+                return;
+            }
+
+            foreach (var kv in this.views)
+            {
+                var view = kv.Value;
+                if (view == null || view.State == null)
+                {
+                    continue;
+                }
+
+                var c = view.State;
+                if (!this.plateByUid.TryGetValue(c.uid, out var plate))
+                {
+                    plate = this.MakePlate(c.uid);
+                    this.plates.Add(plate);
+                    this.plateByUid[c.uid] = plate;
+                }
+
+                if (!c.isAlive)
+                {
+                    plate.style.display = DisplayStyle.None;
+                    continue;
+                }
+
+                var sp = this.cam.WorldToScreenPoint(view.transform.position + Vector3.up * (1.85f * view.transform.localScale.y));
+                if (sp.z < 0 || this.Root.panel == null)
+                {
+                    plate.style.display = DisplayStyle.None;
+                    continue;
+                }
+
+                plate.style.display = DisplayStyle.Flex;
+                Vector2 panelPos = this.ScreenToHud(new Vector2(sp.x, sp.y));
+                plate.style.left = panelPos.x - 74f;
+                plate.style.top = panelPos.y - 34f;
+                plate.EnableInClassList("enemy", !c.IsHero);
+                plate.EnableInClassList("selected", c.uid == this.session.Selected || c.uid == this.session.Turns.ActingUid);
+                plate.Q<Label>("plate-name").text = c.displayName;
+                var fill = plate.Q("plate-hp-fill");
+                var forecast = this.ForecastFor(c.uid);
+                SetHpBar(fill, plate.Q("plate-hp-preview"), c, forecast.dmg, forecast.heal, 82f);
+                var predict = plate.Q<Label>("plate-predict");
+                if (forecast.dmg > 0)
+                {
+                    predict.text = forecast.dmgMin == forecast.dmg ? forecast.dmg.ToString() : $"{forecast.dmgMin}-{forecast.dmg}";
+                }
+                else if (forecast.heal > 0)
+                {
+                    predict.text = "+" + forecast.heal;
+                }
+                else
+                {
+                    predict.text = "";
+                }
+            }
+        }
+
+        private VisualElement MakePlate(int uid)
+        {
+            var plate = new VisualElement { name = "plate-" + uid };
+            plate.AddToClassList("plate");
+            plate.pickingMode = PickingMode.Ignore;
+            var name = new Label { name = "plate-name" };
+            name.AddToClassList("plate-name");
+            name.pickingMode = PickingMode.Ignore;
+            var track = new VisualElement { name = "plate-hp" };
+            track.AddToClassList("plate-hp");
+            track.pickingMode = PickingMode.Ignore;
+            var preview = new VisualElement { name = "plate-hp-preview" };
+            preview.AddToClassList("plate-hp-preview");
+            preview.pickingMode = PickingMode.Ignore;
+            var fill = new VisualElement { name = "plate-hp-fill" };
+            fill.AddToClassList("plate-hp-fill");
+            fill.pickingMode = PickingMode.Ignore;
+            track.Add(preview);
+            track.Add(fill);
+            var predict = new Label { name = "plate-predict" };
+            predict.AddToClassList("plate-predict");
+            predict.pickingMode = PickingMode.Ignore;
+            plate.Add(name);
+            plate.Add(track);
+            plate.Add(predict);
+            return plate;
+        }
+
+        private int PreviewSpend()
+        {
+            if (this.session.Selected <= 0 || !this.session.Turns.CanAct(this.session.Selected))
+            {
+                return 0;
+            }
+
+            int action = this.session.Pending >= 0 ? this.session.Pending : this.hoverAbility;
+            if (action >= 0 && this.session.Actions.Check(this.session.Selected, action) == "")
+            {
+                return this.session.Actions.Cost(this.session.Selected, action);
+            }
+
+            if (this.session.Pending < 0 && this.session.Board.InBounds(this.session.Hover) && this.session.Actions.CanMove(this.session.Selected, this.session.Hover) == "")
+            {
+                return this.session.Actions.MoveCost(this.session.Selected, this.session.Hover);
+            }
+
+            return 0;
+        }
+
+        private (int dmgMin, int dmg, int heal) ForecastFor(int targetUid)
+        {
+            int action = this.session.Pending >= 0 ? this.session.Pending : this.hoverAbility;
+            if (this.session.Selected <= 0 || action < 0)
+            {
+                return (0, 0, 0);
+            }
+
+            if (!this.session.Units.TryGetValue(targetUid, out var target) || !target.isAlive)
+            {
+                return (0, 0, 0);
+            }
+
+            if (!this.session.Board.InBounds(this.session.Hover))
+            {
+                return (0, 0, 0);
+            }
+
+            if (this.session.Actions.CheckTarget(this.session.Selected, action, this.session.Hover) != "")
+            {
+                return (0, 0, 0);
+            }
+
+            var hit = this.session.Board.Affected(this.session.Units[this.session.Selected], this.session.Actions.Spec(this.session.Selected, action), this.session.Hover);
+            if (!hit.Contains(targetUid))
+            {
+                return (0, 0, 0);
+            }
+
+            var dmg = this.session.Actions.Predict(this.session.Selected, action, targetUid);
+            int heal = this.PredictHeal(this.session.Selected, action, targetUid);
+            return (dmg.min, dmg.max, heal);
+        }
+
+        private int PredictHeal(int uid, int i, int targetUid)
+        {
+            var sp = this.session.Actions.Spec(uid, i);
+            var c = this.session.Units[uid];
+            int heal = 0;
+            foreach (var e in sp.effects)
+            {
+                if (e.type != EffectKind.Heal)
+                {
+                    continue;
+                }
+
+                heal += e.max + c.StatOf(e.stat) / 2;
+            }
+
+            if (heal <= 0)
+            {
+                return 0;
+            }
+
+            var t = this.session.Units[targetUid];
+            return Mathf.Min(heal, t.maxHp - t.hp);
+        }
+
+        private Vector2 ScreenToHud(Vector2 screenBottomLeft)
+        {
+            Vector2 panelPos = RuntimePanelUtils.ScreenToPanel(this.Root.panel, screenBottomLeft);
+            panelPos.y = this.Root.layout.height - panelPos.y;
+            return panelPos;
+        }
+
+        private static void FillAp(VisualElement row, int ap, int maxAp, int spend)
+        {
+            if (row == null)
+            {
+                return;
+            }
+
+            if (row.childCount != maxAp)
+            {
+                row.Clear();
+                for (int i = 0; i < maxAp; i++)
+                {
+                    var pip = new VisualElement();
+                    pip.AddToClassList("ap-pip");
+                    row.Add(pip);
+                }
+            }
+
+            int keep = Mathf.Max(0, ap - Mathf.Max(0, spend));
+            for (int i = 0; i < row.childCount; i++)
+            {
+                row[i].EnableInClassList("filled", i < keep);
+                row[i].EnableInClassList("spend", i >= keep && i < ap);
+            }
+        }
+
+        private static void SetHpBar(VisualElement fill, VisualElement preview, UnitState c, int damage, int heal, float maxWidth)
+        {
+            if (fill == null || c.maxHp <= 0)
+            {
+                return;
+            }
+
+            float current = Mathf.Clamp01((float)c.hp / c.maxHp);
+            float shown = current;
+            float previewAmt = current;
+            if (preview != null)
+            {
+                preview.EnableInClassList("damage", damage > 0);
+                preview.EnableInClassList("heal", heal > 0 && damage <= 0);
+                if (damage > 0)
+                {
+                    shown = Mathf.Clamp01((float)Mathf.Max(0, c.hp - damage) / c.maxHp);
+                    previewAmt = current;
+                }
+                else if (heal > 0)
+                {
+                    shown = current;
+                    previewAmt = Mathf.Clamp01((float)Mathf.Min(c.maxHp, c.hp + heal) / c.maxHp);
+                }
+                else
+                {
+                    previewAmt = 0f;
+                }
+
+                SetFill(preview, previewAmt, maxWidth);
+            }
+
+            SetFill(fill, shown, maxWidth > 0f ? Mathf.Max(0f, maxWidth - 2f) : 0f);
+        }
+
+        private static void SetFill(VisualElement fill, float t, float maxWidth = 0f)
+        {
+            if (fill == null)
+            {
+                return;
+            }
+
+            t = Mathf.Clamp01(t);
+            if (maxWidth > 0f)
+            {
+                fill.style.width = maxWidth * t;
+            }
+            else
+            {
+                fill.style.width = Length.Percent(t * 100f);
+            }
+        }
+
+        private void EnsureArt()
+        {
+            if (this.art == null)
+            {
+                throw new System.InvalidOperationException("CombatHud requires a HudArtCatalog.");
+            }
+
+            if (this.session == null)
+            {
+                return;
+            }
+
+            foreach (var unit in this.session.Units.Values)
+            {
+                if (this.portraits.ContainsKey(unit.uid))
+                {
+                    continue;
+                }
+
+                var tex = this.art.Portrait(unit.defId);
+                if (tex != null)
+                {
+                    this.portraits[unit.uid] = tex;
+                }
+            }
+        }
+
+        private void SetAbilityIcon(VisualElement icon, AbilityDef spec)
+        {
+            if (icon == null)
+            {
+                return;
+            }
+
+            var sprite = this.art != null && spec != null ? this.art.AbilityIcon(spec.id) : null;
+            if (sprite != null)
+            {
+                icon.style.backgroundImage = new StyleBackground(sprite);
+            }
+            else
+            {
+                icon.style.backgroundImage = StyleKeyword.None;
+            }
+        }
+
+        private static string Initial(string name)
+        {
+            return string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1).ToUpperInvariant();
+        }
+
+        private static string StripSizeTags(string s)
+        {
+            if (string.IsNullOrEmpty(s))
+            {
+                return "";
+            }
+
+            return s.Replace("<size=12>", "").Replace("<size=13>", "").Replace("</size>", "");
+        }
+    }
+}

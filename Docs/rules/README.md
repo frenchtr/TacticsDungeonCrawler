@@ -2,7 +2,7 @@
 
 These documents define how this project should be designed, written, organized, and tested.
 
-They apply to new and changed work. Existing code has not been migrated to these rules yet. Do not change code solely to fit these rules unless that work is explicitly requested.
+They apply to new and changed work. The project has been aligned to these rules.
 
 | Document | Purpose |
 | --- | --- |

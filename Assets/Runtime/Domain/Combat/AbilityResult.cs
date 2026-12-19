@@ -1,0 +1,18 @@
+using System.Collections.Generic;
+
+namespace Tactics.Runtime.Domain.Combat
+{
+    public class AbilityResult
+    {
+        public bool isOk;
+        public string fail = "";
+        public int uid;
+        public int index;
+        public HexCoord target;
+        public bool isTelegraph;
+        public bool hasTeleported;
+        public List<int> hits = new List<int>();
+        public List<string> logs = new List<string>();
+        public string banner;
+    }
+}

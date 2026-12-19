@@ -1,0 +1,494 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tactics.Runtime.Domain.Data;
+
+namespace Tactics.Runtime.Domain.Combat
+{
+    public class UnitState
+    {
+        public int uid;
+        public string displayName;
+        public string team;
+        public string defId;
+        public string className;
+        public string roles;
+        public string ai;
+        public ColorRgba color;
+        public int hp;
+        public int maxHp;
+        public int ap;
+        public int maxAp;
+        public int initiative;
+        public int moveRange;
+        public int movedThisTurn;
+        public int armor;
+        public int str;
+        public int dex;
+        public int intl;
+        public int con;
+        public HexCoord cell;
+        public bool isAlive = true;
+        public bool isDone;
+        public bool isStunnedNow;
+        public bool isRootedNow;
+        public bool hasUsedSpell;
+        public bool isTelegraphPending;
+        public int tauntSourceUid;
+        public float bodyScale = 1f;
+
+        public readonly Dictionary<string, StatusState> statuses = new Dictionary<string, StatusState>();
+        public readonly List<AbilityDef> abilities = new List<AbilityDef>();
+        public readonly List<int> cooldowns = new List<int>();
+        public readonly List<ModDef> perks = new List<ModDef>();
+        public readonly List<PassiveDef> passives = new List<PassiveDef>();
+        public readonly List<string> gearIds = new List<string>();
+        public readonly List<FloatCue> pendingFloats = new List<FloatCue>();
+
+        public bool IsHero => this.team == "hero";
+
+        public string Tag => $"<color=#{this.color.ToHtmlRgb()}>{this.displayName}</color>";
+
+        private GameCatalog catalog;
+        private CombatRules rules;
+        private CombatRandom random;
+        private float dmgScale = 1f;
+        private float armorScale = 1f;
+        private bool isFirstTurn = true;
+
+        public void Init(int uid, string team, string defId, HexCoord cell, CombatRules rules, EncounterDef enc, GameCatalog catalog, CombatRandom random)
+        {
+            this.uid = uid;
+            this.team = team;
+            this.defId = defId;
+            this.cell = cell;
+            this.rules = rules;
+            this.catalog = catalog;
+            this.random = random;
+            this.maxAp = CombatMath.Max(1, rules.maxAp);
+            this.armorScale = rules.armorScale;
+            this.bodyScale = 1f;
+
+            if (this.IsHero)
+            {
+                var d = catalog.Heroes[defId];
+                this.color = d.color;
+                this.displayName = d.name;
+                this.className = d.cls;
+                this.roles = d.roles;
+                this.str = d.str;
+                this.dex = d.dex;
+                this.intl = d.intl;
+                this.con = d.con;
+                this.armor = d.armor;
+                this.moveRange = d.moveRange;
+                this.initiative = d.initiative + random.Range(1, 5);
+                this.dmgScale = rules.heroDamageScale;
+                if (enc.equipment)
+                {
+                    foreach (var itemId in d.equipment)
+                    {
+                        if (!catalog.Items.TryGetValue(itemId, out var it))
+                        {
+                            continue;
+                        }
+
+                        this.str += it.str;
+                        this.dex += it.dex;
+                        this.intl += it.intl;
+                        this.con += it.con;
+                        this.armor += it.armor;
+                        if (it.perk != null)
+                        {
+                            this.perks.Add(it.perk);
+                        }
+
+                        this.gearIds.Add(itemId);
+                    }
+                }
+
+                this.maxHp = CombatMath.Max(1, CombatRules.RoundHalfUp((12 + this.con * 4) * rules.heroHealthScale));
+                foreach (var a in d.abilities)
+                {
+                    this.abilities.Add(this.CloneAbility(a.id, a.supports, enc));
+                    this.cooldowns.Add(0);
+                }
+
+                if (enc.passives)
+                {
+                    foreach (var p in d.passives)
+                    {
+                        this.passives.Add(catalog.Passives[p]);
+                    }
+                }
+            }
+            else
+            {
+                var d = catalog.Enemies[defId];
+                this.color = d.color;
+                this.displayName = d.shortName;
+                this.className = d.name;
+                this.roles = d.ai;
+                this.ai = d.ai;
+                this.str = d.str;
+                this.dex = d.dex;
+                this.intl = d.intl;
+                this.con = d.con;
+                this.armor = d.armor;
+                this.moveRange = d.moveRange;
+                this.initiative = d.initiative + random.Range(1, 5);
+                this.dmgScale = rules.enemyStrength;
+                this.maxHp = CombatMath.Max(1, CombatRules.RoundHalfUp(d.hp * rules.enemyStrength));
+                foreach (var a in d.abilities)
+                {
+                    this.abilities.Add(this.CloneAbility(a, Array.Empty<string>(), enc));
+                    this.cooldowns.Add(0);
+                }
+
+                this.bodyScale = d.scale;
+            }
+
+            this.hp = this.maxHp;
+            this.isAlive = true;
+            this.isFirstTurn = true;
+            this.ap = CombatMath.Min(this.maxAp, rules.startAp);
+        }
+
+        private AbilityDef CloneAbility(string id, string[] supports, EncounterDef enc)
+        {
+            var sp = this.catalog.Abilities[id].Clone();
+            if (enc.supports && supports != null)
+            {
+                foreach (var sid in supports)
+                {
+                    if (this.catalog.Supports.TryGetValue(sid, out var s) && sp.Matches(s.requires))
+                    {
+                        sp.Apply(s);
+                        sp.supportNames.Add(s.name);
+                    }
+                }
+            }
+
+            if (enc.equipment)
+            {
+                foreach (var p in this.perks)
+                {
+                    if (sp.Matches(p.requires))
+                    {
+                        sp.Apply(p);
+                        sp.perkNames.Add(p.name);
+                    }
+                }
+            }
+
+            return sp;
+        }
+
+        public int StatOf(StatKind s)
+        {
+            return s == StatKind.Str ? this.str : s == StatKind.Dex ? this.dex : s == StatKind.Int ? this.intl : s == StatKind.Con ? this.con : 0;
+        }
+
+        public int PassiveValue(Func<PassiveDef, int> f)
+        {
+            foreach (var p in this.passives)
+            {
+                int v = f(p);
+                if (v != 0)
+                {
+                    return v;
+                }
+            }
+
+            return 0;
+        }
+
+        public string PassiveName(Func<PassiveDef, int> f)
+        {
+            foreach (var p in this.passives)
+            {
+                if (f(p) != 0)
+                {
+                    return p.name;
+                }
+            }
+
+            return "";
+        }
+
+        public float PassiveBonusVs(UnitState t)
+        {
+            foreach (var p in this.passives)
+            {
+                if (p.bonusVs != null && p.bonusVs.Any(t.HasStatus))
+                {
+                    return p.bonusMult;
+                }
+            }
+
+            return 1f;
+        }
+
+        public bool BeginTurn(bool useStatuses)
+        {
+            if (!this.isAlive)
+            {
+                return false;
+            }
+
+            if (this.isFirstTurn)
+            {
+                this.isFirstTurn = false;
+                this.ap = CombatMath.Min(this.maxAp, this.rules.startAp);
+            }
+            else
+            {
+                this.ap = CombatMath.Min(this.maxAp, this.ap + this.rules.apPerRound);
+            }
+
+            this.movedThisTurn = 0;
+            this.hasUsedSpell = false;
+            this.isDone = false;
+            for (int i = 0; i < this.cooldowns.Count; i++)
+            {
+                if (this.cooldowns[i] > 0)
+                {
+                    this.cooldowns[i]--;
+                }
+            }
+
+            int regen = this.PassiveValue(p => p.turnStartHeal);
+            if (regen > 0 && this.hp < this.maxHp)
+            {
+                this.HealBy(regen);
+            }
+
+            this.isStunnedNow = false;
+            this.isRootedNow = false;
+            this.tauntSourceUid = 0;
+            if (useStatuses)
+            {
+                foreach (var kv in this.statuses.ToList())
+                {
+                    var def = this.catalog.Statuses[kv.Key];
+                    if (def.dot > 0 && this.isAlive)
+                    {
+                        this.TrueDamage(def.dot * kv.Value.stacks);
+                    }
+                }
+
+                if (!this.isAlive)
+                {
+                    return false;
+                }
+
+                this.isStunnedNow = this.statuses.ContainsKey("stun");
+                this.isRootedNow = this.statuses.ContainsKey("root");
+                if (this.statuses.TryGetValue("taunt", out var ts) && ts.source > 0)
+                {
+                    this.tauntSourceUid = ts.source;
+                }
+
+                foreach (var id in this.statuses.Keys.ToList())
+                {
+                    if (--this.statuses[id].dur <= 0)
+                    {
+                        this.statuses.Remove(id);
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        public bool SpendAP(int n)
+        {
+            if (n > this.ap)
+            {
+                return false;
+            }
+
+            this.ap -= n;
+            return true;
+        }
+
+        public void GainAP(int n)
+        {
+            this.ap += n;
+            this.Float($"+{n} AP", GameCatalog.Hex("FFD54A"));
+        }
+
+        public int ArmorValue()
+        {
+            int a = CombatRules.RoundHalfUp(this.armor * this.armorScale);
+            if (this.statuses.ContainsKey("guard"))
+            {
+                a += this.catalog.Statuses["guard"].armor;
+            }
+
+            return a;
+        }
+
+        public float DamageMultiplier()
+        {
+            return this.statuses.ContainsKey("weaken") ? this.catalog.Statuses["weaken"].mult * this.dmgScale : this.dmgScale;
+        }
+
+        public int TakeDamage(int amount)
+        {
+            if (!this.isAlive)
+            {
+                return 0;
+            }
+
+            int dmg = CombatMath.Max(1, amount - this.ArmorValue());
+            int absorbed = 0;
+            if (this.statuses.TryGetValue("shield", out var sh) && sh.amount > 0)
+            {
+                absorbed = CombatMath.Min(sh.amount, dmg);
+                sh.amount -= absorbed;
+                dmg -= absorbed;
+                if (sh.amount <= 0)
+                {
+                    this.statuses.Remove("shield");
+                }
+            }
+
+            this.hp -= dmg;
+            this.Float((dmg > 0 ? "-" + dmg : "Blocked") + (absorbed > 0 ? $" ({absorbed} absorbed)" : ""),
+                this.IsHero ? GameCatalog.Hex("FF5A5A") : ColorRgba.White);
+            if (this.hp <= 0)
+            {
+                this.Die();
+            }
+
+            return dmg;
+        }
+
+        public void TrueDamage(int amount)
+        {
+            this.hp -= amount;
+            this.Float("-" + amount, GameCatalog.Hex("FF8A3D"));
+            if (this.hp <= 0)
+            {
+                this.Die();
+            }
+        }
+
+        public int HealBy(int amount)
+        {
+            int before = this.hp;
+            this.hp = CombatMath.Min(this.maxHp, this.hp + amount);
+            this.Float("+" + (this.hp - before), GameCatalog.Hex("7CFF9A"));
+            return this.hp - before;
+        }
+
+        private void Die()
+        {
+            this.isAlive = false;
+            this.hp = 0;
+        }
+
+        public void AddStatus(string id, int dur, int amount, int source)
+        {
+            if (!this.catalog.Statuses.TryGetValue(id, out var def))
+            {
+                return;
+            }
+
+            if (this.statuses.TryGetValue(id, out var s))
+            {
+                s.dur = CombatMath.Max(s.dur, dur);
+                if (def.stacks)
+                {
+                    s.stacks = CombatMath.Min(3, s.stacks + 1);
+                }
+
+                if (amount > 0)
+                {
+                    s.amount = CombatMath.Max(s.amount, amount);
+                }
+
+                if (source > 0)
+                {
+                    s.source = source;
+                }
+            }
+            else
+            {
+                this.statuses[id] = new StatusState { dur = dur, stacks = 1, amount = amount, source = source };
+            }
+
+            this.Float(def.name, def.color);
+        }
+
+        public bool HasStatus(string id)
+        {
+            return this.statuses.ContainsKey(id);
+        }
+
+        public string StatusLine()
+        {
+            var parts = new List<string>();
+            foreach (var kv in this.statuses)
+            {
+                var def = this.catalog.Statuses[kv.Key];
+                var txt = def.name;
+                if (kv.Key == "shield")
+                {
+                    txt += " " + kv.Value.amount;
+                }
+
+                if (def.stacks && kv.Value.stacks > 1)
+                {
+                    txt += " x" + kv.Value.stacks;
+                }
+
+                parts.Add($"<color=#{def.color.ToHtmlRgb()}>{txt}</color>");
+            }
+
+            if (this.isTelegraphPending)
+            {
+                parts.Add("<color=#FF4040>Winding up!</color>");
+            }
+
+            return string.Join(" ", parts);
+        }
+
+        public string Describe()
+        {
+            var s = $"<b>{this.Tag}</b>  <color=#B8B0A0>{this.className}</color>\n" +
+                    $"HP {this.hp}/{this.maxHp}   AP {this.ap}/{this.maxAp}   Armor {this.ArmorValue()}\n" +
+                    $"STR {this.str}  DEX {this.dex}  INT {this.intl}  CON {this.con}   Init {this.initiative}";
+            var st = this.StatusLine();
+            if (st != "")
+            {
+                s += "\n" + st;
+            }
+
+            if (this.gearIds.Count > 0)
+            {
+                s += "\n<color=#B8B0A0>Gear: " + string.Join(", ", this.gearIds.Select(g => this.catalog.Items[g].name)) + "</color>";
+            }
+
+            foreach (var p in this.passives)
+            {
+                s += $"\n<color=#FFD54A>{p.name}</color>: {p.desc}";
+            }
+
+            return s;
+        }
+
+        private void Float(string text, ColorRgba col)
+        {
+            this.pendingFloats.Add(new FloatCue { uid = this.uid, text = text, color = col });
+        }
+
+        public List<FloatCue> DrainFloats()
+        {
+            var copy = new List<FloatCue>(this.pendingFloats);
+            this.pendingFloats.Clear();
+            return copy;
+        }
+    }
+}

@@ -1,0 +1,168 @@
+using System.Collections.Generic;
+using Tactics.Runtime.Application.Combat;
+using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Infrastructure.Rendering;
+using UnityEngine;
+
+namespace Tactics.Runtime.Presentation.Combat
+{
+    public class BoardView
+    {
+        private readonly Dictionary<HexCoord, Renderer> tiles = new Dictionary<HexCoord, Renderer>();
+        private static readonly HexCoord None = HexCoord.None;
+        private readonly GameObject tilePrefab;
+        private readonly GameObject rockPrefab;
+
+        private static readonly Color CheckA = ColorUtil.Hex("6E6A62");
+        private static readonly Color CheckB = ColorUtil.Hex("68645C");
+        private static readonly Color Reach = ColorUtil.Hex("3A8EAE");
+        private static readonly Color Path = ColorUtil.Hex("8BE7FF");
+        private static readonly Color Range = ColorUtil.Hex("8A6A3A");
+        private static readonly Color Enemy = ColorUtil.Hex("D24A3A");
+        private static readonly Color Ally = ColorUtil.Hex("3EAE68");
+        private static readonly Color Aoe = ColorUtil.Hex("E0B04A");
+        private static readonly Color Telegraph = ColorUtil.Hex("A8222A");
+        private static readonly Color Active = ColorUtil.Hex("D4B06A");
+        private static readonly Color Hover = ColorUtil.Hex("B0AAA0");
+
+        public BoardView(GameObject tilePrefab, GameObject rockPrefab)
+        {
+            this.tilePrefab = tilePrefab;
+            this.rockPrefab = rockPrefab;
+        }
+
+        public void Build(CombatSession session)
+        {
+            if (this.tilePrefab == null || this.rockPrefab == null)
+            {
+                throw new System.InvalidOperationException("BoardView requires tile and rock prefabs.");
+            }
+
+            var enc = session.Encounter;
+            var root = new GameObject("Board").transform;
+            foreach (var cell in Hex.MapCells(enc.radius))
+            {
+                var tile = Object.Instantiate(this.tilePrefab, root);
+                tile.name = $"Tile {cell.q},{cell.r}";
+                tile.transform.position = HexWorld.ToWorld(cell, -0.125f);
+                var rend = tile.GetComponent<Renderer>();
+                if (rend == null)
+                {
+                    throw new System.InvalidOperationException("Hex tile prefab is missing a Renderer.");
+                }
+
+                rend.sharedMaterial = UrpMaterials.Make(CheckA);
+                this.tiles[cell] = rend;
+            }
+
+            foreach (var r in enc.rocks)
+            {
+                var rock = Object.Instantiate(this.rockPrefab, root);
+                rock.name = "Rock";
+                var world = HexWorld.ToWorld(r);
+                rock.transform.position = new Vector3(world.x, 0.45f, world.z);
+                rock.transform.localScale = new Vector3(0.8f, 0.9f, 0.8f);
+                rock.transform.rotation = Quaternion.Euler(0, Random.Range(0, 60), 0);
+                var renderer = rock.GetComponent<Renderer>();
+                if (renderer == null)
+                {
+                    throw new System.InvalidOperationException("Rock prefab is missing a Renderer.");
+                }
+
+                renderer.sharedMaterial = UrpMaterials.Make(ColorUtil.Hex("3F3A34"));
+            }
+        }
+
+        public void Paint(CombatSession session, Dictionary<HexCoord, int> reach)
+        {
+            var range = new HashSet<HexCoord>();
+            var valid = new HashSet<HexCoord>();
+            var aoe = new HashSet<HexCoord>();
+            var path = new HashSet<HexCoord>();
+            var tele = new HashSet<HexCoord>();
+            bool isAbility = false;
+            bool isValidAlly = false;
+            var active = None;
+            int selected = session.Selected;
+            UnitState sel = selected > 0 && session.Units.TryGetValue(selected, out var s0) ? s0 : null;
+            if (sel != null && !session.IsPlayerLocked)
+            {
+                active = sel.cell;
+                var sp = session.Actions.Spec(selected, session.Pending >= 0 ? session.Pending : session.HoverAction);
+                if (sp != null)
+                {
+                    isAbility = true;
+                    session.Board.Cells(sel, sp, range, valid);
+                    isValidAlly = sp.target == TargetKind.Ally || sp.target == TargetKind.Tile;
+                    if (sp.aoe > 0 && valid.Contains(session.Hover))
+                    {
+                        Hex.Disk(session.Hover, sp.aoe, aoe);
+                    }
+                }
+                else if (reach.TryGetValue(session.Hover, out int st) && st > 0)
+                {
+                    foreach (var p in session.Board.PathCells(selected, session.Hover))
+                    {
+                        path.Add(p);
+                    }
+                }
+            }
+            else if (session.Units.TryGetValue(session.Turns.ActingUid, out var acting))
+            {
+                active = acting.cell;
+            }
+
+            foreach (var t in session.Actions.telegraphs)
+            {
+                Hex.Disk(t.cell, t.radius, tele);
+            }
+
+            foreach (var kv in this.tiles)
+            {
+                var k = kv.Key;
+                Color col = (k.q + k.r) % 2 == 0 ? CheckA : CheckB;
+                if (isAbility)
+                {
+                    if (range.Contains(k))
+                    {
+                        col = Range;
+                    }
+
+                    if (valid.Contains(k))
+                    {
+                        col = isValidAlly ? Ally : Enemy;
+                    }
+
+                    if (aoe.Contains(k))
+                    {
+                        col = Aoe;
+                    }
+                }
+                else
+                {
+                    if (reach.TryGetValue(k, out int st) && st > 0)
+                    {
+                        col = path.Contains(k) ? Path : Reach;
+                    }
+                    else if (k == session.Hover)
+                    {
+                        col = Hover;
+                    }
+                }
+
+                if (k == active)
+                {
+                    col = Active;
+                }
+
+                if (tele.Contains(k))
+                {
+                    col = (aoe.Contains(k) || path.Contains(k)) ? new Color(1f, 0.45f, 0.3f) : Telegraph;
+                }
+
+                UrpMaterials.Tint(kv.Value, col);
+            }
+        }
+    }
+}
