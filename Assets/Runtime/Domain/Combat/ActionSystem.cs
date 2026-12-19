@@ -14,6 +14,7 @@ namespace Tactics.Runtime.Domain.Combat
         private readonly Dictionary<int, UnitState> units;
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
+        private readonly EffectResolver effects;
         public readonly List<Telegraph> telegraphs = new List<Telegraph>();
         public Func<bool> busyCheck;
         public Action<int> onDefeated;
@@ -27,6 +28,7 @@ namespace Tactics.Runtime.Domain.Combat
             this.units = units;
             this.catalog = catalog;
             this.random = random;
+            this.effects = new EffectResolver(enc, catalog, random);
         }
 
         private bool IsBusy => this.busyCheck != null && this.busyCheck();
@@ -191,38 +193,7 @@ namespace Tactics.Runtime.Domain.Combat
 
         private void ApplyEffects(UnitState src, AbilityDef sp, UnitState t, AbilityResult result)
         {
-            foreach (var e in sp.effects)
-            {
-                if (!t.isAlive)
-                {
-                    break;
-                }
-
-                switch (e.type)
-                {
-                    case EffectKind.Damage:
-                        int raw = this.random.Range(e.min, e.max + 1) + src.StatOf(e.stat) / 2;
-                        int dealt = t.TakeDamage(CombatRules.RoundHalfUp(raw * this.DamageMult(src, t, sp)));
-                        result.logs.Add($"{src.Tag} {sp.name} hits {t.Tag} for {dealt}.");
-                        if (!t.isAlive)
-                        {
-                            this.OnKilled(t, src, result);
-                        }
-
-                        break;
-                    case EffectKind.Heal:
-                        int n = t.HealBy(this.random.Range(e.min, e.max + 1) + src.StatOf(e.stat) / 2);
-                        result.logs.Add($"{src.Tag} {sp.name} heals {t.Tag} for {n}.");
-                        break;
-                    case EffectKind.Status:
-                        if (this.enc.statuses)
-                        {
-                            t.AddStatus(e.status, e.dur + sp.durationBonus, e.amount, src.uid);
-                        }
-
-                        break;
-                }
-            }
+            this.effects.Apply(src, sp, t, result, this.DamageMult(src, t, sp), this.OnKilled);
         }
 
         public AbilityResult Perform(int uid, int i, HexCoord t)

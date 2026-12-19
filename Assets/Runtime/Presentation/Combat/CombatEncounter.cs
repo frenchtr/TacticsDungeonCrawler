@@ -8,6 +8,7 @@ using Tactics.Runtime.Presentation.Hud;
 using Tactics.Runtime.Presentation.Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 namespace Tactics.Runtime.Presentation.Combat
 {
@@ -26,8 +27,12 @@ namespace Tactics.Runtime.Presentation.Combat
 
         [Header("Encounter")]
         [SerializeField] private string encounterId = "slice1";
+        [SerializeField] private bool showEncounterSelect = true;
         [SerializeField] private CombatRules rules = new CombatRules();
         [SerializeField] private float enemyStepDelay = 0.35f;
+
+        private static string replayEncounterId;
+        private static bool openPickerOnLoad;
 
         private CombatSession session;
         private TacticsInput tacticsInput;
@@ -43,16 +48,46 @@ namespace Tactics.Runtime.Presentation.Combat
         {
             this.ValidateDependencies();
             this.fx = new Fx(this.floatingTextPrefab, this.cam);
+            this.tacticsInput = new TacticsInput(this.inputActions);
+            this.tacticsInput.Enable();
+            this.hud.Bind(null, this.tacticsInput);
+            this.hud.ChooseEncounterRequested -= this.ReturnToEncounterSelect;
+            this.hud.ChooseEncounterRequested += this.ReturnToEncounterSelect;
 
-            this.session = new CombatSession(this.encounterId, this.rules, this.enemyStepDelay);
+            if (openPickerOnLoad)
+            {
+                openPickerOnLoad = false;
+                replayEncounterId = null;
+                this.hud.ShowEncounterSelect(this.BeginEncounter);
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(replayEncounterId))
+            {
+                this.BeginEncounter(replayEncounterId);
+                return;
+            }
+
+            if (this.showEncounterSelect)
+            {
+                this.hud.ShowEncounterSelect(this.BeginEncounter);
+                return;
+            }
+
+            this.BeginEncounter(this.encounterId);
+        }
+
+        private void BeginEncounter(string selectedEncounterId)
+        {
+            this.hud.HideEncounterSelect();
+            replayEncounterId = selectedEncounterId;
+            this.encounterId = selectedEncounterId;
+            this.session = new CombatSession(selectedEncounterId, this.rules, this.enemyStepDelay);
             this.session.Build();
             this.session.Moved += this.OnMoved;
             this.session.AbilityUsed += this.OnAbilityUsed;
             this.session.Floated += this.OnFloated;
             this.session.UnitDefeated += this.OnUnitDefeated;
-
-            this.tacticsInput = new TacticsInput(this.inputActions);
-            this.tacticsInput.Enable();
 
             this.hud.Bind(this.session, this.tacticsInput);
 
@@ -62,6 +97,13 @@ namespace Tactics.Runtime.Presentation.Combat
             this.SetupCamera();
             this.hud.SetWorld(this.cam, this.views);
             this.StartCoroutine(this.session.RunFight());
+        }
+
+        private void ReturnToEncounterSelect()
+        {
+            replayEncounterId = null;
+            openPickerOnLoad = true;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
         private void ValidateDependencies()
@@ -94,6 +136,11 @@ namespace Tactics.Runtime.Presentation.Combat
 
         private void OnDestroy()
         {
+            if (this.hud != null)
+            {
+                this.hud.ChooseEncounterRequested -= this.ReturnToEncounterSelect;
+            }
+
             this.tacticsInput?.Disable();
         }
 
