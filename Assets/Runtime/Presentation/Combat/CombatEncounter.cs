@@ -33,6 +33,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
         private static string replayEncounterId;
         private static bool openPickerOnLoad;
+        private static bool replayPending;
 
         private CombatSession session;
         private TacticsInput tacticsInput;
@@ -53,21 +54,26 @@ namespace Tactics.Runtime.Presentation.Combat
             this.hud.Bind(null, this.tacticsInput);
             this.hud.ChooseEncounterRequested -= this.ReturnToEncounterSelect;
             this.hud.ChooseEncounterRequested += this.ReturnToEncounterSelect;
+            this.hud.ReplayRequested -= this.MarkReplayPending;
+            this.hud.ReplayRequested += this.MarkReplayPending;
 
             if (openPickerOnLoad)
             {
                 openPickerOnLoad = false;
+                replayPending = false;
                 replayEncounterId = null;
                 this.hud.ShowEncounterSelect(this.BeginEncounter);
                 return;
             }
 
-            if (!string.IsNullOrEmpty(replayEncounterId))
+            if (replayPending && !string.IsNullOrEmpty(replayEncounterId))
             {
+                replayPending = false;
                 this.BeginEncounter(replayEncounterId);
                 return;
             }
 
+            replayPending = false;
             if (this.showEncounterSelect)
             {
                 this.hud.ShowEncounterSelect(this.BeginEncounter);
@@ -102,8 +108,14 @@ namespace Tactics.Runtime.Presentation.Combat
         private void ReturnToEncounterSelect()
         {
             replayEncounterId = null;
+            replayPending = false;
             openPickerOnLoad = true;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        private void MarkReplayPending()
+        {
+            replayPending = true;
         }
 
         private void ValidateDependencies()
@@ -139,6 +151,7 @@ namespace Tactics.Runtime.Presentation.Combat
             if (this.hud != null)
             {
                 this.hud.ChooseEncounterRequested -= this.ReturnToEncounterSelect;
+                this.hud.ReplayRequested -= this.MarkReplayPending;
             }
 
             this.tacticsInput?.Disable();

@@ -73,6 +73,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private System.Action<string> encounterChosen;
         private bool wantsEncounterSelect;
         public System.Action ChooseEncounterRequested;
+        public System.Action ReplayRequested;
         private readonly Dictionary<int, VisualElement> plateByUid = new Dictionary<int, VisualElement>();
         private readonly Dictionary<int, Texture2D> portraits = new Dictionary<int, Texture2D>();
         private readonly List<Button> abilityButtons = new List<Button>();
@@ -279,6 +280,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private void OnPlayAgain()
         {
             this.UiClicked?.Invoke();
+            this.ReplayRequested?.Invoke();
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
@@ -344,6 +346,31 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 this.encounterSelect.RemoveFromClassList("visible");
             }
+
+            this.SetCombatChromeVisible(true);
+        }
+
+        private void SetCombatChromeVisible(bool visible)
+        {
+            if (this.Root == null)
+            {
+                return;
+            }
+
+            DisplayStyle display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            this.SetDisplay(this.Root.Q("top-row"), display);
+            this.SetDisplay(this.party, display);
+            this.SetDisplay(this.Root.Q("action-bar"), display);
+            this.SetDisplay(this.combatLog, display);
+            this.SetDisplay(this.Root.Q("context-panel"), display);
+        }
+
+        private void SetDisplay(VisualElement element, DisplayStyle display)
+        {
+            if (element != null)
+            {
+                element.style.display = display;
+            }
         }
 
         private void OnLogToggle()
@@ -392,9 +419,12 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 bool selecting = this.encounterSelect != null && this.encounterSelect.ClassListContains("visible");
                 this.Root.style.display = selecting ? DisplayStyle.Flex : DisplayStyle.None;
+                this.SetCombatChromeVisible(!selecting);
                 this.hoverAbility = -1;
                 return;
             }
+
+            this.SetCombatChromeVisible(true);
 
             this.Root.style.display = DisplayStyle.Flex;
             this.EnsureArt();
