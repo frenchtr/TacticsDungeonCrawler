@@ -56,6 +56,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private VisualElement encounterSelect;
         private VisualElement orbWorkshop;
         private VisualElement titleScreen;
+        private VisualElement prepareScreen;
         private VisualElement partyBuild;
         private VisualElement pauseOverlay;
         private VisualElement rewardsOverlay;
@@ -89,6 +90,11 @@ namespace Tactics.Runtime.Presentation.Hud
         private Button orbBack;
         private Button titleStart;
         private Button titleContinue;
+        private Button prepareParty;
+        private Button prepareEncounters;
+        private Button prepareStartCombat;
+        private Button prepareTitle;
+        private Button buildClose;
         private Button buildTitle;
         private Button buildOrbs;
         private Button buildEncounters;
@@ -106,6 +112,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private bool wantsEncounterSelect;
         private bool wantsOrbWorkshop;
         private bool wantsTitle;
+        private bool wantsPrepare;
         private bool wantsPartyBuild;
         private bool wantsPause;
         private bool wantsRewards;
@@ -140,6 +147,9 @@ namespace Tactics.Runtime.Presentation.Hud
         private int builtHeroCount = -1;
         private int builtAbilityUid = -1;
         private int builtAbilityCount = -1;
+        private string builtPrepareHeroId;
+        private int builtPrepareAbilityCount = -1;
+        private int builtPrepareItemCount = -1;
         private string lastLog = "";
         private string lastTimeline = "";
         private string lastSide = "";
@@ -249,7 +259,11 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.ShowTitle(this.continueEnabled);
             }
 
-            if (this.wantsPartyBuild)
+            if (this.wantsPrepare)
+            {
+                this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.wantsPartyBuild);
+            }
+            else if (this.wantsPartyBuild)
             {
                 this.ShowPartyBuild(this.partyCatalog, this.partyLoadout);
             }
@@ -291,6 +305,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.encounterSelect = this.Root.Q("encounter-select");
             this.orbWorkshop = this.Root.Q("orb-workshop");
             this.titleScreen = this.Root.Q("title-screen");
+            this.prepareScreen = this.Root.Q("prepare-screen");
             this.partyBuild = this.Root.Q("party-build");
             this.pauseOverlay = this.Root.Q("pause-overlay");
             this.rewardsOverlay = this.Root.Q("rewards-overlay");
@@ -301,6 +316,11 @@ namespace Tactics.Runtime.Presentation.Hud
             this.partyBuildView = this.partyBuild != null
                 ? new PartyBuildView(this.partyBuild, this.art, this.iconHost, this.NotifyUiClicked)
                 : null;
+            if (this.partyBuildView != null)
+            {
+                this.partyBuildView.HeroChanged += this.OnPartyHeroChanged;
+                this.partyBuildView.LoadoutChanged += this.OnPartyLoadoutChanged;
+            }
             this.logCaret = this.Root.Q<Label>("log-caret");
             this.actorName = this.Root.Q<Label>("actor-name");
             this.actorApText = this.Root.Q<Label>("actor-ap-text");
@@ -323,6 +343,11 @@ namespace Tactics.Runtime.Presentation.Hud
             this.orbBack = this.Root.Q<Button>("orb-back");
             this.titleStart = this.Root.Q<Button>("title-start");
             this.titleContinue = this.Root.Q<Button>("title-continue");
+            this.prepareParty = this.Root.Q<Button>("prepare-party");
+            this.prepareEncounters = this.Root.Q<Button>("prepare-encounters");
+            this.prepareStartCombat = this.Root.Q<Button>("prepare-start-combat");
+            this.prepareTitle = this.Root.Q<Button>("prepare-title");
+            this.buildClose = this.Root.Q<Button>("build-close");
             this.buildTitle = this.Root.Q<Button>("build-title");
             this.buildOrbs = this.Root.Q<Button>("build-orbs");
             this.buildEncounters = this.Root.Q<Button>("build-encounters");
@@ -383,6 +408,11 @@ namespace Tactics.Runtime.Presentation.Hud
             this.BindEncounterPick(this.orbBack, this.OnOrbBack);
             this.BindEncounterPick(this.titleStart, this.OnTitleStart);
             this.BindEncounterPick(this.titleContinue, this.OnTitleContinue);
+            this.BindEncounterPick(this.prepareParty, this.OnPrepareParty);
+            this.BindEncounterPick(this.prepareEncounters, this.OnBuildEncounters);
+            this.BindEncounterPick(this.prepareStartCombat, this.OnBuildStartCombat);
+            this.BindEncounterPick(this.prepareTitle, this.OnBuildTitle);
+            this.BindEncounterPick(this.buildClose, this.OnPartyClose);
             this.BindEncounterPick(this.buildTitle, this.OnBuildTitle);
             this.BindEncounterPick(this.buildOrbs, this.OnBuildOrbs);
             this.BindEncounterPick(this.buildEncounters, this.OnBuildEncounters);
@@ -499,6 +529,36 @@ namespace Tactics.Runtime.Presentation.Hud
         {
             this.UiClicked?.Invoke();
             this.PartyFightRequested?.Invoke();
+        }
+
+        private void OnPrepareParty()
+        {
+            this.UiClicked?.Invoke();
+            this.TogglePartyBuild();
+        }
+
+        private void OnPartyClose()
+        {
+            this.UiClicked?.Invoke();
+            this.HidePartyBuild();
+            if (this.wantsPrepare)
+            {
+                this.iconHost?.BeginSurface(this);
+                this.builtPrepareHeroId = null;
+                this.RefreshPrepareActionBar();
+            }
+        }
+
+        private void OnPartyHeroChanged()
+        {
+            this.builtPrepareHeroId = null;
+            this.RefreshPrepareActionBar();
+        }
+
+        private void OnPartyLoadoutChanged()
+        {
+            this.builtPrepareHeroId = null;
+            this.RefreshPrepareActionBar();
         }
 
         private void OnCollectRewards()
@@ -636,6 +696,49 @@ namespace Tactics.Runtime.Presentation.Hud
             this.SetVisible(this.titleScreen, false);
         }
 
+        public void ShowPrepare(GameCatalog catalog, PartyLoadout loadout, bool openParty)
+        {
+            this.partyCatalog = catalog;
+            this.partyLoadout = loadout;
+            this.wantsPrepare = true;
+            this.wantsPartyBuild = openParty;
+            this.ShowShellRoot();
+            this.SetVisible(this.prepareScreen, true);
+            this.SetVisible(this.partyBuild, openParty);
+            this.SetPrepareChromeVisible();
+            if (openParty)
+            {
+                this.partyBuildView?.Show(catalog, loadout);
+            }
+            else
+            {
+                this.iconHost?.BeginSurface(this);
+            }
+
+            this.builtPrepareHeroId = null;
+            this.RefreshPrepareActionBar();
+        }
+
+        public void HidePrepare()
+        {
+            this.wantsPrepare = false;
+            this.SetVisible(this.prepareScreen, false);
+        }
+
+        public void TogglePartyBuild()
+        {
+            if (this.wantsPartyBuild)
+            {
+                this.HidePartyBuild();
+                this.iconHost?.BeginSurface(this);
+                this.builtPrepareHeroId = null;
+                this.RefreshPrepareActionBar();
+                return;
+            }
+
+            this.ShowPartyBuild(this.partyCatalog, this.partyLoadout);
+        }
+
         public void ShowPartyBuild(GameCatalog catalog, PartyLoadout loadout)
         {
             this.partyCatalog = catalog;
@@ -643,8 +746,18 @@ namespace Tactics.Runtime.Presentation.Hud
             this.wantsPartyBuild = true;
             this.ShowShellRoot();
             this.SetVisible(this.partyBuild, true);
-            this.SetCombatChromeVisible(false);
+            if (this.wantsPrepare)
+            {
+                this.SetPrepareChromeVisible();
+            }
+            else
+            {
+                this.SetCombatChromeVisible(false);
+            }
+
             this.partyBuildView?.Show(catalog, loadout);
+            this.builtPrepareHeroId = null;
+            this.RefreshPrepareActionBar();
         }
 
         public void HidePartyBuild()
@@ -758,6 +871,7 @@ namespace Tactics.Runtime.Presentation.Hud
         public void HideAllShellScreens()
         {
             this.HideTitle();
+            this.HidePrepare();
             this.HidePartyBuild();
             this.HideEncounterSelect();
             this.HideOrbWorkshop();
@@ -803,6 +917,20 @@ namespace Tactics.Runtime.Presentation.Hud
             this.SetDisplay(this.Root.Q("action-bar"), display);
             this.SetDisplay(this.combatLog, display);
             this.SetDisplay(this.Root.Q("context-panel"), display);
+        }
+
+        private void SetPrepareChromeVisible()
+        {
+            if (this.Root == null)
+            {
+                return;
+            }
+
+            this.SetDisplay(this.Root.Q("top-row"), DisplayStyle.None);
+            this.SetDisplay(this.party, DisplayStyle.None);
+            this.SetDisplay(this.Root.Q("action-bar"), DisplayStyle.Flex);
+            this.SetDisplay(this.combatLog, DisplayStyle.None);
+            this.SetDisplay(this.Root.Q("context-panel"), DisplayStyle.None);
         }
 
         private void SetDisplay(VisualElement element, DisplayStyle display)
@@ -860,11 +988,21 @@ namespace Tactics.Runtime.Presentation.Hud
                 bool selecting = this.encounterSelect != null && this.encounterSelect.ClassListContains("visible");
                 bool workshop = this.orbWorkshop != null && this.orbWorkshop.ClassListContains("visible");
                 bool title = this.titleScreen != null && this.titleScreen.ClassListContains("visible");
+                bool prepare = this.prepareScreen != null && this.prepareScreen.ClassListContains("visible");
                 bool party = this.partyBuild != null && this.partyBuild.ClassListContains("visible");
                 bool rewards = this.rewardsOverlay != null && this.rewardsOverlay.ClassListContains("visible");
-                bool shell = selecting || workshop || title || party || rewards;
+                bool shell = selecting || workshop || title || prepare || party || rewards;
                 this.Root.style.display = shell ? DisplayStyle.Flex : DisplayStyle.None;
-                this.SetCombatChromeVisible(!shell);
+                if (prepare)
+                {
+                    this.SetPrepareChromeVisible();
+                    this.RefreshPrepareActionBar();
+                }
+                else
+                {
+                    this.SetCombatChromeVisible(!shell);
+                }
+
                 this.hoverAbility = -1;
                 return;
             }
@@ -875,6 +1013,10 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             this.SetCombatChromeVisible(true);
+            if (this.endTurn != null)
+            {
+                this.endTurn.style.display = DisplayStyle.Flex;
+            }
 
             this.Root.style.display = DisplayStyle.Flex;
             this.EnsureArt();
@@ -1451,6 +1593,100 @@ namespace Tactics.Runtime.Presentation.Hud
             this.session.HoverAction = this.hoverAbility;
         }
 
+        private void RefreshPrepareActionBar()
+        {
+            if (!this.wantsPrepare || this.partyCatalog == null || this.partyLoadout == null || this.abilities == null)
+            {
+                return;
+            }
+
+            var bar = this.Root.Q("action-bar");
+            if (bar != null)
+            {
+                bar.style.display = DisplayStyle.Flex;
+            }
+
+            if (this.endTurn != null)
+            {
+                this.endTurn.style.display = DisplayStyle.None;
+            }
+
+            string heroId = this.partyBuildView != null ? this.partyBuildView.SelectedHeroId : "brakka_s4";
+            var build = this.partyLoadout.Evaluate(heroId);
+            int abilityCount = build.Abilities.Count;
+            int itemCount = this.partyLoadout.ActionBarItems.Count;
+            bool rebuild = this.builtPrepareHeroId != heroId || this.builtPrepareAbilityCount != abilityCount || this.builtPrepareItemCount != itemCount;
+            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false, heroId));
+            this.iconHost?.RegisterDropTarget(bar, new HudDropTarget("action-bar", false, heroId));
+            if (!rebuild)
+            {
+                return;
+            }
+
+            this.builtPrepareHeroId = heroId;
+            this.builtPrepareAbilityCount = abilityCount;
+            this.builtPrepareItemCount = itemCount;
+            this.builtAbilityUid = -1;
+            this.builtAbilityCount = -1;
+            if (this.actorName != null)
+            {
+                this.actorName.text = build.DisplayName;
+            }
+
+            if (this.actorApText != null)
+            {
+                this.actorApText.text = "Prepare";
+            }
+
+            if (this.actorPortraitIcon != null)
+            {
+                var portrait = this.art != null ? this.art.Portrait(heroId) : null;
+                this.actorPortraitIcon.style.backgroundImage = portrait != null ? new StyleBackground(portrait) : StyleKeyword.None;
+            }
+
+            if (!this.wantsPartyBuild)
+            {
+                this.iconHost?.BeginSurface(this);
+            }
+
+            this.abilities.Clear();
+            this.abilityButtons.Clear();
+            for (int i = 0; i < abilityCount; i++)
+            {
+                var ability = build.Abilities[i].Ability;
+                var sprite = this.art != null ? this.art.AbilityIcon(ability.id) : null;
+                var tile = new HudIconTile(ability.name, sprite, 0, false, false, true);
+                this.abilities.Add(tile);
+                var payload = new HudIconPayload(HudIconKind.Ability, ability.id, "action-bar", false, sprite, ability.name, i.ToString(), heroId);
+                this.iconHost?.BindIcon(tile, payload, true);
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, heroId));
+            }
+
+            foreach (var itemId in this.partyLoadout.ActionBarItems)
+            {
+                if (!this.partyCatalog.Items.TryGetValue(itemId, out var item))
+                {
+                    continue;
+                }
+
+                var sprite = this.art != null ? this.art.ItemIcon(itemId) : null;
+                int count = this.partyLoadout.EquipmentCount(itemId);
+                var tile = new HudIconTile(item.name, sprite, count, false, false, true);
+                this.abilities.Add(tile);
+                var payload = new HudIconPayload(HudIconKind.Consumable, itemId, "action-bar", false, sprite, item.name, null, heroId);
+                this.iconHost?.BindIcon(tile, payload, true);
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, heroId));
+            }
+
+            for (int empty = itemCount; empty < PartyLoadout.MaxActionBarItems; empty++)
+            {
+                var tile = new HudIconTile("Item", null, 0, false, true, true);
+                this.abilities.Add(tile);
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", true, heroId));
+                this.iconHost?.BindHover(tile, () => "Empty item slot");
+            }
+        }
+
         private void RebuildAbilities(int n)
         {
             this.abilities.Clear();
@@ -1908,15 +2144,36 @@ namespace Tactics.Runtime.Presentation.Hud
                 return this.session.Actions.Describe(this.session.Selected, index);
             }
 
+            if (this.wantsPrepare && this.partyCatalog != null && this.partyLoadout != null)
+            {
+                if (payload.Kind == HudIconKind.Ability && this.partyCatalog.Abilities.TryGetValue(payload.Id, out var ability))
+                {
+                    return BuildInspector.DescribeAbility(ability);
+                }
+
+                if ((payload.Kind == HudIconKind.Equipment || payload.Kind == HudIconKind.Consumable) && this.partyCatalog.Items.TryGetValue(payload.Id, out var item))
+                {
+                    return BuildInspector.DescribeItem(item, null);
+                }
+            }
+
             return payload.Caption ?? "";
         }
 
         public void PerformDefault(HudIconPayload payload)
         {
             this.NotifyUiClicked();
-            if (payload != null && payload.Kind == HudIconKind.Ability && int.TryParse(payload.SourceId, out int index))
+            if (payload != null && payload.Kind == HudIconKind.Ability && this.session != null && int.TryParse(payload.SourceId, out int index))
             {
-                this.session?.ChooseAbility(index);
+                this.session.ChooseAbility(index);
+            }
+
+            if (payload != null && payload.Kind == HudIconKind.Consumable && this.wantsPrepare && this.partyLoadout != null)
+            {
+                this.partyLoadout.TryUseItem(payload.Id);
+                this.partyBuildView?.Refresh();
+                this.builtPrepareHeroId = null;
+                this.RefreshPrepareActionBar();
             }
         }
 
@@ -1933,7 +2190,12 @@ namespace Tactics.Runtime.Presentation.Hud
 
         public bool CanDrop(HudIconPayload payload, HudDropTarget target)
         {
-            return payload != null && payload.Kind == HudIconKind.Ability && target != null && target.Kind == "action-bar";
+            if (payload == null || target == null || target.Kind != "action-bar")
+            {
+                return false;
+            }
+
+            return payload.Kind == HudIconKind.Ability || payload.Kind == HudIconKind.Consumable;
         }
 
         public void ApplyDrop(HudIconPayload payload, HudDropTarget target)
@@ -1941,6 +2203,13 @@ namespace Tactics.Runtime.Presentation.Hud
             if (!this.CanDrop(payload, target))
             {
                 return;
+            }
+
+            if (payload.Kind == HudIconKind.Consumable && this.partyLoadout != null)
+            {
+                this.partyLoadout.TryPlaceActionBarItem(payload.Id);
+                this.builtPrepareHeroId = null;
+                this.RefreshPrepareActionBar();
             }
         }
 

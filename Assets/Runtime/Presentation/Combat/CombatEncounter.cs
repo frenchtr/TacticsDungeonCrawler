@@ -79,7 +79,7 @@ namespace Tactics.Runtime.Presentation.Combat
             if (pendingScreen == "party")
             {
                 pendingScreen = null;
-                this.ShowParty();
+                this.ShowPrepare(true);
                 return;
             }
 
@@ -112,8 +112,8 @@ namespace Tactics.Runtime.Presentation.Combat
             this.hud.PartyEncountersRequested += this.ShowEncounterSelectFromParty;
             this.hud.PartyFightRequested -= this.StartSlice4Fight;
             this.hud.PartyFightRequested += this.StartSlice4Fight;
-            this.hud.EncounterBackRequested -= this.ShowParty;
-            this.hud.EncounterBackRequested += this.ShowParty;
+            this.hud.EncounterBackRequested -= this.ReturnToPrepare;
+            this.hud.EncounterBackRequested += this.ReturnToPrepare;
             this.hud.CollectRewardsRequested -= this.ShowRewards;
             this.hud.CollectRewardsRequested += this.ShowRewards;
             this.hud.ReturnPartyRequested -= this.ReloadToParty;
@@ -138,7 +138,7 @@ namespace Tactics.Runtime.Presentation.Combat
         {
             partyLoadout = PartyLoadout.CreateSandbox(this.catalog);
             runStarted = true;
-            this.ShowParty();
+            this.ShowPrepare(true);
         }
 
         private void ContinueRun()
@@ -149,10 +149,10 @@ namespace Tactics.Runtime.Presentation.Combat
                 return;
             }
 
-            this.ShowParty();
+            this.ShowPrepare(true);
         }
 
-        private void ShowParty()
+        private void ShowPrepare(bool openParty)
         {
             if (partyLoadout == null)
             {
@@ -161,26 +161,33 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             this.hud.HideAllShellScreens();
-            this.hud.ShowPartyBuild(this.catalog, partyLoadout);
+            this.hud.ShowPrepare(this.catalog, partyLoadout, openParty);
+        }
+
+        private void ReturnToPrepare()
+        {
+            this.ShowPrepare(false);
+        }
+
+        private void ShowParty()
+        {
+            this.ShowPrepare(true);
         }
 
         private void ShowPartyOrbs()
         {
-            this.encounterId = "slice4";
-            this.pendingOrbLoadout = partyLoadout.Orbs;
-            this.hud.HidePartyBuild();
-            this.hud.ShowOrbWorkshop(this.catalog, this.pendingOrbLoadout, this.ReturnFromOrbsToParty, this.ReturnFromOrbsToParty);
+            this.ShowPrepare(true);
         }
 
         private void ReturnFromOrbsToParty()
         {
-            this.hud.HideOrbWorkshop();
-            this.ShowParty();
+            this.ShowPrepare(true);
         }
 
         private void ShowEncounterSelectFromParty()
         {
             this.hud.HidePartyBuild();
+            this.hud.HidePrepare();
             this.hud.ShowEncounterSelect(this.BeginEncounter);
         }
 
@@ -193,6 +200,7 @@ namespace Tactics.Runtime.Presentation.Combat
         {
             this.hud.HideEncounterSelect();
             this.hud.HidePartyBuild();
+            this.hud.HidePrepare();
             replayEncounterId = selectedEncounterId;
             this.encounterId = selectedEncounterId;
             if (this.catalog.Encounters.TryGetValue(selectedEncounterId, out var encounter) && encounter.builds)
@@ -210,8 +218,8 @@ namespace Tactics.Runtime.Presentation.Combat
 
             if (this.catalog.Encounters.TryGetValue(selectedEncounterId, out encounter) && encounter.orbs)
             {
-                this.pendingOrbLoadout = PartyOrbLoadout.CreateSandbox(this.catalog);
-                this.hud.ShowOrbWorkshop(this.catalog, this.pendingOrbLoadout, this.StartPendingCombat, this.ShowEncounterSelectFromParty);
+                this.pendingOrbLoadout = partyLoadout != null ? partyLoadout.Orbs : PartyOrbLoadout.CreateSandbox(this.catalog);
+                this.StartCombat(selectedEncounterId);
                 return;
             }
 

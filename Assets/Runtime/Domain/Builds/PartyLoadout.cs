@@ -12,6 +12,7 @@ namespace Tactics.Runtime.Domain.Builds
     public sealed class PartyLoadout
     {
         public const int MaxPassiveOrbsPerCharacter = 2;
+        public const int MaxActionBarItems = 4;
         public static readonly string[] Slice4HeroIds = { "brakka_s4", "iona_s4", "vex_s4", "orin_s4" };
 
         private readonly GameCatalog catalog;
@@ -21,10 +22,12 @@ namespace Tactics.Runtime.Domain.Builds
         private readonly Dictionary<string, int> passiveCounts = new Dictionary<string, int>();
         private readonly List<string> equipmentPool = new List<string>();
         private readonly List<string> passivePool = new List<string>();
+        private readonly List<string> actionBarItems = new List<string>();
 
         public PartyOrbLoadout Orbs { get; }
         public IReadOnlyList<string> EquipmentPool => this.equipmentPool;
         public IReadOnlyList<string> PassivePool => this.passivePool;
+        public IReadOnlyList<string> ActionBarItems => this.actionBarItems;
 
         public PartyLoadout(GameCatalog catalog)
         {
@@ -238,6 +241,48 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             this.RemoveEquipment(itemId);
+            this.ClearMissingActionBarItems();
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryPlaceActionBarItem(string itemId)
+        {
+            if (!this.catalog.Items.TryGetValue(itemId, out var item))
+            {
+                return CompatibilityResult.Incompatible("Unknown item.");
+            }
+
+            if (!item.IsConsumable)
+            {
+                return CompatibilityResult.Incompatible($"{item.name} cannot be placed on the action bar.");
+            }
+
+            if (this.EquipmentCount(itemId) <= 0)
+            {
+                return CompatibilityResult.Incompatible($"{item.name} is not in the party inventory.");
+            }
+
+            if (this.actionBarItems.Contains(itemId))
+            {
+                return CompatibilityResult.Compatible();
+            }
+
+            if (this.actionBarItems.Count >= MaxActionBarItems)
+            {
+                return CompatibilityResult.Incompatible("The action bar has no empty item slots.");
+            }
+
+            this.actionBarItems.Add(itemId);
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryClearActionBarItem(string itemId)
+        {
+            if (!this.actionBarItems.Remove(itemId))
+            {
+                return CompatibilityResult.Incompatible("That item is not on the action bar.");
+            }
+
             return CompatibilityResult.Compatible();
         }
 
@@ -254,6 +299,7 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             this.RemoveEquipment(itemId);
+            this.ClearMissingActionBarItems();
             return CompatibilityResult.Compatible();
         }
 
@@ -428,6 +474,17 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             pool.Sort(StringComparer.Ordinal);
+        }
+
+        private void ClearMissingActionBarItems()
+        {
+            for (int i = this.actionBarItems.Count - 1; i >= 0; i--)
+            {
+                if (this.EquipmentCount(this.actionBarItems[i]) <= 0)
+                {
+                    this.actionBarItems.RemoveAt(i);
+                }
+            }
         }
     }
 }

@@ -402,6 +402,39 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
+        public void GivenHealthPotion_WhenPlacedOnActionBar_ThenActionBarContainsPotion()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = PartyLoadout.CreateSandbox(catalog);
+
+            // When
+            var result = loadout.TryPlaceActionBarItem("health_potion");
+
+            // Then
+            Assert.IsTrue(result.IsCompatible);
+            Assert.AreEqual(1, loadout.ActionBarItems.Count);
+            Assert.AreEqual("health_potion", loadout.ActionBarItems[0]);
+        }
+
+        [Test]
+        public void GivenActionBarPotion_WhenLastPotionIsUsed_ThenActionBarSlotClears()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = PartyLoadout.CreateSandbox(catalog);
+            loadout.TryPlaceActionBarItem("health_potion");
+
+            // When
+            loadout.TryUseItem("health_potion");
+            loadout.TryUseItem("health_potion");
+
+            // Then
+            Assert.AreEqual(0, loadout.EquipmentCount("health_potion"));
+            Assert.AreEqual(0, loadout.ActionBarItems.Count);
+        }
+
+        [Test]
         public void GivenStaffEquipped_WhenAttackIsResolved_ThenWeaponRangeIsUsed()
         {
             // Given
