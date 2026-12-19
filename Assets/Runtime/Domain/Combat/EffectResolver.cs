@@ -11,12 +11,19 @@ namespace Tactics.Runtime.Domain.Combat
         private readonly EncounterDef encounter;
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
+        private readonly PassiveResolver passives;
 
         public EffectResolver(EncounterDef encounter, GameCatalog catalog, CombatRandom random)
+            : this(encounter, catalog, random, new PassiveResolver())
+        {
+        }
+
+        public EffectResolver(EncounterDef encounter, GameCatalog catalog, CombatRandom random, PassiveResolver passives)
         {
             this.encounter = encounter ?? throw new ArgumentNullException(nameof(encounter));
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
+            this.passives = passives ?? throw new ArgumentNullException(nameof(passives));
         }
 
         public void Apply(
@@ -63,9 +70,17 @@ namespace Tactics.Runtime.Domain.Combat
             float damageMultiplier,
             Action<UnitState, UnitState, AbilityResult> onKilled)
         {
-            int raw = this.random.Range(effect.min, effect.max + 1) + source.StatOf(effect.stat) / 2;
-            int dealt = target.TakeDamage(CombatRules.RoundHalfUp(raw * damageMultiplier));
-            result.logs.Add($"{source.Tag} {ability.name} hits {target.Tag} for {dealt}.");
+            int raw = this.random.Range(effect.min, effect.max + 1) + source.StatOf(effect.stat) / 2 + source.damageBonus;
+            float multiplier = damageMultiplier * this.passives.OutgoingDamageMultiplier(source, target, ability);
+            bool critical = this.passives.RollCritical(source, this.random);
+            if (critical)
+            {
+                multiplier *= 1.5f;
+            }
+
+            int dealt = target.TakeDamage(CombatRules.RoundHalfUp(raw * multiplier));
+            result.logs.Add($"{source.Tag} {ability.name} hits {target.Tag} for {dealt}{(critical ? " (critical)" : "")}.");
+            this.passives.AfterDamage(target, source, dealt, result, onKilled);
             if (!target.isAlive)
             {
                 onKilled?.Invoke(target, source, result);
@@ -77,6 +92,7 @@ namespace Tactics.Runtime.Domain.Combat
             int raw = this.random.Range(effect.min, effect.max + 1) + source.StatOf(effect.stat) / 2;
             int restored = target.HealBy(CombatRules.RoundHalfUp(raw * ability.damageMult));
             result.logs.Add($"{source.Tag} {ability.name} heals {target.Tag} for {restored}.");
+            this.passives.AfterAbility(source, ability, result);
         }
 
         private void ApplyStatus(UnitState source, AbilityDef ability, UnitState target, EffectDef effect, AbilityResult result)

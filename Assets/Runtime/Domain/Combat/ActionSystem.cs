@@ -15,6 +15,7 @@ namespace Tactics.Runtime.Domain.Combat
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
         private readonly EffectResolver effects;
+        private readonly PassiveResolver passives;
         public readonly List<Telegraph> telegraphs = new List<Telegraph>();
         public Func<bool> busyCheck;
         public Action<int> onDefeated;
@@ -28,7 +29,8 @@ namespace Tactics.Runtime.Domain.Combat
             this.units = units;
             this.catalog = catalog;
             this.random = random;
-            this.effects = new EffectResolver(enc, catalog, random);
+            this.passives = new PassiveResolver();
+            this.effects = new EffectResolver(enc, catalog, random, this.passives);
         }
 
         private bool IsBusy => this.busyCheck != null && this.busyCheck();
@@ -178,6 +180,8 @@ namespace Tactics.Runtime.Domain.Combat
                     result.logs.Add($"{src.Tag} {src.PassiveName(p => p.onKillAP)}: +{n} AP");
                 }
             }
+
+            this.passives.AfterKill(src, t, result);
         }
 
         private float DamageMult(UnitState src, UnitState t, AbilityDef sp)
@@ -328,8 +332,8 @@ namespace Tactics.Runtime.Domain.Combat
                     continue;
                 }
 
-                int b = c.StatOf(e.stat) / 2;
-                float m = this.DamageMult(c, t, sp);
+                int b = c.StatOf(e.stat) / 2 + c.damageBonus;
+                float m = this.DamageMult(c, t, sp) * this.passives.OutgoingDamageMultiplier(c, t, sp);
                 lo += CombatMath.Max(1, CombatRules.RoundHalfUp((e.min + b) * m) - t.ArmorValue());
                 hi += CombatMath.Max(1, CombatRules.RoundHalfUp((e.max + b) * m) - t.ArmorValue());
             }
@@ -362,7 +366,7 @@ namespace Tactics.Runtime.Domain.Combat
             sb.Append("\n").Append(sp.desc);
             foreach (var e in sp.effects)
             {
-                int b = c.StatOf(e.stat) / 2;
+                int b = c.StatOf(e.stat) / 2 + c.damageBonus;
                 if (e.type == EffectKind.Damage)
                 {
                     sb.Append($"\nDamage {e.min + b}-{e.max + b}" + (sp.damageMult != 1f ? $" x{sp.damageMult:0.##}" : ""));
