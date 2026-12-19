@@ -198,6 +198,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 45cb7528b6419864391d5cadb9da7c39, type: 3}
   - itemId: luck_charm
     sprite: {fileID: 21300000, guid: 3af432681662bba4c9f3fe7392126d66, type: 3}
+  - itemId: health_potion
+    sprite: {fileID: 21300000, guid: efe8b468950f8a641b1314685a129e4c, type: 3}
   passiveIcons:
   - passiveId: passive_vitality
     sprite: {fileID: 21300000, guid: 0910744aa682384469e9726c19a42e9e, type: 3}

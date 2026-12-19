@@ -1755,10 +1755,42 @@
 
 .build-identity {
     align-items: center;
-    width: 148px;
+    width: 168px;
     flex-shrink: 0;
     margin-left: 8px;
     margin-right: 8px;
+}
+
+.build-hero-title {
+    color: var(--text);
+    font-size: var(--label);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.build-hero-class {
+    color: var(--muted);
+    font-size: var(--caption);
+    margin-top: 2px;
+    -unity-text-align: middle-center;
+}
+
+.build-hero-roles {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4px;
+}
+
+.build-role-chip {
+    color: var(--text);
+    font-size: 11px;
+    margin-right: 4px;
+    margin-bottom: 4px;
+    padding: 2px 6px;
+    background-color: #2A2218;
+    border-width: 1px;
+    border-color: var(--iron);
 }
 
 .build-portrait {
@@ -1952,6 +1984,115 @@
 
 .rewards-card {
     width: 560px;
+}
+
+.hud-tooltip {
+    position: absolute;
+    display: none;
+    width: 320px;
+    max-width: 320px;
+    padding: 10px 12px;
+    background-color: rgb(12, 10, 8);
+    border-width: 1px;
+    border-color: var(--iron);
+}
+
+.hud-tooltip.visible {
+    display: flex;
+}
+
+.hud-tooltip-body {
+    color: var(--text);
+    font-size: var(--caption);
+    white-space: normal;
+}
+
+.hud-context-menu {
+    position: absolute;
+    display: none;
+    min-width: 140px;
+    padding: 4px;
+    background-color: rgba(14, 12, 10, 0.98);
+    border-width: 1px;
+    border-color: var(--iron);
+}
+
+.hud-context-menu.visible {
+    display: flex;
+}
+
+.hud-context-action,
+.unity-button.hud-context-action {
+    height: 28px;
+    margin-bottom: 2px;
+    padding: 2px 8px;
+    background-color: var(--slot);
+    background-image: none;
+    border-width: 1px;
+    border-color: var(--iron-dim);
+    color: var(--text);
+    -unity-text-align: middle-left;
+}
+
+.hud-drag-layer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.hud-drag-ghost {
+    position: absolute;
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 8px;
+    background-color: rgba(14, 12, 10, 0.94);
+    border-width: 1px;
+    border-color: var(--accent);
+}
+
+.hud-drag-ghost-icon {
+    width: 36px;
+    height: 36px;
+    margin-right: 6px;
+    background-color: #1A1612;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.hud-drag-ghost-name {
+    color: var(--text);
+    font-size: var(--caption);
+}
+
+.icon-slot.drop-valid,
+.build-hero-pick.drop-valid,
+.party-build-bags.drop-valid,
+.build-bag-scroll.drop-valid,
+.build-ability-slots.drop-valid,
+.ability.drop-valid,
+.orb-tile.drop-valid,
+.orb-ability-socket.drop-valid,
+.orb-support-socket.drop-valid,
+.orb-pool.drop-valid {
+    border-width: 2px;
+    border-color: #B6F0B8;
+    background-color: #245028;
+}
+
+.icon-slot.drop-invalid,
+.build-hero-pick.drop-invalid,
+.party-build-bags.drop-invalid,
+.build-bag-scroll.drop-invalid,
+.build-ability-slots.drop-invalid,
+.ability.drop-invalid,
+.orb-tile.drop-invalid,
+.orb-ability-socket.drop-invalid,
+.orb-support-socket.drop-invalid,
+.orb-pool.drop-invalid {
+    opacity: 0.22;
+    background-color: #030202;
+    border-color: #14110E;
 }
 
 

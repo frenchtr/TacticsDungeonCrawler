@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 
 namespace Tactics.Runtime.Presentation.Hud
 {
-    public class CombatHud : MonoBehaviour
+    public class CombatHud : MonoBehaviour, IHudIconSurface
     {
         [Header("Dependencies")]
         [SerializeField] private Camera cam;
@@ -61,6 +61,9 @@ namespace Tactics.Runtime.Presentation.Hud
         private VisualElement rewardsOverlay;
         private OrbWorkshopView orbWorkshopView;
         private PartyBuildView partyBuildView;
+        private HudInteractionHost iconHost;
+        private CombatReward shownReward;
+        private GameCatalog shownRewardCatalog;
         private Label flashText;
         private Label actorName;
         private Label actorApText;
@@ -90,8 +93,6 @@ namespace Tactics.Runtime.Presentation.Hud
         private Button buildOrbs;
         private Button buildEncounters;
         private Button buildStartCombat;
-        private Button buildEquip;
-        private Button buildTransfer;
         private Button collectRewards;
         private Button returnParty;
         private Button pauseResume;
@@ -293,11 +294,12 @@ namespace Tactics.Runtime.Presentation.Hud
             this.partyBuild = this.Root.Q("party-build");
             this.pauseOverlay = this.Root.Q("pause-overlay");
             this.rewardsOverlay = this.Root.Q("rewards-overlay");
+            this.iconHost = this.Root != null ? new HudInteractionHost(this.Root) : null;
             this.orbWorkshopView = this.orbWorkshop != null
-                ? new OrbWorkshopView(this.orbWorkshop, this.art, this.NotifyUiClicked)
+                ? new OrbWorkshopView(this.orbWorkshop, this.art, this.iconHost, this.NotifyUiClicked)
                 : null;
             this.partyBuildView = this.partyBuild != null
-                ? new PartyBuildView(this.partyBuild, this.art, this.NotifyUiClicked)
+                ? new PartyBuildView(this.partyBuild, this.art, this.iconHost, this.NotifyUiClicked)
                 : null;
             this.logCaret = this.Root.Q<Label>("log-caret");
             this.actorName = this.Root.Q<Label>("actor-name");
@@ -325,8 +327,6 @@ namespace Tactics.Runtime.Presentation.Hud
             this.buildOrbs = this.Root.Q<Button>("build-orbs");
             this.buildEncounters = this.Root.Q<Button>("build-encounters");
             this.buildStartCombat = this.Root.Q<Button>("build-start-combat");
-            this.buildEquip = this.Root.Q<Button>("build-equip");
-            this.buildTransfer = this.Root.Q<Button>("build-transfer");
             this.collectRewards = this.Root.Q<Button>("collect-rewards");
             this.returnParty = this.Root.Q<Button>("return-party");
             this.pauseResume = this.Root.Q<Button>("pause-resume");
@@ -387,8 +387,6 @@ namespace Tactics.Runtime.Presentation.Hud
             this.BindEncounterPick(this.buildOrbs, this.OnBuildOrbs);
             this.BindEncounterPick(this.buildEncounters, this.OnBuildEncounters);
             this.BindEncounterPick(this.buildStartCombat, this.OnBuildStartCombat);
-            this.BindEncounterPick(this.buildEquip, this.OnBuildEquip);
-            this.BindEncounterPick(this.buildTransfer, this.OnBuildTransfer);
             this.BindEncounterPick(this.collectRewards, this.OnCollectRewards);
             this.BindEncounterPick(this.returnParty, this.OnReturnParty);
             this.BindEncounterPick(this.pauseResume, this.OnPauseResume);
@@ -501,18 +499,6 @@ namespace Tactics.Runtime.Presentation.Hud
         {
             this.UiClicked?.Invoke();
             this.PartyFightRequested?.Invoke();
-        }
-
-        private void OnBuildEquip()
-        {
-            this.UiClicked?.Invoke();
-            this.partyBuildView?.EquipSelected();
-        }
-
-        private void OnBuildTransfer()
-        {
-            this.UiClicked?.Invoke();
-            this.partyBuildView?.TransferSelected();
         }
 
         private void OnCollectRewards()
@@ -694,8 +680,11 @@ namespace Tactics.Runtime.Presentation.Hud
         public void ShowRewards(string body, CombatReward reward, GameCatalog catalog)
         {
             this.rewardsText = body;
+            this.shownReward = reward;
+            this.shownRewardCatalog = catalog;
             this.wantsRewards = true;
             this.ShowShellRoot();
+            this.iconHost?.BeginSurface(this);
             if (this.result != null)
             {
                 this.result.RemoveFromClassList("visible");
@@ -734,7 +723,12 @@ namespace Tactics.Runtime.Presentation.Hud
                     continue;
                 }
 
-                this.rewardsIcons.Add(this.CreateRewardTile(item.name, this.art != null ? this.art.ItemIcon(itemId) : null));
+                var sprite = this.art != null ? this.art.ItemIcon(itemId) : null;
+                var tile = new HudIconTile(item.name, sprite, 0, false, false, true);
+                tile.AddToClassList("reward-icon-slot");
+                this.rewardsIcons.Add(tile);
+                var kind = item.IsConsumable ? HudIconKind.Consumable : HudIconKind.Equipment;
+                this.iconHost?.BindIcon(tile, new HudIconPayload(kind, itemId, "rewards", true, sprite, item.name), false);
             }
 
             foreach (var passiveId in reward.PassiveOrbIds)
@@ -744,28 +738,12 @@ namespace Tactics.Runtime.Presentation.Hud
                     continue;
                 }
 
-                this.rewardsIcons.Add(this.CreateRewardTile(passive.name, this.art != null ? this.art.PassiveIcon(passiveId) : null));
+                var sprite = this.art != null ? this.art.PassiveIcon(passiveId) : null;
+                var tile = new HudIconTile(passive.name, sprite, 0, false, false, true);
+                tile.AddToClassList("reward-icon-slot");
+                this.rewardsIcons.Add(tile);
+                this.iconHost?.BindIcon(tile, new HudIconPayload(HudIconKind.Passive, passiveId, "rewards", true, sprite, passive.name), false);
             }
-        }
-
-        private VisualElement CreateRewardTile(string caption, Sprite sprite)
-        {
-            var tile = new VisualElement();
-            tile.AddToClassList("icon-slot");
-            tile.AddToClassList("reward-icon-slot");
-            var artElement = new VisualElement();
-            artElement.AddToClassList("icon-slot-art");
-            if (sprite != null)
-            {
-                artElement.style.backgroundImage = new StyleBackground(sprite);
-            }
-
-            tile.tooltip = caption ?? "";
-            var label = new Label(caption);
-            label.AddToClassList("reward-icon-caption");
-            tile.Add(artElement);
-            tile.Add(label);
-            return tile;
         }
 
         public void HideRewards()
@@ -1480,6 +1458,8 @@ namespace Tactics.Runtime.Presentation.Hud
             this.builtAbilityUid = this.session.Selected;
             this.builtAbilityCount = n;
             this.hoverAbility = -1;
+            this.iconHost?.BeginSurface(this);
+            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false));
             for (int i = 0; i < n; i++)
             {
                 int index = i;
@@ -1506,11 +1486,6 @@ namespace Tactics.Runtime.Presentation.Hud
                 btn.Add(cdOverlay);
                 btn.Add(key);
                 btn.Add(cost);
-                btn.clicked += () =>
-                {
-                    this.UiClicked?.Invoke();
-                    this.session?.ChooseAbility(index);
-                };
                 btn.RegisterCallback<PointerEnterEvent>(_ => this.hoverAbility = index);
                 btn.RegisterCallback<PointerLeaveEvent>(_ =>
                 {
@@ -1519,6 +1494,11 @@ namespace Tactics.Runtime.Presentation.Hud
                         this.hoverAbility = -1;
                     }
                 });
+                var spec = this.session.Actions.Spec(this.session.Selected, index);
+                var sprite = this.art != null && spec != null ? this.art.AbilityIcon(spec.id) : null;
+                var payload = new HudIconPayload(HudIconKind.Ability, spec != null ? spec.id : "", "action-bar", false, sprite, spec != null ? spec.name : "", index.ToString());
+                this.iconHost?.BindIcon(btn, payload, true);
+                this.iconHost?.RegisterDropTarget(btn, new HudDropTarget("action-bar", false));
                 this.abilities.Add(btn);
                 this.abilityButtons.Add(btn);
             }
@@ -1901,6 +1881,77 @@ namespace Tactics.Runtime.Presentation.Hud
         private void NotifyUiClicked()
         {
             this.UiClicked?.Invoke();
+        }
+
+        public string TooltipFor(HudIconPayload payload)
+        {
+            if (payload == null)
+            {
+                return "";
+            }
+
+            if (this.wantsRewards && this.shownRewardCatalog != null)
+            {
+                if ((payload.Kind == HudIconKind.Equipment || payload.Kind == HudIconKind.Consumable) && this.shownRewardCatalog.Items.TryGetValue(payload.Id, out var item))
+                {
+                    return BuildInspector.DescribeItem(item, null);
+                }
+
+                if (payload.Kind == HudIconKind.Passive && this.shownRewardCatalog.Passives.TryGetValue(payload.Id, out var passive))
+                {
+                    return BuildInspector.DescribePassive(passive);
+                }
+            }
+
+            if (payload.Kind == HudIconKind.Ability && this.session != null && int.TryParse(payload.SourceId, out int index))
+            {
+                return this.session.Actions.Describe(this.session.Selected, index);
+            }
+
+            return payload.Caption ?? "";
+        }
+
+        public void PerformDefault(HudIconPayload payload)
+        {
+            this.NotifyUiClicked();
+            if (payload != null && payload.Kind == HudIconKind.Ability && int.TryParse(payload.SourceId, out int index))
+            {
+                this.session?.ChooseAbility(index);
+            }
+        }
+
+        public IReadOnlyList<HudMenuAction> MenuFor(HudIconPayload payload)
+        {
+            var actions = new List<HudMenuAction>();
+            if (payload != null && payload.Kind == HudIconKind.Ability && !this.wantsRewards)
+            {
+                actions.Add(new HudMenuAction("Use", () => this.PerformDefault(payload)));
+            }
+
+            return actions;
+        }
+
+        public bool CanDrop(HudIconPayload payload, HudDropTarget target)
+        {
+            return payload != null && payload.Kind == HudIconKind.Ability && target != null && target.Kind == "action-bar";
+        }
+
+        public void ApplyDrop(HudIconPayload payload, HudDropTarget target)
+        {
+            if (!this.CanDrop(payload, target))
+            {
+                return;
+            }
+        }
+
+        public Sprite GhostSprite(HudIconPayload payload)
+        {
+            return payload != null ? payload.Sprite : null;
+        }
+
+        public string GhostLabel(HudIconPayload payload)
+        {
+            return payload != null ? payload.Caption : "";
         }
     }
 }

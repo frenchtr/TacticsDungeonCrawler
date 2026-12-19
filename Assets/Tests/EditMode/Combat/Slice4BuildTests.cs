@@ -296,6 +296,112 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
+        public void GivenBagItem_WhenDropped_ThenTheInventoryCountDecreases()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = PartyLoadout.CreateSandbox(catalog);
+            int before = loadout.EquipmentCount("oak_bow");
+
+            // When
+            var result = loadout.TryDropEquipment("oak_bow");
+
+            // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
+            Assert.AreEqual(before - 1, loadout.EquipmentCount("oak_bow"));
+        }
+
+        [Test]
+        public void GivenHealthPotion_WhenUsed_ThenThePotionLeavesTheBags()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = PartyLoadout.CreateSandbox(catalog);
+            int before = loadout.EquipmentCount("health_potion");
+
+            // When
+            var used = loadout.TryUseItem("health_potion");
+            var equipped = loadout.TryEquip("brakka_s4", "health_potion");
+
+            // Then
+            Assert.IsTrue(used.IsCompatible, used.Reason);
+            Assert.AreEqual(before - 1, loadout.EquipmentCount("health_potion"));
+            Assert.IsFalse(equipped.IsCompatible);
+        }
+
+        [Test]
+        public void GivenWarriorBuild_WhenStrengthIsInspected_ThenItemContributionsAreListed()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = PartyLoadout.CreateSandbox(catalog);
+            var build = loadout.Evaluate("brakka_s4");
+
+            // When
+            string inspection = BuildInspector.DescribeStat(build, "STR");
+
+            // Then
+            StringAssert.Contains("STR", inspection);
+            StringAssert.Contains("Iron Sword", inspection);
+        }
+
+        [Test]
+        public void GivenOccupiedWeaponSlot_WhenAReplacementIsDescribed_ThenTheCompareIncludesTheWornItem()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = PartyLoadout.CreateSandbox(catalog);
+            var worn = catalog.Items[loadout.EquippedItemId("brakka_s4", EquipmentSlot.Weapon)];
+
+            // When
+            string occupied = BuildInspector.DescribeItem(catalog.Items["oak_bow"], worn);
+            string empty = BuildInspector.DescribeItem(catalog.Items["oak_bow"], null);
+
+            // Then
+            StringAssert.Contains("Compared with Iron Sword", occupied);
+            StringAssert.Contains("Oak Bow", occupied);
+            Assert.AreEqual(1, occupied.Split(new[] { "Oak Bow" }, System.StringSplitOptions.None).Length - 1);
+            Assert.IsFalse(empty.Contains("Compared with"));
+        }
+
+        [Test]
+        public void GivenIronSword_WhenHoveredWithoutAWornCompare_ThenTheTooltipListsItemStats()
+        {
+            // Given
+            var catalog = new GameCatalog();
+
+            // When
+            string tooltip = BuildInspector.DescribeItem(catalog.Items["iron_sword"], null);
+
+            // Then
+            StringAssert.Contains("Iron Sword", tooltip);
+            StringAssert.Contains("STR +1", tooltip);
+            StringAssert.Contains("Damage +1", tooltip);
+            StringAssert.Contains("Range 1", tooltip);
+            Assert.IsFalse(tooltip.Contains("Compared with"));
+        }
+
+        [Test]
+        public void GivenHeavyStrike_WhenHovered_ThenTheTooltipListsAbilityCombatDetails()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = PartyLoadout.CreateSandbox(catalog);
+            var build = loadout.Evaluate("brakka_s4");
+            var heavyStrike = build.Abilities.Find(ability => ability.Ability.id == "s3_heavy_strike");
+
+            // When
+            string tooltip = BuildInspector.DescribeAbility(heavyStrike);
+
+            // Then
+            Assert.IsNotNull(heavyStrike);
+            StringAssert.Contains("Heavy Strike", tooltip);
+            StringAssert.Contains("AP", tooltip);
+            StringAssert.Contains("Range", tooltip);
+            StringAssert.Contains("Supports:", tooltip);
+        }
+
+        [Test]
         public void GivenStaffEquipped_WhenAttackIsResolved_ThenWeaponRangeIsUsed()
         {
             // Given

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Orbs;
 using UnityEngine;
@@ -10,12 +11,13 @@ namespace Tactics.Runtime.Presentation.Hud
     /// <summary>
     /// Socket-board workshop for assigning Ability Orbs and linking Support Orbs.
     /// </summary>
-    public sealed class OrbWorkshopView
+    public sealed class OrbWorkshopView : IHudIconSurface
     {
         private static readonly string[] HeroIds = { "brakka_s3", "iona_s3", "vex_s3", "orin_s3" };
 
         private readonly VisualElement root;
         private readonly HudArtCatalog art;
+        private readonly HudInteractionHost host;
         private readonly System.Action uiClicked;
         private readonly VisualElement heroRow;
         private readonly ScrollView abilityPool;
@@ -47,10 +49,11 @@ namespace Tactics.Runtime.Presentation.Hud
         private VisualElement dragGhost;
         private OrbDragPayload activeDrag;
 
-        public OrbWorkshopView(VisualElement workshopRoot, HudArtCatalog artCatalog, System.Action onUiClicked)
+        public OrbWorkshopView(VisualElement workshopRoot, HudArtCatalog artCatalog, HudInteractionHost interactionHost, System.Action onUiClicked)
         {
             this.root = workshopRoot;
             this.art = artCatalog;
+            this.host = interactionHost;
             this.uiClicked = onUiClicked;
             this.heroRow = this.root.Q("orb-hero-row");
             this.abilityPool = this.root.Q<ScrollView>("orb-ability-pool");
@@ -95,6 +98,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
             this.ClearDragVisuals();
             this.dropTargets.Clear();
+            this.host?.BeginSurface(this);
             this.EnsureSelection();
             this.FillHeroes();
             this.FillAbilityPool();
@@ -582,18 +586,162 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.Click();
                 onClick?.Invoke();
             };
-            element.AddManipulator(new OrbDragManipulator(
-                payload,
-                activate,
-                this.OnDragStarted,
-                this.OnDragMoved,
-                this.OnDragEnded,
-                this.OnDragCancelled));
+            var kind = payload.Kind == OrbDragKind.Ability ? HudIconKind.AbilityOrb : HudIconKind.SupportOrb;
+            var sprite = payload.Kind == OrbDragKind.Ability
+                ? this.AbilitySprite(this.catalog.AbilityOrbs[payload.OrbId].abilityId)
+                : this.SupportSprite(payload.OrbId);
+            string caption = payload.Kind == OrbDragKind.Ability
+                ? this.catalog.AbilityOrbs[payload.OrbId].name
+                : this.catalog.SupportOrbs[payload.OrbId].name;
+            var hudPayload = new HudIconPayload(kind, payload.OrbId, payload.FromPool ? "pool" : "socket", payload.FromPool, sprite, caption, payload.SourceAbilityOrbId, this.heroId);
+            this.host?.BindIcon(element, hudPayload, true);
             element.RegisterCallback<NavigationSubmitEvent>(evt =>
             {
                 activate();
                 evt.StopPropagation();
             });
+        }
+
+        public string TooltipFor(HudIconPayload payload)
+        {
+            if (payload == null || this.catalog == null)
+            {
+                return "";
+            }
+
+            if (payload.Kind == HudIconKind.AbilityOrb && this.catalog.AbilityOrbs.TryGetValue(payload.Id, out var abilityOrb))
+            {
+                return BuildInspector.DescribeAbilityOrb(this.catalog, abilityOrb);
+            }
+
+            if (payload.Kind == HudIconKind.SupportOrb && this.catalog.SupportOrbs.TryGetValue(payload.Id, out var supportOrb))
+            {
+                return BuildInspector.DescribeSupportOrb(supportOrb);
+            }
+
+            return payload.Caption ?? "";
+        }
+
+        public void PerformDefault(HudIconPayload payload)
+        {
+            this.Click();
+            if (payload == null)
+            {
+                return;
+            }
+
+            if (payload.Kind == HudIconKind.AbilityOrb)
+            {
+                if (payload.FromPool)
+                {
+                    this.AssignAbility(payload.Id);
+                }
+                else
+                {
+                    this.abilityOrbId = payload.Id;
+                    this.Refresh();
+                }
+
+                return;
+            }
+
+            if (payload.Kind == HudIconKind.SupportOrb)
+            {
+                if (payload.FromPool)
+                {
+                    this.LinkSupport(this.abilityOrbId, payload.Id);
+                }
+                else
+                {
+                    this.abilityOrbId = payload.SourceId;
+                    this.supportOrbId = payload.Id;
+                    this.Refresh();
+                }
+            }
+        }
+
+        public IReadOnlyList<HudMenuAction> MenuFor(HudIconPayload payload)
+        {
+            var actions = new List<HudMenuAction>();
+            if (payload == null)
+            {
+                return actions;
+            }
+
+            if (payload.Kind == HudIconKind.AbilityOrb)
+            {
+                actions.Add(new HudMenuAction(payload.FromPool ? "Equip" : "Unequip", () =>
+                {
+                    if (payload.FromPool)
+                    {
+                        this.AssignAbility(payload.Id);
+                    }
+                    else
+                    {
+                        this.abilityOrbId = payload.Id;
+                        this.OnRemoveAbility();
+                    }
+                }));
+            }
+            else if (payload.Kind == HudIconKind.SupportOrb)
+            {
+                actions.Add(new HudMenuAction(payload.FromPool ? "Equip" : "Unequip", () =>
+                {
+                    if (payload.FromPool)
+                    {
+                        this.LinkSupport(this.abilityOrbId, payload.Id);
+                    }
+                    else
+                    {
+                        this.abilityOrbId = payload.SourceId;
+                        this.supportOrbId = payload.Id;
+                        this.OnUnlinkSupport();
+                    }
+                }));
+            }
+
+            return actions;
+        }
+
+        public bool CanDrop(HudIconPayload payload, HudDropTarget target)
+        {
+            return this.EvaluateDrop(this.ToOrbPayload(payload), this.ToOrbTarget(target)).IsCompatible;
+        }
+
+        public void ApplyDrop(HudIconPayload payload, HudDropTarget target)
+        {
+            this.ApplyDrop(this.ToOrbPayload(payload), this.ToOrbTarget(target));
+        }
+
+        public Sprite GhostSprite(HudIconPayload payload)
+        {
+            return payload != null ? payload.Sprite : null;
+        }
+
+        public string GhostLabel(HudIconPayload payload)
+        {
+            return payload != null ? payload.Caption : "";
+        }
+
+        private OrbDragPayload ToOrbPayload(HudIconPayload payload)
+        {
+            if (payload == null)
+            {
+                return null;
+            }
+
+            var kind = payload.Kind == HudIconKind.SupportOrb ? OrbDragKind.Support : OrbDragKind.Ability;
+            return new OrbDragPayload(kind, payload.Id, payload.SourceId, payload.FromPool);
+        }
+
+        private OrbDropTarget ToOrbTarget(HudDropTarget target)
+        {
+            if (target == null)
+            {
+                return null;
+            }
+
+            return new OrbDropTarget(target.Kind, target.AbilityOrbId, target.IsEmpty);
         }
 
         private void OnDragStarted(OrbDragPayload payload, Vector2 panelPosition)
@@ -895,6 +1043,7 @@ namespace Tactics.Runtime.Presentation.Hud
         {
             element.userData = target;
             this.dropTargets.Add(element);
+            this.host?.RegisterDropTarget(element, new HudDropTarget(target.Kind, target.IsEmpty, this.heroId, target.AbilityOrbId));
         }
 
         private void RegisterPoolDropTargets()

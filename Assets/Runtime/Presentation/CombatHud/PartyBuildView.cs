@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Orbs;
@@ -9,73 +10,54 @@ namespace Tactics.Runtime.Presentation.Hud
     /// <summary>
     /// Party sheet and bags: icon-first equipment, Passive Orbs, abilities, and stacked inventory.
     /// </summary>
-    public sealed class PartyBuildView
+    public sealed class PartyBuildView : IHudIconSurface
     {
         private readonly VisualElement root;
         private readonly HudArtCatalog art;
+        private readonly HudInteractionHost host;
         private readonly System.Action uiClicked;
         private readonly VisualElement heroRow;
         private readonly VisualElement portrait;
         private readonly Label heroName;
-        private readonly Label heroMeta;
+        private readonly Label heroClass;
+        private readonly VisualElement heroRoles;
         private readonly VisualElement statRow;
-        private readonly Label inspectBody;
         private readonly VisualElement equipmentSlots;
         private readonly VisualElement passiveSlots;
         private readonly VisualElement abilitySlots;
         private readonly ScrollView inventoryList;
-        private readonly VisualElement compareIcons;
-        private readonly Label compareBody;
+        private readonly VisualElement bagsColumn;
         private readonly Label feedback;
-        private readonly Button unequipWeapon;
-        private readonly Button unequipArmor;
-        private readonly Button unequipAccessory;
 
         private GameCatalog catalog;
         private PartyLoadout loadout;
         private string heroId = "brakka_s4";
-        private string selectedItemId;
-        private string selectedPassiveId;
 
-        public PartyBuildView(VisualElement buildRoot, HudArtCatalog artCatalog, System.Action onUiClicked)
+        public PartyBuildView(VisualElement buildRoot, HudArtCatalog artCatalog, HudInteractionHost interactionHost, System.Action onUiClicked)
         {
             this.root = buildRoot;
             this.art = artCatalog;
+            this.host = interactionHost;
             this.uiClicked = onUiClicked;
             this.heroRow = this.root.Q("build-hero-row");
             this.portrait = this.root.Q("build-portrait");
             this.heroName = this.root.Q<Label>("build-hero-name");
-            this.heroMeta = this.root.Q<Label>("build-hero-meta");
+            this.heroClass = this.root.Q<Label>("build-hero-class");
+            this.heroRoles = this.root.Q("build-hero-roles");
             this.statRow = this.root.Q("build-stat-row");
-            this.inspectBody = this.root.Q<Label>("build-inspect-body");
             this.equipmentSlots = this.root.Q("build-equipment-slots");
             this.passiveSlots = this.root.Q("build-passive-slots");
             this.abilitySlots = this.root.Q("build-ability-slots");
             this.inventoryList = this.root.Q<ScrollView>("build-inventory");
-            this.compareIcons = this.root.Q("build-compare-icons");
-            this.compareBody = this.root.Q<Label>("build-compare-body");
+            this.bagsColumn = this.root.Q("build-bags-column");
             this.feedback = this.root.Q<Label>("build-feedback");
-            this.unequipWeapon = this.root.Q<Button>("build-unequip-weapon");
-            this.unequipArmor = this.root.Q<Button>("build-unequip-armor");
-            this.unequipAccessory = this.root.Q<Button>("build-unequip-accessory");
-            this.BindButton(this.unequipWeapon, () => this.Unequip(EquipmentSlot.Weapon));
-            this.BindButton(this.unequipArmor, () => this.Unequip(EquipmentSlot.Armor));
-            this.BindButton(this.unequipAccessory, () => this.Unequip(EquipmentSlot.Accessory));
-            if (this.inspectBody != null)
-            {
-                this.inspectBody.enableRichText = false;
-            }
-
-            if (this.compareBody != null)
-            {
-                this.compareBody.enableRichText = false;
-            }
         }
 
         public void Show(GameCatalog gameCatalog, PartyLoadout partyLoadout)
         {
             this.catalog = gameCatalog;
             this.loadout = partyLoadout;
+            this.SetFeedback("");
             this.Refresh();
         }
 
@@ -86,6 +68,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
+            this.host?.BeginSurface(this);
             this.RebuildHeroes();
             var build = this.loadout.Evaluate(this.heroId);
             if (this.heroName != null)
@@ -93,23 +76,293 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.heroName.text = build.DisplayName;
             }
 
-            if (this.heroMeta != null)
+            if (this.heroClass != null)
             {
-                this.heroMeta.text = build.ClassName + "  ·  " + build.Roles;
+                this.heroClass.text = build.ClassName;
             }
 
+            this.RebuildRoles(build.Roles);
             this.ApplyPortrait(this.portrait, this.heroId);
             this.RebuildStats(build);
-            if (this.inspectBody != null)
-            {
-                this.inspectBody.text = BuildInspector.Describe(this.catalog, build);
-            }
-
             this.RebuildEquipment();
             this.RebuildPassives();
             this.RebuildAbilities(build);
             this.RebuildInventory();
-            this.RefreshCompare();
+            this.RegisterDropTargets();
+        }
+
+        public string TooltipFor(HudIconPayload payload)
+        {
+            if (payload == null || this.catalog == null || this.loadout == null)
+            {
+                return "";
+            }
+
+            if (payload.Kind == HudIconKind.Equipment || payload.Kind == HudIconKind.Consumable)
+            {
+                if (!this.catalog.Items.TryGetValue(payload.Id, out var item))
+                {
+                    return payload.Caption;
+                }
+
+                ItemDef equipped = null;
+                if (item.IsEquipment && payload.FromPool)
+                {
+                    string equippedId = this.loadout.EquippedItemId(this.heroId, item.SlotKind);
+                    if (!string.IsNullOrEmpty(equippedId))
+                    {
+                        this.catalog.Items.TryGetValue(equippedId, out equipped);
+                    }
+                }
+
+                return BuildInspector.DescribeItem(item, equipped);
+            }
+
+            if (payload.Kind == HudIconKind.Passive && this.catalog.Passives.TryGetValue(payload.Id, out var passive))
+            {
+                return BuildInspector.DescribePassive(passive);
+            }
+
+            if (payload.Kind == HudIconKind.Ability)
+            {
+                var build = this.loadout.Evaluate(this.heroId);
+                foreach (var modified in build.Abilities)
+                {
+                    if (modified.Ability.id == payload.Id)
+                    {
+                        return BuildInspector.DescribeAbility(modified);
+                    }
+                }
+
+                if (this.catalog.Abilities.TryGetValue(payload.Id, out var ability))
+                {
+                    return BuildInspector.DescribeAbility(ability);
+                }
+            }
+
+            return payload.Caption ?? "";
+        }
+
+        public void PerformDefault(HudIconPayload payload)
+        {
+            this.uiClicked?.Invoke();
+            if (payload == null)
+            {
+                return;
+            }
+
+            if (payload.Kind == HudIconKind.Consumable)
+            {
+                this.SetFeedback(this.loadout.TryUseItem(payload.Id), "Used " + payload.Caption + ".");
+                this.Refresh();
+                return;
+            }
+
+            if (payload.Kind == HudIconKind.Equipment)
+            {
+                if (payload.FromPool)
+                {
+                    this.SetFeedback(this.loadout.TryEquip(this.heroId, payload.Id));
+                }
+                else
+                {
+                    this.SetFeedback(this.loadout.TryUnequip(this.heroId, this.SlotFromLocation(payload.Location)));
+                }
+
+                this.Refresh();
+                return;
+            }
+
+            if (payload.Kind == HudIconKind.Passive)
+            {
+                if (payload.FromPool)
+                {
+                    this.SetFeedback(this.loadout.TryAssignPassive(this.heroId, payload.Id));
+                }
+                else
+                {
+                    this.SetFeedback(this.loadout.TryUnassignPassive(this.heroId, payload.Id));
+                }
+
+                this.Refresh();
+            }
+        }
+
+        public IReadOnlyList<HudMenuAction> MenuFor(HudIconPayload payload)
+        {
+            var actions = new List<HudMenuAction>();
+            if (payload == null)
+            {
+                return actions;
+            }
+
+            if (payload.Kind == HudIconKind.Ability)
+            {
+                actions.Add(new HudMenuAction("Use", () => this.SetFeedback("Abilities are used during combat.", true)));
+                return actions;
+            }
+
+            if (payload.Kind == HudIconKind.Consumable)
+            {
+                actions.Add(new HudMenuAction("Use", () => this.PerformDefault(payload)));
+                actions.Add(new HudMenuAction("Drop", () => this.DropPayload(payload)));
+                return actions;
+            }
+
+            if (payload.Kind == HudIconKind.Equipment)
+            {
+                actions.Add(new HudMenuAction(payload.FromPool ? "Equip" : "Unequip", () => this.PerformDefault(payload)));
+                actions.Add(new HudMenuAction("Drop", () => this.DropPayload(payload)));
+                return actions;
+            }
+
+            if (payload.Kind == HudIconKind.Passive)
+            {
+                actions.Add(new HudMenuAction(payload.FromPool ? "Equip" : "Unequip", () => this.PerformDefault(payload)));
+                actions.Add(new HudMenuAction("Drop", () => this.DropPayload(payload)));
+            }
+
+            return actions;
+        }
+
+        public bool CanDrop(HudIconPayload payload, HudDropTarget target)
+        {
+            if (payload == null || target == null)
+            {
+                return false;
+            }
+
+            if (payload.Kind == HudIconKind.Ability)
+            {
+                return target.Kind == "action-bar";
+            }
+
+            if (payload.Kind == HudIconKind.Consumable)
+            {
+                return target.Kind == "bags" && payload.FromPool;
+            }
+
+            if (payload.Kind == HudIconKind.Equipment)
+            {
+                if (target.Kind == "bags")
+                {
+                    return !payload.FromPool;
+                }
+
+                if (target.Kind == "equipment")
+                {
+                    return this.catalog.Items.TryGetValue(payload.Id, out var item) && item.IsEquipment && item.SlotKind == target.Slot;
+                }
+
+                if (target.Kind == "hero")
+                {
+                    return this.catalog.Items.TryGetValue(payload.Id, out var item) && item.IsEquipment;
+                }
+
+                return false;
+            }
+
+            if (payload.Kind == HudIconKind.Passive)
+            {
+                if (target.Kind == "bags")
+                {
+                    return !payload.FromPool;
+                }
+
+                if (target.Kind == "passive")
+                {
+                    return target.IsEmpty || !payload.FromPool;
+                }
+
+                return target.Kind == "hero";
+            }
+
+            return false;
+        }
+
+        public void ApplyDrop(HudIconPayload payload, HudDropTarget target)
+        {
+            this.uiClicked?.Invoke();
+            if (payload == null)
+            {
+                return;
+            }
+
+            if (target == null || !this.CanDrop(payload, target))
+            {
+                this.SetFeedback("That icon cannot be dropped there.");
+                return;
+            }
+
+            if (payload.Kind == HudIconKind.Ability)
+            {
+                this.SetFeedback("Abilities stay on this character's action bar.", true);
+                return;
+            }
+
+            if (payload.Kind == HudIconKind.Consumable)
+            {
+                this.SetFeedback("Health Potion stays in the bags.", true);
+                return;
+            }
+
+            if (target.Kind == "bags")
+            {
+                if (payload.Kind == HudIconKind.Equipment)
+                {
+                    this.SetFeedback(this.loadout.TryUnequip(this.heroId, this.SlotFromLocation(payload.Location)));
+                }
+                else
+                {
+                    this.SetFeedback(this.loadout.TryUnassignPassive(this.heroId, payload.Id));
+                }
+
+                this.Refresh();
+                return;
+            }
+
+            string destinationHero = target.Kind == "hero" ? target.HeroId : this.heroId;
+            if (payload.Kind == HudIconKind.Equipment)
+            {
+                if (!payload.FromPool)
+                {
+                    var unequip = this.loadout.TryUnequip(payload.HeroId ?? this.heroId, this.SlotFromLocation(payload.Location));
+                    if (!unequip.IsCompatible)
+                    {
+                        this.SetFeedback(unequip);
+                        this.Refresh();
+                        return;
+                    }
+                }
+
+                this.SetFeedback(this.loadout.TryEquip(destinationHero, payload.Id));
+                this.Refresh();
+                return;
+            }
+
+            if (!payload.FromPool)
+            {
+                var unassign = this.loadout.TryUnassignPassive(payload.HeroId ?? this.heroId, payload.Id);
+                if (!unassign.IsCompatible)
+                {
+                    this.SetFeedback(unassign);
+                    this.Refresh();
+                    return;
+                }
+            }
+
+            this.SetFeedback(this.loadout.TryAssignPassive(destinationHero, payload.Id));
+            this.Refresh();
+        }
+
+        public Sprite GhostSprite(HudIconPayload payload)
+        {
+            return payload != null ? payload.Sprite : null;
+        }
+
+        public string GhostLabel(HudIconPayload payload)
+        {
+            return payload != null ? payload.Caption : "";
         }
 
         private void RebuildHeroes()
@@ -127,7 +380,6 @@ namespace Tactics.Runtime.Presentation.Hud
                 var pick = new VisualElement();
                 pick.AddToClassList("build-hero-pick");
                 pick.EnableInClassList("selected", heroDefId == this.heroId);
-                pick.tooltip = hero.name + " — " + hero.cls;
                 var face = new VisualElement();
                 face.AddToClassList("build-hero-portrait");
                 face.pickingMode = PickingMode.Ignore;
@@ -145,11 +397,39 @@ namespace Tactics.Runtime.Presentation.Hud
                 {
                     this.uiClicked?.Invoke();
                     this.heroId = heroDefId;
-                    this.selectedItemId = null;
-                    this.selectedPassiveId = null;
                     this.Refresh();
                 });
                 this.heroRow.Add(pick);
+                this.host?.RegisterDropTarget(pick, new HudDropTarget("hero", true, heroDefId));
+            }
+        }
+
+        private void RebuildRoles(string roles)
+        {
+            if (this.heroRoles == null)
+            {
+                return;
+            }
+
+            this.heroRoles.Clear();
+            if (string.IsNullOrEmpty(roles))
+            {
+                return;
+            }
+
+            string[] parts = roles.Split('/');
+            foreach (var part in parts)
+            {
+                string label = part.Trim();
+                if (string.IsNullOrEmpty(label))
+                {
+                    continue;
+                }
+
+                var chip = new Label(label);
+                chip.AddToClassList("build-role-chip");
+                chip.pickingMode = PickingMode.Ignore;
+                this.heroRoles.Add(chip);
             }
         }
 
@@ -161,28 +441,32 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             this.statRow.Clear();
-            this.AddStat("HP", build.MaxHp.ToString());
-            this.AddStat("Armor", build.Armor.ToString());
-            this.AddStat("STR", build.Str.ToString());
-            this.AddStat("DEX", build.Dex.ToString());
-            this.AddStat("INT", build.Int.ToString());
-            this.AddStat("CON", build.Con.ToString());
-            this.AddStat("WIS", build.Wis.ToString());
-            this.AddStat("Crit", build.CritChance + "%");
-            this.AddStat("Range", build.AttackRange.ToString());
+            this.AddStat("HP", build.MaxHp.ToString(), build);
+            this.AddStat("Armor", build.Armor.ToString(), build);
+            this.AddStat("STR", build.Str.ToString(), build);
+            this.AddStat("DEX", build.Dex.ToString(), build);
+            this.AddStat("INT", build.Int.ToString(), build);
+            this.AddStat("CON", build.Con.ToString(), build);
+            this.AddStat("WIS", build.Wis.ToString(), build);
+            this.AddStat("Crit", build.CritChance + "%", build);
+            this.AddStat("Range", build.AttackRange.ToString(), build);
         }
 
-        private void AddStat(string label, string value)
+        private void AddStat(string label, string value, CharacterBuild build)
         {
             var chip = new VisualElement();
             chip.AddToClassList("build-stat-chip");
             var caption = new Label(label);
             caption.AddToClassList("build-stat-label");
+            caption.pickingMode = PickingMode.Ignore;
             var amount = new Label(value);
             amount.AddToClassList("build-stat-value");
+            amount.pickingMode = PickingMode.Ignore;
             chip.Add(caption);
             chip.Add(amount);
             this.statRow.Add(chip);
+            string statLabel = label;
+            this.host?.BindHover(chip, () => BuildInspector.DescribeStat(build, statLabel));
         }
 
         private void RebuildEquipment()
@@ -203,35 +487,25 @@ namespace Tactics.Runtime.Presentation.Hud
             string itemId = this.loadout.EquippedItemId(this.heroId, slot);
             Sprite sprite = null;
             string caption = slotName;
-            if (!string.IsNullOrEmpty(itemId) && this.catalog.Items.TryGetValue(itemId, out var item))
+            bool empty = string.IsNullOrEmpty(itemId);
+            if (!empty && this.catalog.Items.TryGetValue(itemId, out var item))
             {
                 caption = item.name;
                 sprite = this.art != null ? this.art.ItemIcon(itemId) : null;
             }
 
-            bool compatible = !string.IsNullOrEmpty(this.selectedItemId)
-                && this.catalog.Items.TryGetValue(this.selectedItemId, out var selectedItem)
-                && selectedItem.SlotKind == slot;
-            var tile = this.CreateIconTile(caption, sprite, 0, itemId == this.selectedItemId, string.IsNullOrEmpty(itemId), compatible, slotName);
-            tile.clicked += () =>
-            {
-                this.uiClicked?.Invoke();
-                if (!string.IsNullOrEmpty(this.selectedItemId) && this.catalog.Items.TryGetValue(this.selectedItemId, out var selected) && selected.SlotKind == slot)
-                {
-                    this.SetFeedback(this.loadout.TryEquip(this.heroId, this.selectedItemId));
-                    this.selectedItemId = null;
-                    this.Refresh();
-                    return;
-                }
-
-                if (!string.IsNullOrEmpty(itemId))
-                {
-                    this.selectedItemId = itemId;
-                    this.selectedPassiveId = null;
-                    this.RefreshCompare();
-                }
-            };
+            var tile = new HudIconTile(caption, sprite, 0, false, empty, true);
             this.equipmentSlots.Add(tile);
+            this.host?.RegisterDropTarget(tile, new HudDropTarget("equipment", empty, this.heroId, null, slot));
+            if (!empty)
+            {
+                var payload = new HudIconPayload(HudIconKind.Equipment, itemId, slot.ToString(), false, sprite, caption, null, this.heroId);
+                this.host?.BindIcon(tile, payload, true);
+            }
+            else
+            {
+                this.host?.BindHover(tile, () => "Empty " + slotName);
+            }
         }
 
         private void RebuildPassives()
@@ -249,29 +523,19 @@ namespace Tactics.Runtime.Presentation.Hud
                 {
                     string passiveId = assigned[i];
                     var passive = this.catalog.Passives[passiveId];
-                    var tile = this.CreateIconTile(passive.name + " — " + passive.desc, this.art != null ? this.art.PassiveIcon(passiveId) : null, 0, passiveId == this.selectedPassiveId, false, false, passive.name);
-                    tile.clicked += () =>
-                    {
-                        this.uiClicked?.Invoke();
-                        this.SetFeedback(this.loadout.TryUnassignPassive(this.heroId, passiveId));
-                        this.Refresh();
-                    };
+                    var sprite = this.art != null ? this.art.PassiveIcon(passiveId) : null;
+                    var tile = new HudIconTile(passive.name, sprite, 0, false, false, true);
                     this.passiveSlots.Add(tile);
+                    this.host?.RegisterDropTarget(tile, new HudDropTarget("passive", false, this.heroId));
+                    var payload = new HudIconPayload(HudIconKind.Passive, passiveId, "assigned", false, sprite, passive.name, null, this.heroId);
+                    this.host?.BindIcon(tile, payload, true);
                 }
                 else
                 {
-                    var empty = this.CreateIconTile("Empty Passive Orb socket", null, 0, false, true, !string.IsNullOrEmpty(this.selectedPassiveId));
-                    empty.clicked += () =>
-                    {
-                        this.uiClicked?.Invoke();
-                        if (!string.IsNullOrEmpty(this.selectedPassiveId))
-                        {
-                            this.SetFeedback(this.loadout.TryAssignPassive(this.heroId, this.selectedPassiveId));
-                            this.selectedPassiveId = null;
-                            this.Refresh();
-                        }
-                    };
+                    var empty = new HudIconTile("Passive", null, 0, false, true, true);
                     this.passiveSlots.Add(empty);
+                    this.host?.RegisterDropTarget(empty, new HudDropTarget("passive", true, this.heroId));
+                    this.host?.BindHover(empty, () => "Empty Passive Orb socket");
                 }
             }
         }
@@ -284,11 +548,15 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             this.abilitySlots.Clear();
+            this.host?.RegisterDropTarget(this.abilitySlots, new HudDropTarget("action-bar", false, this.heroId));
             foreach (var modified in build.Abilities)
             {
                 var ability = modified.Ability;
-                var tile = this.CreateIconTile(ability.name + " — " + ability.desc, this.art != null ? this.art.AbilityIcon(ability.id) : null, 0, false, false, false, ability.name);
+                var sprite = this.art != null ? this.art.AbilityIcon(ability.id) : null;
+                var tile = new HudIconTile(ability.name, sprite, 0, false, false, true);
                 this.abilitySlots.Add(tile);
+                var payload = new HudIconPayload(HudIconKind.Ability, ability.id, "action-bar", false, sprite, ability.name, null, this.heroId);
+                this.host?.BindIcon(tile, payload, true);
             }
         }
 
@@ -307,15 +575,12 @@ namespace Tactics.Runtime.Presentation.Hud
                 string id = itemId;
                 var item = this.catalog.Items[id];
                 int count = this.loadout.EquipmentCount(id);
-                var tile = this.CreateIconTile(item.name + " — " + item.desc, this.art != null ? this.art.ItemIcon(id) : null, count, id == this.selectedItemId, false, false);
-                tile.clicked += () =>
-                {
-                    this.uiClicked?.Invoke();
-                    this.selectedItemId = id;
-                    this.selectedPassiveId = null;
-                    this.RefreshSelection();
-                };
+                var sprite = this.art != null ? this.art.ItemIcon(id) : null;
+                var tile = new HudIconTile(item.name, sprite, count, false, false, false);
                 grid.Add(tile);
+                var kind = item.IsConsumable ? HudIconKind.Consumable : HudIconKind.Equipment;
+                var payload = new HudIconPayload(kind, id, "bags", true, sprite, item.name);
+                this.host?.BindIcon(tile, payload, true);
             }
 
             foreach (var passiveId in this.loadout.PassivePool)
@@ -323,173 +588,68 @@ namespace Tactics.Runtime.Presentation.Hud
                 string id = passiveId;
                 var passive = this.catalog.Passives[id];
                 int count = this.loadout.PassiveCount(id);
-                var tile = this.CreateIconTile(passive.name + " — " + passive.desc, this.art != null ? this.art.PassiveIcon(id) : null, count, id == this.selectedPassiveId, false, false);
-                tile.clicked += () =>
-                {
-                    this.uiClicked?.Invoke();
-                    this.selectedPassiveId = id;
-                    this.selectedItemId = null;
-                    this.RefreshSelection();
-                };
+                var sprite = this.art != null ? this.art.PassiveIcon(id) : null;
+                var tile = new HudIconTile(passive.name, sprite, count, false, false, false);
                 grid.Add(tile);
+                var payload = new HudIconPayload(HudIconKind.Passive, id, "bags", true, sprite, passive.name);
+                this.host?.BindIcon(tile, payload, true);
             }
 
             this.inventoryList.Add(grid);
+            this.host?.RegisterDropTarget(this.inventoryList, new HudDropTarget("bags", true));
+            if (this.bagsColumn != null)
+            {
+                this.host?.RegisterDropTarget(this.bagsColumn, new HudDropTarget("bags", true));
+            }
         }
 
-        private void RefreshSelection()
+        private void RegisterDropTargets()
         {
-            this.RebuildEquipment();
-            this.RebuildPassives();
-            this.RebuildInventory();
-            this.RefreshCompare();
+            if (this.bagsColumn != null)
+            {
+                this.host?.RegisterDropTarget(this.bagsColumn, new HudDropTarget("bags", true));
+            }
         }
 
-        private Button CreateIconTile(string tooltip, Sprite sprite, int count, bool selected, bool empty, bool compatible, string caption = null)
-        {
-            var tile = new Button();
-            tile.AddToClassList("icon-slot");
-            tile.EnableInClassList("selected", selected);
-            tile.EnableInClassList("empty", empty);
-            tile.EnableInClassList("compatible", compatible);
-            tile.EnableInClassList("labeled", !string.IsNullOrEmpty(caption));
-            tile.tooltip = tooltip ?? "";
-            var artElement = new VisualElement();
-            artElement.AddToClassList("icon-slot-art");
-            if (sprite != null)
-            {
-                artElement.style.backgroundImage = new StyleBackground(sprite);
-            }
-
-            tile.Add(artElement);
-            if (!string.IsNullOrEmpty(caption))
-            {
-                var label = new Label(caption);
-                label.AddToClassList("icon-slot-caption");
-                tile.Add(label);
-            }
-
-            if (count > 1)
-            {
-                var stack = new Label(count.ToString());
-                stack.AddToClassList("icon-slot-count");
-                tile.Add(stack);
-            }
-
-            return tile;
-        }
-
-        private void RefreshCompare()
-        {
-            if (this.compareIcons != null)
-            {
-                this.compareIcons.Clear();
-            }
-
-            if (this.compareBody == null)
-            {
-                return;
-            }
-
-            if (!string.IsNullOrEmpty(this.selectedPassiveId) && this.catalog.Passives.TryGetValue(this.selectedPassiveId, out var passive))
-            {
-                if (this.compareIcons != null)
-                {
-                    this.compareIcons.Add(this.CreateIconTile(passive.name, this.art != null ? this.art.PassiveIcon(this.selectedPassiveId) : null, this.loadout.PassiveCount(this.selectedPassiveId), true, false, false));
-                }
-
-                this.compareBody.text = passive.name + "\n" + passive.desc + "\n\nAssign this Passive Orb to an empty socket on the selected hero.";
-                return;
-            }
-
-            if (string.IsNullOrEmpty(this.selectedItemId) || !this.catalog.Items.TryGetValue(this.selectedItemId, out var item))
-            {
-                this.compareBody.text = "Select a bag icon to compare it with the worn item in that slot.";
-                return;
-            }
-
-            string equippedId = this.loadout.EquippedItemId(this.heroId, item.SlotKind);
-            ItemDef equipped = null;
-            if (!string.IsNullOrEmpty(equippedId))
-            {
-                this.catalog.Items.TryGetValue(equippedId, out equipped);
-            }
-
-            if (this.compareIcons != null)
-            {
-                this.compareIcons.Add(this.CreateIconTile(item.name, this.art != null ? this.art.ItemIcon(item.id) : null, 0, true, false, false));
-                if (equipped != null)
-                {
-                    this.compareIcons.Add(this.CreateIconTile(equipped.name, this.art != null ? this.art.ItemIcon(equipped.id) : null, 0, false, false, false));
-                }
-            }
-
-            this.compareBody.text = BuildInspector.Compare(this.catalog, item, equipped);
-        }
-
-        public void EquipSelected()
-        {
-            if (!string.IsNullOrEmpty(this.selectedPassiveId))
-            {
-                this.SetFeedback(this.loadout.TryAssignPassive(this.heroId, this.selectedPassiveId));
-                this.selectedPassiveId = null;
-                this.Refresh();
-                return;
-            }
-
-            if (string.IsNullOrEmpty(this.selectedItemId))
-            {
-                this.SetFeedback("Select an item first.");
-                return;
-            }
-
-            this.SetFeedback(this.loadout.TryEquip(this.heroId, this.selectedItemId));
-            this.selectedItemId = null;
-            this.Refresh();
-        }
-
-        public void TransferSelected()
-        {
-            string nextHero = this.NextHeroId();
-            if (!string.IsNullOrEmpty(this.selectedPassiveId))
-            {
-                this.SetFeedback(this.loadout.TryAssignPassive(this.heroId, this.selectedPassiveId));
-                this.Refresh();
-                return;
-            }
-
-            if (string.IsNullOrEmpty(this.selectedItemId) || !this.catalog.Items.TryGetValue(this.selectedItemId, out var item))
-            {
-                this.SetFeedback(this.loadout.TryTransferEquipment(this.heroId, nextHero, EquipmentSlot.Weapon));
-                this.Refresh();
-                return;
-            }
-
-            var equip = this.loadout.TryEquip(nextHero, this.selectedItemId);
-            this.SetFeedback(equip);
-            this.selectedItemId = null;
-            this.Refresh();
-        }
-
-        private void Unequip(EquipmentSlot slot)
+        private void DropPayload(HudIconPayload payload)
         {
             this.uiClicked?.Invoke();
-            this.SetFeedback(this.loadout.TryUnequip(this.heroId, slot));
+            if (payload.Kind == HudIconKind.Passive)
+            {
+                if (payload.FromPool)
+                {
+                    this.SetFeedback(this.loadout.TryDropPassive(payload.Id), "Dropped " + payload.Caption + ".");
+                }
+                else
+                {
+                    this.SetFeedback(this.loadout.TryDropAssignedPassive(this.heroId, payload.Id), "Dropped " + payload.Caption + ".");
+                }
+            }
+            else if (payload.FromPool)
+            {
+                this.SetFeedback(this.loadout.TryDropEquipment(payload.Id), "Dropped " + payload.Caption + ".");
+            }
+            else
+            {
+                this.SetFeedback(this.loadout.TryDropEquipped(this.heroId, this.SlotFromLocation(payload.Location)), "Dropped " + payload.Caption + ".");
+            }
+
             this.Refresh();
         }
 
-        private string NextHeroId()
+        private EquipmentSlot SlotFromLocation(string location)
         {
-            var ids = PartyLoadout.Slice4HeroIds;
-            for (int i = 0; i < ids.Length; i++)
+            if (string.Equals(location, "Armor", System.StringComparison.OrdinalIgnoreCase))
             {
-                if (ids[i] == this.heroId)
-                {
-                    return ids[(i + 1) % ids.Length];
-                }
+                return EquipmentSlot.Armor;
             }
 
-            return ids[0];
+            if (string.Equals(location, "Accessory", System.StringComparison.OrdinalIgnoreCase))
+            {
+                return EquipmentSlot.Accessory;
+            }
+
+            return EquipmentSlot.Weapon;
         }
 
         private void ApplyPortrait(VisualElement element, string defId)
@@ -515,6 +675,11 @@ namespace Tactics.Runtime.Presentation.Hud
             this.SetFeedback(result.IsCompatible ? "Build updated." : result.Reason, result.IsCompatible);
         }
 
+        private void SetFeedback(CompatibilityResult result, string successText)
+        {
+            this.SetFeedback(result.IsCompatible ? successText : result.Reason, result.IsCompatible);
+        }
+
         private void SetFeedback(string text, bool success = false)
         {
             if (this.feedback != null)
@@ -522,20 +687,6 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.feedback.text = text ?? "";
                 this.feedback.EnableInClassList("success", success);
             }
-        }
-
-        private void BindButton(Button button, System.Action handler)
-        {
-            if (button == null)
-            {
-                return;
-            }
-
-            button.clicked += () =>
-            {
-                this.uiClicked?.Invoke();
-                handler();
-            };
         }
     }
 }
