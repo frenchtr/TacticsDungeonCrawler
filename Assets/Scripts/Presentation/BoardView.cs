@@ -12,9 +12,9 @@ namespace Tactics.Presentation
         static readonly Vector2Int None = new Vector2Int(-1, -1);
 
         static Color Hex(string h) => GameCatalog.Hex(h);
-        static readonly Color CheckA = Hex("77736B"), CheckB = Hex("6A665F"), C_REACH = Hex("3F8FA8"), C_PATH = Hex("7FE3FF"),
-            C_RANGE = Hex("8A7458"), C_ENEMY = Hex("E0503C"), C_ALLY = Hex("4FC27A"), C_AOE = Hex("FFC24A"),
-            C_TELE = Hex("A8222A"), C_ACTIVE = Hex("C9A642"), C_HOVER = Hex("9C978C");
+        static readonly Color CheckA = Hex("6E6A62"), CheckB = Hex("68645C"), C_REACH = Hex("3A8EAE"), C_PATH = Hex("8BE7FF"),
+            C_RANGE = Hex("8A6A3A"), C_ENEMY = Hex("D24A3A"), C_ALLY = Hex("3EAE68"), C_AOE = Hex("E0B04A"),
+            C_TELE = Hex("A8222A"), C_ACTIVE = Hex("D4B06A"), C_HOVER = Hex("B0AAA0");
 
         public void Build(CombatSession session)
         {
@@ -42,7 +42,7 @@ namespace Tactics.Presentation
                 g.transform.localScale = new Vector3(0.8f, 0.9f, 0.8f);
                 g.transform.rotation = Quaternion.Euler(0, Random.Range(0, 60), 0);
                 Object.Destroy(g.GetComponent<Collider>());
-                g.GetComponent<Renderer>().sharedMaterial = UrpMaterials.Make(Hex("5E5850"));
+                g.GetComponent<Renderer>().sharedMaterial = UrpMaterials.Make(Hex("3F3A34"));
             }
         }
 

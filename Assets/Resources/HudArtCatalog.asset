@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 452ecfec7af4dfa41b680a9c564c8574, type: 3}
+  m_Name: HudArtCatalog
+  m_EditorClassIdentifier: Tactics::Tactics.Presentation.HudArtCatalog
+  portraits:
+  - defId: brakka_s1
+    texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
+  - defId: brakka
+    texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
+  - defId: vex_s1
+    texture: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
+  - defId: vex
+    texture: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
+  - defId: iona
+    texture: {fileID: 2800000, guid: 675e3048d7b8a1a46acf1fa92354afa2, type: 3}
+  - defId: orin
+    texture: {fileID: 2800000, guid: 4a72f5b56602d264fa3838e8b2f2c528, type: 3}
+  - defId: grunt
+    texture: {fileID: 2800000, guid: 7975b548afde8b14aba236480f092337, type: 3}
+  - defId: archer
+    texture: {fileID: 2800000, guid: f3ec92c7cd8e23a43a7fcf8c6b264fbe, type: 3}
+  - defId: shaman
+    texture: {fileID: 2800000, guid: a07d3aa08b1c2f94ead121005b925636, type: 3}
+  - defId: brute
+    texture: {fileID: 2800000, guid: 3a0831b9a560570479faf9f865d5a734, type: 3}
+  abilityIcons:
+  - abilityId: melee_attack
+    sprite: {fileID: 21300000, guid: 0597f54c28a314f45b756bfd90e63689, type: 3}
+  - abilityId: ranged_attack
+    sprite: {fileID: 21300000, guid: bffc8ade0162fd547b9bf8e6efbc3dd3, type: 3}
+  - abilityId: heavy_strike
+    sprite: {fileID: 21300000, guid: 20a317df46daa3346a96f68f0b6dd8fc, type: 3}
+  - abilityId: taunt
+    sprite: {fileID: 21300000, guid: fbd632ef653a6f243919fcd15e305313, type: 3}
+  - abilityId: shield_wall
+    sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
+  - abilityId: smite
+    sprite: {fileID: 21300000, guid: 8ffd55e22ab06884987888c82690dc8e, type: 3}
+  - abilityId: heal
+    sprite: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
+  - abilityId: blessing
+    sprite: {fileID: 21300000, guid: 4277d6e027ece9447866ae90b991b81a, type: 3}
+  - abilityId: stab
+    sprite: {fileID: 21300000, guid: 9978c2413c7ccd34a878ce8a2de1d5d3, type: 3}
+  - abilityId: knives
+    sprite: {fileID: 21300000, guid: 9f4e2b7d41118cb4a84964ad89d52016, type: 3}
+  - abilityId: shadowstep
+    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+  - abilityId: kidney_shot
+    sprite: {fileID: 21300000, guid: 3670c09a996619f489f101046b20b291, type: 3}
+  - abilityId: firebolt
+    sprite: {fileID: 21300000, guid: dddff5c17c3909840b06b38d83d20e39, type: 3}
+  - abilityId: fireball
+    sprite: {fileID: 21300000, guid: cc5887a7055f4e049910cfd007fd01a4, type: 3}
+  - abilityId: chill
+    sprite: {fileID: 21300000, guid: 7d64987803082f84f854dc48de571837, type: 3}
+  - abilityId: slash
+    sprite: {fileID: 21300000, guid: 0cf9b5f4c67e4924cbb86a873a2b3fb3, type: 3}
+  - abilityId: shoot
+    sprite: {fileID: 21300000, guid: bffc8ade0162fd547b9bf8e6efbc3dd3, type: 3}
+  - abilityId: mend
+    sprite: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
+  - abilityId: hex
+    sprite: {fileID: 21300000, guid: 2b20d68c673637348beacef952ef2b03, type: 3}
+  - abilityId: smash
+    sprite: {fileID: 21300000, guid: 020da19832d84ac4aac66f3b9a1ccf9c, type: 3}
+  - abilityId: ground_slam
+    sprite: {fileID: 21300000, guid: b7f5b5e45837aa14587f55c25b149fa4, type: 3}
+  endTurnIcon: {fileID: 21300000, guid: a049e92b7fb73784da5ed6da8fa99fc7, type: 3}
+  logIcon: {fileID: 0}

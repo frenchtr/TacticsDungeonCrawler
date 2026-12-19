@@ -44,9 +44,12 @@ namespace Tactics.Presentation
             return r;
         }
 
-        public void SetRing(Color c)
+        public void SetRing(Color c, bool emphasis = false)
         {
-            if (ringR) UrpMaterials.Tint(ringR, c);
+            if (!ringR) return;
+            UrpMaterials.Tint(ringR, c);
+            float s = emphasis ? 1.2f : 0.9f;
+            ringR.transform.localScale = new Vector3(s, 0.02f, s);
         }
 
         public void SyncFromState()

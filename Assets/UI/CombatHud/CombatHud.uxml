@@ -1,0 +1,64 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="CombatHud.uss" />
+    <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
+        <ui:VisualElement name="top-row" class="top-row" picking-mode="Ignore">
+            <ui:VisualElement name="initiative" class="initiative" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="flash-toast" class="flash-toast" picking-mode="Ignore">
+            <ui:Label name="flash-text" class="flash-text" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="party" class="party" />
+
+        <ui:VisualElement name="plates" class="plates" picking-mode="Ignore" />
+
+        <ui:VisualElement name="context-panel" class="context-panel">
+            <ui:VisualElement name="inspect" class="inspect" picking-mode="Ignore">
+                <ui:Label name="inspect-name" class="inspect-name" picking-mode="Ignore" />
+                <ui:Label name="inspect-body" class="inspect-body" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="combat-log" class="combat-log">
+            <ui:VisualElement name="log-lines" class="log-lines" picking-mode="Ignore" />
+            <ui:Button name="log-toggle" class="log-toggle">
+                <ui:VisualElement class="icon icon-scroll" picking-mode="Ignore" />
+                <ui:Label class="log-title" text="Combat log" picking-mode="Ignore" />
+                <ui:Label name="log-caret" class="log-caret" text="▾" picking-mode="Ignore" />
+            </ui:Button>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="action-bar" class="action-bar">
+            <ui:VisualElement name="actor" class="actor">
+                <ui:VisualElement name="actor-portrait" class="portrait-frame portrait-lg">
+                    <ui:VisualElement name="actor-portrait-icon" class="portrait-icon" picking-mode="Ignore" />
+                    <ui:Label name="actor-initial" class="portrait-initial" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="actor-stats">
+                    <ui:Label name="actor-name" class="actor-name" picking-mode="Ignore" />
+                    <ui:VisualElement class="ap-block">
+                        <ui:Label name="actor-ap-text" class="actor-ap-text" picking-mode="Ignore" />
+                        <ui:VisualElement name="actor-ap" class="ap-row" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="abilities" class="abilities" />
+            <ui:Button name="end-turn" class="end-turn">
+                <ui:Label class="end-turn-label" text="End Turn" picking-mode="Ignore" />
+            </ui:Button>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="tooltip" class="tooltip" picking-mode="Ignore">
+            <ui:Label name="tooltip-body" class="tooltip-body" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="result" class="result-overlay">
+            <ui:VisualElement class="result-card">
+                <ui:Label name="result-title" class="result-title" picking-mode="Ignore" />
+                <ui:Label name="result-body" class="result-body" picking-mode="Ignore" />
+                <ui:Button name="play-again" class="play-again" text="Play again" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -42,7 +42,9 @@ namespace Tactics.Bootstrap
             tacticsInput = new TacticsInput(inputActions);
             tacticsInput.Enable();
 
-            hud = gameObject.AddComponent<CombatHud>();
+            hud = GetComponent<CombatHud>();
+            if (!hud) hud = FindAnyObjectByType<CombatHud>();
+            if (!hud) hud = gameObject.AddComponent<CombatHud>();
             hud.session = session;
             hud.input = tacticsInput;
 
@@ -237,11 +239,12 @@ namespace Tactics.Bootstrap
                 var c = kv.Value.State;
                 if (c == null || !c.alive) continue;
                 Color ring;
-                if (c.uid == session.Selected) ring = Hex("FFD54A");
-                else if (c.uid == session.Turns.ActingUid) ring = Hex("FF9A3C");
-                else if (c.IsHero) ring = session.Turns.CurrentSide == "hero" && !session.Turns.CanAct(c.uid) ? Hex("55524C") : Hex("4AA3E0");
+                bool emphasis = c.uid == session.Selected || c.uid == session.Turns.ActingUid;
+                if (c.uid == session.Selected) ring = Hex("E0C070");
+                else if (c.uid == session.Turns.ActingUid) ring = Hex("E09040");
+                else if (c.IsHero) ring = session.Turns.CurrentSide == "hero" && !session.Turns.CanAct(c.uid) ? Hex("3E5A70") : Hex("4AA3E0");
                 else ring = Hex("C84A3A");
-                kv.Value.SetRing(ring);
+                kv.Value.SetRing(ring, emphasis);
             }
         }
     }
