@@ -27,9 +27,25 @@ namespace Tactics.Runtime.Presentation.Hud
             public Sprite sprite;
         }
 
+        [Serializable]
+        public class ItemIconEntry
+        {
+            public string itemId;
+            public Sprite sprite;
+        }
+
+        [Serializable]
+        public class PassiveIconEntry
+        {
+            public string passiveId;
+            public Sprite sprite;
+        }
+
         [SerializeField] private PortraitEntry[] portraits;
         [SerializeField] private IconEntry[] abilityIcons;
         [SerializeField] private SupportIconEntry[] supportIcons;
+        [SerializeField] private ItemIconEntry[] itemIcons;
+        [SerializeField] private PassiveIconEntry[] passiveIcons;
         [SerializeField] private Sprite endTurnIcon;
         [SerializeField] private Sprite logIcon;
 
@@ -87,6 +103,54 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 var entry = this.abilityIcons[i];
                 if (entry != null && entry.abilityId == abilityId)
+                {
+                    return entry.sprite;
+                }
+            }
+
+            if (abilityId == "attack")
+            {
+                return this.AbilityIcon("melee_attack");
+            }
+
+            if (abilityId == "defend")
+            {
+                return this.AbilityIcon("s2_guard");
+            }
+
+            return null;
+        }
+
+        public Sprite ItemIcon(string itemId)
+        {
+            if (this.itemIcons == null || string.IsNullOrEmpty(itemId))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < this.itemIcons.Length; i++)
+            {
+                var entry = this.itemIcons[i];
+                if (entry != null && entry.itemId == itemId)
+                {
+                    return entry.sprite;
+                }
+            }
+
+            return null;
+        }
+
+        public Sprite PassiveIcon(string passiveId)
+        {
+            if (this.passiveIcons == null || string.IsNullOrEmpty(passiveId))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < this.passiveIcons.Length; i++)
+            {
+                var entry = this.passiveIcons[i];
+                if (entry != null && entry.passiveId == passiveId)
                 {
                     return entry.sprite;
                 }

@@ -1,24 +1,30 @@
-using System.Collections.Generic;
 using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Orbs;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Tactics.Runtime.Presentation.Hud
 {
     /// <summary>
-    /// Party and build management: inspect stats, equip gear, assign Passive Orbs, and compare inventory.
+    /// Party sheet and bags: icon-first equipment, Passive Orbs, abilities, and stacked inventory.
     /// </summary>
     public sealed class PartyBuildView
     {
         private readonly VisualElement root;
+        private readonly HudArtCatalog art;
         private readonly System.Action uiClicked;
         private readonly VisualElement heroRow;
+        private readonly VisualElement portrait;
         private readonly Label heroName;
         private readonly Label heroMeta;
+        private readonly VisualElement statRow;
         private readonly Label inspectBody;
         private readonly VisualElement equipmentSlots;
         private readonly VisualElement passiveSlots;
+        private readonly VisualElement abilitySlots;
         private readonly ScrollView inventoryList;
+        private readonly VisualElement compareIcons;
         private readonly Label compareBody;
         private readonly Label feedback;
         private readonly Button unequipWeapon;
@@ -31,17 +37,22 @@ namespace Tactics.Runtime.Presentation.Hud
         private string selectedItemId;
         private string selectedPassiveId;
 
-        public PartyBuildView(VisualElement buildRoot, System.Action onUiClicked)
+        public PartyBuildView(VisualElement buildRoot, HudArtCatalog artCatalog, System.Action onUiClicked)
         {
             this.root = buildRoot;
+            this.art = artCatalog;
             this.uiClicked = onUiClicked;
             this.heroRow = this.root.Q("build-hero-row");
+            this.portrait = this.root.Q("build-portrait");
             this.heroName = this.root.Q<Label>("build-hero-name");
             this.heroMeta = this.root.Q<Label>("build-hero-meta");
+            this.statRow = this.root.Q("build-stat-row");
             this.inspectBody = this.root.Q<Label>("build-inspect-body");
             this.equipmentSlots = this.root.Q("build-equipment-slots");
             this.passiveSlots = this.root.Q("build-passive-slots");
+            this.abilitySlots = this.root.Q("build-ability-slots");
             this.inventoryList = this.root.Q<ScrollView>("build-inventory");
+            this.compareIcons = this.root.Q("build-compare-icons");
             this.compareBody = this.root.Q<Label>("build-compare-body");
             this.feedback = this.root.Q<Label>("build-feedback");
             this.unequipWeapon = this.root.Q<Button>("build-unequip-weapon");
@@ -87,13 +98,16 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.heroMeta.text = build.ClassName + "  ·  " + build.Roles;
             }
 
+            this.ApplyPortrait(this.portrait, this.heroId);
+            this.RebuildStats(build);
             if (this.inspectBody != null)
             {
                 this.inspectBody.text = BuildInspector.Describe(this.catalog, build);
             }
 
-            this.RebuildEquipment(build);
+            this.RebuildEquipment();
             this.RebuildPassives();
+            this.RebuildAbilities(build);
             this.RebuildInventory();
             this.RefreshCompare();
         }
@@ -110,22 +124,68 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 string heroDefId = id;
                 var hero = this.catalog.Heroes[heroDefId];
-                var button = new Button { text = hero.name };
-                button.AddToClassList("build-hero-pick");
-                button.EnableInClassList("selected", heroDefId == this.heroId);
-                button.clicked += () =>
+                var pick = new VisualElement();
+                pick.AddToClassList("build-hero-pick");
+                pick.EnableInClassList("selected", heroDefId == this.heroId);
+                pick.tooltip = hero.name + " — " + hero.cls;
+                var face = new VisualElement();
+                face.AddToClassList("build-hero-portrait");
+                face.pickingMode = PickingMode.Ignore;
+                this.ApplyPortrait(face, heroDefId);
+                var copy = new VisualElement();
+                copy.AddToClassList("build-hero-copy");
+                copy.pickingMode = PickingMode.Ignore;
+                var name = new Label(hero.name);
+                name.AddToClassList("build-hero-name");
+                name.pickingMode = PickingMode.Ignore;
+                copy.Add(name);
+                pick.Add(face);
+                pick.Add(copy);
+                pick.RegisterCallback<ClickEvent>(_ =>
                 {
                     this.uiClicked?.Invoke();
                     this.heroId = heroDefId;
                     this.selectedItemId = null;
                     this.selectedPassiveId = null;
                     this.Refresh();
-                };
-                this.heroRow.Add(button);
+                });
+                this.heroRow.Add(pick);
             }
         }
 
-        private void RebuildEquipment(CharacterBuild build)
+        private void RebuildStats(CharacterBuild build)
+        {
+            if (this.statRow == null)
+            {
+                return;
+            }
+
+            this.statRow.Clear();
+            this.AddStat("HP", build.MaxHp.ToString());
+            this.AddStat("Armor", build.Armor.ToString());
+            this.AddStat("STR", build.Str.ToString());
+            this.AddStat("DEX", build.Dex.ToString());
+            this.AddStat("INT", build.Int.ToString());
+            this.AddStat("CON", build.Con.ToString());
+            this.AddStat("WIS", build.Wis.ToString());
+            this.AddStat("Crit", build.CritChance + "%");
+            this.AddStat("Range", build.AttackRange.ToString());
+        }
+
+        private void AddStat(string label, string value)
+        {
+            var chip = new VisualElement();
+            chip.AddToClassList("build-stat-chip");
+            var caption = new Label(label);
+            caption.AddToClassList("build-stat-label");
+            var amount = new Label(value);
+            amount.AddToClassList("build-stat-value");
+            chip.Add(caption);
+            chip.Add(amount);
+            this.statRow.Add(chip);
+        }
+
+        private void RebuildEquipment()
         {
             if (this.equipmentSlots == null)
             {
@@ -133,28 +193,45 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             this.equipmentSlots.Clear();
-            this.AddSlot("Weapon", this.loadout.EquippedItemId(this.heroId, EquipmentSlot.Weapon));
-            this.AddSlot("Armor", this.loadout.EquippedItemId(this.heroId, EquipmentSlot.Armor));
-            this.AddSlot("Accessory", this.loadout.EquippedItemId(this.heroId, EquipmentSlot.Accessory));
+            this.AddEquipmentSlot("Weapon", EquipmentSlot.Weapon);
+            this.AddEquipmentSlot("Armor", EquipmentSlot.Armor);
+            this.AddEquipmentSlot("Accessory", EquipmentSlot.Accessory);
         }
 
-        private void AddSlot(string slotName, string itemId)
+        private void AddEquipmentSlot(string slotName, EquipmentSlot slot)
         {
-            var card = new VisualElement();
-            card.AddToClassList("build-slot");
-            var title = new Label(slotName);
-            title.AddToClassList("build-slot-title");
-            string body = "Empty";
+            string itemId = this.loadout.EquippedItemId(this.heroId, slot);
+            Sprite sprite = null;
+            string caption = slotName;
             if (!string.IsNullOrEmpty(itemId) && this.catalog.Items.TryGetValue(itemId, out var item))
             {
-                body = item.name;
+                caption = item.name;
+                sprite = this.art != null ? this.art.ItemIcon(itemId) : null;
             }
 
-            var label = new Label(body);
-            label.AddToClassList("build-slot-body");
-            card.Add(title);
-            card.Add(label);
-            this.equipmentSlots.Add(card);
+            bool compatible = !string.IsNullOrEmpty(this.selectedItemId)
+                && this.catalog.Items.TryGetValue(this.selectedItemId, out var selectedItem)
+                && selectedItem.SlotKind == slot;
+            var tile = this.CreateIconTile(caption, sprite, 0, itemId == this.selectedItemId, string.IsNullOrEmpty(itemId), compatible, slotName);
+            tile.clicked += () =>
+            {
+                this.uiClicked?.Invoke();
+                if (!string.IsNullOrEmpty(this.selectedItemId) && this.catalog.Items.TryGetValue(this.selectedItemId, out var selected) && selected.SlotKind == slot)
+                {
+                    this.SetFeedback(this.loadout.TryEquip(this.heroId, this.selectedItemId));
+                    this.selectedItemId = null;
+                    this.Refresh();
+                    return;
+                }
+
+                if (!string.IsNullOrEmpty(itemId))
+                {
+                    this.selectedItemId = itemId;
+                    this.selectedPassiveId = null;
+                    this.RefreshCompare();
+                }
+            };
+            this.equipmentSlots.Add(tile);
         }
 
         private void RebuildPassives()
@@ -166,29 +243,52 @@ namespace Tactics.Runtime.Presentation.Hud
 
             this.passiveSlots.Clear();
             var assigned = this.loadout.EnsureCharacter(this.heroId).PassiveOrbIds;
-            if (assigned.Count == 0)
+            for (int i = 0; i < PartyLoadout.MaxPassiveOrbsPerCharacter; i++)
             {
-                this.passiveSlots.Add(new Label("No Passive Orbs assigned."));
+                if (i < assigned.Count)
+                {
+                    string passiveId = assigned[i];
+                    var passive = this.catalog.Passives[passiveId];
+                    var tile = this.CreateIconTile(passive.name + " — " + passive.desc, this.art != null ? this.art.PassiveIcon(passiveId) : null, 0, passiveId == this.selectedPassiveId, false, false, passive.name);
+                    tile.clicked += () =>
+                    {
+                        this.uiClicked?.Invoke();
+                        this.SetFeedback(this.loadout.TryUnassignPassive(this.heroId, passiveId));
+                        this.Refresh();
+                    };
+                    this.passiveSlots.Add(tile);
+                }
+                else
+                {
+                    var empty = this.CreateIconTile("Empty Passive Orb socket", null, 0, false, true, !string.IsNullOrEmpty(this.selectedPassiveId));
+                    empty.clicked += () =>
+                    {
+                        this.uiClicked?.Invoke();
+                        if (!string.IsNullOrEmpty(this.selectedPassiveId))
+                        {
+                            this.SetFeedback(this.loadout.TryAssignPassive(this.heroId, this.selectedPassiveId));
+                            this.selectedPassiveId = null;
+                            this.Refresh();
+                        }
+                    };
+                    this.passiveSlots.Add(empty);
+                }
+            }
+        }
+
+        private void RebuildAbilities(CharacterBuild build)
+        {
+            if (this.abilitySlots == null)
+            {
                 return;
             }
 
-            foreach (var passiveId in assigned)
+            this.abilitySlots.Clear();
+            foreach (var modified in build.Abilities)
             {
-                string id = passiveId;
-                var passive = this.catalog.Passives[id];
-                var row = new VisualElement();
-                row.AddToClassList("build-passive-row");
-                row.Add(new Label(passive.name + " — " + passive.desc));
-                var remove = new Button { text = "Remove" };
-                remove.AddToClassList("build-small-action");
-                remove.clicked += () =>
-                {
-                    this.uiClicked?.Invoke();
-                    this.SetFeedback(this.loadout.TryUnassignPassive(this.heroId, id));
-                    this.Refresh();
-                };
-                row.Add(remove);
-                this.passiveSlots.Add(row);
+                var ability = modified.Ability;
+                var tile = this.CreateIconTile(ability.name + " — " + ability.desc, this.art != null ? this.art.AbilityIcon(ability.id) : null, 0, false, false, false, ability.name);
+                this.abilitySlots.Add(tile);
             }
         }
 
@@ -200,44 +300,92 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             this.inventoryList.Clear();
+            var grid = new VisualElement();
+            grid.AddToClassList("build-bag-grid");
             foreach (var itemId in this.loadout.EquipmentPool)
             {
                 string id = itemId;
                 var item = this.catalog.Items[id];
-                var button = new Button { text = item.name + "  ·  " + item.slot };
-                button.AddToClassList("build-inventory-item");
-                button.EnableInClassList("selected", id == this.selectedItemId);
-                button.clicked += () =>
+                int count = this.loadout.EquipmentCount(id);
+                var tile = this.CreateIconTile(item.name + " — " + item.desc, this.art != null ? this.art.ItemIcon(id) : null, count, id == this.selectedItemId, false, false);
+                tile.clicked += () =>
                 {
                     this.uiClicked?.Invoke();
                     this.selectedItemId = id;
                     this.selectedPassiveId = null;
-                    this.RefreshCompare();
-                    this.Refresh();
+                    this.RefreshSelection();
                 };
-                this.inventoryList.Add(button);
+                grid.Add(tile);
             }
 
             foreach (var passiveId in this.loadout.PassivePool)
             {
                 string id = passiveId;
                 var passive = this.catalog.Passives[id];
-                var button = new Button { text = passive.name + "  ·  passive" };
-                button.AddToClassList("build-inventory-item");
-                button.EnableInClassList("selected", id == this.selectedPassiveId);
-                button.clicked += () =>
+                int count = this.loadout.PassiveCount(id);
+                var tile = this.CreateIconTile(passive.name + " — " + passive.desc, this.art != null ? this.art.PassiveIcon(id) : null, count, id == this.selectedPassiveId, false, false);
+                tile.clicked += () =>
                 {
                     this.uiClicked?.Invoke();
                     this.selectedPassiveId = id;
                     this.selectedItemId = null;
-                    this.Refresh();
+                    this.RefreshSelection();
                 };
-                this.inventoryList.Add(button);
+                grid.Add(tile);
             }
+
+            this.inventoryList.Add(grid);
+        }
+
+        private void RefreshSelection()
+        {
+            this.RebuildEquipment();
+            this.RebuildPassives();
+            this.RebuildInventory();
+            this.RefreshCompare();
+        }
+
+        private Button CreateIconTile(string tooltip, Sprite sprite, int count, bool selected, bool empty, bool compatible, string caption = null)
+        {
+            var tile = new Button();
+            tile.AddToClassList("icon-slot");
+            tile.EnableInClassList("selected", selected);
+            tile.EnableInClassList("empty", empty);
+            tile.EnableInClassList("compatible", compatible);
+            tile.EnableInClassList("labeled", !string.IsNullOrEmpty(caption));
+            tile.tooltip = tooltip ?? "";
+            var artElement = new VisualElement();
+            artElement.AddToClassList("icon-slot-art");
+            if (sprite != null)
+            {
+                artElement.style.backgroundImage = new StyleBackground(sprite);
+            }
+
+            tile.Add(artElement);
+            if (!string.IsNullOrEmpty(caption))
+            {
+                var label = new Label(caption);
+                label.AddToClassList("icon-slot-caption");
+                tile.Add(label);
+            }
+
+            if (count > 1)
+            {
+                var stack = new Label(count.ToString());
+                stack.AddToClassList("icon-slot-count");
+                tile.Add(stack);
+            }
+
+            return tile;
         }
 
         private void RefreshCompare()
         {
+            if (this.compareIcons != null)
+            {
+                this.compareIcons.Clear();
+            }
+
             if (this.compareBody == null)
             {
                 return;
@@ -245,13 +393,18 @@ namespace Tactics.Runtime.Presentation.Hud
 
             if (!string.IsNullOrEmpty(this.selectedPassiveId) && this.catalog.Passives.TryGetValue(this.selectedPassiveId, out var passive))
             {
-                this.compareBody.text = passive.name + "\n" + passive.desc + "\n\nAssign this Passive Orb to the selected character.";
+                if (this.compareIcons != null)
+                {
+                    this.compareIcons.Add(this.CreateIconTile(passive.name, this.art != null ? this.art.PassiveIcon(this.selectedPassiveId) : null, this.loadout.PassiveCount(this.selectedPassiveId), true, false, false));
+                }
+
+                this.compareBody.text = passive.name + "\n" + passive.desc + "\n\nAssign this Passive Orb to an empty socket on the selected hero.";
                 return;
             }
 
             if (string.IsNullOrEmpty(this.selectedItemId) || !this.catalog.Items.TryGetValue(this.selectedItemId, out var item))
             {
-                this.compareBody.text = "Select equipment or a Passive Orb from the shared inventory.";
+                this.compareBody.text = "Select a bag icon to compare it with the worn item in that slot.";
                 return;
             }
 
@@ -260,6 +413,15 @@ namespace Tactics.Runtime.Presentation.Hud
             if (!string.IsNullOrEmpty(equippedId))
             {
                 this.catalog.Items.TryGetValue(equippedId, out equipped);
+            }
+
+            if (this.compareIcons != null)
+            {
+                this.compareIcons.Add(this.CreateIconTile(item.name, this.art != null ? this.art.ItemIcon(item.id) : null, 0, true, false, false));
+                if (equipped != null)
+                {
+                    this.compareIcons.Add(this.CreateIconTile(equipped.name, this.art != null ? this.art.ItemIcon(equipped.id) : null, 0, false, false, false));
+                }
             }
 
             this.compareBody.text = BuildInspector.Compare(this.catalog, item, equipped);
@@ -298,7 +460,6 @@ namespace Tactics.Runtime.Presentation.Hud
 
             if (string.IsNullOrEmpty(this.selectedItemId) || !this.catalog.Items.TryGetValue(this.selectedItemId, out var item))
             {
-                // Transfer currently equipped weapon to the next hero as a simple reassignment path.
                 this.SetFeedback(this.loadout.TryTransferEquipment(this.heroId, nextHero, EquipmentSlot.Weapon));
                 this.Refresh();
                 return;
@@ -331,16 +492,35 @@ namespace Tactics.Runtime.Presentation.Hud
             return ids[0];
         }
 
-        private void SetFeedback(CompatibilityResult result)
+        private void ApplyPortrait(VisualElement element, string defId)
         {
-            this.SetFeedback(result.IsCompatible ? "Build updated." : result.Reason);
+            if (element == null)
+            {
+                return;
+            }
+
+            var texture = this.art != null ? this.art.Portrait(defId) : null;
+            if (texture != null)
+            {
+                element.style.backgroundImage = new StyleBackground(texture);
+            }
+            else
+            {
+                element.style.backgroundImage = StyleKeyword.None;
+            }
         }
 
-        private void SetFeedback(string text)
+        private void SetFeedback(CompatibilityResult result)
+        {
+            this.SetFeedback(result.IsCompatible ? "Build updated." : result.Reason, result.IsCompatible);
+        }
+
+        private void SetFeedback(string text, bool success = false)
         {
             if (this.feedback != null)
             {
                 this.feedback.text = text ?? "";
+                this.feedback.EnableInClassList("success", success);
             }
         }
 

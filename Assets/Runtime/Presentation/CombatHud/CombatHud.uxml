@@ -15,22 +15,22 @@
             <ui:VisualElement class="party-build-card">
                 <ui:VisualElement class="orb-workshop-header">
                     <ui:VisualElement class="orb-workshop-heading">
-                        <ui:Label class="orb-workshop-title" text="Party &amp; Builds" picking-mode="Ignore" />
-                        <ui:Label class="orb-workshop-copy" text="Inspect attributes, equip gear, assign Passive Orbs, and compare inventory before the next fight." picking-mode="Ignore" />
+                        <ui:Label class="orb-workshop-title" text="Party" picking-mode="Ignore" />
+                        <ui:Label class="orb-workshop-copy" text="Select a hero, inspect worn gear, and manage the shared bags. Click a bag icon to compare, then equip it into the matching slot." picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement name="build-hero-row" class="orb-hero-row" />
                 <ui:VisualElement class="party-build-body">
-                    <ui:VisualElement class="party-build-column">
-                        <ui:Label class="orb-section-title" text="Shared inventory" picking-mode="Ignore" />
-                        <ui:ScrollView name="build-inventory" class="orb-pool" />
-                        <ui:Button name="build-equip" class="encounter-pick" text="Equip / Assign" />
-                        <ui:Button name="build-transfer" class="encounter-pick" text="Give to next hero" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="party-build-column party-build-main">
-                        <ui:Label name="build-hero-name" class="orb-board-name" picking-mode="Ignore" />
-                        <ui:Label name="build-hero-meta" class="orb-board-meta" picking-mode="Ignore" />
-                        <ui:VisualElement name="build-equipment-slots" class="build-equipment-slots" />
+                    <ui:VisualElement name="build-hero-row" class="build-hero-row" />
+                    <ui:VisualElement class="party-build-column party-build-sheet">
+                        <ui:VisualElement class="build-paperdoll">
+                            <ui:VisualElement name="build-equipment-slots" class="build-equipment-slots" />
+                            <ui:VisualElement class="build-identity">
+                                <ui:VisualElement name="build-portrait" class="build-portrait" picking-mode="Ignore" />
+                                <ui:Label name="build-hero-name" class="orb-board-name" picking-mode="Ignore" />
+                                <ui:Label name="build-hero-meta" class="orb-board-meta" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:VisualElement name="build-stat-row" class="build-stat-row" />
+                        </ui:VisualElement>
                         <ui:VisualElement class="orb-board-actions">
                             <ui:Button name="build-unequip-weapon" class="orb-secondary-action" text="Unequip Weapon" />
                             <ui:Button name="build-unequip-armor" class="orb-secondary-action" text="Unequip Armor" />
@@ -38,15 +38,24 @@
                         </ui:VisualElement>
                         <ui:Label class="orb-section-title" text="Passive Orbs" picking-mode="Ignore" />
                         <ui:VisualElement name="build-passive-slots" class="build-passive-slots" />
+                        <ui:Label class="orb-section-title" text="Abilities" picking-mode="Ignore" />
+                        <ui:VisualElement name="build-ability-slots" class="build-ability-slots" />
                         <ui:Label name="build-feedback" class="orb-feedback" picking-mode="Ignore" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="party-build-column">
-                        <ui:Label class="orb-section-title" text="Build inspection" picking-mode="Ignore" />
+                    <ui:VisualElement class="party-build-column party-build-bags">
+                        <ui:Label class="orb-section-title" text="Bags" picking-mode="Ignore" />
+                        <ui:ScrollView name="build-inventory" class="build-bag-scroll" />
+                        <ui:VisualElement class="build-bag-actions">
+                            <ui:Button name="build-equip" class="encounter-pick" text="Equip / Assign" />
+                            <ui:Button name="build-transfer" class="encounter-pick" text="Give to next hero" />
+                        </ui:VisualElement>
+                        <ui:Label class="orb-section-title" text="Compare" picking-mode="Ignore" />
+                        <ui:VisualElement name="build-compare-icons" class="build-compare-icons" />
+                        <ui:Label name="build-compare-body" class="build-compare-body" picking-mode="Ignore" />
+                        <ui:Label class="orb-section-title" text="Details" picking-mode="Ignore" />
                         <ui:ScrollView class="build-inspect-scroll">
                             <ui:Label name="build-inspect-body" class="build-inspect-body" picking-mode="Ignore" />
                         </ui:ScrollView>
-                        <ui:Label class="orb-section-title" text="Compare" picking-mode="Ignore" />
-                        <ui:Label name="build-compare-body" class="build-compare-body" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement class="orb-workshop-actions">
@@ -194,6 +203,7 @@
         <ui:VisualElement name="rewards-overlay" class="result-overlay">
             <ui:VisualElement class="result-card rewards-card">
                 <ui:Label name="rewards-title" class="result-title victory" text="Rewards" picking-mode="Ignore" />
+                <ui:VisualElement name="rewards-icons" class="rewards-icons" />
                 <ui:Label name="rewards-body" class="result-body" picking-mode="Ignore" />
                 <ui:Button name="rewards-inspect" class="play-again" text="Inspect &amp; equip" />
                 <ui:Button name="rewards-title-btn" class="play-again" text="Title" />

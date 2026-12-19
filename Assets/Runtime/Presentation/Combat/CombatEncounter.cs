@@ -43,6 +43,7 @@ namespace Tactics.Runtime.Presentation.Combat
         private PartyOrbLoadout pendingOrbLoadout;
         private bool isPaused;
         private bool rewardsGranted;
+        private CombatReward pendingReward;
 
         private CombatSession session;
         private TacticsInput tacticsInput;
@@ -229,6 +230,8 @@ namespace Tactics.Runtime.Presentation.Combat
         {
             replayEncounterId = selectedEncounterId;
             this.encounterId = selectedEncounterId;
+            this.rewardsGranted = false;
+            this.pendingReward = null;
             this.hud.HideAllShellScreens();
             PartyLoadout builds = null;
             if (this.catalog.Encounters.TryGetValue(selectedEncounterId, out var encounter) && encounter.builds)
@@ -262,26 +265,22 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             bool victory = this.session != null && this.session.ResultTitle == "Victory";
-            var reward = victory ? CombatReward.VictoryGrant() : CombatReward.DefeatGrant();
+            if (this.pendingReward == null)
+            {
+                var random = new CombatRandom((min, max) => UnityEngine.Random.Range(min, max));
+                this.pendingReward = CombatReward.Roll(this.catalog, victory, random);
+            }
+
+            var reward = this.pendingReward;
             if (!this.rewardsGranted)
             {
                 partyLoadout.Grant(reward);
                 this.rewardsGranted = true;
             }
-            string body = reward.Title + "\n";
-            foreach (var itemId in reward.EquipmentIds)
-            {
-                body += "\nEquipment: " + this.catalog.Items[itemId].name;
-            }
 
-            foreach (var passiveId in reward.PassiveOrbIds)
-            {
-                body += "\nPassive Orb: " + this.catalog.Passives[passiveId].name;
-            }
-
-            body += "\n\nInspect the party to compare and equip these rewards.";
+            string body = reward.Title + "\nThese spoils were rolled from the loot table and added to the party bags.";
             this.hud.HidePause();
-            this.hud.ShowRewards(body);
+            this.hud.ShowRewards(body, reward, this.catalog);
         }
 
         private void ReloadToParty()

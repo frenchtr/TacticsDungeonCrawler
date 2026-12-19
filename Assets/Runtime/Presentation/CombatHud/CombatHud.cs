@@ -100,6 +100,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private Button rewardsTitle;
         private Label rewardsTitleLabel;
         private Label rewardsBody;
+        private VisualElement rewardsIcons;
         private System.Action<string> encounterChosen;
         private bool wantsEncounterSelect;
         private bool wantsOrbWorkshop;
@@ -296,7 +297,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 ? new OrbWorkshopView(this.orbWorkshop, this.art, this.NotifyUiClicked)
                 : null;
             this.partyBuildView = this.partyBuild != null
-                ? new PartyBuildView(this.partyBuild, this.NotifyUiClicked)
+                ? new PartyBuildView(this.partyBuild, this.art, this.NotifyUiClicked)
                 : null;
             this.logCaret = this.Root.Q<Label>("log-caret");
             this.actorName = this.Root.Q<Label>("actor-name");
@@ -334,6 +335,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.rewardsTitle = this.Root.Q<Button>("rewards-title-btn");
             this.rewardsTitleLabel = this.Root.Q<Label>("rewards-title");
             this.rewardsBody = this.Root.Q<Label>("rewards-body");
+            this.rewardsIcons = this.Root.Q("rewards-icons");
             if (this.tooltipBody != null)
             {
                 this.tooltipBody.enableRichText = true;
@@ -686,6 +688,11 @@ namespace Tactics.Runtime.Presentation.Hud
 
         public void ShowRewards(string body)
         {
+            this.ShowRewards(body, null, null);
+        }
+
+        public void ShowRewards(string body, CombatReward reward, GameCatalog catalog)
+        {
             this.rewardsText = body;
             this.wantsRewards = true;
             this.ShowShellRoot();
@@ -703,6 +710,62 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 this.rewardsBody.text = body ?? "";
             }
+
+            this.RebuildRewardIcons(reward, catalog);
+        }
+
+        private void RebuildRewardIcons(CombatReward reward, GameCatalog catalog)
+        {
+            if (this.rewardsIcons == null)
+            {
+                return;
+            }
+
+            this.rewardsIcons.Clear();
+            if (reward == null || catalog == null)
+            {
+                return;
+            }
+
+            foreach (var itemId in reward.EquipmentIds)
+            {
+                if (!catalog.Items.TryGetValue(itemId, out var item))
+                {
+                    continue;
+                }
+
+                this.rewardsIcons.Add(this.CreateRewardTile(item.name, this.art != null ? this.art.ItemIcon(itemId) : null));
+            }
+
+            foreach (var passiveId in reward.PassiveOrbIds)
+            {
+                if (!catalog.Passives.TryGetValue(passiveId, out var passive))
+                {
+                    continue;
+                }
+
+                this.rewardsIcons.Add(this.CreateRewardTile(passive.name, this.art != null ? this.art.PassiveIcon(passiveId) : null));
+            }
+        }
+
+        private VisualElement CreateRewardTile(string caption, Sprite sprite)
+        {
+            var tile = new VisualElement();
+            tile.AddToClassList("icon-slot");
+            tile.AddToClassList("reward-icon-slot");
+            var artElement = new VisualElement();
+            artElement.AddToClassList("icon-slot-art");
+            if (sprite != null)
+            {
+                artElement.style.backgroundImage = new StyleBackground(sprite);
+            }
+
+            tile.tooltip = caption ?? "";
+            var label = new Label(caption);
+            label.AddToClassList("reward-icon-caption");
+            tile.Add(artElement);
+            tile.Add(label);
+            return tile;
         }
 
         public void HideRewards()
