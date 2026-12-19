@@ -13,6 +13,8 @@ namespace Tactics.Runtime.Domain.Data
         public readonly Dictionary<string, StatusDef> Statuses;
         public readonly Dictionary<string, AbilityDef> Abilities;
         public readonly Dictionary<string, ModDef> Supports;
+        public readonly Dictionary<string, AbilityOrbDef> AbilityOrbs;
+        public readonly Dictionary<string, SupportOrbDef> SupportOrbs;
         public readonly Dictionary<string, PassiveDef> Passives;
         public readonly Dictionary<string, ItemDef> Items;
         public readonly Dictionary<string, HeroDef> Heroes;
@@ -24,6 +26,8 @@ namespace Tactics.Runtime.Domain.Data
             this.Statuses = BuildStatuses();
             this.Abilities = BuildAbilities();
             this.Supports = BuildSupports();
+            this.AbilityOrbs = BuildAbilityOrbs();
+            this.SupportOrbs = BuildSupportOrbs();
             this.Passives = BuildPassives();
             this.Items = BuildItems();
             this.Heroes = BuildHeroes();
@@ -108,6 +112,18 @@ namespace Tactics.Runtime.Domain.Data
                     heroes = new[] { S("brakka_s2", -4, 1), S("iona_s2", -4, 2), S("vex_s2", -3, 0), S("orin_s2", -3, 3) },
                     enemies = new[] { S("bruiser", 3, 0), S("skirmisher", 4, -2), S("caster", 4, 1) }
                 },
+                ["slice3"] = new EncounterDef
+                {
+                    name = "Orb Workshop Ambush",
+                    type = "Combat",
+                    radius = 5,
+                    blocks = false,
+                    statuses = true,
+                    orbs = true,
+                    rocks = new[] { V(0, -1), V(0, 1), V(1, -2) },
+                    heroes = new[] { S("brakka_s3", -4, 1), S("iona_s3", -4, 2), S("vex_s3", -3, 0), S("orin_s3", -3, 3) },
+                    enemies = new[] { S("bruiser", 3, 0), S("skirmisher", 4, -2), S("skirmisher", 3, 2) }
+                },
                 ["prototype"] = new EncounterDef
                 {
                     name = "Goblin Warband",
@@ -182,6 +198,12 @@ namespace Tactics.Runtime.Domain.Data
                 A("s2_lunge", "Lunge", "knife", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A quick strike against a nearby foe.", EffectDef.Dmg(3, 5, StatKind.Dex)),
                 A("s2_hexbolt", "Hex Bolt", "skull", 2, 5, TargetKind.Enemy, T("spell", "ranged"), "A ranged curse bolt. Rocks block line of sight.", EffectDef.Dmg(3, 5, StatKind.Int)),
                 A("s2_cinder", "Cinder Burst", "bomb", 3, 4, TargetKind.Area, T("spell", "aoe"), "Scorch a small area from a distance.", EffectDef.Dmg(3, 5, StatKind.Int)).Aoe(1, AffectsKind.Enemy).Cd(1),
+                A("s3_fireball", "Fireball", "bomb", 4, 5, TargetKind.Area, T("spell", "aoe", "fire"), "Explode a fireball in a target area.", EffectDef.Dmg(4, 6, StatKind.Int)).Aoe(1, AffectsKind.Enemy).Cd(1),
+                A("s3_heavy_strike", "Heavy Strike", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A brutal melee blow.", EffectDef.Dmg(6, 9, StatKind.Str)),
+                A("s3_healing_light", "Healing Light", "heart", 2, 4, TargetKind.Ally, T("heal", "spell"), "Restore health to an ally.", EffectDef.Heal(6, 9, StatKind.Int)),
+                A("s3_frost_nova", "Frost Nova", "snowflake", 3, 0, TargetKind.Self, T("spell", "aoe", "control", "frost"), "Burst frost around you, damaging and rooting nearby enemies.", EffectDef.Dmg(3, 5, StatKind.Int), EffectDef.Status("root", 1)).Aoe(2, AffectsKind.Enemy).Cd(2),
+                A("s3_shield_wall", "Shield Wall", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Brace: +4 armor until your next turn.", EffectDef.Status("guard", 1)),
+                A("s3_shadowstep", "Shadowstep", "ghost", 1, 4, TargetKind.Tile, T("movement"), "Teleport to an empty tile, ignoring obstacles.", EffectDef.Teleport()),
             }.ToDictionary(a => a.id);
         }
 
@@ -196,6 +218,76 @@ namespace Tactics.Runtime.Domain.Data
                 ["efficiency"] = new ModDef { name = "Efficiency", requires = T("attack", "spell"), ap = -1, damageMult = 0.85f, desc = "-1 AP cost, 85% damage" },
                 ["amplify"] = new ModDef { name = "Amplify", requires = T("aoe"), aoe = 1, ap = 1, desc = "+1 area radius, +1 AP cost" },
                 ["lingering"] = new ModDef { name = "Lingering", requires = T("control", "buff"), duration = 1, desc = "Statuses last 1 turn longer" },
+            };
+        }
+
+        private static Dictionary<string, AbilityOrbDef> BuildAbilityOrbs()
+        {
+            return new Dictionary<string, AbilityOrbDef>
+            {
+                ["orb_fireball"] = new AbilityOrbDef { id = "orb_fireball", name = "Fireball Orb", desc = "Grants Fireball, a ranged area damage spell.", abilityId = "s3_fireball" },
+                ["orb_heavy_strike"] = new AbilityOrbDef { id = "orb_heavy_strike", name = "Heavy Strike Orb", desc = "Grants Heavy Strike, a high-damage melee attack.", abilityId = "s3_heavy_strike" },
+                ["orb_healing_light"] = new AbilityOrbDef { id = "orb_healing_light", name = "Healing Light Orb", desc = "Grants Healing Light, a single-target heal.", abilityId = "s3_healing_light" },
+                ["orb_frost_nova"] = new AbilityOrbDef { id = "orb_frost_nova", name = "Frost Nova Orb", desc = "Grants Frost Nova, area damage and crowd control.", abilityId = "s3_frost_nova" },
+                ["orb_shield_wall"] = new AbilityOrbDef { id = "orb_shield_wall", name = "Shield Wall Orb", desc = "Grants Shield Wall, a defensive brace.", abilityId = "s3_shield_wall" },
+                ["orb_shadowstep"] = new AbilityOrbDef { id = "orb_shadowstep", name = "Shadowstep Orb", desc = "Grants Shadowstep, a teleport to reposition.", abilityId = "s3_shadowstep" },
+            };
+        }
+
+        private static Dictionary<string, SupportOrbDef> BuildSupportOrbs()
+        {
+            return new Dictionary<string, SupportOrbDef>
+            {
+                ["support_increased_area"] = new SupportOrbDef
+                {
+                    id = "support_increased_area",
+                    name = "Increased Area",
+                    desc = "Expands the ability's affected area by 1.",
+                    requiresArea = true,
+                    aoe = 1
+                },
+                ["support_increased_damage"] = new SupportOrbDef
+                {
+                    id = "support_increased_damage",
+                    name = "Increased Damage",
+                    desc = "Increases damage dealt by 30%.",
+                    requiresDamage = true,
+                    damageMult = 1.3f
+                },
+                ["support_multicast"] = new SupportOrbDef
+                {
+                    id = "support_multicast",
+                    name = "Multicast",
+                    desc = "Repeats the ability once at 70% effectiveness.",
+                    requiresRepeatableEffects = true,
+                    uniquePerAbility = true,
+                    extraCasts = 1,
+                    damageMult = 0.7f
+                },
+                ["support_burning"] = new SupportOrbDef
+                {
+                    id = "support_burning",
+                    name = "Burning",
+                    desc = "Hits apply Burn for 2 turns.",
+                    requiresDamage = true,
+                    uniquePerAbility = true,
+                    addEffect = EffectDef.Status("burn", 2)
+                },
+                ["support_extended_range"] = new SupportOrbDef
+                {
+                    id = "support_extended_range",
+                    name = "Extended Range",
+                    desc = "Increases targeting range by 2.",
+                    requiresPositiveRange = true,
+                    range = 2
+                },
+                ["support_reduced_cost"] = new SupportOrbDef
+                {
+                    id = "support_reduced_cost",
+                    name = "Reduced Cost",
+                    desc = "Reduces AP cost by 1, to a minimum of 1.",
+                    ap = -1
+                },
             };
         }
 
@@ -294,6 +386,30 @@ namespace Tactics.Runtime.Domain.Data
                     name = "Orin", cls = "Mage", roles = "Damage / Controller", color = Hex("9B6BE0"),
                     str = 1, dex = 3, intl = 7, con = 3, armor = 0, moveRange = 4, initiative = 4,
                     abilities = new[] { L("s2_bolt"), L("s2_burst"), L("s2_snare") }
+                },
+                ["brakka_s3"] = new HeroDef
+                {
+                    name = "Brakka", cls = "Warrior", roles = "Tank / Damage", color = Hex("4A7BD0"),
+                    str = 6, dex = 2, intl = 1, con = 7, armor = 2, moveRange = 4, initiative = 3,
+                    abilities = Array.Empty<AbilityLoadout>()
+                },
+                ["iona_s3"] = new HeroDef
+                {
+                    name = "Iona", cls = "Cleric", roles = "Healer / Support", color = Hex("E8C55A"),
+                    str = 3, dex = 2, intl = 6, con = 5, armor = 1, moveRange = 4, initiative = 2,
+                    abilities = Array.Empty<AbilityLoadout>()
+                },
+                ["vex_s3"] = new HeroDef
+                {
+                    name = "Vex", cls = "Rogue", roles = "Damage / Controller", color = Hex("4FB477"),
+                    str = 3, dex = 7, intl = 2, con = 4, armor = 0, moveRange = 5, initiative = 7,
+                    abilities = Array.Empty<AbilityLoadout>()
+                },
+                ["orin_s3"] = new HeroDef
+                {
+                    name = "Orin", cls = "Mage", roles = "Damage / Controller", color = Hex("9B6BE0"),
+                    str = 1, dex = 3, intl = 7, con = 3, armor = 0, moveRange = 4, initiative = 4,
+                    abilities = Array.Empty<AbilityLoadout>()
                 },
             };
         }

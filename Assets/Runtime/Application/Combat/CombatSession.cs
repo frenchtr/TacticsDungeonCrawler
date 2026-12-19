@@ -5,6 +5,7 @@ using System.Linq;
 using Tactics.Runtime.Domain.AI;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Orbs;
 using Tactics.Runtime.Domain.Turns;
 using UnityEngine;
 
@@ -17,6 +18,7 @@ namespace Tactics.Runtime.Application.Combat
         public CombatRules Rules { get; }
         public float EnemyStepDelay { get; }
         public GameCatalog Catalog { get; }
+        public PartyOrbLoadout OrbLoadout { get; }
         public GridBoard Board { get; private set; }
         public ActionSystem Actions { get; private set; }
         public TurnFlow Turns { get; private set; }
@@ -52,11 +54,16 @@ namespace Tactics.Runtime.Application.Combat
         private readonly CombatRandom random;
 
         public CombatSession(string encounterId, CombatRules rules, float enemyStepDelay)
-            : this(encounterId, rules, enemyStepDelay, new GameCatalog(), new CombatRandom(UnityEngine.Random.Range))
+            : this(encounterId, rules, enemyStepDelay, new GameCatalog(), new CombatRandom(UnityEngine.Random.Range), null)
         {
         }
 
         public CombatSession(string encounterId, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random)
+            : this(encounterId, rules, enemyStepDelay, catalog, random, null)
+        {
+        }
+
+        public CombatSession(string encounterId, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout)
         {
             this.EncounterId = encounterId;
             this.Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -69,6 +76,10 @@ namespace Tactics.Runtime.Application.Combat
             this.Encounter = enc;
             this.Rules = rules ?? new CombatRules();
             this.EnemyStepDelay = enemyStepDelay;
+            if (enc.orbs)
+            {
+                this.OrbLoadout = orbLoadout ?? PartyOrbLoadout.CreateSandbox(this.Catalog);
+            }
         }
 
         public void Build()
@@ -93,6 +104,11 @@ namespace Tactics.Runtime.Application.Combat
             {
                 uid++;
                 var unit = this.Spawn("hero", h.id, new HexCoord(h.x, h.z), uid);
+                if (this.OrbLoadout != null)
+                {
+                    unit.ReplaceAbilities(this.OrbLoadout.BuildAbilities(h.id));
+                }
+
                 this.HeroUids.Add(uid);
                 this.Units[uid] = unit;
             }

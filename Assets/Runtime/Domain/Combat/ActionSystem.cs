@@ -233,18 +233,7 @@ namespace Tactics.Runtime.Domain.Combat
                 result.logs.Add($"{c.Tag} shadowsteps.");
             }
 
-            var hit = this.board.Affected(c, sp, t);
-            result.hits = hit;
-            if (hit.Count == 0 && sp.target != TargetKind.Tile)
-            {
-                result.logs.Add($"{c.Tag} {sp.name} hits nothing.");
-            }
-
-            foreach (var u in hit)
-            {
-                this.ApplyEffects(c, sp, this.units[u], result);
-            }
-
+            this.ResolveCasts(c, sp, t, result);
             return result;
         }
 
@@ -282,19 +271,43 @@ namespace Tactics.Runtime.Domain.Combat
                 target = t.cell,
                 banner = $"<color=#FF5050>{c.displayName} brings down {sp.name}!</color>"
             };
-            var hit = this.board.Affected(c, sp, t.cell);
-            result.hits = hit;
-            if (hit.Count == 0)
-            {
-                result.logs.Add($"{c.Tag} {sp.name} hits only dirt.");
-            }
-
-            foreach (var u in hit)
-            {
-                this.ApplyEffects(c, sp, this.units[u], result);
-            }
-
+            this.ResolveCasts(c, sp, t.cell, result);
             return result;
+        }
+
+        private void ResolveCasts(UnitState source, AbilityDef ability, HexCoord target, AbilityResult result)
+        {
+            int casts = ability.casts < 1 ? 1 : ability.casts;
+            var allHits = new List<int>();
+            for (int cast = 0; cast < casts; cast++)
+            {
+                var hit = this.board.Affected(source, ability, target);
+                if (cast == 0)
+                {
+                    result.hits = hit;
+                    if (hit.Count == 0 && ability.target != TargetKind.Tile)
+                    {
+                        result.logs.Add($"{source.Tag} {ability.name} hits nothing.");
+                    }
+                }
+
+                if (casts > 1)
+                {
+                    result.logs.Add($"{source.Tag} {ability.name} cast {cast + 1}/{casts}.");
+                }
+
+                foreach (var uid in hit)
+                {
+                    if (!allHits.Contains(uid))
+                    {
+                        allHits.Add(uid);
+                    }
+
+                    this.ApplyEffects(source, ability, this.units[uid], result);
+                }
+            }
+
+            result.hits = allHits;
         }
 
         public (int min, int max) Predict(int uid, int i, int targetUid)
@@ -321,7 +334,8 @@ namespace Tactics.Runtime.Domain.Combat
                 hi += CombatMath.Max(1, CombatRules.RoundHalfUp((e.max + b) * m) - t.ArmorValue());
             }
 
-            return (lo, hi);
+            int casts = sp.casts < 1 ? 1 : sp.casts;
+            return (lo * casts, hi * casts);
         }
 
         public string Describe(int uid, int i)
@@ -366,6 +380,11 @@ namespace Tactics.Runtime.Domain.Combat
             if (sp.projectiles > 1)
             {
                 sb.Append($"\n{sp.projectiles} projectiles");
+            }
+
+            if (sp.casts > 1)
+            {
+                sb.Append($"\n{sp.casts} casts");
             }
 
             if (sp.supportNames.Count > 0)

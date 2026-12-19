@@ -74,7 +74,8 @@ namespace Tactics.Runtime.Domain.Combat
 
         private void ApplyHeal(UnitState source, AbilityDef ability, UnitState target, EffectDef effect, AbilityResult result)
         {
-            int restored = target.HealBy(this.random.Range(effect.min, effect.max + 1) + source.StatOf(effect.stat) / 2);
+            int raw = this.random.Range(effect.min, effect.max + 1) + source.StatOf(effect.stat) / 2;
+            int restored = target.HealBy(CombatRules.RoundHalfUp(raw * ability.damageMult));
             result.logs.Add($"{source.Tag} {ability.name} heals {target.Tag} for {restored}.");
         }
 

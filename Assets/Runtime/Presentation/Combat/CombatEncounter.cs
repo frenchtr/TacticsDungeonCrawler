@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Application.Combat;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Orbs;
 using Tactics.Runtime.Presentation.Cameras;
 using Tactics.Runtime.Presentation.Hud;
 using Tactics.Runtime.Presentation.Input;
@@ -34,6 +35,9 @@ namespace Tactics.Runtime.Presentation.Combat
         private static string replayEncounterId;
         private static bool openPickerOnLoad;
         private static bool replayPending;
+        private static PartyOrbLoadout replayOrbLoadout;
+        private GameCatalog catalog;
+        private PartyOrbLoadout pendingOrbLoadout;
 
         private CombatSession session;
         private TacticsInput tacticsInput;
@@ -48,6 +52,7 @@ namespace Tactics.Runtime.Presentation.Combat
         private void Start()
         {
             this.ValidateDependencies();
+            this.catalog = new GameCatalog();
             this.fx = new Fx(this.floatingTextPrefab, this.cam);
             this.tacticsInput = new TacticsInput(this.inputActions);
             this.tacticsInput.Enable();
@@ -69,7 +74,8 @@ namespace Tactics.Runtime.Presentation.Combat
             if (replayPending && !string.IsNullOrEmpty(replayEncounterId))
             {
                 replayPending = false;
-                this.BeginEncounter(replayEncounterId);
+                this.pendingOrbLoadout = replayOrbLoadout;
+                this.StartCombat(replayEncounterId);
                 return;
             }
 
@@ -88,7 +94,29 @@ namespace Tactics.Runtime.Presentation.Combat
             this.hud.HideEncounterSelect();
             replayEncounterId = selectedEncounterId;
             this.encounterId = selectedEncounterId;
-            this.session = new CombatSession(selectedEncounterId, this.rules, this.enemyStepDelay);
+            if (this.catalog.Encounters.TryGetValue(selectedEncounterId, out var encounter) && encounter.orbs)
+            {
+                this.pendingOrbLoadout = PartyOrbLoadout.CreateSandbox(this.catalog);
+                this.hud.ShowOrbWorkshop(this.catalog, this.pendingOrbLoadout, this.StartPendingCombat, this.ReturnToEncounterSelect);
+                return;
+            }
+
+            this.pendingOrbLoadout = null;
+            this.StartCombat(selectedEncounterId);
+        }
+
+        private void StartPendingCombat()
+        {
+            this.hud.HideOrbWorkshop();
+            replayOrbLoadout = this.pendingOrbLoadout;
+            this.StartCombat(this.encounterId);
+        }
+
+        private void StartCombat(string selectedEncounterId)
+        {
+            replayEncounterId = selectedEncounterId;
+            this.encounterId = selectedEncounterId;
+            this.session = new CombatSession(selectedEncounterId, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout);
             this.session.Build();
             this.session.Moved += this.OnMoved;
             this.session.AbilityUsed += this.OnAbilityUsed;
@@ -108,6 +136,7 @@ namespace Tactics.Runtime.Presentation.Combat
         private void ReturnToEncounterSelect()
         {
             replayEncounterId = null;
+            replayOrbLoadout = null;
             replayPending = false;
             openPickerOnLoad = true;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);

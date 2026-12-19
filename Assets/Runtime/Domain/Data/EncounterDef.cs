@@ -15,6 +15,7 @@ namespace Tactics.Runtime.Domain.Data
         public bool passives;
         public bool equipment;
         public bool telegraphs;
+        public bool orbs;
         public HexCoord[] rocks = Array.Empty<HexCoord>();
         public SpawnDef[] heroes = Array.Empty<SpawnDef>();
         public SpawnDef[] enemies = Array.Empty<SpawnDef>();

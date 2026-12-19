@@ -239,8 +239,25 @@ namespace Tactics.Runtime.Domain.Combat
 
         public void Cells(UnitState c, AbilityDef sp, HashSet<HexCoord> range, HashSet<HexCoord> valid)
         {
-            if (c == null || sp == null || sp.target == TargetKind.Self)
+            if (c == null || sp == null)
             {
+                return;
+            }
+
+            if (sp.target == TargetKind.Self)
+            {
+                if (sp.aoe > 0)
+                {
+                    foreach (var p in Hex.MapCells(this.radius))
+                    {
+                        if (Hex.Distance(c.cell, p) <= sp.aoe)
+                        {
+                            range.Add(p);
+                            valid.Add(p);
+                        }
+                    }
+                }
+
                 return;
             }
 
@@ -264,6 +281,26 @@ namespace Tactics.Runtime.Domain.Combat
             var list = new List<int>();
             if (c == null || sp == null)
             {
+                return list;
+            }
+
+            if (sp.areaShape == AreaShape.Line)
+            {
+                var line = Hex.Line(c.cell, t);
+                foreach (var o in this.units.Values.OrderBy(o => o.uid))
+                {
+                    if (!o.isAlive || o.cell == c.cell || !line.Contains(o.cell))
+                    {
+                        continue;
+                    }
+
+                    bool isHostile = o.team != c.team;
+                    if ((sp.affects == AffectsKind.Enemy && isHostile) || (sp.affects == AffectsKind.Ally && !isHostile) || sp.affects == AffectsKind.None)
+                    {
+                        list.Add(o.uid);
+                    }
+                }
+
                 return list;
             }
 
