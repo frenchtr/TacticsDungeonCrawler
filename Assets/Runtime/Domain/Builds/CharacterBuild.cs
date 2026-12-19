@@ -29,6 +29,7 @@ namespace Tactics.Runtime.Domain.Builds
         public int DamageBonus { get; set; }
         public int MoveRange { get; set; }
         public int Initiative { get; set; }
+        public int AttackRange { get; set; } = 1;
         public List<StatContribution> Contributions { get; } = new List<StatContribution>();
         public List<string> EquipmentIds { get; } = new List<string>();
         public List<string> PassiveOrbIds { get; } = new List<string>();

@@ -21,6 +21,7 @@ namespace Tactics.Runtime.Domain.Data
         public int maxHp;
         public int damage;
         public int critChance;
+        public int range = 1;
         public EquipmentPerkKind perkKind;
         public int perkAmount;
         public int perkAp;

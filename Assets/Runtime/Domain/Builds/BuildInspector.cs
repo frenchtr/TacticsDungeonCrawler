@@ -19,7 +19,8 @@ namespace Tactics.Runtime.Domain.Builds
                 .Append("   Armor ").Append(build.Armor)
                 .Append("   Crit ").Append(build.CritChance).Append("%")
                 .Append("   Damage +").Append(build.DamageBonus)
-                .Append("   Move ").Append(build.MoveRange);
+                .Append("   Move ").Append(build.MoveRange)
+                .Append("   Attack range ").Append(build.AttackRange);
 
             sb.Append("\n\nContributions");
             foreach (var contribution in build.Contributions)
@@ -106,6 +107,7 @@ namespace Tactics.Runtime.Domain.Builds
             AppendDelta(sb, "Max HP", candidate.maxHp - equipped.maxHp);
             AppendDelta(sb, "Damage", candidate.damage - equipped.damage);
             AppendDelta(sb, "Crit", candidate.critChance - equipped.critChance);
+            AppendDelta(sb, "Attack range", candidate.range - equipped.range);
             if (!string.IsNullOrEmpty(equipped.desc))
             {
                 sb.Append("\nEquipped: ").Append(equipped.desc);

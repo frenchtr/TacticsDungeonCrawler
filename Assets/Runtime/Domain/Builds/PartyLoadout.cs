@@ -7,6 +7,7 @@ namespace Tactics.Runtime.Domain.Builds
 {
     /// <summary>
     /// Shared party inventory and per-character equipment, Passive Orbs, and Ability/Support Orb assignments.
+    /// Inventory entries stack by id so repeated loot remains visible.
     /// </summary>
     public sealed class PartyLoadout
     {
@@ -16,6 +17,8 @@ namespace Tactics.Runtime.Domain.Builds
         private readonly GameCatalog catalog;
         private readonly BuildEvaluator evaluator;
         private readonly Dictionary<string, CharacterBuildLoadout> characters = new Dictionary<string, CharacterBuildLoadout>();
+        private readonly Dictionary<string, int> equipmentCounts = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> passiveCounts = new Dictionary<string, int>();
         private readonly List<string> equipmentPool = new List<string>();
         private readonly List<string> passivePool = new List<string>();
 
@@ -39,11 +42,13 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             loadout.Orbs.TryAssignAbility("brakka_s4", "orb_heavy_strike");
-            loadout.Orbs.TryAssignAbility("brakka_s4", "orb_shield_wall");
+            loadout.Orbs.TryAssignAbility("brakka_s4", "orb_challenge");
             loadout.Orbs.TryLinkSupport("brakka_s4", "orb_heavy_strike", "support_increased_damage");
             loadout.Orbs.TryAssignAbility("iona_s4", "orb_healing_light");
+            loadout.Orbs.TryAssignAbility("iona_s4", "orb_ward");
             loadout.Orbs.TryLinkSupport("iona_s4", "orb_healing_light", "support_extended_range");
             loadout.Orbs.TryAssignAbility("vex_s4", "orb_shadowstep");
+            loadout.Orbs.TryAssignAbility("vex_s4", "orb_hamstring");
             loadout.Orbs.TryAssignAbility("orin_s4", "orb_fireball");
             loadout.Orbs.TryAssignAbility("orin_s4", "orb_frost_nova");
             loadout.Orbs.TryLinkSupport("orin_s4", "orb_fireball", "support_increased_area");
@@ -55,6 +60,7 @@ namespace Tactics.Runtime.Domain.Builds
             loadout.AddEquipment("iron_ring");
             loadout.AddEquipment("blessed_mace");
             loadout.AddEquipment("silk_robe");
+            loadout.AddEquipment("silk_robe");
             loadout.AddEquipment("pendant_mercy");
             loadout.AddEquipment("viper_fang");
             loadout.AddEquipment("leather_coat");
@@ -62,6 +68,10 @@ namespace Tactics.Runtime.Domain.Builds
             loadout.AddEquipment("serrated_blade");
             loadout.AddEquipment("bulwark_plate");
             loadout.AddEquipment("executioner_axe");
+            loadout.AddEquipment("oak_bow");
+            loadout.AddEquipment("war_hammer");
+            loadout.AddEquipment("scout_cloak");
+            loadout.AddEquipment("luck_charm");
             loadout.AddPassive("passive_vitality");
             loadout.AddPassive("passive_precision");
             loadout.AddPassive("passive_retaliation");
@@ -70,18 +80,24 @@ namespace Tactics.Runtime.Domain.Builds
             loadout.AddPassive("passive_executioner");
             loadout.AddPassive("passive_opportunist");
             loadout.AddPassive("passive_renewal");
+            loadout.AddPassive("passive_focus");
+            loadout.AddPassive("passive_ironhide");
 
             loadout.TryEquip("brakka_s4", "iron_sword");
             loadout.TryEquip("brakka_s4", "chain_vest");
             loadout.TryEquip("brakka_s4", "iron_ring");
             loadout.TryAssignPassive("brakka_s4", "passive_vitality");
+            loadout.TryAssignPassive("brakka_s4", "passive_bulwark");
             loadout.TryEquip("iona_s4", "blessed_mace");
             loadout.TryEquip("iona_s4", "silk_robe");
             loadout.TryEquip("iona_s4", "pendant_mercy");
+            loadout.TryAssignPassive("iona_s4", "passive_renewal");
             loadout.TryEquip("vex_s4", "viper_fang");
             loadout.TryEquip("vex_s4", "leather_coat");
             loadout.TryAssignPassive("vex_s4", "passive_precision");
             loadout.TryEquip("orin_s4", "emberwood_staff");
+            loadout.TryEquip("orin_s4", "silk_robe");
+            loadout.TryAssignPassive("orin_s4", "passive_focus");
             return loadout;
         }
 
@@ -113,6 +129,16 @@ namespace Tactics.Runtime.Domain.Builds
             return abilities;
         }
 
+        public int EquipmentCount(string itemId)
+        {
+            return this.CountOf(this.equipmentCounts, itemId);
+        }
+
+        public int PassiveCount(string passiveId)
+        {
+            return this.CountOf(this.passiveCounts, passiveId);
+        }
+
         public CompatibilityResult TryEquip(string heroDefId, string itemId)
         {
             if (!this.catalog.Items.TryGetValue(itemId, out var item))
@@ -120,21 +146,20 @@ namespace Tactics.Runtime.Domain.Builds
                 return CompatibilityResult.Incompatible("Unknown equipment.");
             }
 
-            if (!this.equipmentPool.Contains(itemId))
+            if (this.EquipmentCount(itemId) <= 0)
             {
                 return CompatibilityResult.Incompatible($"{item.name} is not in the party inventory.");
             }
 
             var character = this.EnsureCharacter(heroDefId);
             string previous = character.Equipment.Get(item.SlotKind);
-            this.equipmentPool.Remove(itemId);
+            this.RemoveEquipment(itemId);
             if (!string.IsNullOrEmpty(previous))
             {
-                this.equipmentPool.Add(previous);
+                this.AddEquipment(previous);
             }
 
             character.Equipment.Set(item.SlotKind, itemId);
-            this.equipmentPool.Sort(StringComparer.Ordinal);
             return CompatibilityResult.Compatible();
         }
 
@@ -148,8 +173,7 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             character.Equipment.Set(slot, null);
-            this.equipmentPool.Add(itemId);
-            this.equipmentPool.Sort(StringComparer.Ordinal);
+            this.AddEquipment(itemId);
             return CompatibilityResult.Compatible();
         }
 
@@ -160,7 +184,7 @@ namespace Tactics.Runtime.Domain.Builds
                 return CompatibilityResult.Incompatible("Unknown Passive Orb.");
             }
 
-            if (!this.passivePool.Contains(passiveId))
+            if (this.PassiveCount(passiveId) <= 0)
             {
                 return CompatibilityResult.Incompatible($"{passive.name} is not in the party inventory.");
             }
@@ -171,7 +195,7 @@ namespace Tactics.Runtime.Domain.Builds
                 return CompatibilityResult.Incompatible("This character already has 2 Passive Orbs.");
             }
 
-            this.passivePool.Remove(passiveId);
+            this.RemovePassive(passiveId);
             character.PassiveOrbIds.Add(passiveId);
             return CompatibilityResult.Compatible();
         }
@@ -185,8 +209,7 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             character.PassiveOrbIds.Remove(passiveId);
-            this.passivePool.Add(passiveId);
-            this.passivePool.Sort(StringComparer.Ordinal);
+            this.AddPassive(passiveId);
             return CompatibilityResult.Compatible();
         }
 
@@ -250,46 +273,78 @@ namespace Tactics.Runtime.Domain.Builds
 
         private void AddEquipment(string itemId)
         {
-            if (this.catalog.Items.ContainsKey(itemId) && !this.equipmentPool.Contains(itemId) && !this.IsEquipped(itemId))
+            if (!this.catalog.Items.ContainsKey(itemId))
             {
-                this.equipmentPool.Add(itemId);
-                this.equipmentPool.Sort(StringComparer.Ordinal);
+                return;
             }
+
+            this.equipmentCounts[itemId] = this.EquipmentCount(itemId) + 1;
+            this.RebuildPool(this.equipmentCounts, this.equipmentPool);
         }
 
         private void AddPassive(string passiveId)
         {
-            if (this.catalog.Passives.ContainsKey(passiveId) && !this.passivePool.Contains(passiveId) && !this.IsPassiveAssigned(passiveId))
+            if (!this.catalog.Passives.ContainsKey(passiveId))
             {
-                this.passivePool.Add(passiveId);
-                this.passivePool.Sort(StringComparer.Ordinal);
+                return;
             }
+
+            this.passiveCounts[passiveId] = this.PassiveCount(passiveId) + 1;
+            this.RebuildPool(this.passiveCounts, this.passivePool);
         }
 
-        private bool IsEquipped(string itemId)
+        private void RemoveEquipment(string itemId)
         {
-            foreach (var character in this.characters.Values)
+            int next = this.EquipmentCount(itemId) - 1;
+            if (next <= 0)
             {
-                if (character.Equipment.WeaponId == itemId || character.Equipment.ArmorId == itemId || character.Equipment.AccessoryId == itemId)
+                this.equipmentCounts.Remove(itemId);
+            }
+            else
+            {
+                this.equipmentCounts[itemId] = next;
+            }
+
+            this.RebuildPool(this.equipmentCounts, this.equipmentPool);
+        }
+
+        private void RemovePassive(string passiveId)
+        {
+            int next = this.PassiveCount(passiveId) - 1;
+            if (next <= 0)
+            {
+                this.passiveCounts.Remove(passiveId);
+            }
+            else
+            {
+                this.passiveCounts[passiveId] = next;
+            }
+
+            this.RebuildPool(this.passiveCounts, this.passivePool);
+        }
+
+        private int CountOf(Dictionary<string, int> counts, string id)
+        {
+            if (string.IsNullOrEmpty(id) || !counts.TryGetValue(id, out int count))
+            {
+                return 0;
+            }
+
+            return count;
+        }
+
+        private void RebuildPool(Dictionary<string, int> counts, List<string> pool)
+        {
+            pool.Clear();
+            foreach (var pair in counts)
+            {
+                if (pair.Value > 0)
                 {
-                    return true;
+                    pool.Add(pair.Key);
                 }
             }
 
-            return false;
-        }
-
-        private bool IsPassiveAssigned(string passiveId)
-        {
-            foreach (var character in this.characters.Values)
-            {
-                if (character.PassiveOrbIds.Contains(passiveId))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            pool.Sort(StringComparer.Ordinal);
         }
     }
 }

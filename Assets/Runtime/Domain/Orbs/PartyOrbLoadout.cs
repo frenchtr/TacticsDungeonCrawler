@@ -53,11 +53,13 @@ namespace Tactics.Runtime.Domain.Orbs
             loadout.EnsureCharacter("orin_s3");
 
             loadout.TryAssignAbility("brakka_s3", "orb_heavy_strike");
-            loadout.TryAssignAbility("brakka_s3", "orb_shield_wall");
+            loadout.TryAssignAbility("brakka_s3", "orb_challenge");
             loadout.TryLinkSupport("brakka_s3", "orb_heavy_strike", "support_increased_damage");
             loadout.TryAssignAbility("iona_s3", "orb_healing_light");
+            loadout.TryAssignAbility("iona_s3", "orb_ward");
             loadout.TryLinkSupport("iona_s3", "orb_healing_light", "support_extended_range");
             loadout.TryAssignAbility("vex_s3", "orb_shadowstep");
+            loadout.TryAssignAbility("vex_s3", "orb_hamstring");
             loadout.TryAssignAbility("orin_s3", "orb_fireball");
             loadout.TryAssignAbility("orin_s3", "orb_frost_nova");
             loadout.TryLinkSupport("orin_s3", "orb_fireball", "support_increased_area");

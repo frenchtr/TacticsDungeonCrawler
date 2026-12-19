@@ -22,6 +22,7 @@ namespace Tactics.Runtime.Domain.Combat
         public int maxAp;
         public int initiative;
         public int moveRange;
+        public int attackRange = 1;
         public int movedThisTurn;
         public int armor;
         public int str;
@@ -101,6 +102,7 @@ namespace Tactics.Runtime.Domain.Combat
                 this.wis = d.wis;
                 this.armor = d.armor;
                 this.moveRange = d.moveRange;
+                this.attackRange = d.attackRange > 0 ? d.attackRange : 1;
                 this.initiative = d.initiative + random.Range(1, 5);
                 this.dmgScale = rules.heroDamageScale;
                 if (enc.equipment && !enc.builds)
@@ -160,6 +162,7 @@ namespace Tactics.Runtime.Domain.Combat
                 this.wis = d.wis;
                 this.armor = d.armor;
                 this.moveRange = d.moveRange;
+                this.attackRange = d.attackRange > 0 ? d.attackRange : 1;
                 this.initiative = d.initiative + random.Range(1, 5);
                 this.dmgScale = rules.enemyStrength;
                 this.maxHp = CombatMath.Max(1, CombatRules.RoundHalfUp(d.hp * rules.enemyStrength));
@@ -176,6 +179,7 @@ namespace Tactics.Runtime.Domain.Combat
             this.isAlive = true;
             this.isFirstTurn = true;
             this.ap = CombatMath.Min(this.maxAp, rules.startAp);
+            this.EnsureInnateAbilities();
         }
 
         private AbilityDef CloneAbility(string id, string[] supports, EncounterDef enc)
@@ -219,8 +223,80 @@ namespace Tactics.Runtime.Domain.Combat
 
             foreach (var ability in granted)
             {
+                if (ability == null || InnateAbilities.IsInnate(ability.id))
+                {
+                    continue;
+                }
+
                 this.abilities.Add(ability);
                 this.cooldowns.Add(0);
+            }
+
+            this.EnsureInnateAbilities();
+        }
+
+        public int CurrentAttackRange()
+        {
+            if (this.build != null)
+            {
+                foreach (var item in this.build.EquippedItems)
+                {
+                    if (item != null && item.SlotKind == EquipmentSlot.Weapon && item.range > 0)
+                    {
+                        return item.range;
+                    }
+                }
+            }
+
+            foreach (var itemId in this.gearIds)
+            {
+                if (this.catalog != null && this.catalog.Items.TryGetValue(itemId, out var item) && item.SlotKind == EquipmentSlot.Weapon && item.range > 0)
+                {
+                    return item.range;
+                }
+            }
+
+            return this.attackRange > 0 ? this.attackRange : 1;
+        }
+
+        public void EnsureInnateAbilities()
+        {
+            if (this.catalog == null || !this.catalog.Abilities.ContainsKey(InnateAbilities.AttackId) || !this.catalog.Abilities.ContainsKey(InnateAbilities.DefendId))
+            {
+                return;
+            }
+
+            this.InsertInnate(InnateAbilities.DefendId, 0, InnateAbilities.CreateDefend(this.catalog));
+            this.InsertInnate(InnateAbilities.AttackId, 0, InnateAbilities.CreateAttack(this.catalog, this.CurrentAttackRange()));
+            this.RefreshAttackAbility();
+        }
+
+        private void InsertInnate(string abilityId, int index, AbilityDef ability)
+        {
+            for (int i = 0; i < this.abilities.Count; i++)
+            {
+                if (this.abilities[i].id == abilityId)
+                {
+                    return;
+                }
+            }
+
+            int insertAt = index < this.abilities.Count ? index : this.abilities.Count;
+            this.abilities.Insert(insertAt, ability);
+            this.cooldowns.Insert(insertAt, 0);
+        }
+
+        private void RefreshAttackAbility()
+        {
+            for (int i = 0; i < this.abilities.Count; i++)
+            {
+                if (this.abilities[i].id != InnateAbilities.AttackId)
+                {
+                    continue;
+                }
+
+                this.abilities[i] = InnateAbilities.CreateAttack(this.catalog, this.CurrentAttackRange());
+                return;
             }
         }
 
@@ -259,6 +335,8 @@ namespace Tactics.Runtime.Domain.Combat
             this.perks.AddRange(evaluated.AbilityPerks);
             this.gearIds.Clear();
             this.gearIds.AddRange(evaluated.EquipmentIds);
+            this.attackRange = evaluated.AttackRange > 0 ? evaluated.AttackRange : this.attackRange;
+            this.RefreshAttackAbility();
             float healthScale = combatRules != null ? combatRules.heroHealthScale : 1f;
             this.maxHp = CombatMath.Max(1, CombatRules.RoundHalfUp(evaluated.MaxHp * healthScale));
             this.hp = this.maxHp;

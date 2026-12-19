@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Orbs;
 
@@ -42,7 +43,8 @@ namespace Tactics.Runtime.Domain.Builds
                 Wis = hero.wis,
                 Armor = hero.armor,
                 MoveRange = hero.moveRange,
-                Initiative = hero.initiative
+                Initiative = hero.initiative,
+                AttackRange = hero.attackRange > 0 ? hero.attackRange : 1
             };
 
             this.AddContribution(build, hero.name + " base", "STR", hero.str);
@@ -79,6 +81,9 @@ namespace Tactics.Runtime.Domain.Builds
                 this.AddContribution(build, "Dexterity", "Move", 1);
             }
 
+            this.ResolveAttackRange(build);
+            this.AddInnateAbilities(build);
+
             if (orbs != null)
             {
                 foreach (var modified in orbs.ComposeCharacter(heroDefId))
@@ -101,6 +106,28 @@ namespace Tactics.Runtime.Domain.Builds
             return build;
         }
 
+        private void ResolveAttackRange(CharacterBuild build)
+        {
+            foreach (var item in build.EquippedItems)
+            {
+                if (item.SlotKind == EquipmentSlot.Weapon && item.range > 0)
+                {
+                    build.AttackRange = item.range;
+                    return;
+                }
+            }
+        }
+
+        private void AddInnateAbilities(CharacterBuild build)
+        {
+            var attack = InnateAbilities.CreateAttack(this.catalog, build.AttackRange);
+            var defend = InnateAbilities.CreateDefend(this.catalog);
+            var noSupports = new List<string>();
+            var compatible = new List<CompatibilityResult>();
+            build.Abilities.Add(new ModifiedAbility(this.catalog.Abilities[InnateAbilities.AttackId], attack, noSupports, noSupports, compatible));
+            build.Abilities.Add(new ModifiedAbility(this.catalog.Abilities[InnateAbilities.DefendId], defend, noSupports, noSupports, compatible));
+        }
+
         private void ApplyItem(CharacterBuild build, string itemId)
         {
             if (string.IsNullOrEmpty(itemId) || !this.catalog.Items.TryGetValue(itemId, out var item))
@@ -119,6 +146,10 @@ namespace Tactics.Runtime.Domain.Builds
             this.AddStat(build, item.name, "Max HP", item.maxHp, _ => { });
             this.AddStat(build, item.name, "Damage", item.damage, _ => build.DamageBonus += item.damage);
             this.AddStat(build, item.name, "Crit", item.critChance, _ => { });
+            if (item.SlotKind == EquipmentSlot.Weapon && item.range > 0)
+            {
+                this.AddContribution(build, item.name, "Attack Range", item.range);
+            }
 
             if (item.perk != null)
             {
