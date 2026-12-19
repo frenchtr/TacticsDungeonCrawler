@@ -7,24 +7,19 @@ namespace Tactics.Combat
 {
     public class GridBoard
     {
-        public readonly int W, H, moveCost;
+        public readonly int Radius, moveCost;
         readonly HashSet<Vector2Int> rocks = new HashSet<Vector2Int>();
         readonly Dictionary<Vector2Int, int> occ = new Dictionary<Vector2Int, int>();
         readonly Dictionary<int, UnitState> units;
         readonly CombatRules rules;
-        static readonly Vector2Int[] Dirs = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
 
-        public GridBoard(int w, int h, CombatRules rules, Dictionary<int, UnitState> units)
+        public GridBoard(int radius, CombatRules rules, Dictionary<int, UnitState> units)
         {
-            W = w;
-            H = h;
+            Radius = radius;
             this.rules = rules;
             moveCost = Mathf.Max(1, rules.moveApPerTile);
             this.units = units;
         }
-
-        public static int Cheb(Vector2Int a, Vector2Int b) =>
-            Mathf.Max(Mathf.Abs(a.x - b.x), Mathf.Abs(a.y - b.y));
 
         public void AddRock(Vector2Int c) => rocks.Add(c);
 
@@ -36,7 +31,7 @@ namespace Tactics.Combat
                 occ.Remove(c.cell);
         }
 
-        public bool InBounds(Vector2Int c) => c.x >= 0 && c.y >= 0 && c.x < W && c.y < H;
+        public bool InBounds(Vector2Int c) => Hex.InRadius(c, Radius);
         public bool IsRock(Vector2Int c) => rocks.Contains(c);
         public int Occupant(Vector2Int c) => occ.TryGetValue(c, out var u) ? u : 0;
         public bool IsFree(Vector2Int c) => InBounds(c) && !rocks.Contains(c) && !occ.ContainsKey(c);
@@ -58,7 +53,7 @@ namespace Tactics.Combat
                 var cur = q.Dequeue();
                 int d = dist[cur];
                 if (d >= steps) continue;
-                foreach (var dir in Dirs)
+                foreach (var dir in Hex.Neighbors)
                 {
                     var n = cur + dir;
                     if (!dist.ContainsKey(n) && IsFree(n))
@@ -123,13 +118,8 @@ namespace Tactics.Combat
 
         public bool LineOfSight(Vector2Int a, Vector2Int b)
         {
-            int dx = b.x - a.x, dz = b.y - a.y;
-            int n = Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) * 3;
-            if (n == 0) return true;
-            for (int s = 1; s < n; s++)
+            foreach (var p in Hex.Line(a, b))
             {
-                float t = (float)s / n;
-                var p = new Vector2Int(Mathf.FloorToInt(a.x + dx * t + 0.5f), Mathf.FloorToInt(a.y + dz * t + 0.5f));
                 if (p != a && p != b && IsRock(p)) return false;
             }
             return true;
@@ -140,7 +130,7 @@ namespace Tactics.Combat
             if (c == null || sp == null) return "No such action";
             if (sp.target == TargetKind.Self) return "";
             if (!InBounds(t)) return "Off the board";
-            if (Cheb(from, t) > sp.range) return "Out of range";
+            if (Hex.Distance(from, t) > sp.range) return "Out of range";
             int o = Occupant(t);
             units.TryGetValue(o, out var tc);
             if (sp.target == TargetKind.Enemy && (tc == null || !tc.alive || tc.team == c.team)) return "Pick an enemy";
@@ -153,14 +143,12 @@ namespace Tactics.Combat
         public void Cells(UnitState c, AbilityDef sp, HashSet<Vector2Int> range, HashSet<Vector2Int> valid)
         {
             if (c == null || sp == null || sp.target == TargetKind.Self) return;
-            for (int x = 0; x < W; x++)
-                for (int z = 0; z < H; z++)
-                {
-                    var p = new Vector2Int(x, z);
-                    if (Cheb(c.cell, p) > sp.range) continue;
-                    range.Add(p);
-                    if (ReasonFrom(c, sp, c.cell, p) == "") valid.Add(p);
-                }
+            foreach (var p in Hex.MapCells(Radius))
+            {
+                if (Hex.Distance(c.cell, p) > sp.range) continue;
+                range.Add(p);
+                if (ReasonFrom(c, sp, c.cell, p) == "") valid.Add(p);
+            }
         }
 
         public List<int> Affected(UnitState c, AbilityDef sp, Vector2Int t)
@@ -172,7 +160,7 @@ namespace Tactics.Combat
                 var center = sp.target == TargetKind.Self ? c.cell : t;
                 foreach (var o in units.Values.OrderBy(o => o.uid))
                 {
-                    if (!o.alive || Cheb(o.cell, center) > sp.aoe) continue;
+                    if (!o.alive || Hex.Distance(o.cell, center) > sp.aoe) continue;
                     bool hostile = o.team != c.team;
                     if ((sp.affects == AffectsKind.Enemy && hostile) || (sp.affects == AffectsKind.Ally && !hostile))
                         list.Add(o.uid);
@@ -191,8 +179,8 @@ namespace Tactics.Combat
             if (sp.projectiles > 1)
             {
                 var others = units.Values
-                    .Where(o => o.alive && o.uid != first && o.team == tgt.team && Cheb(o.cell, tgt.cell) <= 3)
-                    .OrderBy(o => Cheb(o.cell, tgt.cell)).Select(o => o.uid).ToList();
+                    .Where(o => o.alive && o.uid != first && o.team == tgt.team && Hex.Distance(o.cell, tgt.cell) <= 3)
+                    .OrderBy(o => Hex.Distance(o.cell, tgt.cell)).Select(o => o.uid).ToList();
                 for (int n = 0; n < sp.projectiles - 1; n++)
                     list.Add(n < others.Count ? others[n] : first);
             }

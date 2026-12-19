@@ -178,7 +178,7 @@ namespace Tactics.Data
     public class EncounterDef
     {
         public string name, type;
-        public int w, h;
+        public int radius;
         public bool blocks;
         public bool statuses, supports, passives, equipment, telegraphs;
         public Vector2Int[] rocks = Array.Empty<Vector2Int>();

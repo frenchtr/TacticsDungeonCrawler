@@ -49,7 +49,7 @@ namespace Tactics.AI
                     targets = units.Values.Where(o => o.alive && o.team == c.team && o.hp < o.maxHp * 0.7f)
                         .OrderBy(o => (float)o.hp / o.maxHp).ToList();
                 else if (c.ai == "ranged") targets = Foes(c).OrderBy(o => o.hp).ToList();
-                else targets = Foes(c).OrderBy(o => GridBoard.Cheb(o.cell, c.cell)).ToList();
+                else targets = Foes(c).OrderBy(o => Hex.Distance(o.cell, c.cell)).ToList();
 
                 int steps = c.rootedNow
                     ? 0
@@ -66,7 +66,7 @@ namespace Tactics.AI
                         int score = kv.Value;
                         if (c.ai == "ranged")
                         {
-                            int near = enemiesOf.Count == 0 ? 99 : enemiesOf.Min(h => GridBoard.Cheb(kv.Key, h.cell));
+                            int near = enemiesOf.Count == 0 ? 99 : enemiesOf.Min(h => Hex.Distance(kv.Key, h.cell));
                             score = kv.Value - Mathf.Min(near, 4) * 2;
                         }
                         if (best == null || score < bestScore)
@@ -87,12 +87,12 @@ namespace Tactics.AI
             var targets = Foes(c);
             if (targets.Count == 0) return false;
             var reach = board.Reachable(uid);
-            int bestD = targets.Min(t => GridBoard.Cheb(c.cell, t.cell));
+            int bestD = targets.Min(t => Hex.Distance(c.cell, t.cell));
             Vector2Int? best = null;
             foreach (var k in reach.Keys)
                 foreach (var t in targets)
                 {
-                    int d = GridBoard.Cheb(k, t.cell);
+                    int d = Hex.Distance(k, t.cell);
                     if (d < bestD)
                     {
                         best = k;

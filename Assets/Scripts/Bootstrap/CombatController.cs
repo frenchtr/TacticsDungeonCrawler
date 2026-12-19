@@ -76,7 +76,7 @@ namespace Tactics.Bootstrap
         void SetupCamera()
         {
             var enc = session.Encounter;
-            var center = new Vector3((enc.w - 1) / 2f, 0, (enc.h - 1) / 2f);
+            var center = Vector3.zero;
             var rig = new GameObject("CameraRig");
             rig.transform.position = center;
             rig.transform.rotation = Quaternion.Euler(0, 45, 0);
@@ -91,13 +91,17 @@ namespace Tactics.Bootstrap
             cam.transform.localPosition = new Vector3(0, 11.47f, -16.38f);
             cam.transform.localRotation = Quaternion.Euler(35, 0, 0);
             cam.orthographic = true;
-            cam.orthographicSize = 6.2f;
+            float ortho = 5f + enc.radius * 0.9f;
+            cam.orthographicSize = ortho;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Hex("23201C");
             tacticsCamera = rig.AddComponent<TacticsCamera>();
             tacticsCamera.cam = cam;
             tacticsCamera.input = tacticsInput;
             tacticsCamera.center = center;
+            tacticsCamera.minZoom = 4.5f;
+            tacticsCamera.maxZoom = ortho + 3.5f;
+            tacticsCamera.panLimit = 3.5f + enc.radius * 0.9f;
             tacticsCamera.isPointerOverUI = () => hud != null && hud.MouseOverUI;
             if (FindAnyObjectByType<Light>() == null)
             {
@@ -166,7 +170,7 @@ namespace Tactics.Bootstrap
             if (new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float d))
             {
                 var p = ray.GetPoint(d);
-                var c = new Vector2Int(Mathf.FloorToInt(p.x + 0.5f), Mathf.FloorToInt(p.z + 0.5f));
+                var c = Tactics.Combat.Hex.FromWorld(p);
                 if (session.Board.InBounds(c)) return c;
             }
             return None;
