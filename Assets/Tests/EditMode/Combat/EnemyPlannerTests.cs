@@ -64,13 +64,13 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("slice2b");
             var caster = world.Enemy("caster");
-            world.Place(caster, new HexCoord(4, -3));
-            world.Place(world.Hero("brakka_s2"), new HexCoord(0, -3));
-            world.Place(world.Hero("iona_s2"), new HexCoord(-3, 3));
-            world.Place(world.Hero("vex_s2"), new HexCoord(-4, 0));
-            world.Place(world.Hero("orin_s2"), new HexCoord(-2, 3));
+            world.Place(caster, new HexCoord(4, -4));
+            world.Place(world.Hero("brakka_s2"), new HexCoord(0, -4));
+            world.Place(world.Hero("iona_s2"), new HexCoord(-4, 3));
+            world.Place(world.Hero("vex_s2"), new HexCoord(-4, 1));
+            world.Place(world.Hero("orin_s2"), new HexCoord(-2, 4));
             world.Place(world.Enemy("bruiser"), new HexCoord(3, 2));
-            world.Place(world.Enemy("skirmisher"), new HexCoord(4, 1));
+            world.Place(world.Enemy("skirmisher"), new HexCoord(4, 2));
             world.Ready(caster);
             var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
 

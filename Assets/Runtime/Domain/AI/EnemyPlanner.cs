@@ -292,7 +292,7 @@ namespace Tactics.Runtime.Domain.AI
             int score = hostileHits * 28;
             if (ability.aoe > 0)
             {
-                score += hostileHits >= 2 ? 36 : -8;
+                score += hostileHits >= 2 ? 36 : -24;
             }
 
             int nearest = this.Foes(actor).Count == 0 ? 6 : this.Foes(actor).Min(f => Hex.Distance(origin, f.cell));
