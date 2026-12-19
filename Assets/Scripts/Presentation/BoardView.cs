@@ -10,39 +10,39 @@ namespace Tactics.Presentation
     {
         readonly Dictionary<Vector2Int, Renderer> tiles = new Dictionary<Vector2Int, Renderer>();
         static readonly Vector2Int None = new Vector2Int(-1, -1);
+        static Mesh hexMesh;
 
-        static Color Hex(string h) => GameCatalog.Hex(h);
-        static readonly Color CheckA = Hex("6E6A62"), CheckB = Hex("68645C"), C_REACH = Hex("3A8EAE"), C_PATH = Hex("8BE7FF"),
-            C_RANGE = Hex("8A6A3A"), C_ENEMY = Hex("D24A3A"), C_ALLY = Hex("3EAE68"), C_AOE = Hex("E0B04A"),
-            C_TELE = Hex("A8222A"), C_ACTIVE = Hex("D4B06A"), C_HOVER = Hex("B0AAA0");
+        static Color HexColor(string h) => GameCatalog.Hex(h);
+        static readonly Color CheckA = HexColor("6E6A62"), CheckB = HexColor("68645C"), C_REACH = HexColor("3A8EAE"), C_PATH = HexColor("8BE7FF"),
+            C_RANGE = HexColor("8A6A3A"), C_ENEMY = HexColor("D24A3A"), C_ALLY = HexColor("3EAE68"), C_AOE = HexColor("E0B04A"),
+            C_TELE = HexColor("A8222A"), C_ACTIVE = HexColor("D4B06A"), C_HOVER = HexColor("B0AAA0");
 
         public void Build(CombatSession session)
         {
             var enc = session.Encounter;
             var root = new GameObject("Board").transform;
-            for (int x = 0; x < enc.w; x++)
-                for (int z = 0; z < enc.h; z++)
-                {
-                    var t = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    t.name = $"Tile {x},{z}";
-                    t.transform.SetParent(root);
-                    t.transform.position = new Vector3(x, -0.125f, z);
-                    t.transform.localScale = new Vector3(0.96f, 0.25f, 0.96f);
-                    Object.Destroy(t.GetComponent<Collider>());
-                    var rend = t.GetComponent<Renderer>();
-                    rend.sharedMaterial = UrpMaterials.Make(CheckA);
-                    tiles[new Vector2Int(x, z)] = rend;
-                }
+            var mesh = HexMesh();
+            foreach (var cell in Hex.MapCells(enc.radius))
+            {
+                var t = new GameObject($"Tile {cell.x},{cell.y}");
+                t.transform.SetParent(root);
+                t.transform.position = Hex.ToWorld(cell, -0.125f);
+                t.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var rend = t.AddComponent<MeshRenderer>();
+                rend.sharedMaterial = UrpMaterials.Make(CheckA);
+                tiles[cell] = rend;
+            }
             foreach (var r in enc.rocks)
             {
                 var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 g.name = "Rock";
                 g.transform.SetParent(root);
-                g.transform.position = new Vector3(r.x, 0.45f, r.y);
+                var world = Hex.ToWorld(r);
+                g.transform.position = new Vector3(world.x, 0.45f, world.z);
                 g.transform.localScale = new Vector3(0.8f, 0.9f, 0.8f);
                 g.transform.rotation = Quaternion.Euler(0, Random.Range(0, 60), 0);
                 Object.Destroy(g.GetComponent<Collider>());
-                g.GetComponent<Renderer>().sharedMaterial = UrpMaterials.Make(Hex("3F3A34"));
+                g.GetComponent<Renderer>().sharedMaterial = UrpMaterials.Make(HexColor("3F3A34"));
             }
         }
 
@@ -66,14 +66,14 @@ namespace Tactics.Presentation
                     ability = true;
                     session.Board.Cells(sel, sp, range, valid);
                     validAlly = sp.target == TargetKind.Ally || sp.target == TargetKind.Tile;
-                    if (sp.aoe > 0 && valid.Contains(session.Hover)) Square(session.Hover, sp.aoe, aoe);
+                    if (sp.aoe > 0 && valid.Contains(session.Hover)) Hex.Disk(session.Hover, sp.aoe, aoe);
                 }
                 else if (reach.TryGetValue(session.Hover, out int st) && st > 0)
                     foreach (var p in session.Board.PathCells(selected, session.Hover)) path.Add(p);
             }
             else if (session.Units.TryGetValue(session.Turns.ActingUid, out var acting)) active = acting.cell;
 
-            foreach (var t in session.Actions.telegraphs) Square(t.cell, t.radius, tele);
+            foreach (var t in session.Actions.telegraphs) Hex.Disk(t.cell, t.radius, tele);
 
             foreach (var kv in tiles)
             {
@@ -96,11 +96,65 @@ namespace Tactics.Presentation
             }
         }
 
-        static void Square(Vector2Int c, int r, HashSet<Vector2Int> into)
+        static Mesh HexMesh()
         {
-            for (int x = c.x - r; x <= c.x + r; x++)
-                for (int z = c.y - r; z <= c.y + r; z++)
-                    into.Add(new Vector2Int(x, z));
+            if (hexMesh != null) return hexMesh;
+            const float inset = 0.96f;
+            float size = Hex.Size * inset;
+            const float halfH = 0.125f;
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+
+            Vector3 Corner(int i, float y)
+            {
+                float angle = Mathf.Deg2Rad * (60f * i - 30f);
+                return new Vector3(size * Mathf.Cos(angle), y, size * Mathf.Sin(angle));
+            }
+
+            int topCenter = verts.Count;
+            verts.Add(new Vector3(0f, halfH, 0f));
+            int topStart = verts.Count;
+            for (int i = 0; i < 6; i++) verts.Add(Corner(i, halfH));
+            for (int i = 0; i < 6; i++)
+            {
+                tris.Add(topCenter);
+                tris.Add(topStart + (i + 1) % 6);
+                tris.Add(topStart + i);
+            }
+
+            int botCenter = verts.Count;
+            verts.Add(new Vector3(0f, -halfH, 0f));
+            int botStart = verts.Count;
+            for (int i = 0; i < 6; i++) verts.Add(Corner(i, -halfH));
+            for (int i = 0; i < 6; i++)
+            {
+                tris.Add(botCenter);
+                tris.Add(botStart + i);
+                tris.Add(botStart + (i + 1) % 6);
+            }
+
+            for (int i = 0; i < 6; i++)
+            {
+                int next = (i + 1) % 6;
+                int v = verts.Count;
+                verts.Add(Corner(i, halfH));
+                verts.Add(Corner(next, halfH));
+                verts.Add(Corner(next, -halfH));
+                verts.Add(Corner(i, -halfH));
+                tris.Add(v);
+                tris.Add(v + 1);
+                tris.Add(v + 2);
+                tris.Add(v);
+                tris.Add(v + 2);
+                tris.Add(v + 3);
+            }
+
+            hexMesh = new Mesh { name = "HexTile" };
+            hexMesh.SetVertices(verts);
+            hexMesh.SetTriangles(tris, 0);
+            hexMesh.RecalculateNormals();
+            hexMesh.RecalculateBounds();
+            return hexMesh;
         }
     }
 }

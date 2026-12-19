@@ -21,7 +21,7 @@ namespace Tactics.Presentation
             BuildBody();
             baseScale = Vector3.one * state.bodyScale;
             transform.localScale = baseScale;
-            transform.position = new Vector3(state.cell.x, 0, state.cell.y);
+            transform.position = Hex.ToWorld(state.cell);
         }
 
         void BuildBody()
@@ -68,7 +68,7 @@ namespace Tactics.Presentation
         {
             foreach (var p in path)
             {
-                Vector3 a = transform.position, b = new Vector3(p.x, 0, p.y);
+                Vector3 a = transform.position, b = Hex.ToWorld(p);
                 for (float t = 0; t < 0.12f; t += Time.deltaTime)
                 {
                     transform.position = Vector3.Lerp(a, b, t / 0.12f);
@@ -80,7 +80,7 @@ namespace Tactics.Presentation
 
         public void SnapToCell()
         {
-            if (State != null) transform.position = new Vector3(State.cell.x, 0, State.cell.y);
+            if (State != null) transform.position = Hex.ToWorld(State.cell);
         }
 
         IEnumerator Shrink()

@@ -61,7 +61,7 @@ namespace Tactics.Session
 
         public void Build()
         {
-            Board = new GridBoard(Encounter.w, Encounter.h, Rules, Units);
+            Board = new GridBoard(Encounter.radius, Rules, Units);
             foreach (var r in Encounter.rocks) Board.AddRock(r);
 
             Actions = new ActionSystem(Board, Rules, Encounter, Units);

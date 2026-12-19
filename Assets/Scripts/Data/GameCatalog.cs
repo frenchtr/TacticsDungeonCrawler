@@ -28,18 +28,18 @@ namespace Tactics.Data
         {
             ["slice1"] = new EncounterDef
             {
-                name = "Goblin Scouts", type = "Combat", w = 8, h = 7, blocks = false,
-                rocks = new[] { V(3, 2), V(3, 3), V(5, 5), V(2, 5), V(5, 1) },
-                heroes = new[] { S("brakka_s1", 1, 3), S("vex_s1", 0, 4) },
-                enemies = new[] { S("grunt", 6, 3), S("archer", 7, 5) }
+                name = "Goblin Scouts", type = "Combat", radius = 4, blocks = false,
+                rocks = new[] { V(0, -1), V(0, 0), V(0, 1), V(-1, 2), V(1, -2) },
+                heroes = new[] { S("brakka_s1", -3, 1), S("vex_s1", -3, 2) },
+                enemies = new[] { S("grunt", 3, -1), S("archer", 3, 1) }
             },
             ["prototype"] = new EncounterDef
             {
-                name = "Goblin Warband", type = "Combat", w = 10, h = 8, blocks = true,
+                name = "Goblin Warband", type = "Combat", radius = 5, blocks = true,
                 statuses = true, supports = true, passives = true, equipment = true, telegraphs = true,
-                rocks = new[] { V(4, 2), V(4, 3), V(5, 5), V(2, 6), V(7, 1), V(6, 6) },
-                heroes = new[] { S("brakka", 1, 3), S("iona", 1, 4), S("vex", 0, 2), S("orin", 0, 5) },
-                enemies = new[] { S("grunt", 7, 3), S("grunt", 7, 5), S("archer", 9, 2), S("archer", 9, 6), S("shaman", 9, 4), S("brute", 8, 4) }
+                rocks = new[] { V(0, -1), V(0, 0), V(0, 1), V(-1, 2), V(1, -2), V(2, 1) },
+                heroes = new[] { S("brakka", -4, 2), S("iona", -3, 2), S("vex", -4, 1), S("orin", -3, 3) },
+                enemies = new[] { S("grunt", 3, 0), S("grunt", 3, 2), S("archer", 4, -2), S("archer", 3, -2), S("shaman", 4, 1), S("brute", 4, 0) }
             },
         };
 
@@ -57,7 +57,7 @@ namespace Tactics.Data
 
         public static readonly Dictionary<string, AbilityDef> Abilities = new List<AbilityDef>
         {
-            A("melee_attack", "Melee Attack", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "Strike an adjacent enemy (diagonals count).", EffectDef.Dmg(4, 6, StatKind.Str)),
+            A("melee_attack", "Melee Attack", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "Strike an adjacent enemy.", EffectDef.Dmg(4, 6, StatKind.Str)),
             A("ranged_attack", "Ranged Attack", "crosshair", 2, 5, TargetKind.Enemy, T("attack", "ranged"), "Shoot an enemy up to 5 tiles away. Rocks block line of sight.", EffectDef.Dmg(3, 5, StatKind.Dex)),
             A("heavy_strike", "Heavy Strike", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A brutal melee blow.", EffectDef.Dmg(5, 8, StatKind.Str)),
             A("taunt", "Taunt", "megaphone", 2, 0, TargetKind.Self, T("control"), "Enemies within 2 tiles must attack you on their next turn.", EffectDef.Status("taunt", 1)).Aoe(2, AffectsKind.Enemy).Cd(2),
