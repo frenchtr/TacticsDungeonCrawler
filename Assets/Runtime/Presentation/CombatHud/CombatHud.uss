@@ -680,7 +680,7 @@
 }
 
 .result-card {
-    width: 400px;
+    width: 480px;
     align-items: center;
     padding: 22px 24px;
     background-color: rgba(14, 12, 10, 0.94);
@@ -705,6 +705,9 @@
 .result-body {
     color: var(--text);
     font-size: var(--body);
+    width: 100%;
+    min-height: 56px;
+    flex-shrink: 0;
     white-space: normal;
     -unity-text-align: middle-center;
     margin-bottom: var(--space-16);
