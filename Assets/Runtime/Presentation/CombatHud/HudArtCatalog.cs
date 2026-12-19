@@ -40,6 +40,30 @@ namespace Tactics.Runtime.Presentation.Hud
                 return null;
             }
 
+            var exact = this.FindPortrait(defId);
+            if (exact != null)
+            {
+                return exact;
+            }
+
+            string fallback = defId.Replace("_s4", "_s3").Replace("_s3", "_s2");
+            exact = this.FindPortrait(fallback);
+            if (exact != null)
+            {
+                return exact;
+            }
+
+            int suffix = defId.LastIndexOf("_s", StringComparison.Ordinal);
+            if (suffix > 0)
+            {
+                return this.FindPortrait(defId.Substring(0, suffix));
+            }
+
+            return null;
+        }
+
+        private Texture2D FindPortrait(string defId)
+        {
             for (int i = 0; i < this.portraits.Length; i++)
             {
                 var entry = this.portraits[i];
