@@ -13,6 +13,7 @@ namespace Tactics.Runtime.Domain.Data
         public int dex;
         public int intl;
         public int con;
+        public int wis;
         public int armor;
         public int moveRange;
         public int initiative;

@@ -26,7 +26,7 @@ namespace Tactics.Runtime.Domain.Orbs
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         }
 
-        public static PartyOrbLoadout CreateSandbox(GameCatalog catalog)
+        public static PartyOrbLoadout CreateWithPools(GameCatalog catalog)
         {
             var loadout = new PartyOrbLoadout(catalog);
             foreach (var id in catalog.AbilityOrbs.Keys)
@@ -41,6 +41,12 @@ namespace Tactics.Runtime.Domain.Orbs
 
             loadout.abilityOrbPool.Sort(StringComparer.Ordinal);
             loadout.supportOrbPool.Sort(StringComparer.Ordinal);
+            return loadout;
+        }
+
+        public static PartyOrbLoadout CreateSandbox(GameCatalog catalog)
+        {
+            var loadout = CreateWithPools(catalog);
             loadout.EnsureCharacter("brakka_s3");
             loadout.EnsureCharacter("iona_s3");
             loadout.EnsureCharacter("vex_s3");
