@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Application.Combat;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Orbs;
 
 namespace Tactics.Tests.EditMode.Combat
 {
@@ -10,13 +11,19 @@ namespace Tactics.Tests.EditMode.Combat
         public CombatSession Session { get; }
 
         public CombatTestWorld(string encounterId)
+            : this(encounterId, new GameCatalog(), null)
+        {
+        }
+
+        public CombatTestWorld(string encounterId, GameCatalog catalog, PartyOrbLoadout loadout)
         {
             this.Session = new CombatSession(
                 encounterId,
                 new CombatRules(),
                 0f,
-                new GameCatalog(),
-                new CombatRandom((minInclusive, maxExclusive) => minInclusive));
+                catalog,
+                new CombatRandom((minInclusive, maxExclusive) => minInclusive),
+                loadout);
             this.Session.Build();
         }
 

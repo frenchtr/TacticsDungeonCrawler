@@ -17,10 +17,12 @@ namespace Tactics.Runtime.Domain.Data
         public int cooldown;
         public TargetKind target;
         public AffectsKind affects;
+        public AreaShape areaShape;
         public bool telegraph;
         public string[] tags = Array.Empty<string>();
         public List<EffectDef> effects = new List<EffectDef>();
         public int projectiles = 1;
+        public int casts = 1;
         public int durationBonus;
         public float damageMult = 1f;
         public List<string> supportNames = new List<string>();
@@ -62,6 +64,7 @@ namespace Tactics.Runtime.Domain.Data
             c.supportNames = new List<string>();
             c.perkNames = new List<string>();
             c.tags = this.tags != null ? (string[])this.tags.Clone() : Array.Empty<string>();
+            c.casts = this.casts < 1 ? 1 : this.casts;
             return c;
         }
 

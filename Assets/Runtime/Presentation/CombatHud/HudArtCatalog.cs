@@ -20,8 +20,16 @@ namespace Tactics.Runtime.Presentation.Hud
             public Sprite sprite;
         }
 
+        [Serializable]
+        public class SupportIconEntry
+        {
+            public string supportId;
+            public Sprite sprite;
+        }
+
         [SerializeField] private PortraitEntry[] portraits;
         [SerializeField] private IconEntry[] abilityIcons;
+        [SerializeField] private SupportIconEntry[] supportIcons;
         [SerializeField] private Sprite endTurnIcon;
         [SerializeField] private Sprite logIcon;
 
@@ -55,6 +63,25 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 var entry = this.abilityIcons[i];
                 if (entry != null && entry.abilityId == abilityId)
+                {
+                    return entry.sprite;
+                }
+            }
+
+            return null;
+        }
+
+        public Sprite SupportIcon(string supportId)
+        {
+            if (this.supportIcons == null || string.IsNullOrEmpty(supportId))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < this.supportIcons.Length; i++)
+            {
+                var entry = this.supportIcons[i];
+                if (entry != null && entry.supportId == supportId)
                 {
                     return entry.sprite;
                 }

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Application.Combat;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Orbs;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Input;
 using UnityEngine;
@@ -52,6 +53,8 @@ namespace Tactics.Runtime.Presentation.Hud
         private VisualElement inspect;
         private VisualElement combatLog;
         private VisualElement encounterSelect;
+        private VisualElement orbWorkshop;
+        private OrbWorkshopView orbWorkshopView;
         private Label flashText;
         private Label actorName;
         private Label actorApText;
@@ -70,8 +73,16 @@ namespace Tactics.Runtime.Presentation.Hud
         private Button pickSlice1;
         private Button pickSlice2A;
         private Button pickSlice2B;
+        private Button pickSlice3;
+        private Button orbStartCombat;
+        private Button orbBack;
         private System.Action<string> encounterChosen;
         private bool wantsEncounterSelect;
+        private bool wantsOrbWorkshop;
+        private GameCatalog workshopCatalog;
+        private PartyOrbLoadout workshopLoadout;
+        private System.Action orbWorkshopStarted;
+        private System.Action orbWorkshopCancelled;
         public System.Action ChooseEncounterRequested;
         public System.Action ReplayRequested;
         private readonly Dictionary<int, VisualElement> plateByUid = new Dictionary<int, VisualElement>();
@@ -181,6 +192,11 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.ShowEncounterSelect(this.encounterChosen);
             }
 
+            if (this.wantsOrbWorkshop)
+            {
+                this.ShowOrbWorkshop(this.workshopCatalog, this.workshopLoadout, this.orbWorkshopStarted, this.orbWorkshopCancelled);
+            }
+
             this.builtHeroCount = -1;
             this.builtAbilityUid = -1;
             this.lastLog = "";
@@ -206,6 +222,10 @@ namespace Tactics.Runtime.Presentation.Hud
             this.inspectBody = this.Root.Q<Label>("inspect-body");
             this.combatLog = this.Root.Q("combat-log");
             this.encounterSelect = this.Root.Q("encounter-select");
+            this.orbWorkshop = this.Root.Q("orb-workshop");
+            this.orbWorkshopView = this.orbWorkshop != null
+                ? new OrbWorkshopView(this.orbWorkshop, this.art, this.NotifyUiClicked)
+                : null;
             this.logCaret = this.Root.Q<Label>("log-caret");
             this.actorName = this.Root.Q<Label>("actor-name");
             this.actorApText = this.Root.Q<Label>("actor-ap-text");
@@ -221,6 +241,9 @@ namespace Tactics.Runtime.Presentation.Hud
             this.pickSlice1 = this.Root.Q<Button>("pick-slice1");
             this.pickSlice2A = this.Root.Q<Button>("pick-slice2a");
             this.pickSlice2B = this.Root.Q<Button>("pick-slice2b");
+            this.pickSlice3 = this.Root.Q<Button>("pick-slice3");
+            this.orbStartCombat = this.Root.Q<Button>("orb-start-combat");
+            this.orbBack = this.Root.Q<Button>("orb-back");
             if (this.tooltipBody != null)
             {
                 this.tooltipBody.enableRichText = true;
@@ -261,6 +284,9 @@ namespace Tactics.Runtime.Presentation.Hud
             this.BindEncounterPick(this.pickSlice1, this.OnPickSlice1);
             this.BindEncounterPick(this.pickSlice2A, this.OnPickSlice2A);
             this.BindEncounterPick(this.pickSlice2B, this.OnPickSlice2B);
+            this.BindEncounterPick(this.pickSlice3, this.OnPickSlice3);
+            this.BindEncounterPick(this.orbStartCombat, this.OnOrbStartCombat);
+            this.BindEncounterPick(this.orbBack, this.OnOrbBack);
 
             if (this.logToggle != null)
             {
@@ -317,6 +343,23 @@ namespace Tactics.Runtime.Presentation.Hud
             this.ChooseEncounter("slice2b");
         }
 
+        private void OnPickSlice3()
+        {
+            this.ChooseEncounter("slice3");
+        }
+
+        private void OnOrbStartCombat()
+        {
+            this.UiClicked?.Invoke();
+            this.orbWorkshopStarted?.Invoke();
+        }
+
+        private void OnOrbBack()
+        {
+            this.UiClicked?.Invoke();
+            this.orbWorkshopCancelled?.Invoke();
+        }
+
         private void ChooseEncounter(string encounterId)
         {
             this.UiClicked?.Invoke();
@@ -348,6 +391,41 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             this.SetCombatChromeVisible(true);
+        }
+
+        public void ShowOrbWorkshop(GameCatalog catalog, PartyOrbLoadout loadout, System.Action onStarted, System.Action onCancelled)
+        {
+            this.workshopCatalog = catalog;
+            this.workshopLoadout = loadout;
+            this.orbWorkshopStarted = onStarted;
+            this.orbWorkshopCancelled = onCancelled;
+            this.wantsOrbWorkshop = true;
+            if (this.Root != null)
+            {
+                this.Root.style.display = DisplayStyle.Flex;
+            }
+
+            if (this.orbWorkshop != null)
+            {
+                this.orbWorkshop.AddToClassList("visible");
+            }
+
+            this.SetCombatChromeVisible(false);
+            if (this.orbWorkshopView != null)
+            {
+                this.orbWorkshopView.Show(this.workshopCatalog, this.workshopLoadout);
+            }
+        }
+
+        public void HideOrbWorkshop()
+        {
+            this.wantsOrbWorkshop = false;
+            this.orbWorkshopStarted = null;
+            this.orbWorkshopCancelled = null;
+            if (this.orbWorkshop != null)
+            {
+                this.orbWorkshop.RemoveFromClassList("visible");
+            }
         }
 
         private void SetCombatChromeVisible(bool visible)
@@ -418,8 +496,9 @@ namespace Tactics.Runtime.Presentation.Hud
             if (this.session == null || !this.session.isReady)
             {
                 bool selecting = this.encounterSelect != null && this.encounterSelect.ClassListContains("visible");
-                this.Root.style.display = selecting ? DisplayStyle.Flex : DisplayStyle.None;
-                this.SetCombatChromeVisible(!selecting);
+                bool workshop = this.orbWorkshop != null && this.orbWorkshop.ClassListContains("visible");
+                this.Root.style.display = selecting || workshop ? DisplayStyle.Flex : DisplayStyle.None;
+                this.SetCombatChromeVisible(!selecting && !workshop);
                 this.hoverAbility = -1;
                 return;
             }
@@ -1259,6 +1338,9 @@ namespace Tactics.Runtime.Presentation.Hud
                 heal += e.max + c.StatOf(e.stat) / 2;
             }
 
+            int casts = sp.casts < 1 ? 1 : sp.casts;
+            heal *= casts;
+
             if (heal <= 0)
             {
                 return 0;
@@ -1412,6 +1494,11 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             return s.Replace("<size=12>", "").Replace("<size=13>", "").Replace("</size>", "");
+        }
+
+        private void NotifyUiClicked()
+        {
+            this.UiClicked?.Invoke();
         }
     }
 }

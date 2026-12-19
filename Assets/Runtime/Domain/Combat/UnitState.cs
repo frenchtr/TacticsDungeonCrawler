@@ -108,10 +108,13 @@ namespace Tactics.Runtime.Domain.Combat
                 }
 
                 this.maxHp = CombatMath.Max(1, CombatRules.RoundHalfUp((12 + this.con * 4) * rules.heroHealthScale));
-                foreach (var a in d.abilities)
+                if (!enc.orbs)
                 {
-                    this.abilities.Add(this.CloneAbility(a.id, a.supports, enc));
-                    this.cooldowns.Add(0);
+                    foreach (var a in d.abilities)
+                    {
+                        this.abilities.Add(this.CloneAbility(a.id, a.supports, enc));
+                        this.cooldowns.Add(0);
+                    }
                 }
 
                 if (enc.passives)
@@ -182,6 +185,22 @@ namespace Tactics.Runtime.Domain.Combat
             }
 
             return sp;
+        }
+
+        public void ReplaceAbilities(List<AbilityDef> granted)
+        {
+            this.abilities.Clear();
+            this.cooldowns.Clear();
+            if (granted == null)
+            {
+                return;
+            }
+
+            foreach (var ability in granted)
+            {
+                this.abilities.Add(ability);
+                this.cooldowns.Add(0);
+            }
         }
 
         public int StatOf(StatKind s)

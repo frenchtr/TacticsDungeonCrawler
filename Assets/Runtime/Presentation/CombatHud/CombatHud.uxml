@@ -8,7 +8,66 @@
                 <ui:Button name="pick-slice1" class="encounter-pick" text="Slice 1: Goblin Scouts" />
                 <ui:Button name="pick-slice2a" class="encounter-pick" text="Slice 2A: Tactical Introduction" />
                 <ui:Button name="pick-slice2b" class="encounter-pick" text="Slice 2B: Role Coordination" />
+                <ui:Button name="pick-slice3" class="encounter-pick" text="Slice 3: Ability &amp; Support Orbs" />
             </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="orb-workshop" class="orb-workshop">
+            <ui:VisualElement class="orb-workshop-card">
+                <ui:VisualElement class="orb-workshop-header">
+                    <ui:VisualElement class="orb-workshop-heading">
+                        <ui:Label class="orb-workshop-title" text="Orb Workshop" picking-mode="Ignore" />
+                        <ui:Label class="orb-workshop-copy" text="Drag Ability Orbs onto empty sockets, then drag Support Orbs onto the sockets beneath an ability. Drag an orb back to its pool to undo." picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="orb-hero-row" class="orb-hero-row" />
+                <ui:VisualElement class="orb-workshop-body">
+                    <ui:VisualElement class="orb-pool-column">
+                        <ui:Label class="orb-section-title" text="Ability Orbs" picking-mode="Ignore" />
+                        <ui:Label class="orb-section-hint" text="Drag onto an empty ability socket, or click to assign." picking-mode="Ignore" />
+                        <ui:ScrollView name="orb-ability-pool" class="orb-pool" />
+                        <ui:Label class="orb-section-title" text="Support Orbs" picking-mode="Ignore" />
+                        <ui:Label name="orb-support-hint" class="orb-section-hint" text="Drag onto a support socket. Incompatible supports stay listed with the reason." picking-mode="Ignore" />
+                        <ui:ScrollView name="orb-support-pool" class="orb-pool orb-support-pool" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="orb-board-column">
+                        <ui:VisualElement class="orb-board-header">
+                            <ui:Label name="orb-board-name" class="orb-board-name" picking-mode="Ignore" />
+                            <ui:Label name="orb-board-meta" class="orb-board-meta" picking-mode="Ignore" />
+                            <ui:Label class="orb-board-hint" text="Drop orbs onto sockets. Use the socket remove control, or drag an orb back to its pool, to undo." picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="orb-socket-board" class="orb-socket-board" />
+                        <ui:VisualElement class="orb-board-actions">
+                            <ui:Button name="orb-remove-ability" class="orb-secondary-action" text="Remove Ability Orb" />
+                            <ui:Button name="orb-unlink-support" class="orb-secondary-action" text="Unlink Support" />
+                        </ui:VisualElement>
+                        <ui:Label name="orb-feedback" class="orb-feedback" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="orb-preview-column">
+                        <ui:Label class="orb-section-title" text="Resulting ability" picking-mode="Ignore" />
+                        <ui:VisualElement class="orb-preview-card">
+                            <ui:VisualElement class="orb-preview-head">
+                                <ui:VisualElement name="orb-preview-icon" class="orb-preview-icon" picking-mode="Ignore" />
+                                <ui:VisualElement class="orb-preview-titles">
+                                    <ui:Label name="orb-preview-name" class="orb-preview-name" picking-mode="Ignore" />
+                                    <ui:Label name="orb-preview-desc" class="orb-preview-desc" picking-mode="Ignore" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                            <ui:VisualElement name="orb-preview-stats" class="orb-preview-stats" picking-mode="Ignore" />
+                            <ui:Label name="orb-preview-effects" class="orb-preview-effects" picking-mode="Ignore" />
+                            <ui:VisualElement name="orb-preview-supports" class="orb-preview-supports" picking-mode="Ignore" />
+                            <ui:Button name="orb-inspect-toggle" class="orb-inspect-toggle" text="Inspect details" />
+                            <ui:Label name="orb-preview-inspect" class="orb-preview-inspect" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="orb-workshop-actions">
+                    <ui:Button name="orb-back" class="orb-back" text="Back" />
+                    <ui:VisualElement class="orb-actions-spacer" picking-mode="Ignore" />
+                    <ui:Button name="orb-start-combat" class="orb-start-combat" text="Start combat" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="orb-drag-layer" class="orb-drag-layer" picking-mode="Ignore" />
         </ui:VisualElement>
 
         <ui:VisualElement name="top-row" class="top-row" picking-mode="Ignore">

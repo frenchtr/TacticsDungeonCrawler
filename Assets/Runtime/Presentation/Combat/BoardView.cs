@@ -95,7 +95,18 @@ namespace Tactics.Runtime.Presentation.Combat
                     isAbility = true;
                     session.Board.Cells(sel, sp, range, valid);
                     isValidAlly = sp.target == TargetKind.Ally || sp.target == TargetKind.Tile;
-                    if (sp.aoe > 0 && valid.Contains(session.Hover))
+                    if (sp.target == TargetKind.Self && sp.aoe > 0)
+                    {
+                        Hex.Disk(sel.cell, sp.aoe, aoe);
+                    }
+                    else if (sp.areaShape == AreaShape.Line && valid.Contains(session.Hover))
+                    {
+                        foreach (var cell in Hex.Line(sel.cell, session.Hover))
+                        {
+                            aoe.Add(cell);
+                        }
+                    }
+                    else if (sp.aoe > 0 && valid.Contains(session.Hover))
                     {
                         Hex.Disk(session.Hover, sp.aoe, aoe);
                     }

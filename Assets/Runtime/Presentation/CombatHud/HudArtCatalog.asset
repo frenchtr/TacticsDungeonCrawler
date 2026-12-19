@@ -47,6 +47,14 @@ MonoBehaviour:
     texture: {fileID: 2800000, guid: f3ec92c7cd8e23a43a7fcf8c6b264fbe, type: 3}
   - defId: caster
     texture: {fileID: 2800000, guid: a07d3aa08b1c2f94ead121005b925636, type: 3}
+  - defId: brakka_s3
+    texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
+  - defId: iona_s3
+    texture: {fileID: 2800000, guid: 675e3048d7b8a1a46acf1fa92354afa2, type: 3}
+  - defId: vex_s3
+    texture: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
+  - defId: orin_s3
+    texture: {fileID: 2800000, guid: 4a72f5b56602d264fa3838e8b2f2c528, type: 3}
   abilityIcons:
   - abilityId: melee_attack
     sprite: {fileID: 21300000, guid: 0597f54c28a314f45b756bfd90e63689, type: 3}
@@ -122,5 +130,30 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 2b20d68c673637348beacef952ef2b03, type: 3}
   - abilityId: s2_cinder
     sprite: {fileID: 21300000, guid: cc5887a7055f4e049910cfd007fd01a4, type: 3}
+  - abilityId: s3_fireball
+    sprite: {fileID: 21300000, guid: cc5887a7055f4e049910cfd007fd01a4, type: 3}
+  - abilityId: s3_heavy_strike
+    sprite: {fileID: 21300000, guid: 20a317df46daa3346a96f68f0b6dd8fc, type: 3}
+  - abilityId: s3_healing_light
+    sprite: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
+  - abilityId: s3_frost_nova
+    sprite: {fileID: 21300000, guid: 7d64987803082f84f854dc48de571837, type: 3}
+  - abilityId: s3_shield_wall
+    sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
+  - abilityId: s3_shadowstep
+    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+  supportIcons:
+  - supportId: support_increased_area
+    sprite: {fileID: 21300000, guid: b7f5b5e45837aa14587f55c25b149fa4, type: 3}
+  - supportId: support_increased_damage
+    sprite: {fileID: 21300000, guid: bb46350ecac096741abfc2f3bab6158f, type: 3}
+  - supportId: support_multicast
+    sprite: {fileID: 21300000, guid: 2eb69bdaa5ef1364eb65407bcebe30c6, type: 3}
+  - supportId: support_burning
+    sprite: {fileID: 21300000, guid: b5ba603f95dcf9243b48e9a5e3f032ed, type: 3}
+  - supportId: support_extended_range
+    sprite: {fileID: 21300000, guid: 9cdeb3e197c54f947845812367c10737, type: 3}
+  - supportId: support_reduced_cost
+    sprite: {fileID: 21300000, guid: ead0a84c6c9777944ab888d66b7e9d6c, type: 3}
   endTurnIcon: {fileID: 21300000, guid: a049e92b7fb73784da5ed6da8fa99fc7, type: 3}
   logIcon: {fileID: 0}
