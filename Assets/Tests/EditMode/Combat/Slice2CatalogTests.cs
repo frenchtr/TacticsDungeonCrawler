@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Data;
 
@@ -22,8 +23,13 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsFalse(encounter.supports);
             Assert.IsFalse(encounter.passives);
             Assert.IsFalse(encounter.equipment);
-            CollectionAssert.AreEqual(new[] { "melee_attack", "ranged_attack" }, AbilityIds(catalog.Heroes["brakka_s1"]));
-            CollectionAssert.AreEqual(new[] { "melee_attack", "ranged_attack" }, AbilityIds(catalog.Heroes["vex_s1"]));
+            CollectionAssert.AreEqual(Array.Empty<string>(), AbilityIds(catalog.Heroes["brakka_s1"]));
+            CollectionAssert.AreEqual(Array.Empty<string>(), AbilityIds(catalog.Heroes["vex_s1"]));
+            Assert.AreEqual(1, catalog.Heroes["brakka_s1"].attackRange);
+            Assert.AreEqual(5, catalog.Heroes["vex_s1"].attackRange);
+            Assert.IsTrue(catalog.Abilities.ContainsKey("attack"));
+            Assert.IsTrue(catalog.Abilities.ContainsKey("defend"));
+            Assert.AreEqual("Defending", catalog.Statuses["guard"].name);
         }
 
         [Test]
@@ -52,9 +58,9 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual("Cleric", catalog.Heroes["iona_s2"].cls);
             Assert.AreEqual("Rogue", catalog.Heroes["vex_s2"].cls);
             Assert.AreEqual("Mage", catalog.Heroes["orin_s2"].cls);
-            Assert.AreEqual(3, catalog.Heroes["brakka_s2"].abilities.Length);
-            Assert.AreEqual(3, catalog.Heroes["iona_s2"].abilities.Length);
-            Assert.AreEqual(3, catalog.Heroes["vex_s2"].abilities.Length);
+            Assert.AreEqual(1, catalog.Heroes["brakka_s2"].abilities.Length);
+            Assert.AreEqual(2, catalog.Heroes["iona_s2"].abilities.Length);
+            Assert.AreEqual(2, catalog.Heroes["vex_s2"].abilities.Length);
             Assert.AreEqual(3, catalog.Heroes["orin_s2"].abilities.Length);
             Assert.AreEqual(0, catalog.Heroes["brakka_s2"].equipment.Length);
             Assert.AreEqual(0, catalog.Heroes["iona_s2"].passives.Length);

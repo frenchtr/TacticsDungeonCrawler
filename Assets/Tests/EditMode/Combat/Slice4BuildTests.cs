@@ -71,15 +71,15 @@ namespace Tactics.Tests.EditMode.Combat
             var loadout = PartyLoadout.CreateSandbox(catalog);
 
             // When
-            var assigned = loadout.TryAssignPassive("iona_s4", "passive_bulwark");
+            var assigned = loadout.TryAssignPassive("iona_s4", "passive_ironhide");
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
             var result = assigned;
             var build = loadout.Evaluate("iona_s4");
 
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
-            CollectionAssert.Contains(build.PassiveOrbIds, "passive_bulwark");
-            Assert.AreEqual(0.75f, build.BulwarkMult, 0.001f);
+            CollectionAssert.Contains(build.PassiveOrbIds, "passive_ironhide");
+            Assert.Greater(build.MaxHp, 12 + build.Con * 4);
         }
 
         [Test]
@@ -133,7 +133,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(skirmisher, new HexCoord(1, 0));
             world.Ready(skirmisher);
             int attackerHp = skirmisher.hp;
-            int lunge = world.AbilityIndex(skirmisher, "s2_lunge");
+            int lunge = world.AbilityIndex(skirmisher, "attack");
 
             // When
             var result = world.Session.Actions.Perform(skirmisher.uid, lunge, cleric.cell);
@@ -163,7 +163,7 @@ namespace Tactics.Tests.EditMode.Combat
             var resolver = new PassiveResolver();
 
             // When
-            float multiplier = resolver.OutgoingDamageMultiplier(mage, bruiser, mage.abilities[0]);
+            float multiplier = resolver.OutgoingDamageMultiplier(mage, bruiser, mage.abilities[world.AbilityIndex(mage, "attack")]);
 
             // Then
             Assert.Greater(mage.opportunistMult, 1f);
@@ -176,6 +176,8 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var loadout = PartyLoadout.CreateSandbox(catalog);
+            loadout.TryUnassignPassive("iona_s4", "passive_renewal");
+            loadout.TryUnassignPassive("brakka_s4", "passive_bulwark");
             var assigned = loadout.TryAssignPassive("brakka_s4", "passive_renewal");
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
             var world = new CombatTestWorld("slice4", catalog, loadout.Orbs, loadout);
@@ -209,6 +211,103 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.AreEqual(2, fireball.Ability.aoe);
             Assert.AreEqual(2, fireball.LinkedSupportIds.Count);
+        }
+
+        [Test]
+        public void GivenAnyCombatant_WhenTheEncounterStarts_ThenAttackAndDefendAreInnate()
+        {
+            // Given
+            var world = new CombatTestWorld("slice4");
+
+            // When
+            var warrior = world.Hero("brakka_s4");
+            var grunt = world.Enemies("bruiser")[0];
+
+            // Then
+            Assert.AreEqual("attack", warrior.abilities[0].id);
+            Assert.AreEqual("defend", warrior.abilities[1].id);
+            Assert.AreEqual("attack", grunt.abilities[0].id);
+            Assert.AreEqual("defend", grunt.abilities[1].id);
+            Assert.Greater(world.AbilityIndex(warrior, "s3_heavy_strike"), 1);
+        }
+
+        [Test]
+        public void GivenSandboxParty_WhenInspected_ThenEachHeroHasARoleKit()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = PartyLoadout.CreateSandbox(catalog);
+
+            // When
+            var warrior = loadout.Evaluate("brakka_s4");
+            var cleric = loadout.Evaluate("iona_s4");
+            var rogue = loadout.Evaluate("vex_s4");
+            var mage = loadout.Evaluate("orin_s4");
+
+            // Then
+            Assert.AreEqual("iron_sword", loadout.EquippedItemId("brakka_s4", EquipmentSlot.Weapon));
+            Assert.AreEqual("blessed_mace", loadout.EquippedItemId("iona_s4", EquipmentSlot.Weapon));
+            Assert.AreEqual("viper_fang", loadout.EquippedItemId("vex_s4", EquipmentSlot.Weapon));
+            Assert.AreEqual("emberwood_staff", loadout.EquippedItemId("orin_s4", EquipmentSlot.Weapon));
+            Assert.AreEqual(1, warrior.AttackRange);
+            Assert.AreEqual(1, cleric.AttackRange);
+            Assert.AreEqual(1, rogue.AttackRange);
+            Assert.AreEqual(2, mage.AttackRange);
+            CollectionAssert.Contains(warrior.PassiveOrbIds, "passive_vitality");
+            CollectionAssert.Contains(cleric.PassiveOrbIds, "passive_renewal");
+            Assert.IsTrue(warrior.Abilities.Exists(a => a.Ability.id == "s2_challenge"));
+            Assert.IsTrue(cleric.Abilities.Exists(a => a.Ability.id == "s2_ward"));
+            Assert.IsTrue(rogue.Abilities.Exists(a => a.Ability.id == "s2_hamstring"));
+            Assert.Greater(loadout.EquipmentPool.Count, 0);
+        }
+
+        [Test]
+        public void GivenOwnedPassive_WhenTheSamePassiveIsGrantedAgain_ThenTheBagCountIncreases()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = PartyLoadout.CreateSandbox(catalog);
+            int before = loadout.PassiveCount("passive_renewal");
+
+            // When
+            loadout.Grant(new CombatReward("Test", new System.Collections.Generic.List<string>(), new System.Collections.Generic.List<string> { "passive_renewal" }));
+
+            // Then
+            Assert.AreEqual(before + 1, loadout.PassiveCount("passive_renewal"));
+            CollectionAssert.Contains(loadout.PassivePool, "passive_renewal");
+        }
+
+        [Test]
+        public void GivenDifferentLootSeeds_WhenVictoryRewardsAreRolled_ThenTheGrantsCanDiffer()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var first = CombatReward.Roll(catalog, true, new CombatRandom((min, max) => min));
+            var second = CombatReward.Roll(catalog, true, new CombatRandom((min, max) => max - 1));
+
+            // When
+            string firstKey = string.Join(",", first.EquipmentIds) + "|" + string.Join(",", first.PassiveOrbIds);
+            string secondKey = string.Join(",", second.EquipmentIds) + "|" + string.Join(",", second.PassiveOrbIds);
+
+            // Then
+            Assert.Greater(first.EquipmentIds.Count, 0);
+            Assert.Greater(second.EquipmentIds.Count, 0);
+            Assert.AreNotEqual(firstKey, secondKey);
+        }
+
+        [Test]
+        public void GivenStaffEquipped_WhenAttackIsResolved_ThenWeaponRangeIsUsed()
+        {
+            // Given
+            var world = new CombatTestWorld("slice4");
+            var mage = world.Hero("orin_s4");
+
+            // When
+            int attack = world.AbilityIndex(mage, "attack");
+
+            // Then
+            Assert.AreEqual(2, mage.abilities[attack].range);
+            Assert.IsTrue(mage.abilities[attack].HasTag("ranged"));
         }
     }
 }
