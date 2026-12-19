@@ -1,0 +1,173 @@
+{
+    "name": "Tactics",
+    "maps": [
+        {
+            "name": "Combat",
+            "id": "a1c0b7e2-4d91-4f3a-9c18-6e2f0b8a11c1",
+            "actions": [
+                {
+                    "name": "Point",
+                    "type": "Value",
+                    "id": "b2d1c8f3-5e02-4a4b-8d29-7f3a1c9b22d2",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Click",
+                    "type": "Button",
+                    "id": "c3e2d9a4-6f13-4b5c-9e3a-8a4b2d0c33e3",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Cancel",
+                    "type": "Button",
+                    "id": "d4f3e0b5-7024-4c6d-af4b-9b5c3e1d44f4",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Ability1",
+                    "type": "Button",
+                    "id": "e5a4f1c6-8135-4d7e-b05c-0c6d4f2e5505",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Ability2",
+                    "type": "Button",
+                    "id": "f6b5a2d7-9246-4e8f-c16d-1d7e5a3f6616",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Ability3",
+                    "type": "Button",
+                    "id": "07c6b3e8-a357-4f90-d27e-2e8f6b407727",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Ability4",
+                    "type": "Button",
+                    "id": "18d7c4f9-b468-40a1-e38f-3f907c518838",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Ability5",
+                    "type": "Button",
+                    "id": "29e8d50a-c579-41b2-f490-40a18d629949",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Ability6",
+                    "type": "Button",
+                    "id": "3af9e61b-d680-42c3-05a1-51b29e73aa5a",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "EndTurn",
+                    "type": "Button",
+                    "id": "4b0af72c-e791-43d4-16b2-62c3af84bb6b",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "NextHero",
+                    "type": "Button",
+                    "id": "5c1b083d-f8a2-44e5-27c3-73d4b095cc7c",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                { "name": "", "id": "11111111-0001-4000-8000-000000000001", "path": "<Pointer>/position", "interactions": "", "processors": "", "groups": "", "action": "Point", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "11111111-0001-4000-8000-000000000002", "path": "<Mouse>/leftButton", "interactions": "", "processors": "", "groups": "", "action": "Click", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "11111111-0001-4000-8000-000000000003", "path": "<Mouse>/rightButton", "interactions": "", "processors": "", "groups": "", "action": "Cancel", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "11111111-0001-4000-8000-000000000004", "path": "<Keyboard>/escape", "interactions": "", "processors": "", "groups": "", "action": "Cancel", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "11111111-0001-4000-8000-000000000005", "path": "<Keyboard>/1", "interactions": "", "processors": "", "groups": "", "action": "Ability1", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "11111111-0001-4000-8000-000000000006", "path": "<Keyboard>/2", "interactions": "", "processors": "", "groups": "", "action": "Ability2", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "11111111-0001-4000-8000-000000000007", "path": "<Keyboard>/3", "interactions": "", "processors": "", "groups": "", "action": "Ability3", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "11111111-0001-4000-8000-000000000008", "path": "<Keyboard>/4", "interactions": "", "processors": "", "groups": "", "action": "Ability4", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "11111111-0001-4000-8000-000000000009", "path": "<Keyboard>/5", "interactions": "", "processors": "", "groups": "", "action": "Ability5", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "11111111-0001-4000-8000-00000000000a", "path": "<Keyboard>/6", "interactions": "", "processors": "", "groups": "", "action": "Ability6", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "11111111-0001-4000-8000-00000000000b", "path": "<Keyboard>/space", "interactions": "", "processors": "", "groups": "", "action": "EndTurn", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "11111111-0001-4000-8000-00000000000c", "path": "<Keyboard>/tab", "interactions": "", "processors": "", "groups": "", "action": "NextHero", "isComposite": false, "isPartOfComposite": false }
+            ]
+        },
+        {
+            "name": "Camera",
+            "id": "6d2c194e-09b3-45f6-38d4-84e5c1a6dd8d",
+            "actions": [
+                {
+                    "name": "Pan",
+                    "type": "Value",
+                    "id": "7e3d2a5f-1ac4-4607-49e5-95f6d2b7ee9e",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Rotate",
+                    "type": "Value",
+                    "id": "8f4e3b60-2bd5-4718-5af6-a607e3c8ff0f",
+                    "expectedControlType": "Axis",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "Zoom",
+                    "type": "Value",
+                    "id": "905f4c71-3ce6-4829-6b07-b718f4d90010",
+                    "expectedControlType": "Axis",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                { "name": "2D Vector", "id": "22222222-0002-4000-8000-000000000001", "path": "2DVector", "interactions": "", "processors": "", "groups": "", "action": "Pan", "isComposite": true, "isPartOfComposite": false },
+                { "name": "up", "id": "22222222-0002-4000-8000-000000000002", "path": "<Keyboard>/w", "interactions": "", "processors": "", "groups": "", "action": "Pan", "isComposite": false, "isPartOfComposite": true },
+                { "name": "up", "id": "22222222-0002-4000-8000-000000000003", "path": "<Keyboard>/upArrow", "interactions": "", "processors": "", "groups": "", "action": "Pan", "isComposite": false, "isPartOfComposite": true },
+                { "name": "down", "id": "22222222-0002-4000-8000-000000000004", "path": "<Keyboard>/s", "interactions": "", "processors": "", "groups": "", "action": "Pan", "isComposite": false, "isPartOfComposite": true },
+                { "name": "down", "id": "22222222-0002-4000-8000-000000000005", "path": "<Keyboard>/downArrow", "interactions": "", "processors": "", "groups": "", "action": "Pan", "isComposite": false, "isPartOfComposite": true },
+                { "name": "left", "id": "22222222-0002-4000-8000-000000000006", "path": "<Keyboard>/a", "interactions": "", "processors": "", "groups": "", "action": "Pan", "isComposite": false, "isPartOfComposite": true },
+                { "name": "left", "id": "22222222-0002-4000-8000-000000000007", "path": "<Keyboard>/leftArrow", "interactions": "", "processors": "", "groups": "", "action": "Pan", "isComposite": false, "isPartOfComposite": true },
+                { "name": "right", "id": "22222222-0002-4000-8000-000000000008", "path": "<Keyboard>/d", "interactions": "", "processors": "", "groups": "", "action": "Pan", "isComposite": false, "isPartOfComposite": true },
+                { "name": "right", "id": "22222222-0002-4000-8000-000000000009", "path": "<Keyboard>/rightArrow", "interactions": "", "processors": "", "groups": "", "action": "Pan", "isComposite": false, "isPartOfComposite": true },
+                { "name": "1D Axis", "id": "22222222-0002-4000-8000-00000000000a", "path": "1DAxis", "interactions": "", "processors": "", "groups": "", "action": "Rotate", "isComposite": true, "isPartOfComposite": false },
+                { "name": "negative", "id": "22222222-0002-4000-8000-00000000000b", "path": "<Keyboard>/e", "interactions": "", "processors": "", "groups": "", "action": "Rotate", "isComposite": false, "isPartOfComposite": true },
+                { "name": "positive", "id": "22222222-0002-4000-8000-00000000000c", "path": "<Keyboard>/q", "interactions": "", "processors": "", "groups": "", "action": "Rotate", "isComposite": false, "isPartOfComposite": true },
+                { "name": "", "id": "22222222-0002-4000-8000-00000000000d", "path": "<Mouse>/scroll/y", "interactions": "", "processors": "", "groups": "", "action": "Zoom", "isComposite": false, "isPartOfComposite": false }
+            ]
+        }
+    ],
+    "controlSchemes": []
+}
