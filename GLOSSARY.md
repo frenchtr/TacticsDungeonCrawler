@@ -37,7 +37,7 @@ An **Item** that modifies an **Ability** when linked to an **Ability Orb**.
 _Avoid_: Support gem, modifier item
 
 **Passive Orb**:
-An **Item** that grants an always-on rule when assigned. The **Item** and the rule it grants are separate concepts.
+An **Item** that grants a **Condition** when assigned. The **Item** and the **Condition** it grants are separate concepts.
 _Avoid_: Passive item
 
 ### Combat
@@ -45,3 +45,7 @@ _Avoid_: Passive item
 **Ability**:
 A combat action that can be used by spending AP. Attack and Defend are **Abilities**.
 _Avoid_: Spell, skill, power
+
+**Condition**:
+The current state affecting an **Actor**, such as Vitality, Guard, Stun, Stealth, or Taunt. A **Condition** may last while its source is present, or for a duration.
+_Avoid_: Status, buff, debuff, boon, bane, aura
