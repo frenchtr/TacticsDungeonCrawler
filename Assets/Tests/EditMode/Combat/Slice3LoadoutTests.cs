@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using Tactics.Runtime.Domain.AI;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Orbs;
 
 namespace Tactics.Tests.EditMode.Combat

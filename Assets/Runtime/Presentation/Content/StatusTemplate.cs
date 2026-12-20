@@ -1,6 +1,5 @@
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Entities;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Statuses;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content

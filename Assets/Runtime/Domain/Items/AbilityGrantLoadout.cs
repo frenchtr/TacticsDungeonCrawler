@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Orbs;
 
 namespace Tactics.Runtime.Domain.Items
 {

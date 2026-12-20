@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Effects;
 
 namespace Tactics.Runtime.Domain.Orbs
 {

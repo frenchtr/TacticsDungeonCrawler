@@ -1,6 +1,6 @@
 using System;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Encounters;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content

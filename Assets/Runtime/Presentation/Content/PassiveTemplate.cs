@@ -1,6 +1,5 @@
 using System;
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Passives;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content

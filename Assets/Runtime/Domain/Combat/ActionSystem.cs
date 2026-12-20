@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Encounters;
+using Tactics.Runtime.Domain.Statuses;
 
 namespace Tactics.Runtime.Domain.Combat
 {

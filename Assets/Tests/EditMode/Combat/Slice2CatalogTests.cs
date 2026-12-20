@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Catalog;
 
 namespace Tactics.Tests.EditMode.Combat
 {

@@ -1,5 +1,8 @@
 using System.Text;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Effects;
+using Tactics.Runtime.Domain.Statuses;
 
 namespace Tactics.Runtime.Domain.Orbs
 {

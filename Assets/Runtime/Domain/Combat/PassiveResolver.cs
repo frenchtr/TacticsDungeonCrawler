@@ -1,7 +1,7 @@
 using System;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Combat
 {

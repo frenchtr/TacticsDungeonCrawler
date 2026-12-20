@@ -1,6 +1,6 @@
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Builds;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Presentation.Content;
 
 namespace Tactics.Tests.PlayMode.Content

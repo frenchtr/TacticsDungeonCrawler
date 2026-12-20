@@ -1,10 +1,12 @@
 using NUnit.Framework;
+using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Builds;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Entities;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Passives;
+using Tactics.Runtime.Domain.Statuses;
 
 namespace Tactics.Tests.EditMode.Items
 {

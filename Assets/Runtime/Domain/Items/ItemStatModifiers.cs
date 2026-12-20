@@ -1,5 +1,3 @@
-using Tactics.Runtime.Domain.Templates;
-
 namespace Tactics.Runtime.Domain.Items
 {
     /// <summary>

@@ -1,4 +1,4 @@
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Combat;
 
 namespace Tactics.Runtime.Presentation.Content
 {

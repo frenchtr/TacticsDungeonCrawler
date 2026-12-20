@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Entities;
-using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Statuses
 {

@@ -1,7 +1,7 @@
 using System;
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Entities;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Combat;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
 
 namespace Tactics.Runtime.Domain.AI
 {

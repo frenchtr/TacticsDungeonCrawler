@@ -1,5 +1,5 @@
 using System;
-using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Statuses;
 
 namespace Tactics.Runtime.Domain.Combat
 {

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Passives;
 
 namespace Tactics.Runtime.Domain.Builds
 {

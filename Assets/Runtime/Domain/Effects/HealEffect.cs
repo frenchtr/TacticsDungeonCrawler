@@ -1,5 +1,4 @@
 using System;
-using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Effects
 {

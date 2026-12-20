@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using System.Text;
+using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Builds;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Statuses;
 using UnityEngine;
 using UnityEngine.UIElements;
 

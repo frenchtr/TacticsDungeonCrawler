@@ -1,7 +1,6 @@
 using System;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Entities;
 
 namespace Tactics.Runtime.Domain.Effects
 {

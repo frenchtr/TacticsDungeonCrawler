@@ -1,5 +1,3 @@
-using Tactics.Runtime.Domain.Data;
-
 namespace Tactics.Runtime.Domain.Combat
 {
     public struct FloatCue

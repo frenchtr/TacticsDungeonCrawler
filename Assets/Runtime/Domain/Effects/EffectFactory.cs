@@ -1,6 +1,5 @@
 using System;
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Statuses;
 
 namespace Tactics.Runtime.Domain.Effects
 {

@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Statuses;
-using Tactics.Runtime.Domain.Templates;
 using Tactics.Runtime.Domain.Turns;
 
 namespace Tactics.Tests.EditMode.Statuses
