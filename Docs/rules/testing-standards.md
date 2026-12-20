@@ -8,6 +8,14 @@ Prefer Behavior-Driven Development (BDD) conventions. Tests should describe obse
 
 Prioritize meaningful behavioral coverage, deterministic tests, and clear failure messages over arbitrary coverage targets.
 
+## When Tests Are Written
+
+Write automated tests, and run tests for that work, only after the issue's work item reaches the Test stage.
+
+During the Plan stage, write test cases and include them in the work item. Test cases describe the intended Given–When–Then scenarios for the work.
+
+When the work item reaches the Test stage, re-assess each planned test case before writing tests. Keep a case only when it is still valid, valuable, and applicable to the work that was done. Then write and run tests for the cases that remain.
+
 ## 1. Core Principles
 
 ### Describe Behavior, Not Implementation
@@ -245,6 +253,8 @@ Test Unity-specific behavior such as:
 
 Before adding a test, ask:
 
+- Has the work item reached the Test stage?
+- Has this planned test case been re-assessed as valid, valuable, and applicable?
 - Does this behavior matter?
 - Is this the simplest layer at which to test it?
 - Does the test describe an observable behavior?

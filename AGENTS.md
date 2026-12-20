@@ -15,6 +15,16 @@ Apply these rules to new and changed work. The project has been aligned to them.
 
 Cursor also loads the same rules from `.cursor/rules/`.
 
-## Testing standards note
+## Agent skills
 
-Two testing documents were provided. [Testing Standards](Docs/rules/testing-standards.md) is the active rule and uses Given–When–Then. The earlier Arrange–Act–Assert draft is kept at [Docs/rules/testing-standards-arrange-act-assert.md](Docs/rules/testing-standards-arrange-act-assert.md) for reference.
+### Issue tracker
+
+Issues live in Jira project TAC on frenchtr.atlassian.net (board 73). See `Docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage roles use the same label strings in TAC. See `Docs/agents/triage-labels.md`.
+
+### Domain docs
+
+single-context. See `Docs/agents/domain.md`.
