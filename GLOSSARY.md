@@ -87,7 +87,7 @@ The activity of fighting.
 _Avoid_: Battle, fight
 
 **Combat Encounter**:
-An **Encounter** where **Combat** can occur. A **Combat Encounter** is a **Skirmish**, **Elite**, or **Boss**.
+An **Encounter** cleared through **Combat**. A **Combat Encounter** is a **Skirmish**, **Elite**, or **Boss**.
 _Avoid_: Combat, fight, battle
 
 **Skirmish**:
