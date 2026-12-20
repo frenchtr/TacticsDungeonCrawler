@@ -79,7 +79,7 @@ A rule that an **Ability** must satisfy before a **Support Orb** can modify it.
 _Avoid_: Condition, prerequisite
 
 **Encounter**:
-A challenge that must be cleared before the **Adventure** can continue, such as a **Combat Encounter**, a **Puzzle**, or a Help the NPC challenge.
+A challenge that must be cleared before the **Adventure** can continue, such as a **Combat Encounter** or a **Puzzle**.
 _Avoid_: Fight, battle, mission, node, event
 
 **Combat**:
