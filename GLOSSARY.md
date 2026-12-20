@@ -119,8 +119,8 @@ The **Cleared** outcome of a **Combat Encounter**.
 _Avoid_: Win, success
 
 **Defeat**:
-A failed outcome of a **Combat Encounter**.
-_Avoid_: Loss, wipe
+The outcome of a **Combat Encounter** in which every **Party** member falls. The **Adventure** ends, the **Party** returns to **Town**, and every **Item** in the **Inventory** is lost.
+_Avoid_: Loss, wipe, TPK
 
 **Reward**:
 What the **Party** gains after an **Encounter** that offers one. Not every **Encounter** has a **Reward**.
