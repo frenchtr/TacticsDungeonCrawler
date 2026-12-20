@@ -1,8 +1,10 @@
 # CI for TacticsDungeonCrawler.
 #
 # Secrets (Settings -> Secrets and variables -> Actions):
+#   UNITY_EMAIL                Unity account email for Personal activation on hosted runners
+#   UNITY_PASSWORD             Unity account password for Personal activation on hosted runners
 #   UNITY_LICENSE              Base64 Unity Personal license file (.ulf or .xml)
-#   UNITY_LICENSE_SERIAL       Optional serial, used only when the file secret is empty
+#   UNITY_LICENSE_SERIAL       Optional serial, used only when the account and file secrets are empty
 #
 # Variable:
 #   ENABLE_CD                  Set to true to run the placeholder Deploy job
@@ -10,6 +12,9 @@
 # Unity jobs use a plain Ubuntu runner and the Unity CLI. Windows Mono players
 # are cross-built with the windows-mono module. Add another matrix row to ship
 # a second player.
+#
+# Important setup, cache, license, test, and build work is split into named
+# steps so a failed run shows the failing step in the GitHub Actions UI.
 
 name: CI
 
@@ -35,9 +40,11 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v4
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "9.0.x"
 
@@ -50,20 +57,213 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
+      UNITY_MODULES: ""
+      UNITY_CACHE_SCOPE: editmode
+      UNITY_CACHE_TARGET: ""
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the repository
+        uses: actions/checkout@v4
         with:
-          lfs: true
+          lfs: false
 
-      - uses: ./.github/actions/setup-unity
+      - name: Install Git LFS
+        run: git lfs install --local
+
+      - name: Compute the Git LFS cache key
+        id: lfs-key
+        run: |
+          git lfs ls-files --long | awk '{ print $1 }' | sort > "$RUNNER_TEMP/lfs-assets-id"
+          echo "key=lfs-$(sha256sum "$RUNNER_TEMP/lfs-assets-id" | awk '{ print $1 }')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Git LFS objects
+        id: lfs-cache
+        uses: actions/cache/restore@v4
         with:
-          cache-scope: editmode
-          license-file-base64: ${{ secrets.UNITY_LICENSE }}
-          license-serial: ${{ secrets.UNITY_LICENSE_SERIAL }}
+          path: .git/lfs
+          key: ${{ steps.lfs-key.outputs.key }}
+          restore-keys: |
+            lfs-
+
+      - name: Pull Git LFS files
+        run: git lfs pull
+
+      - name: Save Git LFS objects
+        if: steps.lfs-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .git/lfs
+          key: ${{ steps.lfs-key.outputs.key }}
+
+      - name: Install the Unity CLI
+        uses: Unity-Technologies/setup-unity-cli@v1
+
+      - name: Read the project Editor version
+        id: editor
+        run: |
+          version="$(awk '/m_EditorVersion:/ { print $2; exit }' ProjectSettings/ProjectVersion.txt)"
+          if [[ -z "$version" ]]; then
+            echo "Could not read m_EditorVersion from ProjectSettings/ProjectVersion.txt" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Unity Editor cache
+        id: editor-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/Unity/Hub/Editor
+          key: unity-editor-${{ runner.os }}-${{ steps.editor.outputs.version }}-windows-mono
+          restore-keys: |
+            unity-editor-${{ runner.os }}-${{ steps.editor.outputs.version }}-
+
+      - name: Compute the Library cache key
+        id: cache-key
+        run: |
+          if [[ -n "$UNITY_CACHE_TARGET" ]]; then
+            echo "key=$(unity cache key --target "$UNITY_CACHE_TARGET" --format human --no-banner)" >> "$GITHUB_OUTPUT"
+          else
+            echo "key=$(unity cache key --format human --no-banner)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore the project Library folder
+        id: library-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: Library
+          key: unity-library-${{ steps.cache-key.outputs.key }}
+          restore-keys: |
+            unity-library-
+
+      - name: Clear leftover Editor lock files
+        run: |
+          rm -f Library/EditorInstance.json
+          find Library -name '*.pid' -delete 2>/dev/null || true
+
+      - name: Install the Editor runtime libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libgl1 libglu1-mesa libgtk-3-0t64 libnss3 \
+            libasound2t64 libgbm1 libdrm2 libxtst6 \
+            libxrandr2 libxcursor1 libxcomposite1 libxdamage1 \
+            libxfixes3 libxi6 libxrender1 libxext6 \
+            libsm6 libice6 libxkbcommon0 libpango-1.0-0 \
+            libpangocairo-1.0-0 libcairo2 libgdk-pixbuf-2.0-0 libatk1.0-0t64 \
+            libatk-bridge2.0-0t64 libcups2t64 libdbus-1-3 libnotify4 \
+            libsecret-1-0
+
+      - name: Install the Unity Editor
+        env:
+          EDITOR_VERSION: ${{ steps.editor.outputs.version }}
+          UNITY_DOWNLOAD_CACHE: ${{ runner.temp }}/unity-downloads
+        run: |
+          editor_root="$HOME/Unity/Hub/Editor/$EDITOR_VERSION"
+          editor_bin="$editor_root/Editor/Unity"
+          windows_support="$editor_root/Editor/Data/PlaybackEngines/WindowsStandaloneSupport"
+
+          mkdir -p "$UNITY_DOWNLOAD_CACHE"
+
+          if [[ -x "$editor_bin" ]]; then
+            echo "Using the restored Unity Editor at $editor_bin"
+            installed_editors="$(unity editors --installed --no-banner || true)"
+            if [[ "$installed_editors" != *"$EDITOR_VERSION"* ]]; then
+              unity editors add "$editor_bin"
+            fi
+          else
+            unity install "$EDITOR_VERSION" --module windows-mono --yes --accept-eula
+          fi
+
+          if [[ ! -d "$windows_support" ]]; then
+            echo "Installing Windows Mono build support for $EDITOR_VERSION"
+            unity install-modules --editor-version "$EDITOR_VERSION" --module windows-mono --yes --accept-eula
+          fi
+
+      - name: Save the Unity Editor cache
+        if: steps.editor-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/Unity/Hub/Editor
+          key: unity-editor-${{ runner.os }}-${{ steps.editor.outputs.version }}-windows-mono
+
+      - name: Activate the Unity license
+        env:
+          EDITOR_VERSION: ${{ steps.editor.outputs.version }}
+        run: |
+          mask_secret() {
+            if [[ -n "${1:-}" ]]; then
+              echo "::add-mask::$1"
+            fi
+          }
+
+          mask_secret "${UNITY_LICENSE:-}"
+          mask_secret "${UNITY_LICENSE_SERIAL:-}"
+          mask_secret "${UNITY_EMAIL:-}"
+          mask_secret "${UNITY_PASSWORD:-}"
+          if [[ "${UNITY_PASSWORD:-}" == @* ]]; then
+            mask_secret "${UNITY_PASSWORD#@}"
+          fi
+
+          if [[ -n "${UNITY_EMAIL:-}" || -n "${UNITY_PASSWORD:-}" ]]; then
+            if [[ -z "${UNITY_EMAIL:-}" || -z "${UNITY_PASSWORD:-}" ]]; then
+              echo "Set both UNITY_EMAIL and UNITY_PASSWORD before activating with a Unity account." >&2
+              exit 1
+            fi
+
+            editor_location="$(
+              unity editors --installed --format json --no-banner \
+                | python3 -c 'import json,os,sys; version=os.environ["EDITOR_VERSION"]; payload=json.load(sys.stdin); matches=[item["location"] for item in payload["data"]["items"] if item.get("version")==version]; print(matches[0] if matches else "")'
+            )"
+            if [[ -z "$editor_location" ]]; then
+              echo "Editor $EDITOR_VERSION is not installed." >&2
+              exit 1
+            fi
+            licensing_client="$(dirname "$editor_location")/Data/Resources/Licensing/Client/Unity.Licensing.Client"
+            if [[ ! -f "$licensing_client" ]]; then
+              echo "Could not find Unity.Licensing.Client next to the installed Editor." >&2
+              exit 1
+            fi
+            chmod +x "$licensing_client" || true
+
+            echo "Activating Unity Personal with the Unity account on this runner."
+            if ! "$licensing_client" --activate-all --include-personal --username="$UNITY_EMAIL" --password="$UNITY_PASSWORD"; then
+              echo "Unity account activation failed. Confirm UNITY_EMAIL and UNITY_PASSWORD, turn off two-factor authentication on the CI account, and avoid a password that starts with @." >&2
+              exit 1
+            fi
+
+            if ! unity license status --no-banner; then
+              license_path="$HOME/.local/share/unity3d/Unity/Unity_lic.ulf"
+              if [[ -f "$license_path" ]]; then
+                unity license activate --file "$license_path"
+              else
+                echo "Unity account activation finished, but no active license is available on this runner." >&2
+                exit 1
+              fi
+            fi
+          elif [[ -n "${UNITY_LICENSE:-}" ]]; then
+            license_path="$RUNNER_TEMP/UnityLicense.ulf"
+            printf '%s' "$UNITY_LICENSE" | base64 --decode > "$license_path"
+            unity license activate --file "$license_path"
+            rm -f "$license_path"
+          elif [[ -n "${UNITY_LICENSE_SERIAL:-}" ]]; then
+            unity license activate
+          else
+            echo "Set UNITY_EMAIL and UNITY_PASSWORD, UNITY_LICENSE, or UNITY_LICENSE_SERIAL before running Unity jobs." >&2
+            exit 1
+          fi
+
+      - name: Preflight Unity
+        run: unity doctor --ci
 
       - name: Run EditMode tests
         run: >
-          unity test
+          unity test .
           --mode EditMode
           --report-format junit
           --output test-results-editmode.xml
@@ -79,31 +279,232 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
 
+      - name: Save the EditMode Library cache
+        if: always() && steps.library-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: Library
+          key: unity-library-${{ steps.cache-key.outputs.key }}
+
       - name: Return a serial license
-        if: always() && secrets.UNITY_LICENSE_SERIAL != '' && secrets.UNITY_LICENSE == ''
+        if: always() && env.UNITY_LICENSE_SERIAL != '' && env.UNITY_LICENSE == '' && env.UNITY_EMAIL == ''
         run: unity license return --yes
         continue-on-error: true
 
   playmode:
     name: PlayMode
-    needs: editmode
+    needs: lint
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
+      UNITY_MODULES: ""
+      UNITY_CACHE_SCOPE: playmode
+      UNITY_CACHE_TARGET: ""
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the repository
+        uses: actions/checkout@v4
         with:
-          lfs: true
+          lfs: false
 
-      - uses: ./.github/actions/setup-unity
+      - name: Install Git LFS
+        run: git lfs install --local
+
+      - name: Compute the Git LFS cache key
+        id: lfs-key
+        run: |
+          git lfs ls-files --long | awk '{ print $1 }' | sort > "$RUNNER_TEMP/lfs-assets-id"
+          echo "key=lfs-$(sha256sum "$RUNNER_TEMP/lfs-assets-id" | awk '{ print $1 }')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Git LFS objects
+        id: lfs-cache
+        uses: actions/cache/restore@v4
         with:
-          cache-scope: playmode
-          license-file-base64: ${{ secrets.UNITY_LICENSE }}
-          license-serial: ${{ secrets.UNITY_LICENSE_SERIAL }}
+          path: .git/lfs
+          key: ${{ steps.lfs-key.outputs.key }}
+          restore-keys: |
+            lfs-
+
+      - name: Pull Git LFS files
+        run: git lfs pull
+
+      - name: Save Git LFS objects
+        if: steps.lfs-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .git/lfs
+          key: ${{ steps.lfs-key.outputs.key }}
+
+      - name: Install the Unity CLI
+        uses: Unity-Technologies/setup-unity-cli@v1
+
+      - name: Read the project Editor version
+        id: editor
+        run: |
+          version="$(awk '/m_EditorVersion:/ { print $2; exit }' ProjectSettings/ProjectVersion.txt)"
+          if [[ -z "$version" ]]; then
+            echo "Could not read m_EditorVersion from ProjectSettings/ProjectVersion.txt" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Unity Editor cache
+        id: editor-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/Unity/Hub/Editor
+          key: unity-editor-${{ runner.os }}-${{ steps.editor.outputs.version }}-windows-mono
+          restore-keys: |
+            unity-editor-${{ runner.os }}-${{ steps.editor.outputs.version }}-
+
+      - name: Compute the Library cache key
+        id: cache-key
+        run: |
+          if [[ -n "$UNITY_CACHE_TARGET" ]]; then
+            echo "key=$(unity cache key --target "$UNITY_CACHE_TARGET" --format human --no-banner)" >> "$GITHUB_OUTPUT"
+          else
+            echo "key=$(unity cache key --format human --no-banner)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore the project Library folder
+        id: library-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: Library
+          key: unity-library-${{ steps.cache-key.outputs.key }}
+          restore-keys: |
+            unity-library-
+
+      - name: Clear leftover Editor lock files
+        run: |
+          rm -f Library/EditorInstance.json
+          find Library -name '*.pid' -delete 2>/dev/null || true
+
+      - name: Install the Editor runtime libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libgl1 libglu1-mesa libgtk-3-0t64 libnss3 \
+            libasound2t64 libgbm1 libdrm2 libxtst6 \
+            libxrandr2 libxcursor1 libxcomposite1 libxdamage1 \
+            libxfixes3 libxi6 libxrender1 libxext6 \
+            libsm6 libice6 libxkbcommon0 libpango-1.0-0 \
+            libpangocairo-1.0-0 libcairo2 libgdk-pixbuf-2.0-0 libatk1.0-0t64 \
+            libatk-bridge2.0-0t64 libcups2t64 libdbus-1-3 libnotify4 \
+            libsecret-1-0
+
+      - name: Install the Unity Editor
+        env:
+          EDITOR_VERSION: ${{ steps.editor.outputs.version }}
+          UNITY_DOWNLOAD_CACHE: ${{ runner.temp }}/unity-downloads
+        run: |
+          editor_root="$HOME/Unity/Hub/Editor/$EDITOR_VERSION"
+          editor_bin="$editor_root/Editor/Unity"
+          windows_support="$editor_root/Editor/Data/PlaybackEngines/WindowsStandaloneSupport"
+
+          mkdir -p "$UNITY_DOWNLOAD_CACHE"
+
+          if [[ -x "$editor_bin" ]]; then
+            echo "Using the restored Unity Editor at $editor_bin"
+            installed_editors="$(unity editors --installed --no-banner || true)"
+            if [[ "$installed_editors" != *"$EDITOR_VERSION"* ]]; then
+              unity editors add "$editor_bin"
+            fi
+          else
+            unity install "$EDITOR_VERSION" --module windows-mono --yes --accept-eula
+          fi
+
+          if [[ ! -d "$windows_support" ]]; then
+            echo "Installing Windows Mono build support for $EDITOR_VERSION"
+            unity install-modules --editor-version "$EDITOR_VERSION" --module windows-mono --yes --accept-eula
+          fi
+
+      - name: Save the Unity Editor cache
+        if: steps.editor-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/Unity/Hub/Editor
+          key: unity-editor-${{ runner.os }}-${{ steps.editor.outputs.version }}-windows-mono
+
+      - name: Activate the Unity license
+        env:
+          EDITOR_VERSION: ${{ steps.editor.outputs.version }}
+        run: |
+          mask_secret() {
+            if [[ -n "${1:-}" ]]; then
+              echo "::add-mask::$1"
+            fi
+          }
+
+          mask_secret "${UNITY_LICENSE:-}"
+          mask_secret "${UNITY_LICENSE_SERIAL:-}"
+          mask_secret "${UNITY_EMAIL:-}"
+          mask_secret "${UNITY_PASSWORD:-}"
+          if [[ "${UNITY_PASSWORD:-}" == @* ]]; then
+            mask_secret "${UNITY_PASSWORD#@}"
+          fi
+
+          if [[ -n "${UNITY_EMAIL:-}" || -n "${UNITY_PASSWORD:-}" ]]; then
+            if [[ -z "${UNITY_EMAIL:-}" || -z "${UNITY_PASSWORD:-}" ]]; then
+              echo "Set both UNITY_EMAIL and UNITY_PASSWORD before activating with a Unity account." >&2
+              exit 1
+            fi
+
+            editor_location="$(
+              unity editors --installed --format json --no-banner \
+                | python3 -c 'import json,os,sys; version=os.environ["EDITOR_VERSION"]; payload=json.load(sys.stdin); matches=[item["location"] for item in payload["data"]["items"] if item.get("version")==version]; print(matches[0] if matches else "")'
+            )"
+            if [[ -z "$editor_location" ]]; then
+              echo "Editor $EDITOR_VERSION is not installed." >&2
+              exit 1
+            fi
+            licensing_client="$(dirname "$editor_location")/Data/Resources/Licensing/Client/Unity.Licensing.Client"
+            if [[ ! -f "$licensing_client" ]]; then
+              echo "Could not find Unity.Licensing.Client next to the installed Editor." >&2
+              exit 1
+            fi
+            chmod +x "$licensing_client" || true
+
+            echo "Activating Unity Personal with the Unity account on this runner."
+            if ! "$licensing_client" --activate-all --include-personal --username="$UNITY_EMAIL" --password="$UNITY_PASSWORD"; then
+              echo "Unity account activation failed. Confirm UNITY_EMAIL and UNITY_PASSWORD, turn off two-factor authentication on the CI account, and avoid a password that starts with @." >&2
+              exit 1
+            fi
+
+            if ! unity license status --no-banner; then
+              license_path="$HOME/.local/share/unity3d/Unity/Unity_lic.ulf"
+              if [[ -f "$license_path" ]]; then
+                unity license activate --file "$license_path"
+              else
+                echo "Unity account activation finished, but no active license is available on this runner." >&2
+                exit 1
+              fi
+            fi
+          elif [[ -n "${UNITY_LICENSE:-}" ]]; then
+            license_path="$RUNNER_TEMP/UnityLicense.ulf"
+            printf '%s' "$UNITY_LICENSE" | base64 --decode > "$license_path"
+            unity license activate --file "$license_path"
+            rm -f "$license_path"
+          elif [[ -n "${UNITY_LICENSE_SERIAL:-}" ]]; then
+            unity license activate
+          else
+            echo "Set UNITY_EMAIL and UNITY_PASSWORD, UNITY_LICENSE, or UNITY_LICENSE_SERIAL before running Unity jobs." >&2
+            exit 1
+          fi
+
+      - name: Preflight Unity
+        run: unity doctor --ci
 
       - name: Run PlayMode tests
         run: >
-          unity test
+          unity test .
           --mode PlayMode
           --report-format junit
           --output test-results-playmode.xml
@@ -119,17 +520,33 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
 
+      - name: Save the PlayMode Library cache
+        if: always() && steps.library-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: Library
+          key: unity-library-${{ steps.cache-key.outputs.key }}
+
       - name: Return a serial license
-        if: always() && secrets.UNITY_LICENSE_SERIAL != '' && secrets.UNITY_LICENSE == ''
+        if: always() && env.UNITY_LICENSE_SERIAL != '' && env.UNITY_LICENSE == '' && env.UNITY_EMAIL == ''
         run: unity license return --yes
         continue-on-error: true
 
   build:
     name: Build (${{ matrix.target }})
-    needs: playmode
+    needs: lint
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
+    env:
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
+      UNITY_MODULES: ${{ matrix.module }}
+      UNITY_CACHE_SCOPE: ${{ matrix.target }}
+      UNITY_CACHE_TARGET: ${{ matrix.target }}
     strategy:
       fail-fast: false
       matrix:
@@ -139,17 +556,201 @@ jobs:
             runner: ubuntu-latest
             output: build/StandaloneWindows64/TacticsDungeonCrawler.exe
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the repository
+        uses: actions/checkout@v4
         with:
-          lfs: true
+          lfs: false
 
-      - uses: ./.github/actions/setup-unity
+      - name: Install Git LFS
+        run: git lfs install --local
+
+      - name: Compute the Git LFS cache key
+        id: lfs-key
+        run: |
+          git lfs ls-files --long | awk '{ print $1 }' | sort > "$RUNNER_TEMP/lfs-assets-id"
+          echo "key=lfs-$(sha256sum "$RUNNER_TEMP/lfs-assets-id" | awk '{ print $1 }')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Git LFS objects
+        id: lfs-cache
+        uses: actions/cache/restore@v4
         with:
-          modules: ${{ matrix.module }}
-          cache-scope: ${{ matrix.target }}
-          cache-target: ${{ matrix.target }}
-          license-file-base64: ${{ secrets.UNITY_LICENSE }}
-          license-serial: ${{ secrets.UNITY_LICENSE_SERIAL }}
+          path: .git/lfs
+          key: ${{ steps.lfs-key.outputs.key }}
+          restore-keys: |
+            lfs-
+
+      - name: Pull Git LFS files
+        run: git lfs pull
+
+      - name: Save Git LFS objects
+        if: steps.lfs-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .git/lfs
+          key: ${{ steps.lfs-key.outputs.key }}
+
+      - name: Install the Unity CLI
+        uses: Unity-Technologies/setup-unity-cli@v1
+
+      - name: Read the project Editor version
+        id: editor
+        run: |
+          version="$(awk '/m_EditorVersion:/ { print $2; exit }' ProjectSettings/ProjectVersion.txt)"
+          if [[ -z "$version" ]]; then
+            echo "Could not read m_EditorVersion from ProjectSettings/ProjectVersion.txt" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Unity Editor cache
+        id: editor-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/Unity/Hub/Editor
+          key: unity-editor-${{ runner.os }}-${{ steps.editor.outputs.version }}-windows-mono
+          restore-keys: |
+            unity-editor-${{ runner.os }}-${{ steps.editor.outputs.version }}-
+
+      - name: Compute the Library cache key
+        id: cache-key
+        run: |
+          if [[ -n "$UNITY_CACHE_TARGET" ]]; then
+            echo "key=$(unity cache key --target "$UNITY_CACHE_TARGET" --format human --no-banner)" >> "$GITHUB_OUTPUT"
+          else
+            echo "key=$(unity cache key --format human --no-banner)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Restore the project Library folder
+        id: library-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: Library
+          key: unity-library-${{ matrix.target }}-${{ steps.cache-key.outputs.key }}
+          restore-keys: |
+            unity-library-${{ matrix.target }}-
+            unity-library-
+
+      - name: Clear leftover Editor lock files
+        run: |
+          rm -f Library/EditorInstance.json
+          find Library -name '*.pid' -delete 2>/dev/null || true
+
+      - name: Install the Editor runtime libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libgl1 libglu1-mesa libgtk-3-0t64 libnss3 \
+            libasound2t64 libgbm1 libdrm2 libxtst6 \
+            libxrandr2 libxcursor1 libxcomposite1 libxdamage1 \
+            libxfixes3 libxi6 libxrender1 libxext6 \
+            libsm6 libice6 libxkbcommon0 libpango-1.0-0 \
+            libpangocairo-1.0-0 libcairo2 libgdk-pixbuf-2.0-0 libatk1.0-0t64 \
+            libatk-bridge2.0-0t64 libcups2t64 libdbus-1-3 libnotify4 \
+            libsecret-1-0
+
+      - name: Install the Unity Editor
+        env:
+          EDITOR_VERSION: ${{ steps.editor.outputs.version }}
+          UNITY_DOWNLOAD_CACHE: ${{ runner.temp }}/unity-downloads
+        run: |
+          editor_root="$HOME/Unity/Hub/Editor/$EDITOR_VERSION"
+          editor_bin="$editor_root/Editor/Unity"
+          windows_support="$editor_root/Editor/Data/PlaybackEngines/WindowsStandaloneSupport"
+
+          mkdir -p "$UNITY_DOWNLOAD_CACHE"
+
+          if [[ -x "$editor_bin" ]]; then
+            echo "Using the restored Unity Editor at $editor_bin"
+            installed_editors="$(unity editors --installed --no-banner || true)"
+            if [[ "$installed_editors" != *"$EDITOR_VERSION"* ]]; then
+              unity editors add "$editor_bin"
+            fi
+          else
+            unity install "$EDITOR_VERSION" --module windows-mono --yes --accept-eula
+          fi
+
+          if [[ ! -d "$windows_support" ]]; then
+            echo "Installing Windows Mono build support for $EDITOR_VERSION"
+            unity install-modules --editor-version "$EDITOR_VERSION" --module windows-mono --yes --accept-eula
+          fi
+
+      - name: Save the Unity Editor cache
+        if: steps.editor-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/Unity/Hub/Editor
+          key: unity-editor-${{ runner.os }}-${{ steps.editor.outputs.version }}-windows-mono
+
+      - name: Activate the Unity license
+        env:
+          EDITOR_VERSION: ${{ steps.editor.outputs.version }}
+        run: |
+          mask_secret() {
+            if [[ -n "${1:-}" ]]; then
+              echo "::add-mask::$1"
+            fi
+          }
+
+          mask_secret "${UNITY_LICENSE:-}"
+          mask_secret "${UNITY_LICENSE_SERIAL:-}"
+          mask_secret "${UNITY_EMAIL:-}"
+          mask_secret "${UNITY_PASSWORD:-}"
+          if [[ "${UNITY_PASSWORD:-}" == @* ]]; then
+            mask_secret "${UNITY_PASSWORD#@}"
+          fi
+
+          if [[ -n "${UNITY_EMAIL:-}" || -n "${UNITY_PASSWORD:-}" ]]; then
+            if [[ -z "${UNITY_EMAIL:-}" || -z "${UNITY_PASSWORD:-}" ]]; then
+              echo "Set both UNITY_EMAIL and UNITY_PASSWORD before activating with a Unity account." >&2
+              exit 1
+            fi
+
+            editor_location="$(
+              unity editors --installed --format json --no-banner \
+                | python3 -c 'import json,os,sys; version=os.environ["EDITOR_VERSION"]; payload=json.load(sys.stdin); matches=[item["location"] for item in payload["data"]["items"] if item.get("version")==version]; print(matches[0] if matches else "")'
+            )"
+            if [[ -z "$editor_location" ]]; then
+              echo "Editor $EDITOR_VERSION is not installed." >&2
+              exit 1
+            fi
+            licensing_client="$(dirname "$editor_location")/Data/Resources/Licensing/Client/Unity.Licensing.Client"
+            if [[ ! -f "$licensing_client" ]]; then
+              echo "Could not find Unity.Licensing.Client next to the installed Editor." >&2
+              exit 1
+            fi
+            chmod +x "$licensing_client" || true
+
+            echo "Activating Unity Personal with the Unity account on this runner."
+            if ! "$licensing_client" --activate-all --include-personal --username="$UNITY_EMAIL" --password="$UNITY_PASSWORD"; then
+              echo "Unity account activation failed. Confirm UNITY_EMAIL and UNITY_PASSWORD, turn off two-factor authentication on the CI account, and avoid a password that starts with @." >&2
+              exit 1
+            fi
+
+            if ! unity license status --no-banner; then
+              license_path="$HOME/.local/share/unity3d/Unity/Unity_lic.ulf"
+              if [[ -f "$license_path" ]]; then
+                unity license activate --file "$license_path"
+              else
+                echo "Unity account activation finished, but no active license is available on this runner." >&2
+                exit 1
+              fi
+            fi
+          elif [[ -n "${UNITY_LICENSE:-}" ]]; then
+            license_path="$RUNNER_TEMP/UnityLicense.ulf"
+            printf '%s' "$UNITY_LICENSE" | base64 --decode > "$license_path"
+            unity license activate --file "$license_path"
+            rm -f "$license_path"
+          elif [[ -n "${UNITY_LICENSE_SERIAL:-}" ]]; then
+            unity license activate
+          else
+            echo "Set UNITY_EMAIL and UNITY_PASSWORD, UNITY_LICENSE, or UNITY_LICENSE_SERIAL before running Unity jobs." >&2
+            exit 1
+          fi
+
+      - name: Preflight Unity
+        run: unity doctor --ci
 
       - name: Build ${{ matrix.target }}
         run: >
@@ -157,7 +758,6 @@ jobs:
           --target ${{ matrix.target }}
           --output ${{ matrix.output }}
           --timeout 2400
-          --args "-nographics"
 
       - name: Upload the build
         if: success()
@@ -167,8 +767,16 @@ jobs:
           path: build/
           retention-days: 3
 
+      - name: Save the ${{ matrix.target }} Library cache
+        if: success() && steps.library-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: Library
+          key: unity-library-${{ matrix.target }}-${{ steps.cache-key.outputs.key }}
+
       - name: Return a serial license
-        if: always() && secrets.UNITY_LICENSE_SERIAL != '' && secrets.UNITY_LICENSE == ''
+        if: always() && env.UNITY_LICENSE_SERIAL != '' && env.UNITY_LICENSE == '' && env.UNITY_EMAIL == ''
         run: unity license return --yes
         continue-on-error: true
 
