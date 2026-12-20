@@ -79,8 +79,28 @@ A rule that an **Ability** must satisfy before a **Support Orb** can modify it.
 _Avoid_: Condition, prerequisite
 
 **Encounter**:
-A challenge that must be cleared, such as Combat, a Puzzle, or a Help the NPC challenge.
+A challenge that must be cleared, such as a **Combat Encounter**, a Puzzle, or a Help the NPC challenge.
 _Avoid_: Fight, battle, mission, node
+
+**Combat**:
+The activity of fighting.
+_Avoid_: Battle, fight
+
+**Combat Encounter**:
+An **Encounter** where **Combat** can occur. A **Combat Encounter** is a **Skirmish**, **Elite**, or **Boss**.
+_Avoid_: Combat, fight, battle
+
+**Skirmish**:
+A **Combat Encounter** that is not an **Elite** or a **Boss**.
+_Avoid_: Standard, normal combat, regular combat
+
+**Elite**:
+A harder **Combat Encounter** than a **Skirmish**.
+_Avoid_: Champion, veteran
+
+**Boss**:
+A climactic **Combat Encounter**.
+_Avoid_: Elite, finale
 
 **Grid**:
 The play space of an **Encounter**, made of **Cells**.
