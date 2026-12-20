@@ -4,15 +4,11 @@ Party tactics play across **Adventures**, the **Items** and **Abilities** that s
 
 ## Language
 
-### Actors
-
-**Actor**:
-Any friend or foe who can take part in the game, in combat or out of it. Player-facing language uses words such as Unit or **Character** instead of **Actor**.
-_Avoid_: Hero, combatant
+### Characters
 
 **Character**:
-A person in the fiction, playable or not. Brakka, an escort, and a named Shaman are **Characters**.
-_Avoid_: Hero, NPC, actor
+Any friend or foe who can take part in the game, in combat or out of it. Brakka, an escort, a named Shaman, and an unnamed Goblin Bruiser are **Characters**. Players see **Character**.
+_Avoid_: Actor, Hero, Unit, NPC, combatant
 
 **Party**:
 All recruited allied **Characters**. The whole **Party** travels on an **Adventure**. Some members are Active and some are Reserve.
@@ -71,7 +67,7 @@ A resource spent on movement and **Abilities**.
 _Avoid_: Energy, mana
 
 **Condition**:
-The current state affecting an **Actor**, such as Vitality, Guard, Stun, Stealth, or Taunt. A **Condition** may last while its source is present, or for a duration.
+The current state affecting a **Character**, such as Vitality, Guard, Stun, Stealth, or Taunt. A **Condition** may last while its source is present, or for a duration.
 _Avoid_: Status, buff, debuff, boon, bane, aura
 
 **Requires**:
@@ -135,11 +131,11 @@ One space on a **Grid**.
 _Avoid_: Tile, hex, square
 
 **Turn**:
-A single **Actor** taking their actions.
+A single **Character** taking their actions.
 _Avoid_: Phase, activation
 
 **Round**:
-One full cycle in which each living **Actor** takes a **Turn**.
+One full cycle in which each living **Character** takes a **Turn**.
 _Avoid_: Cycle, wave
 
 **Initiative**:
