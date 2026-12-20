@@ -50,6 +50,9 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,7 +83,7 @@ jobs:
           retention-days: 3
 
       - name: Return a serial license
-        if: always() && secrets.UNITY_LICENSE_SERIAL != '' && secrets.UNITY_LICENSE == ''
+        if: always() && env.UNITY_LICENSE_SERIAL != '' && env.UNITY_LICENSE == ''
         run: unity license return --yes
         continue-on-error: true
 
@@ -90,6 +93,9 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -120,7 +126,7 @@ jobs:
           retention-days: 3
 
       - name: Return a serial license
-        if: always() && secrets.UNITY_LICENSE_SERIAL != '' && secrets.UNITY_LICENSE == ''
+        if: always() && env.UNITY_LICENSE_SERIAL != '' && env.UNITY_LICENSE == ''
         run: unity license return --yes
         continue-on-error: true
 
@@ -130,6 +136,9 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
+    env:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_LICENSE_SERIAL: ${{ secrets.UNITY_LICENSE_SERIAL }}
     strategy:
       fail-fast: false
       matrix:
@@ -168,7 +177,7 @@ jobs:
           retention-days: 3
 
       - name: Return a serial license
-        if: always() && secrets.UNITY_LICENSE_SERIAL != '' && secrets.UNITY_LICENSE == ''
+        if: always() && env.UNITY_LICENSE_SERIAL != '' && env.UNITY_LICENSE == ''
         run: unity license return --yes
         continue-on-error: true
 
