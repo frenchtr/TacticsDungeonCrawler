@@ -151,7 +151,7 @@ The value that orders **Turns** in a **Round**.
 _Avoid_: Speed, priority
 
 **Initiative Group**:
-Allied **Characters** who are adjacent in **Initiative** order. Members of an **Initiative Group** may take their **Turns** in a shared stretch, switching among themselves until the group is done.
+**Characters** on the same side who are adjacent in **Initiative** order. Members of an **Initiative Group** may take their **Turns** in a shared stretch, switching among themselves until the group is done.
 _Avoid_: Phase, side turn, simultaneous turn
 
 ### Adventure
