@@ -4,6 +4,7 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Snapshots;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Input;
 using UnityEngine;
@@ -34,6 +35,12 @@ namespace Tactics.Runtime.Presentation.Hud
         {
             this.session = combatSession;
             this.input = tacticsInput;
+        }
+
+        public void SetCatalog(GameCatalog catalog)
+        {
+            this.encounterCatalog = catalog;
+            this.RebuildEncounterPicks();
         }
 
         public void SetWorld(Camera camera, Dictionary<int, UnitView> unitViews)
@@ -83,12 +90,9 @@ namespace Tactics.Runtime.Presentation.Hud
         private Button playAgain;
         private Button chooseEncounter;
         private Button logToggle;
-        private Button pickSlice1;
-        private Button pickSlice2A;
-        private Button pickSlice2B;
-        private Button pickSlice3;
-        private Button pickSlice4;
+        private VisualElement encounterPicks;
         private Button encounterBack;
+        private GameCatalog encounterCatalog;
         private Button orbStartCombat;
         private Button orbBack;
         private Button titleStart;
@@ -335,12 +339,9 @@ namespace Tactics.Runtime.Presentation.Hud
             this.playAgain = this.Root.Q<Button>("play-again");
             this.chooseEncounter = this.Root.Q<Button>("choose-encounter");
             this.logToggle = this.Root.Q<Button>("log-toggle");
-            this.pickSlice1 = this.Root.Q<Button>("pick-slice1");
-            this.pickSlice2A = this.Root.Q<Button>("pick-slice2a");
-            this.pickSlice2B = this.Root.Q<Button>("pick-slice2b");
-            this.pickSlice3 = this.Root.Q<Button>("pick-slice3");
-            this.pickSlice4 = this.Root.Q<Button>("pick-slice4");
+            this.encounterPicks = this.Root.Q("encounter-picks");
             this.encounterBack = this.Root.Q<Button>("encounter-back");
+            this.RebuildEncounterPicks();
             this.orbStartCombat = this.Root.Q<Button>("orb-start-combat");
             this.orbBack = this.Root.Q<Button>("orb-back");
             this.titleStart = this.Root.Q<Button>("title-start");
@@ -399,11 +400,6 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.chooseEncounter.clicked += this.OnChooseEncounter;
             }
 
-            this.BindEncounterPick(this.pickSlice1, this.OnPickSlice1);
-            this.BindEncounterPick(this.pickSlice2A, this.OnPickSlice2A);
-            this.BindEncounterPick(this.pickSlice2B, this.OnPickSlice2B);
-            this.BindEncounterPick(this.pickSlice3, this.OnPickSlice3);
-            this.BindEncounterPick(this.pickSlice4, this.OnPickSlice4);
             this.BindEncounterPick(this.encounterBack, this.OnEncounterBack);
             this.BindEncounterPick(this.orbStartCombat, this.OnOrbStartCombat);
             this.BindEncounterPick(this.orbBack, this.OnOrbBack);
@@ -464,29 +460,27 @@ namespace Tactics.Runtime.Presentation.Hud
             button.clicked += handler;
         }
 
-        private void OnPickSlice1()
+        private void RebuildEncounterPicks()
         {
-            this.ChooseEncounter("slice1");
-        }
+            if (this.encounterPicks == null)
+            {
+                return;
+            }
 
-        private void OnPickSlice2A()
-        {
-            this.ChooseEncounter("slice2a");
-        }
-
-        private void OnPickSlice2B()
-        {
-            this.ChooseEncounter("slice2b");
-        }
-
-        private void OnPickSlice3()
-        {
-            this.ChooseEncounter("slice3");
-        }
-
-        private void OnPickSlice4()
-        {
-            this.ChooseEncounter("slice4");
+            this.encounterPicks.Clear();
+            GameCatalog catalog = this.encounterCatalog ?? this.partyCatalog ?? this.workshopCatalog;
+            foreach (string encounterId in EncounterPickerCatalog.OrderedIds(catalog))
+            {
+                string capturedId = encounterId;
+                var button = new Button(() => this.ChooseEncounter(capturedId))
+                {
+                    name = "pick-" + capturedId,
+                    text = EncounterPickerCatalog.ButtonLabel(catalog, capturedId)
+                };
+                button.AddToClassList("encounter-pick");
+                button.style.backgroundImage = StyleKeyword.None;
+                this.encounterPicks.Add(button);
+            }
         }
 
         private void OnEncounterBack()
@@ -622,6 +616,8 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 this.encounterSelect.AddToClassList("visible");
             }
+
+            this.RebuildEncounterPicks();
         }
 
         public void HideEncounterSelect()
@@ -1169,19 +1165,20 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 var card = this.party[i];
                 var c = this.session.Units[this.session.HeroUids[i]];
-                bool active = c.uid == this.session.Selected;
-                bool ready = c.isAlive && this.session.Turns.CanAct(c.uid);
+                var snapshot = this.session.Snapshot(c.uid);
+                bool active = snapshot.Uid == this.session.Selected;
+                bool ready = snapshot.IsAlive && this.session.Turns.CanAct(snapshot.Uid);
                 card.EnableInClassList("selected", active);
                 card.EnableInClassList("ready", ready && !active);
-                card.EnableInClassList("fallen", !c.isAlive);
-                card.Q<Label>("party-name").text = c.displayName;
-                card.Q<Label>("party-class").text = c.isAlive ? c.className : "Fallen";
-                card.Q<Label>("party-hp").text = c.isAlive ? $"{c.hp}/{c.maxHp}" : "0/" + c.maxHp;
+                card.EnableInClassList("fallen", !snapshot.IsAlive);
+                card.Q<Label>("party-name").text = snapshot.DisplayName;
+                card.Q<Label>("party-class").text = snapshot.IsAlive ? snapshot.ClassName : "Fallen";
+                card.Q<Label>("party-hp").text = snapshot.IsAlive ? $"{snapshot.Hp}/{snapshot.MaxHp}" : "0/" + snapshot.MaxHp;
                 card.Q<Label>("party-status").text = PartyStatus(c, active, ready);
                 var ap = card.Q<Label>("party-ap");
                 if (ap != null)
                 {
-                    ap.text = c.isAlive ? $"AP {c.ap}/{c.maxAp}" : "AP 0";
+                    ap.text = snapshot.IsAlive ? $"AP {snapshot.Ap}/{snapshot.MaxAp}" : "AP 0";
                 }
 
                 var effects = card.Q<Label>("party-effects");
@@ -1191,9 +1188,9 @@ namespace Tactics.Runtime.Presentation.Hud
                     effects.style.display = string.IsNullOrEmpty(effects.text) ? DisplayStyle.None : DisplayStyle.Flex;
                 }
 
-                this.ApplyPortrait(card.Q("party-portrait-icon"), card.Q<Label>("party-initial"), c);
-                var forecast = this.ForecastFor(c.uid);
-                SetHpBar(card.Q("party-hp-fill"), card.Q("party-hp-preview"), c, forecast.dmg, forecast.heal, 0f);
+                this.ApplyPortrait(card.Q("party-portrait-icon"), card.Q<Label>("party-initial"), snapshot);
+                var forecast = this.ForecastFor(snapshot.Uid);
+                SetHpBar(card.Q("party-hp-fill"), card.Q("party-hp-preview"), snapshot, forecast.dmg, forecast.heal, 0f);
             }
         }
 
@@ -1448,12 +1445,22 @@ namespace Tactics.Runtime.Presentation.Hud
 
         private void ApplyPortrait(VisualElement icon, Label initial, UnitState c)
         {
+            this.ApplyPortrait(icon, initial, c.uid, c.displayName, c.color);
+        }
+
+        private void ApplyPortrait(VisualElement icon, Label initial, ActorSnapshot snapshot)
+        {
+            this.ApplyPortrait(icon, initial, snapshot.Uid, snapshot.DisplayName, snapshot.Color);
+        }
+
+        private void ApplyPortrait(VisualElement icon, Label initial, int uid, string displayName, ColorRgba color)
+        {
             if (icon == null)
             {
                 return;
             }
 
-            if (this.portraits.TryGetValue(c.uid, out var tex) && tex != null)
+            if (this.portraits.TryGetValue(uid, out var tex) && tex != null)
             {
                 icon.style.backgroundImage = tex;
                 icon.style.backgroundColor = Color.clear;
@@ -1466,11 +1473,11 @@ namespace Tactics.Runtime.Presentation.Hud
             else
             {
                 icon.style.backgroundImage = StyleKeyword.None;
-                icon.style.backgroundColor = ColorUtil.ToUnity(c.color);
+                icon.style.backgroundColor = ColorUtil.ToUnity(color);
                 if (initial != null)
                 {
                     initial.style.display = DisplayStyle.Flex;
-                    initial.text = Initial(c.displayName);
+                    initial.text = Initial(displayName);
                 }
             }
         }
@@ -1488,19 +1495,26 @@ namespace Tactics.Runtime.Presentation.Hud
                 o = this.session.Selected;
             }
 
-            if (o <= 0 || !this.session.Units.TryGetValue(o, out var c) || !c.isAlive || this.session.ResultTitle != null)
+            var snapshot = o > 0 ? this.session.Snapshot(o) : null;
+            if (o <= 0 || snapshot == null || !snapshot.IsAlive || this.session.ResultTitle != null || !this.session.Units.TryGetValue(o, out var c))
             {
                 this.inspect.style.display = DisplayStyle.None;
                 return;
             }
 
             this.inspect.style.display = DisplayStyle.Flex;
-            this.inspect.EnableInClassList("ally", c.IsHero);
-            this.inspectName.text = c.displayName;
-            string body = $"{c.className}  ·  {c.roles}\nHP {c.hp}/{c.maxHp}   AP {c.ap}/{c.maxAp}   Armor {c.ArmorValue()}   Crit {c.critChance}%\nSTR {c.str}  DEX {c.dex}  INT {c.intl}  CON {c.con}  WIS {c.wis}";
-            if (c.gearIds.Count > 0)
+            this.inspect.EnableInClassList("ally", snapshot.IsHero);
+            this.inspectName.text = snapshot.DisplayName;
+            string body = $"{snapshot.ClassName}  ·  {snapshot.Roles}\nHP {snapshot.Hp}/{snapshot.MaxHp}   AP {snapshot.Ap}/{snapshot.MaxAp}   Armor {c.ArmorValue()}   Crit {snapshot.CritChance}%\nSTR {snapshot.Str}  DEX {snapshot.Dex}  INT {snapshot.Int}  CON {snapshot.Con}  WIS {snapshot.Wis}";
+            if (snapshot.Items.Count > 0)
             {
-                body += "\nGear: " + string.Join(", ", c.gearIds);
+                var gearNames = new string[snapshot.Items.Count];
+                for (int i = 0; i < snapshot.Items.Count; i++)
+                {
+                    gearNames[i] = snapshot.Items[i].Name;
+                }
+
+                body += "\nGear: " + string.Join(", ", gearNames);
             }
 
             foreach (var passive in c.passives)
@@ -1514,7 +1528,7 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             int prevAction = this.session.Pending >= 0 ? this.session.Pending : this.session.HoverAction;
-            HexCoord inspectCell = this.session.Board.InBounds(this.session.Hover) ? this.session.Hover : c.cell;
+            HexCoord inspectCell = this.session.Board.InBounds(this.session.Hover) ? this.session.Hover : snapshot.Cell;
             if (this.session.Selected > 0 && prevAction >= 0 && this.session.Actions.CheckTarget(this.session.Selected, prevAction, inspectCell) == "")
             {
                 var p = this.session.Actions.Predict(this.session.Selected, prevAction, o);
@@ -1601,20 +1615,20 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
-            var c = this.session.Units[this.session.Selected];
+            var snapshot = this.session.Snapshot(this.session.Selected);
             if (this.actorName != null)
             {
-                this.actorName.text = c.displayName;
+                this.actorName.text = snapshot.DisplayName;
             }
 
-            this.ApplyPortrait(this.actorPortraitIcon, this.actorInitial, c);
+            this.ApplyPortrait(this.actorPortraitIcon, this.actorInitial, snapshot);
             int spend = this.PreviewSpend();
             if (this.actorApText != null)
             {
-                this.actorApText.text = Mathf.Max(0, c.ap - spend) + " / " + c.maxAp + " AP";
+                this.actorApText.text = Mathf.Max(0, snapshot.Ap - spend) + " / " + snapshot.MaxAp + " AP";
             }
 
-            FillAp(this.actorAp, c.ap, c.maxAp, spend);
+            FillAp(this.actorAp, snapshot.Ap, snapshot.MaxAp, spend);
 
             int n = this.session.Actions.Count(this.session.Selected);
             if (this.builtAbilityUid != this.session.Selected || this.builtAbilityCount != n)
@@ -1628,7 +1642,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 var sp = this.session.Actions.Spec(this.session.Selected, i);
                 string reason = this.session.Actions.Check(this.session.Selected, i);
                 bool ok = reason == "";
-                int cd = c.cooldowns[i];
+                int cd = i < snapshot.Abilities.Count ? snapshot.Abilities[i].RemainingCooldown : 0;
                 btn.EnableInClassList("selected", this.session.Pending == i);
                 btn.EnableInClassList("disabled", !ok);
                 btn.tooltip = sp != null ? (ok ? sp.name : reason) : "";
@@ -1861,20 +1875,20 @@ namespace Tactics.Runtime.Presentation.Hud
             foreach (var kv in this.views)
             {
                 var view = kv.Value;
-                if (view == null || view.State == null)
+                if (view == null || view.Snapshot == null)
                 {
                     continue;
                 }
 
-                var c = view.State;
-                if (!this.plateByUid.TryGetValue(c.uid, out var plate))
+                var c = view.Snapshot;
+                if (!this.plateByUid.TryGetValue(c.Uid, out var plate))
                 {
-                    plate = this.MakePlate(c.uid);
+                    plate = this.MakePlate(c.Uid);
                     this.plates.Add(plate);
-                    this.plateByUid[c.uid] = plate;
+                    this.plateByUid[c.Uid] = plate;
                 }
 
-                if (!c.isAlive)
+                if (!c.IsAlive)
                 {
                     plate.style.display = DisplayStyle.None;
                     continue;
@@ -1892,10 +1906,10 @@ namespace Tactics.Runtime.Presentation.Hud
                 plate.style.left = panelPos.x - 74f;
                 plate.style.top = panelPos.y - 34f;
                 plate.EnableInClassList("enemy", !c.IsHero);
-                plate.EnableInClassList("selected", c.uid == this.session.Selected || c.uid == this.session.Turns.ActingUid);
-                plate.Q<Label>("plate-name").text = c.displayName;
+                plate.EnableInClassList("selected", c.Uid == this.session.Selected || c.Uid == this.session.Turns.ActingUid);
+                plate.Q<Label>("plate-name").text = c.DisplayName;
                 var fill = plate.Q("plate-hp-fill");
-                var forecast = this.ForecastFor(c.uid);
+                var forecast = this.ForecastFor(c.Uid);
                 SetHpBar(fill, plate.Q("plate-hp-preview"), c, forecast.dmg, forecast.heal, 82f);
                 var predict = plate.Q<Label>("plate-predict");
                 if (forecast.dmg > 0)
@@ -1912,9 +1926,9 @@ namespace Tactics.Runtime.Presentation.Hud
                 }
 
                 var plateStatus = plate.Q<Label>("plate-status");
-                if (plateStatus != null)
+                if (plateStatus != null && this.session.Units.TryGetValue(c.Uid, out var unit))
                 {
-                    plateStatus.text = StripSizeTags(c.StatusLine());
+                    plateStatus.text = StripSizeTags(unit.StatusLine());
                 }
             }
         }
@@ -2069,12 +2083,22 @@ namespace Tactics.Runtime.Presentation.Hud
 
         private static void SetHpBar(VisualElement fill, VisualElement preview, UnitState c, int damage, int heal, float maxWidth)
         {
-            if (fill == null || c.maxHp <= 0)
+            SetHpBar(fill, preview, c.hp, c.maxHp, damage, heal, maxWidth);
+        }
+
+        private static void SetHpBar(VisualElement fill, VisualElement preview, ActorSnapshot snapshot, int damage, int heal, float maxWidth)
+        {
+            SetHpBar(fill, preview, snapshot.Hp, snapshot.MaxHp, damage, heal, maxWidth);
+        }
+
+        private static void SetHpBar(VisualElement fill, VisualElement preview, int hp, int maxHp, int damage, int heal, float maxWidth)
+        {
+            if (fill == null || maxHp <= 0)
             {
                 return;
             }
 
-            float current = Mathf.Clamp01((float)c.hp / c.maxHp);
+            float current = Mathf.Clamp01((float)hp / maxHp);
             float shown = current;
             float previewAmt = current;
             if (preview != null)
@@ -2083,13 +2107,13 @@ namespace Tactics.Runtime.Presentation.Hud
                 preview.EnableInClassList("heal", heal > 0 && damage <= 0);
                 if (damage > 0)
                 {
-                    shown = Mathf.Clamp01((float)Mathf.Max(0, c.hp - damage) / c.maxHp);
+                    shown = Mathf.Clamp01((float)Mathf.Max(0, hp - damage) / maxHp);
                     previewAmt = current;
                 }
                 else if (heal > 0)
                 {
                     shown = current;
-                    previewAmt = Mathf.Clamp01((float)Mathf.Min(c.maxHp, c.hp + heal) / c.maxHp);
+                    previewAmt = Mathf.Clamp01((float)Mathf.Min(maxHp, hp + heal) / maxHp);
                 }
                 else
                 {

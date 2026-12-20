@@ -5,6 +5,8 @@ using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Snapshots;
 using Tactics.Runtime.Domain.Statuses;
 using Tactics.Runtime.Domain.Templates;
 
@@ -786,6 +788,115 @@ namespace Tactics.Runtime.Domain.Combat
             var copy = new List<FloatCue>(this.pendingFloats);
             this.pendingFloats.Clear();
             return copy;
+        }
+
+        /// <summary>
+        /// Read-only copy of the live adapter state, including build-derived combat stats.
+        /// </summary>
+        public ActorSnapshot CreateSnapshot()
+        {
+            var abilitySnapshots = new AbilitySnapshot[this.abilities.Count];
+            for (int i = 0; i < this.abilities.Count; i++)
+            {
+                AbilityDef ability = this.abilities[i];
+                int remaining = i < this.cooldowns.Count ? this.cooldowns[i] : 0;
+                abilitySnapshots[i] = new AbilitySnapshot(
+                    ability.id,
+                    ability.name,
+                    ability.icon,
+                    ability.desc,
+                    ability.ap,
+                    ability.range,
+                    ability.aoe,
+                    ability.cooldown,
+                    remaining,
+                    ability.target,
+                    ability.affects,
+                    ability.telegraph,
+                    ability.tags ?? Array.Empty<string>(),
+                    ability.damageMult);
+            }
+
+            var itemSnapshots = new ItemSnapshot[this.gearIds.Count];
+            for (int i = 0; i < this.gearIds.Count; i++)
+            {
+                itemSnapshots[i] = this.CreateItemSnapshot(this.gearIds[i]);
+            }
+
+            var statusSnapshots = new StatusSnapshot[this.runtimeStatuses.Count];
+            int statusIndex = 0;
+            foreach (Status status in this.runtimeStatuses.Values)
+            {
+                statusSnapshots[statusIndex] = status.CreateSnapshot();
+                statusIndex++;
+            }
+
+            return new ActorSnapshot(
+                this.uid,
+                this.defId,
+                this.displayName,
+                this.team,
+                this.className,
+                this.roles,
+                this.color,
+                this.cell,
+                this.hp,
+                this.maxHp,
+                this.ap,
+                this.maxAp,
+                this.initiative,
+                this.moveRange,
+                this.attackRange,
+                this.armor,
+                this.str,
+                this.dex,
+                this.intl,
+                this.con,
+                this.wis,
+                this.critChance,
+                this.damageBonus,
+                this.retaliationDamage,
+                this.momentumGain,
+                this.renewalHeal,
+                this.afterHealSelf,
+                this.afterHealAp,
+                this.defensiveArmorBonus,
+                this.opportunistMult,
+                this.controlledWeaponMult,
+                this.executionerMult,
+                this.lowHealthWeaponMult,
+                this.bulwarkThreshold,
+                this.bulwarkMult,
+                this.isAlive,
+                this.IsHero,
+                abilitySnapshots,
+                itemSnapshots,
+                statusSnapshots);
+        }
+
+        private ItemSnapshot CreateItemSnapshot(string itemId)
+        {
+            if (this.catalog != null && this.catalog.ItemTemplates.TryGetValue(itemId, out IItemTemplate template))
+            {
+                return template.Create().CreateSnapshot();
+            }
+
+            return new ItemSnapshot(
+                itemId,
+                itemId,
+                string.Empty,
+                string.Empty,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                false,
+                EquipmentSlot.Weapon,
+                EquipmentPerkKind.None,
+                1);
         }
     }
 }

@@ -8,6 +8,7 @@ using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Entities;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Snapshots;
 using Tactics.Runtime.Domain.Templates;
 using Tactics.Runtime.Domain.Turns;
 using UnityEngine;
@@ -182,6 +183,16 @@ namespace Tactics.Runtime.Application.Combat
             var unit = new UnitState();
             unit.Init(uid, team, defId, cell, this.Rules, this.Encounter, this.Catalog, this.random);
             return unit;
+        }
+
+        public ActorSnapshot Snapshot(int uid)
+        {
+            if (!this.Units.TryGetValue(uid, out var unit) || unit == null)
+            {
+                return null;
+            }
+
+            return unit.CreateSnapshot();
         }
 
         public IEnumerator RunFight()

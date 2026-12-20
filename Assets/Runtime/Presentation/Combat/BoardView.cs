@@ -86,9 +86,10 @@ namespace Tactics.Runtime.Presentation.Combat
             var active = None;
             int selected = session.Selected;
             UnitState sel = selected > 0 && session.Units.TryGetValue(selected, out var s0) ? s0 : null;
-            if (sel != null && !session.IsPlayerLocked)
+            var selectedSnapshot = selected > 0 ? session.Snapshot(selected) : null;
+            if (sel != null && selectedSnapshot != null && !session.IsPlayerLocked)
             {
-                active = sel.cell;
+                active = selectedSnapshot.Cell;
                 var sp = session.Actions.Spec(selected, session.Pending >= 0 ? session.Pending : session.HoverAction);
                 if (sp != null)
                 {
@@ -97,11 +98,11 @@ namespace Tactics.Runtime.Presentation.Combat
                     isValidAlly = sp.target == TargetKind.Ally || sp.target == TargetKind.Tile;
                     if (sp.target == TargetKind.Self && sp.aoe > 0)
                     {
-                        Hex.Disk(sel.cell, sp.aoe, aoe);
+                        Hex.Disk(selectedSnapshot.Cell, sp.aoe, aoe);
                     }
                     else if (sp.areaShape == AreaShape.Line && valid.Contains(session.Hover))
                     {
-                        foreach (var cell in Hex.Line(sel.cell, session.Hover))
+                        foreach (var cell in Hex.Line(selectedSnapshot.Cell, session.Hover))
                         {
                             aoe.Add(cell);
                         }
@@ -119,9 +120,13 @@ namespace Tactics.Runtime.Presentation.Combat
                     }
                 }
             }
-            else if (session.Units.TryGetValue(session.Turns.ActingUid, out var acting))
+            else
             {
-                active = acting.cell;
+                var actingSnapshot = session.Snapshot(session.Turns.ActingUid);
+                if (actingSnapshot != null)
+                {
+                    active = actingSnapshot.Cell;
+                }
             }
 
             foreach (var t in session.Actions.telegraphs)
