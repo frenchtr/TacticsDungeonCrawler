@@ -329,7 +329,9 @@ namespace Tactics.Tests.EditMode.Items
             Assert.AreEqual(4, item.MaxSupportSockets);
             Assert.IsFalse(item.CanEquipToEquipmentSlot);
             Assert.IsTrue(catalog.AbilityOrbs.ContainsKey("orb_fireball"));
-            Assert.IsFalse(catalog.ItemTemplates.ContainsKey("orb_fireball"));
+            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("orb_fireball"));
+            Assert.AreEqual(ItemKind.AbilityGrant, catalog.ItemTemplates["orb_fireball"].Definition.Kind);
+            Assert.IsFalse(catalog.Items.ContainsKey("orb_fireball"));
         }
 
         [Test]
@@ -348,7 +350,9 @@ namespace Tactics.Tests.EditMode.Items
             Assert.AreEqual(1, item.Perk.Effects.Count);
             Assert.AreEqual("burn", item.Perk.Effects[0].StatusId);
             Assert.IsTrue(catalog.SupportOrbs.ContainsKey("support_burning"));
-            Assert.IsFalse(catalog.ItemTemplates.ContainsKey("support_burning"));
+            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("support_burning"));
+            Assert.AreEqual(ItemKind.SupportSocket, catalog.ItemTemplates["support_burning"].Definition.Kind);
+            Assert.IsFalse(catalog.Items.ContainsKey("support_burning"));
         }
 
         [Test]
@@ -411,7 +415,9 @@ namespace Tactics.Tests.EditMode.Items
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
             Assert.AreEqual(1, loadout.PassiveItems.Count);
             Assert.IsTrue(catalog.Passives.ContainsKey("passive_vitality"));
-            Assert.IsFalse(catalog.ItemTemplates.ContainsKey("passive_vitality"));
+            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("passive_vitality"));
+            Assert.AreEqual(ItemKind.PassiveOrb, catalog.ItemTemplates["passive_vitality"].Definition.Kind);
+            Assert.IsFalse(catalog.Items.ContainsKey("passive_vitality"));
         }
 
         [Test]

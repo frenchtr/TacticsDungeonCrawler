@@ -32,6 +32,8 @@ namespace Tactics.Tests.PlayMode.Content
             Assert.IsTrue(catalog.ItemTemplates.ContainsKey("iron_sword"));
             Assert.IsTrue(catalog.PassiveTemplates.ContainsKey("passive_vitality"));
             Assert.IsTrue(catalog.AbilityOrbs.ContainsKey("orb_fireball"));
+            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("orb_fireball"));
+            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("passive_vitality"));
             Assert.AreEqual(2, catalog.EncounterTemplates["slice1"].Definition.Heroes.Length);
         }
 

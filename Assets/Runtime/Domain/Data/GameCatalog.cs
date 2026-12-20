@@ -648,22 +648,27 @@ namespace Tactics.Runtime.Domain.Data
             {
                 ItemDefinition item = ItemDefinition.FromDef(pair.Key, pair.Value);
                 items[pair.Key] = item;
-                for (int i = 0; i < item.PerkEffects.Count; i++)
-                {
-                    EffectDefinition perkEffect = item.PerkEffects[i];
-                    if (perkEffect != null)
-                    {
-                        effects[perkEffect.Id] = perkEffect;
-                    }
-                }
+                this.IndexItemEffects(item, effects);
+            }
 
-                for (int i = 0; i < item.UseEffects.Count; i++)
+            foreach (var pair in this.AbilityOrbs)
+            {
+                ItemDefinition item = ItemDefinition.FromAbilityOrb(pair.Value);
+                items[pair.Key] = item;
+            }
+
+            foreach (var pair in this.SupportOrbs)
+            {
+                ItemDefinition item = ItemDefinition.FromSupportOrb(pair.Value);
+                items[pair.Key] = item;
+                this.IndexItemEffects(item, effects);
+            }
+
+            foreach (var pair in this.Passives)
+            {
+                if (pair.Key != null && pair.Key.StartsWith("passive_"))
                 {
-                    EffectDefinition useEffect = item.UseEffects[i];
-                    if (useEffect != null)
-                    {
-                        effects[useEffect.Id] = useEffect;
-                    }
+                    items[pair.Key] = ItemDefinition.FromPassiveOrb(pair.Value);
                 }
             }
 
@@ -710,6 +715,27 @@ namespace Tactics.Runtime.Domain.Data
             this.EncounterTemplates = encounters;
             this.PassiveTemplates = passives;
             this.EffectTemplates = effects;
+        }
+
+        private void IndexItemEffects(ItemDefinition item, Dictionary<string, IEffectTemplate> effects)
+        {
+            for (int i = 0; i < item.PerkEffects.Count; i++)
+            {
+                EffectDefinition perkEffect = item.PerkEffects[i];
+                if (perkEffect != null)
+                {
+                    effects[perkEffect.Id] = perkEffect;
+                }
+            }
+
+            for (int i = 0; i < item.UseEffects.Count; i++)
+            {
+                EffectDefinition useEffect = item.UseEffects[i];
+                if (useEffect != null)
+                {
+                    effects[useEffect.Id] = useEffect;
+                }
+            }
         }
 
         private static List<TTemplate> ToList<TTemplate>(IReadOnlyDictionary<string, TTemplate> index)

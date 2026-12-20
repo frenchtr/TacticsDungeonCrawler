@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Catalog
@@ -297,6 +298,12 @@ namespace Tactics.Runtime.Domain.Catalog
             {
                 IItemTemplate template = templates[i];
                 if (template == null)
+                {
+                    continue;
+                }
+
+                ItemKind kind = template.Definition.Kind;
+                if (kind != ItemKind.Equipment && kind != ItemKind.Consumable)
                 {
                     continue;
                 }
