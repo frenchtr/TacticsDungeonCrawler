@@ -63,7 +63,7 @@ _Avoid_: Passive item
 ### Combat
 
 **Ability**:
-A combat action that can be used by spending **Action Points**. Attack and Defend are **Abilities**.
+A named **Combat** action a **Character** can take, such as Attack, Defend, or Fireball. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
 _Avoid_: Spell, skill, power
 
 **Action Points**:
