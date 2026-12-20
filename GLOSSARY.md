@@ -11,11 +11,11 @@ Any friend or foe who can take part in the game, in combat or out of it. Player-
 _Avoid_: Hero, combatant
 
 **Character**:
-A playable **Actor**.
-_Avoid_: Hero, player character, party member
+A person in the fiction, playable or not. Brakka, an escort, and a named Shaman are **Characters**.
+_Avoid_: Hero, NPC, actor
 
 **Party**:
-The group of allied **Actors**. A **Party** may include **Characters** and allied **Actors** who are not **Characters**.
+The group of allied **Characters**.
 _Avoid_: Team, squad, company
 
 **Inventory**:
@@ -81,3 +81,11 @@ _Avoid_: Phase, activation
 **Round**:
 One full cycle in which each living **Actor** takes a **Turn**.
 _Avoid_: Cycle, wave
+
+**Initiative**:
+The value that orders **Turns** in a **Round**.
+_Avoid_: Speed, priority
+
+**Initiative Group**:
+Allied **Characters** who are adjacent in **Initiative** order. Members of an **Initiative Group** may take their **Turns** in a shared stretch, switching among themselves until the group is done.
+_Avoid_: Phase, side turn, simultaneous turn
