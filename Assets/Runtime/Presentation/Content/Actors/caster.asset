@@ -36,11 +36,11 @@ MonoBehaviour:
   moveRange: 3
   initiative: 4
   attackRange: 1
-  equipmentIds: []
-  passiveIds: []
-  startingAbilityOrbIds: []
+  equipment: []
+  passives: []
+  startingAbilityOrbs: []
   abilities:
-  - abilityId: s2_hexbolt
-    supportIds: []
-  - abilityId: s2_cinder
-    supportIds: []
+  - ability: {fileID: 11400000, guid: 2fcfd0153b26deebbb9cbbbb3b9d4e0f, type: 2}
+    supports: []
+  - ability: {fileID: 11400000, guid: 861e3a80c068c087aaab7aebf8d2c75b, type: 2}
+    supports: []

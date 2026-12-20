@@ -1,17 +1,18 @@
 using System;
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Items;
 
 namespace Tactics.Runtime.Domain.Orbs
 {
     public sealed class EquippedAbilityOrb
     {
-        public string AbilityOrbId { get; }
-        public List<string> SupportOrbIds { get; }
+        public IItemTemplate AbilityOrb { get; }
+        public List<IItemTemplate> SupportOrbs { get; }
 
-        public EquippedAbilityOrb(string abilityOrbId)
+        public EquippedAbilityOrb(IItemTemplate abilityOrb)
         {
-            this.AbilityOrbId = abilityOrbId ?? throw new ArgumentNullException(nameof(abilityOrbId));
-            this.SupportOrbIds = new List<string>();
+            this.AbilityOrb = abilityOrb ?? throw new ArgumentNullException(nameof(abilityOrb));
+            this.SupportOrbs = new List<IItemTemplate>();
         }
     }
 }

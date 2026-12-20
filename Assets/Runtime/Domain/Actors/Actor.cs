@@ -22,12 +22,13 @@ namespace Tactics.Runtime.Domain.Actors
         private readonly List<Status> statuses = new List<Status>();
         private readonly List<IAbilityModifierTemplate> perks = new List<IAbilityModifierTemplate>();
         private readonly List<IPassiveTemplate> passives = new List<IPassiveTemplate>();
-        private readonly List<string> gearIds = new List<string>();
+        private readonly List<IItemTemplate> gear = new List<IItemTemplate>();
         private readonly List<FloatCue> pendingFloats = new List<FloatCue>();
         private readonly StatusRuntime statusRuntime = new StatusRuntime();
 
         public int Uid { get; }
-        public string TemplateId { get; }
+        public IActorTemplate Template { get; }
+        public string TemplateId => this.Template != null ? this.Template.Id : string.Empty;
         public string DisplayName { get; set; }
         public string Team { get; }
         public string ClassName { get; }
@@ -78,7 +79,7 @@ namespace Tactics.Runtime.Domain.Actors
         public IReadOnlyList<Item> Items => this.items;
         public IReadOnlyList<Status> Statuses => this.statuses;
         public IReadOnlyList<IPassiveTemplate> Passives => this.passives;
-        public IReadOnlyList<string> GearIds => this.gearIds;
+        public IReadOnlyList<IItemTemplate> Gear => this.gear;
         public string Tag => $"<color=#{this.Color.ToHtmlRgb()}>{this.DisplayName}</color>";
 
         private GameCatalog catalog;
@@ -92,7 +93,7 @@ namespace Tactics.Runtime.Domain.Actors
         private Actor(IActorTemplate definition, ActorSpawn spawn)
         {
             this.Uid = spawn.Uid;
-            this.TemplateId = definition.Id;
+            this.Template = definition;
             this.DisplayName = definition.DisplayName;
             this.Team = spawn.Team;
             this.ClassName = definition.ClassName;
@@ -213,12 +214,10 @@ namespace Tactics.Runtime.Domain.Actors
                 }
             }
 
-            for (int i = 0; i < this.gearIds.Count; i++)
+            for (int i = 0; i < this.gear.Count; i++)
             {
-                if (this.catalog != null
-                    && this.catalog.ItemTemplates.TryGetValue(this.gearIds[i], out IItemTemplate item)
-                    && item.SlotKind == EquipmentSlot.Weapon
-                    && item.Range > 0)
+                IItemTemplate item = this.gear[i];
+                if (item != null && item.SlotKind == EquipmentSlot.Weapon && item.Range > 0)
                 {
                     return item.Range;
                 }
@@ -230,14 +229,14 @@ namespace Tactics.Runtime.Domain.Actors
         public void EnsureInnateAbilities()
         {
             if (this.catalog == null
-                || !this.catalog.AbilityTemplates.ContainsKey(InnateAbilities.AttackId)
-                || !this.catalog.AbilityTemplates.ContainsKey(InnateAbilities.DefendId))
+                || this.catalog.AttackAbility == null
+                || this.catalog.DefendAbility == null)
             {
                 return;
             }
 
-            this.InsertInnate(InnateAbilities.DefendId, 0, InnateAbilities.CreateDefendAbility(this.catalog));
-            this.InsertInnate(InnateAbilities.AttackId, 0, InnateAbilities.CreateAttackAbility(this.catalog, this.CurrentAttackRange()));
+            this.InsertInnate(this.catalog.DefendAbility, 0, InnateAbilities.CreateDefendAbility(this.catalog));
+            this.InsertInnate(this.catalog.AttackAbility, 0, InnateAbilities.CreateAttackAbility(this.catalog, this.CurrentAttackRange()));
             this.RefreshAttackAbility();
         }
 
@@ -249,7 +248,7 @@ namespace Tactics.Runtime.Domain.Actors
                 for (int i = 0; i < granted.Count; i++)
                 {
                     Ability ability = granted[i];
-                    if (ability == null || InnateAbilities.IsInnate(ability.TemplateId))
+                    if (ability == null || InnateAbilities.IsInnate(ability))
                     {
                         continue;
                     }
@@ -271,7 +270,7 @@ namespace Tactics.Runtime.Domain.Actors
             for (int i = 0; i < granted.Count; i++)
             {
                 Ability ability = granted[i];
-                if (ability == null || InnateAbilities.IsInnate(ability.TemplateId))
+                if (ability == null || InnateAbilities.IsInnate(ability))
                 {
                     continue;
                 }
@@ -317,8 +316,8 @@ namespace Tactics.Runtime.Domain.Actors
             this.passives.AddRange(evaluated.Passives);
             this.perks.Clear();
             this.perks.AddRange(evaluated.AbilityPerks);
-            this.gearIds.Clear();
-            this.gearIds.AddRange(evaluated.EquipmentIds);
+            this.gear.Clear();
+            this.gear.AddRange(evaluated.EquippedItems);
             this.AttackRange = evaluated.AttackRange > 0 ? evaluated.AttackRange : this.AttackRange;
             this.RefreshAttackAbility();
             float healthScale = combatRules != null ? combatRules.heroHealthScale : 1f;
@@ -363,14 +362,14 @@ namespace Tactics.Runtime.Domain.Actors
             for (int i = 0; i < this.passives.Count; i++)
             {
                 IPassiveTemplate passive = this.passives[i];
-                if (passive.BonusVsStatusIds == null)
+                if (passive.BonusVsStatuses == null)
                 {
                     continue;
                 }
 
-                for (int j = 0; j < passive.BonusVsStatusIds.Length; j++)
+                for (int j = 0; j < passive.BonusVsStatuses.Length; j++)
                 {
-                    if (target.HasStatus(passive.BonusVsStatusIds[j]))
+                    if (target.HasStatus(passive.BonusVsStatuses[j]))
                     {
                         return passive.BonusMultiplier;
                     }
@@ -568,7 +567,7 @@ namespace Tactics.Runtime.Domain.Actors
                 throw new ArgumentNullException(nameof(status));
             }
 
-            Status existing = this.statusRuntime.Find(this.statuses, status.TemplateId);
+            Status existing = this.statusRuntime.Find(this.statuses, status.Template);
             if (existing != null)
             {
                 existing.Refresh(status.Duration, status.Amount, status.SourceUid);
@@ -578,14 +577,14 @@ namespace Tactics.Runtime.Domain.Actors
             this.statuses.Add(status);
         }
 
-        public void AddStatus(string id, int duration, int amount, int sourceUid)
+        public void AddStatus(IStatusTemplate template, int duration, int amount, int sourceUid)
         {
-            if (this.catalog == null || !this.catalog.StatusTemplates.TryGetValue(id, out IStatusTemplate template))
+            if (template == null)
             {
                 return;
             }
 
-            Status applied = this.statusRuntime.Apply(this.statuses, template, duration, amount, sourceUid);
+            this.statusRuntime.Apply(this.statuses, template, duration, amount, sourceUid);
             this.Float(template.Name, template.Color);
         }
 
@@ -607,9 +606,9 @@ namespace Tactics.Runtime.Domain.Actors
             return applied;
         }
 
-        public bool HasStatus(string templateId)
+        public bool HasStatus(IStatusTemplate template)
         {
-            return this.statusRuntime.Find(this.statuses, templateId) != null;
+            return this.statusRuntime.Find(this.statuses, template) != null;
         }
 
         public bool HasStealth()
@@ -637,9 +636,9 @@ namespace Tactics.Runtime.Domain.Actors
             this.statusRuntime.RemoveWhere(this.statuses, status => status.GrantsStealth);
         }
 
-        public void RemoveStatus(string id)
+        public void RemoveStatus(IStatusTemplate template)
         {
-            this.statusRuntime.RemoveWhere(this.statuses, status => status.TemplateId == id);
+            this.statusRuntime.RemoveWhere(this.statuses, status => status != null && TemplateIdentity<IStatusTemplate>.Same(status.Template, template));
         }
 
         public StatusControlFlags ReadStatusFlags()
@@ -705,14 +704,14 @@ namespace Tactics.Runtime.Domain.Actors
                 text += "\n" + statusLine;
             }
 
-            if (this.gearIds.Count > 0 && this.catalog != null)
+            if (this.gear.Count > 0)
             {
                 var names = new List<string>();
-                for (int i = 0; i < this.gearIds.Count; i++)
+                for (int i = 0; i < this.gear.Count; i++)
                 {
-                    if (this.catalog.ItemTemplates.TryGetValue(this.gearIds[i], out IItemTemplate item))
+                    if (this.gear[i] != null)
                     {
-                        names.Add(item.Name);
+                        names.Add(this.gear[i].Name);
                     }
                 }
 
@@ -832,23 +831,19 @@ namespace Tactics.Runtime.Domain.Actors
             for (int i = 0; i < definition.Abilities.Length; i++)
             {
                 IAbilityLoadout loadout = definition.Abilities[i];
-                if (loadout == null || string.IsNullOrEmpty(loadout.AbilityId))
+                if (loadout == null || loadout.Ability == null)
                 {
                     continue;
                 }
 
-                if (!spawn.Catalog.AbilityTemplates.TryGetValue(loadout.AbilityId, out IAbilityTemplate abilityTemplate))
-                {
-                    continue;
-                }
-
-                Ability ability = abilityTemplate.Create();
-                if (applySupports && loadout.SupportIds != null)
+                Ability ability = loadout.Ability.Create();
+                if (applySupports && loadout.Supports != null)
                 {
                     var linked = new List<IAbilityModifierTemplate>();
-                    for (int s = 0; s < loadout.SupportIds.Length; s++)
+                    for (int s = 0; s < loadout.Supports.Length; s++)
                     {
-                        if (spawn.Catalog.ModifierTemplates.TryGetValue(loadout.SupportIds[s], out IAbilityModifierTemplate modifier))
+                        IAbilityModifierTemplate modifier = spawn.Catalog.ModifierFor(loadout.Supports[s]);
+                        if (modifier != null)
                         {
                             linked.Add(modifier);
                         }
@@ -862,17 +857,17 @@ namespace Tactics.Runtime.Domain.Actors
 
             if (grantEquipment)
             {
-                for (int i = 0; i < definition.EquipmentIds.Length; i++)
+                for (int i = 0; i < definition.Equipment.Length; i++)
                 {
-                    string itemId = definition.EquipmentIds[i];
-                    if (!spawn.Catalog.ItemTemplates.TryGetValue(itemId, out IItemTemplate itemTemplate))
+                    IItemTemplate itemTemplate = definition.Equipment[i];
+                    if (itemTemplate == null)
                     {
                         continue;
                     }
 
                     Item item = itemTemplate.Create();
                     this.items.Add(item);
-                    this.gearIds.Add(itemId);
+                    this.gear.Add(itemTemplate);
                     this.Str += item.Str;
                     this.Dex += item.Dex;
                     this.Int += item.Int;
@@ -888,9 +883,10 @@ namespace Tactics.Runtime.Domain.Actors
 
             if (grantPassives)
             {
-                for (int i = 0; i < definition.PassiveIds.Length; i++)
+                for (int i = 0; i < definition.Passives.Length; i++)
                 {
-                    if (spawn.Catalog.PassiveTemplates.TryGetValue(definition.PassiveIds[i], out IPassiveTemplate passive))
+                    IPassiveTemplate passive = definition.Passives[i];
+                    if (passive != null)
                     {
                         this.passives.Add(passive);
                     }
@@ -915,11 +911,11 @@ namespace Tactics.Runtime.Domain.Actors
                 added);
         }
 
-        private void InsertInnate(string abilityId, int index, Ability ability)
+        private void InsertInnate(IAbilityTemplate template, int index, Ability ability)
         {
             for (int i = 0; i < this.abilities.Count; i++)
             {
-                if (this.abilities[i].TemplateId == abilityId)
+                if (TemplateIdentity<IAbilityTemplate>.Same(this.abilities[i].Template, template))
                 {
                     return;
                 }
@@ -933,7 +929,7 @@ namespace Tactics.Runtime.Domain.Actors
         {
             for (int i = 0; i < this.abilities.Count; i++)
             {
-                if (this.abilities[i].TemplateId != InnateAbilities.AttackId)
+                if (!InnateAbilities.IsInnate(this.abilities[i]) || !TemplateIdentity<IAbilityTemplate>.Same(this.abilities[i].Template, this.catalog.AttackAbility))
                 {
                     continue;
                 }
@@ -968,7 +964,7 @@ namespace Tactics.Runtime.Domain.Actors
                 return;
             }
 
-            var heal = new CatalogEffectTemplate(hostName + ":heal", EffectKind.Heal, amount, amount, 0, 0, StatKind.None, string.Empty);
+            var heal = new CatalogEffectTemplate(hostName + ":heal", EffectKind.Heal, amount, amount, 0, 0, StatKind.None, null);
             EffectContext context = EffectContext.ForActor(
                 this,
                 this,

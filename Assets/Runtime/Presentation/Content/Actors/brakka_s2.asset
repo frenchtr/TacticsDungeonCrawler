@@ -36,9 +36,9 @@ MonoBehaviour:
   moveRange: 4
   initiative: 3
   attackRange: 1
-  equipmentIds: []
-  passiveIds: []
-  startingAbilityOrbIds: []
+  equipment: []
+  passives: []
+  startingAbilityOrbs: []
   abilities:
-  - abilityId: s2_challenge
-    supportIds: []
+  - ability: {fileID: 11400000, guid: d9bb35935fe9afbf8a237bd35e860d41, type: 2}
+    supports: []

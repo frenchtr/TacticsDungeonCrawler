@@ -1,36 +1,38 @@
 using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Passives;
 
 namespace Tactics.Runtime.Domain.Builds
 {
     /// <summary>
     /// Shared party inventory and per-character equipment, Passive Orbs, and Ability/Support Orb assignments.
-    /// Inventory entries stack by id so repeated loot remains visible.
+    /// Inventory entries stack by template identity so repeated loot remains visible.
     /// </summary>
     public sealed class PartyLoadout : IPartyInventory
     {
         public const int MaxPassiveOrbsPerCharacter = 4;
         public const int MaxActionBarItems = 4;
-        public static readonly string[] Slice4HeroIds = { "brakka_s4", "iona_s4", "vex_s4", "orin_s4" };
 
         private readonly GameCatalog catalog;
         private readonly BuildEvaluator evaluator;
-        private readonly Dictionary<string, CharacterBuildLoadout> characters = new Dictionary<string, CharacterBuildLoadout>();
-        private readonly Dictionary<string, PassiveItemLoadout> passiveItems = new Dictionary<string, PassiveItemLoadout>();
-        private readonly Dictionary<string, int> equipmentCounts = new Dictionary<string, int>();
-        private readonly Dictionary<string, int> passiveCounts = new Dictionary<string, int>();
-        private readonly List<string> equipmentPool = new List<string>();
-        private readonly List<string> passivePool = new List<string>();
-        private readonly List<string> actionBarItems = new List<string>();
+        private readonly Dictionary<IActorTemplate, CharacterBuildLoadout> characters = new Dictionary<IActorTemplate, CharacterBuildLoadout>(TemplateIdentity<IActorTemplate>.Instance);
+        private readonly Dictionary<IActorTemplate, PassiveItemLoadout> passiveItems = new Dictionary<IActorTemplate, PassiveItemLoadout>(TemplateIdentity<IActorTemplate>.Instance);
+        private readonly Dictionary<IItemTemplate, int> equipmentCounts = new Dictionary<IItemTemplate, int>(TemplateIdentity<IItemTemplate>.Instance);
+        private readonly Dictionary<IPassiveTemplate, int> passiveCounts = new Dictionary<IPassiveTemplate, int>(TemplateIdentity<IPassiveTemplate>.Instance);
+        private readonly List<IItemTemplate> equipmentPool = new List<IItemTemplate>();
+        private readonly List<IPassiveTemplate> passivePool = new List<IPassiveTemplate>();
+        private readonly List<IItemTemplate> actionBarItems = new List<IItemTemplate>();
 
         public PartyOrbLoadout Orbs { get; }
-        public IReadOnlyList<string> EquipmentPool => this.equipmentPool;
-        public IReadOnlyList<string> PassivePool => this.passivePool;
-        public IReadOnlyList<string> ActionBarItems => this.actionBarItems;
+        public IReadOnlyList<IItemTemplate> EquipmentPool => this.equipmentPool;
+        public IReadOnlyList<IPassiveTemplate> PassivePool => this.passivePool;
+        public IReadOnlyList<IItemTemplate> ActionBarItems => this.actionBarItems;
+        public IReadOnlyList<IActorTemplate> Heroes => this.catalog.Slice4Heroes;
 
         public PartyLoadout(GameCatalog catalog)
         {
@@ -42,105 +44,116 @@ namespace Tactics.Runtime.Domain.Builds
         public static PartyLoadout CreateSandbox(GameCatalog catalog)
         {
             var loadout = new PartyLoadout(catalog);
-            foreach (var heroId in Slice4HeroIds)
+            IReadOnlyList<IActorTemplate> heroes = catalog.Slice4Heroes;
+            for (int i = 0; i < heroes.Count; i++)
             {
-                loadout.EnsureCharacter(heroId);
+                loadout.EnsureCharacter(heroes[i]);
             }
 
-            loadout.Orbs.TryAssignAbility("brakka_s4", "orb_heavy_strike");
-            loadout.Orbs.TryAssignAbility("brakka_s4", "orb_challenge");
-            loadout.Orbs.TryLinkSupport("brakka_s4", "orb_heavy_strike", "support_increased_damage");
-            loadout.Orbs.TryAssignAbility("iona_s4", "orb_healing_light");
-            loadout.Orbs.TryAssignAbility("iona_s4", "orb_ward");
-            loadout.Orbs.TryLinkSupport("iona_s4", "orb_healing_light", "support_extended_range");
-            loadout.Orbs.TryAssignAbility("vex_s4", "orb_shadowstep");
-            loadout.Orbs.TryAssignAbility("vex_s4", "orb_hamstring");
-            loadout.Orbs.TryAssignAbility("orin_s4", "orb_fireball");
-            loadout.Orbs.TryAssignAbility("orin_s4", "orb_frost_nova");
-            loadout.Orbs.TryLinkSupport("orin_s4", "orb_fireball", "support_increased_area");
-            loadout.Orbs.TryLinkSupport("orin_s4", "orb_fireball", "support_burning");
-            loadout.Orbs.TryLinkSupport("orin_s4", "orb_frost_nova", "support_reduced_cost");
+            IActorTemplate brakka = CatalogFind.Actor(catalog, "brakka_s4");
+            IActorTemplate iona = CatalogFind.Actor(catalog, "iona_s4");
+            IActorTemplate vex = CatalogFind.Actor(catalog, "vex_s4");
+            IActorTemplate orin = CatalogFind.Actor(catalog, "orin_s4");
 
-            loadout.AddEquipment("iron_sword");
-            loadout.AddEquipment("chain_vest");
-            loadout.AddEquipment("iron_ring");
-            loadout.AddEquipment("blessed_mace");
-            loadout.AddEquipment("silk_robe");
-            loadout.AddEquipment("silk_robe");
-            loadout.AddEquipment("pendant_mercy");
-            loadout.AddEquipment("viper_fang");
-            loadout.AddEquipment("leather_coat");
-            loadout.AddEquipment("emberwood_staff");
-            loadout.AddEquipment("serrated_blade");
-            loadout.AddEquipment("bulwark_plate");
-            loadout.AddEquipment("executioner_axe");
-            loadout.AddEquipment("oak_bow");
-            loadout.AddEquipment("war_hammer");
-            loadout.AddEquipment("scout_cloak");
-            loadout.AddEquipment("luck_charm");
-            loadout.AddEquipment("health_potion");
-            loadout.AddEquipment("health_potion");
-            loadout.AddPassive("passive_vitality");
-            loadout.AddPassive("passive_precision");
-            loadout.AddPassive("passive_retaliation");
-            loadout.AddPassive("passive_bulwark");
-            loadout.AddPassive("passive_momentum");
-            loadout.AddPassive("passive_executioner");
-            loadout.AddPassive("passive_opportunist");
-            loadout.AddPassive("passive_renewal");
-            loadout.AddPassive("passive_focus");
-            loadout.AddPassive("passive_ironhide");
+            loadout.Orbs.TryAssignAbility(brakka, CatalogFind.Item(catalog, "orb_heavy_strike"));
+            loadout.Orbs.TryAssignAbility(brakka, CatalogFind.Item(catalog, "orb_challenge"));
+            loadout.Orbs.TryLinkSupport(brakka, CatalogFind.Item(catalog, "orb_heavy_strike"), CatalogFind.Item(catalog, "support_increased_damage"));
+            loadout.Orbs.TryAssignAbility(iona, CatalogFind.Item(catalog, "orb_healing_light"));
+            loadout.Orbs.TryAssignAbility(iona, CatalogFind.Item(catalog, "orb_ward"));
+            loadout.Orbs.TryLinkSupport(iona, CatalogFind.Item(catalog, "orb_healing_light"), CatalogFind.Item(catalog, "support_extended_range"));
+            loadout.Orbs.TryAssignAbility(vex, CatalogFind.Item(catalog, "orb_shadowstep"));
+            loadout.Orbs.TryAssignAbility(vex, CatalogFind.Item(catalog, "orb_hamstring"));
+            loadout.Orbs.TryAssignAbility(orin, CatalogFind.Item(catalog, "orb_fireball"));
+            loadout.Orbs.TryAssignAbility(orin, CatalogFind.Item(catalog, "orb_frost_nova"));
+            loadout.Orbs.TryLinkSupport(orin, CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_area"));
+            loadout.Orbs.TryLinkSupport(orin, CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_burning"));
+            loadout.Orbs.TryLinkSupport(orin, CatalogFind.Item(catalog, "orb_frost_nova"), CatalogFind.Item(catalog, "support_reduced_cost"));
 
-            loadout.TryEquip("brakka_s4", "iron_sword");
-            loadout.TryEquip("brakka_s4", "chain_vest");
-            loadout.TryEquip("brakka_s4", "iron_ring");
-            loadout.TryAssignPassive("brakka_s4", "passive_vitality");
-            loadout.TryAssignPassive("brakka_s4", "passive_bulwark");
-            loadout.TryEquip("iona_s4", "blessed_mace");
-            loadout.TryEquip("iona_s4", "silk_robe");
-            loadout.TryEquip("iona_s4", "pendant_mercy");
-            loadout.TryAssignPassive("iona_s4", "passive_renewal");
-            loadout.TryEquip("vex_s4", "viper_fang");
-            loadout.TryEquip("vex_s4", "leather_coat");
-            loadout.TryAssignPassive("vex_s4", "passive_precision");
-            loadout.TryEquip("orin_s4", "emberwood_staff");
-            loadout.TryEquip("orin_s4", "silk_robe");
-            loadout.TryAssignPassive("orin_s4", "passive_focus");
+            loadout.AddEquipment(CatalogFind.Item(catalog, "iron_sword"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "chain_vest"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "iron_ring"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "blessed_mace"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "silk_robe"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "silk_robe"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "pendant_mercy"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "viper_fang"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "leather_coat"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "emberwood_staff"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "serrated_blade"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "bulwark_plate"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "executioner_axe"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "oak_bow"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "war_hammer"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "scout_cloak"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "luck_charm"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "health_potion"));
+            loadout.AddEquipment(CatalogFind.Item(catalog, "health_potion"));
+            loadout.AddPassive(CatalogFind.Passive(catalog, "passive_vitality"));
+            loadout.AddPassive(CatalogFind.Passive(catalog, "passive_precision"));
+            loadout.AddPassive(CatalogFind.Passive(catalog, "passive_retaliation"));
+            loadout.AddPassive(CatalogFind.Passive(catalog, "passive_bulwark"));
+            loadout.AddPassive(CatalogFind.Passive(catalog, "passive_momentum"));
+            loadout.AddPassive(CatalogFind.Passive(catalog, "passive_executioner"));
+            loadout.AddPassive(CatalogFind.Passive(catalog, "passive_opportunist"));
+            loadout.AddPassive(CatalogFind.Passive(catalog, "passive_renewal"));
+            loadout.AddPassive(CatalogFind.Passive(catalog, "passive_focus"));
+            loadout.AddPassive(CatalogFind.Passive(catalog, "passive_ironhide"));
+
+            loadout.TryEquip(brakka, CatalogFind.Item(catalog, "iron_sword"));
+            loadout.TryEquip(brakka, CatalogFind.Item(catalog, "chain_vest"));
+            loadout.TryEquip(brakka, CatalogFind.Item(catalog, "iron_ring"));
+            loadout.TryAssignPassive(brakka, CatalogFind.Passive(catalog, "passive_vitality"));
+            loadout.TryAssignPassive(brakka, CatalogFind.Passive(catalog, "passive_bulwark"));
+            loadout.TryEquip(iona, CatalogFind.Item(catalog, "blessed_mace"));
+            loadout.TryEquip(iona, CatalogFind.Item(catalog, "silk_robe"));
+            loadout.TryEquip(iona, CatalogFind.Item(catalog, "pendant_mercy"));
+            loadout.TryAssignPassive(iona, CatalogFind.Passive(catalog, "passive_renewal"));
+            loadout.TryEquip(vex, CatalogFind.Item(catalog, "viper_fang"));
+            loadout.TryEquip(vex, CatalogFind.Item(catalog, "leather_coat"));
+            loadout.TryAssignPassive(vex, CatalogFind.Passive(catalog, "passive_precision"));
+            loadout.TryEquip(orin, CatalogFind.Item(catalog, "emberwood_staff"));
+            loadout.TryEquip(orin, CatalogFind.Item(catalog, "silk_robe"));
+            loadout.TryAssignPassive(orin, CatalogFind.Passive(catalog, "passive_focus"));
             return loadout;
         }
 
-        public CharacterBuildLoadout EnsureCharacter(string heroDefId)
+        public CharacterBuildLoadout EnsureCharacter(IActorTemplate hero)
         {
-            if (!this.characters.TryGetValue(heroDefId, out var character))
+            if (hero == null)
             {
-                character = new CharacterBuildLoadout(heroDefId);
-                this.characters[heroDefId] = character;
+                throw new ArgumentNullException(nameof(hero));
             }
 
-            this.Orbs.EnsureCharacter(heroDefId);
-            if (!this.passiveItems.ContainsKey(heroDefId))
+            if (!this.characters.TryGetValue(hero, out CharacterBuildLoadout character))
             {
-                this.passiveItems[heroDefId] = new PassiveItemLoadout();
+                character = new CharacterBuildLoadout(hero);
+                this.characters[hero] = character;
+            }
+
+            this.Orbs.EnsureCharacter(hero);
+            if (!this.passiveItems.ContainsKey(hero))
+            {
+                this.passiveItems[hero] = new PassiveItemLoadout();
             }
 
             return character;
         }
 
-        public IReadOnlyList<Item> PassiveItems(string heroDefId)
+        public IReadOnlyList<Item> PassiveItems(IActorTemplate hero)
         {
-            this.EnsureCharacter(heroDefId);
-            return this.passiveItems[heroDefId].PassiveItems;
+            this.EnsureCharacter(hero);
+            return this.passiveItems[hero].PassiveItems;
         }
 
-        public CharacterBuild Evaluate(string heroDefId)
+        public CharacterBuild Evaluate(IActorTemplate hero)
         {
-            return this.evaluator.Evaluate(heroDefId, this.EnsureCharacter(heroDefId), this.Orbs);
+            return this.evaluator.Evaluate(hero, this.EnsureCharacter(hero), this.Orbs);
         }
 
-        public List<Ability> BuildAbilities(string heroDefId)
+        public List<Ability> BuildAbilities(IActorTemplate hero)
         {
             var abilities = new List<Ability>();
-            foreach (var modified in this.Evaluate(heroDefId).Abilities)
+            foreach (ModifiedAbility modified in this.Evaluate(hero).Abilities)
             {
                 abilities.Add(modified.Runtime);
             }
@@ -148,147 +161,148 @@ namespace Tactics.Runtime.Domain.Builds
             return abilities;
         }
 
-        public int EquipmentCount(string itemId)
+        public int EquipmentCount(IItemTemplate item)
         {
-            return this.CountOf(this.equipmentCounts, itemId);
+            return this.CountOf(this.equipmentCounts, item);
         }
 
-        public int PassiveCount(string passiveId)
+        public int PassiveCount(IPassiveTemplate passive)
         {
-            return this.CountOf(this.passiveCounts, passiveId);
+            return this.CountOf(this.passiveCounts, passive);
         }
 
-        public CompatibilityResult TryEquip(string heroDefId, string itemId)
+        public CompatibilityResult TryEquip(IActorTemplate hero, IItemTemplate item)
         {
-            if (!this.catalog.ItemTemplates.TryGetValue(itemId, out var item))
+            if (item == null || !this.catalog.Contains(item))
             {
                 return CompatibilityResult.Incompatible("Unknown equipment.");
             }
 
             if (item.IsConsumable)
             {
-                return CompatibilityResult.Incompatible($"{item.Name} cannot be equipped.");
+                return CompatibilityResult.Incompatible(item.Name + " cannot be equipped.");
             }
 
-            if (this.EquipmentCount(itemId) <= 0)
+            if (this.EquipmentCount(item) <= 0)
             {
-                return CompatibilityResult.Incompatible($"{item.Name} is not in the party inventory.");
+                return CompatibilityResult.Incompatible(item.Name + " is not in the party inventory.");
             }
 
-            var character = this.EnsureCharacter(heroDefId);
-            string previous = character.Equipment.Get(item.SlotKind);
-            this.RemoveEquipment(itemId);
-            if (!string.IsNullOrEmpty(previous))
+            CharacterBuildLoadout character = this.EnsureCharacter(hero);
+            IItemTemplate previous = character.Equipment.Get(item.SlotKind);
+            this.RemoveEquipment(item);
+            if (previous != null)
             {
                 this.AddEquipment(previous);
             }
 
-            character.Equipment.Set(item.SlotKind, itemId);
+            character.Equipment.Set(item.SlotKind, item);
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryUnequip(string heroDefId, EquipmentSlot slot)
+        public CompatibilityResult TryUnequip(IActorTemplate hero, EquipmentSlot slot)
         {
-            var character = this.EnsureCharacter(heroDefId);
-            string itemId = character.Equipment.Get(slot);
-            if (string.IsNullOrEmpty(itemId))
+            CharacterBuildLoadout character = this.EnsureCharacter(hero);
+            IItemTemplate item = character.Equipment.Get(slot);
+            if (item == null)
             {
                 return CompatibilityResult.Incompatible("That slot is empty.");
             }
 
             character.Equipment.Set(slot, null);
-            this.AddEquipment(itemId);
+            this.AddEquipment(item);
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryAssignPassive(string heroDefId, string passiveId)
+        public CompatibilityResult TryAssignPassive(IActorTemplate hero, IPassiveTemplate passive)
         {
-            if (!this.catalog.PassiveTemplates.TryGetValue(passiveId, out var passive) || string.IsNullOrEmpty(passive.Id))
+            if (passive == null || !this.catalog.Contains(passive))
             {
                 return CompatibilityResult.Incompatible("Unknown Passive Orb.");
             }
 
-            if (this.PassiveCount(passiveId) <= 0)
+            if (this.PassiveCount(passive) <= 0)
             {
-                return CompatibilityResult.Incompatible($"{passive.Name} is not in the party inventory.");
+                return CompatibilityResult.Incompatible(passive.Name + " is not in the party inventory.");
             }
 
-            var character = this.EnsureCharacter(heroDefId);
-            if (character.PassiveOrbIds.Count >= MaxPassiveOrbsPerCharacter)
+            CharacterBuildLoadout character = this.EnsureCharacter(hero);
+            if (character.PassiveOrbs.Count >= MaxPassiveOrbsPerCharacter)
             {
                 return CompatibilityResult.Incompatible("This character already has " + MaxPassiveOrbsPerCharacter + " Passive Orbs.");
             }
 
-            CompatibilityResult assigned = this.passiveItems[heroDefId].TryAssign(this.CreatePassiveItem(passiveId));
+            CompatibilityResult assigned = this.passiveItems[hero].TryAssign(this.CreatePassiveItem(passive));
             if (!assigned.IsCompatible)
             {
                 return assigned;
             }
 
-            this.RemovePassive(passiveId);
-            character.PassiveOrbIds.Add(passiveId);
+            this.RemovePassive(passive);
+            character.PassiveOrbs.Add(passive);
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryUnassignPassive(string heroDefId, string passiveId)
+        public CompatibilityResult TryUnassignPassive(IActorTemplate hero, IPassiveTemplate passive)
         {
-            var character = this.EnsureCharacter(heroDefId);
-            if (!character.PassiveOrbIds.Contains(passiveId))
+            CharacterBuildLoadout character = this.EnsureCharacter(hero);
+            if (!this.ContainsPassive(character.PassiveOrbs, passive))
             {
                 return CompatibilityResult.Incompatible("That Passive Orb is not assigned to this character.");
             }
 
-            CompatibilityResult unassigned = this.passiveItems[heroDefId].TryUnassign(passiveId, out _);
+            IItemTemplate passiveItem = CatalogFind.ItemForPassive(this.catalog, passive);
+            CompatibilityResult unassigned = this.passiveItems[hero].TryUnassign(passiveItem, out _);
             if (!unassigned.IsCompatible)
             {
                 return unassigned;
             }
 
-            character.PassiveOrbIds.Remove(passiveId);
-            this.AddPassive(passiveId);
+            this.RemovePassiveFromList(character.PassiveOrbs, passive);
+            this.AddPassive(passive);
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryUseItem(string itemId)
+        public CompatibilityResult TryUseItem(IItemTemplate item)
         {
-            if (!this.catalog.ItemTemplates.TryGetValue(itemId, out var item))
+            if (item == null || !this.catalog.Contains(item))
             {
                 return CompatibilityResult.Incompatible("Unknown item.");
             }
 
             if (!item.IsConsumable)
             {
-                return CompatibilityResult.Incompatible($"{item.Name} cannot be used.");
+                return CompatibilityResult.Incompatible(item.Name + " cannot be used.");
             }
 
-            if (this.EquipmentCount(itemId) <= 0)
+            if (this.EquipmentCount(item) <= 0)
             {
-                return CompatibilityResult.Incompatible($"{item.Name} is not in the party inventory.");
+                return CompatibilityResult.Incompatible(item.Name + " is not in the party inventory.");
             }
 
-            this.RemoveEquipment(itemId);
+            this.RemoveEquipment(item);
             this.ClearMissingActionBarItems();
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryPlaceActionBarItem(string itemId)
+        public CompatibilityResult TryPlaceActionBarItem(IItemTemplate item)
         {
-            if (!this.catalog.ItemTemplates.TryGetValue(itemId, out var item))
+            if (item == null || !this.catalog.Contains(item))
             {
                 return CompatibilityResult.Incompatible("Unknown item.");
             }
 
             if (!item.IsConsumable)
             {
-                return CompatibilityResult.Incompatible($"{item.Name} cannot be placed on the action bar.");
+                return CompatibilityResult.Incompatible(item.Name + " cannot be placed on the action bar.");
             }
 
-            if (this.EquipmentCount(itemId) <= 0)
+            if (this.EquipmentCount(item) <= 0)
             {
-                return CompatibilityResult.Incompatible($"{item.Name} is not in the party inventory.");
+                return CompatibilityResult.Incompatible(item.Name + " is not in the party inventory.");
             }
 
-            if (this.actionBarItems.Contains(itemId))
+            if (this.ContainsItem(this.actionBarItems, item))
             {
                 return CompatibilityResult.Compatible();
             }
@@ -298,13 +312,13 @@ namespace Tactics.Runtime.Domain.Builds
                 return CompatibilityResult.Incompatible("The action bar has no empty item slots.");
             }
 
-            this.actionBarItems.Add(itemId);
+            this.actionBarItems.Add(item);
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryClearActionBarItem(string itemId)
+        public CompatibilityResult TryClearActionBarItem(IItemTemplate item)
         {
-            if (!this.actionBarItems.Remove(itemId))
+            if (!this.RemoveItem(this.actionBarItems, item))
             {
                 return CompatibilityResult.Incompatible("That item is not on the action bar.");
             }
@@ -312,92 +326,92 @@ namespace Tactics.Runtime.Domain.Builds
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryDropEquipment(string itemId)
+        public CompatibilityResult TryDropEquipment(IItemTemplate item)
         {
-            if (!this.catalog.ItemTemplates.TryGetValue(itemId, out var item))
+            if (item == null || !this.catalog.Contains(item))
             {
                 return CompatibilityResult.Incompatible("Unknown item.");
             }
 
-            if (this.EquipmentCount(itemId) <= 0)
+            if (this.EquipmentCount(item) <= 0)
             {
-                return CompatibilityResult.Incompatible($"{item.Name} is not in the party inventory.");
+                return CompatibilityResult.Incompatible(item.Name + " is not in the party inventory.");
             }
 
-            this.RemoveEquipment(itemId);
+            this.RemoveEquipment(item);
             this.ClearMissingActionBarItems();
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryDropPassive(string passiveId)
+        public CompatibilityResult TryDropPassive(IPassiveTemplate passive)
         {
-            if (!this.catalog.PassiveTemplates.TryGetValue(passiveId, out var passive) || string.IsNullOrEmpty(passive.Id))
+            if (passive == null || !this.catalog.Contains(passive))
             {
                 return CompatibilityResult.Incompatible("Unknown Passive Orb.");
             }
 
-            if (this.PassiveCount(passiveId) <= 0)
+            if (this.PassiveCount(passive) <= 0)
             {
-                return CompatibilityResult.Incompatible($"{passive.Name} is not in the party inventory.");
+                return CompatibilityResult.Incompatible(passive.Name + " is not in the party inventory.");
             }
 
-            this.RemovePassive(passiveId);
+            this.RemovePassive(passive);
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryDropEquipped(string heroDefId, EquipmentSlot slot)
+        public CompatibilityResult TryDropEquipped(IActorTemplate hero, EquipmentSlot slot)
         {
-            string itemId = this.EquippedItemId(heroDefId, slot);
-            var unequip = this.TryUnequip(heroDefId, slot);
+            IItemTemplate item = this.EquippedItem(hero, slot);
+            CompatibilityResult unequip = this.TryUnequip(hero, slot);
             if (!unequip.IsCompatible)
             {
                 return unequip;
             }
 
-            return this.TryDropEquipment(itemId);
+            return this.TryDropEquipment(item);
         }
 
-        public CompatibilityResult TryDropAssignedPassive(string heroDefId, string passiveId)
+        public CompatibilityResult TryDropAssignedPassive(IActorTemplate hero, IPassiveTemplate passive)
         {
-            var unassign = this.TryUnassignPassive(heroDefId, passiveId);
+            CompatibilityResult unassign = this.TryUnassignPassive(hero, passive);
             if (!unassign.IsCompatible)
             {
                 return unassign;
             }
 
-            return this.TryDropPassive(passiveId);
+            return this.TryDropPassive(passive);
         }
 
-        public CompatibilityResult TryTransferEquipment(string fromHeroId, string toHeroId, EquipmentSlot slot)
+        public CompatibilityResult TryTransferEquipment(IActorTemplate fromHero, IActorTemplate toHero, EquipmentSlot slot)
         {
-            var from = this.EnsureCharacter(fromHeroId);
-            string itemId = from.Equipment.Get(slot);
-            if (string.IsNullOrEmpty(itemId))
+            CharacterBuildLoadout from = this.EnsureCharacter(fromHero);
+            IItemTemplate item = from.Equipment.Get(slot);
+            if (item == null)
             {
                 return CompatibilityResult.Incompatible("That slot is empty.");
             }
 
-            var unequip = this.TryUnequip(fromHeroId, slot);
+            CompatibilityResult unequip = this.TryUnequip(fromHero, slot);
             if (!unequip.IsCompatible)
             {
                 return unequip;
             }
 
-            return this.TryEquip(toHeroId, itemId);
+            return this.TryEquip(toHero, item);
         }
 
-        public CompatibilityResult TryTransferPassive(string fromHeroId, string toHeroId, string passiveId)
+        public CompatibilityResult TryTransferPassive(IActorTemplate fromHero, IActorTemplate toHero, IPassiveTemplate passive)
         {
-            var unassign = this.TryUnassignPassive(fromHeroId, passiveId);
+            CompatibilityResult unassign = this.TryUnassignPassive(fromHero, passive);
             if (!unassign.IsCompatible)
             {
                 return unassign;
             }
 
-            var assign = this.TryAssignPassive(toHeroId, passiveId);
+            CompatibilityResult assign = this.TryAssignPassive(toHero, passive);
             if (!assign.IsCompatible)
             {
-                this.TryAssignPassive(fromHeroId, passiveId);
+                this.TryAssignPassive(fromHero, passive);
             }
 
             return assign;
@@ -410,82 +424,89 @@ namespace Tactics.Runtime.Domain.Builds
                 return;
             }
 
-            foreach (var itemId in reward.EquipmentIds)
+            for (int i = 0; i < reward.Equipment.Count; i++)
             {
-                this.AddEquipment(itemId);
+                this.AddEquipment(reward.Equipment[i]);
             }
 
-            foreach (var passiveId in reward.PassiveOrbIds)
+            for (int i = 0; i < reward.PassiveOrbs.Count; i++)
             {
-                this.AddPassive(passiveId);
+                this.AddPassive(reward.PassiveOrbs[i]);
             }
         }
 
-        public string EquippedItemId(string heroDefId, EquipmentSlot slot)
+        public IItemTemplate EquippedItem(IActorTemplate hero, EquipmentSlot slot)
         {
-            return this.EnsureCharacter(heroDefId).Equipment.Get(slot);
+            return this.EnsureCharacter(hero).Equipment.Get(slot);
         }
 
-        private void AddEquipment(string itemId)
+        private void AddEquipment(IItemTemplate item)
         {
-            if (!this.catalog.ItemTemplates.ContainsKey(itemId))
+            if (item == null || !this.catalog.Contains(item))
             {
                 return;
             }
 
-            this.equipmentCounts[itemId] = this.EquipmentCount(itemId) + 1;
-            this.RebuildPool(this.equipmentCounts, this.equipmentPool);
+            this.equipmentCounts[item] = this.EquipmentCount(item) + 1;
+            this.RebuildItemPool(this.equipmentCounts, this.equipmentPool);
         }
 
-        private void AddPassive(string passiveId)
+        private void AddPassive(IPassiveTemplate passive)
         {
-            if (!this.catalog.PassiveTemplates.ContainsKey(passiveId))
+            if (passive == null || !this.catalog.Contains(passive))
             {
                 return;
             }
 
-            this.passiveCounts[passiveId] = this.PassiveCount(passiveId) + 1;
-            this.RebuildPool(this.passiveCounts, this.passivePool);
+            this.passiveCounts[passive] = this.PassiveCount(passive) + 1;
+            this.RebuildPassivePool();
         }
 
-        private void RemoveEquipment(string itemId)
+        private void RemoveEquipment(IItemTemplate item)
         {
-            int next = this.EquipmentCount(itemId) - 1;
+            int next = this.EquipmentCount(item) - 1;
             if (next <= 0)
             {
-                this.equipmentCounts.Remove(itemId);
+                this.equipmentCounts.Remove(item);
             }
             else
             {
-                this.equipmentCounts[itemId] = next;
+                this.equipmentCounts[item] = next;
             }
 
-            this.RebuildPool(this.equipmentCounts, this.equipmentPool);
+            this.RebuildItemPool(this.equipmentCounts, this.equipmentPool);
         }
 
-        private void RemovePassive(string passiveId)
+        private void RemovePassive(IPassiveTemplate passive)
         {
-            int next = this.PassiveCount(passiveId) - 1;
+            int next = this.PassiveCount(passive) - 1;
             if (next <= 0)
             {
-                this.passiveCounts.Remove(passiveId);
+                this.passiveCounts.Remove(passive);
             }
             else
             {
-                this.passiveCounts[passiveId] = next;
+                this.passiveCounts[passive] = next;
             }
 
-            this.RebuildPool(this.passiveCounts, this.passivePool);
+            this.RebuildPassivePool();
         }
 
-        private Item CreatePassiveItem(string passiveId)
+        private Item CreatePassiveItem(IPassiveTemplate passive)
         {
-            return this.catalog.ItemTemplates[passiveId].Create();
+            IItemTemplate item = CatalogFind.ItemForPassive(this.catalog, passive);
+            if (item == null)
+            {
+                throw new InvalidOperationException("No Passive Orb item exists for " + (passive != null ? passive.Id : string.Empty));
+            }
+
+            return item.Create();
         }
 
-        private int CountOf(Dictionary<string, int> counts, string id)
+        private int CountOf<TTemplate>(Dictionary<TTemplate, int> counts, TTemplate template)
+            where TTemplate : class
         {
-            if (string.IsNullOrEmpty(id) || !counts.TryGetValue(id, out int count))
+            if (template == null || !counts.TryGetValue(template, out int count))
             {
                 return 0;
             }
@@ -493,10 +514,10 @@ namespace Tactics.Runtime.Domain.Builds
             return count;
         }
 
-        private void RebuildPool(Dictionary<string, int> counts, List<string> pool)
+        private void RebuildItemPool(Dictionary<IItemTemplate, int> counts, List<IItemTemplate> pool)
         {
             pool.Clear();
-            foreach (var pair in counts)
+            foreach (KeyValuePair<IItemTemplate, int> pair in counts)
             {
                 if (pair.Value > 0)
                 {
@@ -504,7 +525,21 @@ namespace Tactics.Runtime.Domain.Builds
                 }
             }
 
-            pool.Sort(StringComparer.Ordinal);
+            pool.Sort(CompareItems);
+        }
+
+        private void RebuildPassivePool()
+        {
+            this.passivePool.Clear();
+            foreach (KeyValuePair<IPassiveTemplate, int> pair in this.passiveCounts)
+            {
+                if (pair.Value > 0)
+                {
+                    this.passivePool.Add(pair.Key);
+                }
+            }
+
+            this.passivePool.Sort(ComparePassives);
         }
 
         private void ClearMissingActionBarItems()
@@ -516,6 +551,72 @@ namespace Tactics.Runtime.Domain.Builds
                     this.actionBarItems.RemoveAt(i);
                 }
             }
+        }
+
+        private bool ContainsItem(IList<IItemTemplate> items, IItemTemplate item)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (TemplateIdentity<IItemTemplate>.Same(items[i], item))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool RemoveItem(IList<IItemTemplate> items, IItemTemplate item)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (TemplateIdentity<IItemTemplate>.Same(items[i], item))
+                {
+                    items.RemoveAt(i);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool ContainsPassive(IList<IPassiveTemplate> passives, IPassiveTemplate passive)
+        {
+            for (int i = 0; i < passives.Count; i++)
+            {
+                if (TemplateIdentity<IPassiveTemplate>.Same(passives[i], passive))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void RemovePassiveFromList(IList<IPassiveTemplate> passives, IPassiveTemplate passive)
+        {
+            for (int i = 0; i < passives.Count; i++)
+            {
+                if (TemplateIdentity<IPassiveTemplate>.Same(passives[i], passive))
+                {
+                    passives.RemoveAt(i);
+                    return;
+                }
+            }
+        }
+
+        private static int CompareItems(IItemTemplate left, IItemTemplate right)
+        {
+            string leftId = left != null ? left.Id : string.Empty;
+            string rightId = right != null ? right.Id : string.Empty;
+            return string.CompareOrdinal(leftId, rightId);
+        }
+
+        private static int ComparePassives(IPassiveTemplate left, IPassiveTemplate right)
+        {
+            string leftId = left != null ? left.Id : string.Empty;
+            string rightId = right != null ? right.Id : string.Empty;
+            return string.CompareOrdinal(leftId, rightId);
         }
     }
 }

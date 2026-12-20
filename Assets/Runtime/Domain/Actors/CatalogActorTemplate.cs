@@ -1,7 +1,8 @@
-using System;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Passives;
 
 namespace Tactics.Runtime.Domain.Actors
 {
@@ -28,9 +29,9 @@ namespace Tactics.Runtime.Domain.Actors
         public int MoveRange { get; }
         public int Initiative { get; }
         public int AttackRange { get; }
-        public string[] EquipmentIds { get; }
-        public string[] PassiveIds { get; }
-        public string[] StartingAbilityOrbIds { get; }
+        public IItemTemplate[] Equipment { get; }
+        public IPassiveTemplate[] Passives { get; }
+        public IItemTemplate[] StartingAbilityOrbs { get; }
         public IAbilityLoadout[] Abilities { get; }
 
         public CatalogActorTemplate(
@@ -52,9 +53,9 @@ namespace Tactics.Runtime.Domain.Actors
             int moveRange,
             int initiative,
             int attackRange,
-            string[] equipmentIds,
-            string[] passiveIds,
-            string[] startingAbilityOrbIds,
+            IItemTemplate[] equipment,
+            IPassiveTemplate[] passives,
+            IItemTemplate[] startingAbilityOrbs,
             IAbilityLoadout[] abilities)
         {
             this.Id = id ?? string.Empty;
@@ -75,9 +76,9 @@ namespace Tactics.Runtime.Domain.Actors
             this.MoveRange = moveRange;
             this.Initiative = initiative;
             this.AttackRange = attackRange;
-            this.EquipmentIds = TemplateLists.Copy(equipmentIds);
-            this.PassiveIds = TemplateLists.Copy(passiveIds);
-            this.StartingAbilityOrbIds = TemplateLists.Copy(startingAbilityOrbIds);
+            this.Equipment = TemplateLists.Copy(equipment);
+            this.Passives = TemplateLists.Copy(passives);
+            this.StartingAbilityOrbs = TemplateLists.Copy(startingAbilityOrbs);
             this.Abilities = TemplateLists.Copy(abilities);
         }
 

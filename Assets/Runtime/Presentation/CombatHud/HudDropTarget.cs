@@ -1,3 +1,4 @@
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Items;
 
 namespace Tactics.Runtime.Presentation.Hud
@@ -8,17 +9,24 @@ namespace Tactics.Runtime.Presentation.Hud
     public sealed class HudDropTarget
     {
         public string Kind { get; }
-        public string HeroId { get; }
-        public string AbilityOrbId { get; }
+        public IActorTemplate Hero { get; }
+        public IItemTemplate AbilityOrb { get; }
+        public string HeroId => this.Hero != null ? this.Hero.Id : string.Empty;
+        public string AbilityOrbId => this.AbilityOrb != null ? this.AbilityOrb.Id : string.Empty;
         public EquipmentSlot Slot { get; }
         public bool IsEmpty { get; }
 
-        public HudDropTarget(string kind, bool isEmpty, string heroId = null, string abilityOrbId = null, EquipmentSlot slot = EquipmentSlot.Weapon)
+        public HudDropTarget(
+            string kind,
+            bool isEmpty,
+            IActorTemplate hero = null,
+            IItemTemplate abilityOrb = null,
+            EquipmentSlot slot = EquipmentSlot.Weapon)
         {
             this.Kind = kind;
             this.IsEmpty = isEmpty;
-            this.HeroId = heroId;
-            this.AbilityOrbId = abilityOrbId;
+            this.Hero = hero;
+            this.AbilityOrb = abilityOrb;
             this.Slot = slot;
         }
     }

@@ -48,9 +48,9 @@ MonoBehaviour:
   perkEffect: {fileID: 0}
   perkEffects: []
   useEffects: []
-  grantedAbilityId: knives
+  grantedAbility: {fileID: 11400000, guid: 1b4a042952497f2f19a4ef59698528b1, type: 2}
   maxSupportSockets: 4
-  passiveId: 
+  passive: {fileID: 0}
   supportRequiresAnyTags: []
   supportRequiresAllTags: []
   supportForbidsTags: []

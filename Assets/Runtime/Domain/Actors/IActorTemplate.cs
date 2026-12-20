@@ -1,5 +1,7 @@
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Passives;
 
 namespace Tactics.Runtime.Domain.Actors
 {
@@ -26,9 +28,9 @@ namespace Tactics.Runtime.Domain.Actors
         int MoveRange { get; }
         int Initiative { get; }
         int AttackRange { get; }
-        string[] EquipmentIds { get; }
-        string[] PassiveIds { get; }
-        string[] StartingAbilityOrbIds { get; }
+        IItemTemplate[] Equipment { get; }
+        IPassiveTemplate[] Passives { get; }
+        IItemTemplate[] StartingAbilityOrbs { get; }
         IAbilityLoadout[] Abilities { get; }
 
         Actor Create(ActorSpawn spawn);

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Statuses;
@@ -79,7 +80,7 @@ namespace Tactics.Runtime.Domain.Turns
                 {
                     var c = this.units[u];
                     var last = this.order.Count > 0 ? this.order[this.order.Count - 1] : null;
-                    if (last != null && last.side == c.Team && (c.IsHero || this.units[last.units[0]].TemplateId == c.TemplateId))
+                    if (last != null && last.side == c.Team && (c.IsHero || TemplateIdentity<IActorTemplate>.Same(this.units[last.units[0]].Template, c.Template)))
                     {
                         last.units.Add(u);
                     }

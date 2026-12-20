@@ -48,9 +48,9 @@ MonoBehaviour:
   perkEffect: {fileID: 0}
   perkEffects: []
   useEffects: []
-  grantedAbilityId: ice_block
+  grantedAbility: {fileID: 11400000, guid: ee52e63f28b536aa4bb3311d7b8307db, type: 2}
   maxSupportSockets: 4
-  passiveId: 
+  passive: {fileID: 0}
   supportRequiresAnyTags: []
   supportRequiresAllTags: []
   supportForbidsTags: []

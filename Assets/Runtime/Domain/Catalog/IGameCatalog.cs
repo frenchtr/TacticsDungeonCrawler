@@ -10,17 +10,31 @@ using Tactics.Runtime.Domain.Statuses;
 namespace Tactics.Runtime.Domain.Catalog
 {
     /// <summary>
-    /// Catalog of authored combat content, indexed by template id.
+    /// Injected content root for authored combat templates.
     /// </summary>
     public interface IGameCatalog
     {
-        IReadOnlyDictionary<string, IActorTemplate> ActorTemplates { get; }
-        IReadOnlyDictionary<string, IAbilityTemplate> AbilityTemplates { get; }
-        IReadOnlyDictionary<string, IItemTemplate> ItemTemplates { get; }
-        IReadOnlyDictionary<string, IStatusTemplate> StatusTemplates { get; }
-        IReadOnlyDictionary<string, IEncounterTemplate> EncounterTemplates { get; }
-        IReadOnlyDictionary<string, IPassiveTemplate> PassiveTemplates { get; }
-        IReadOnlyDictionary<string, IEffectTemplate> EffectTemplates { get; }
-        IReadOnlyDictionary<string, IAbilityModifierTemplate> ModifierTemplates { get; }
+        IReadOnlyList<IActorTemplate> ActorTemplates { get; }
+        IReadOnlyList<IAbilityTemplate> AbilityTemplates { get; }
+        IReadOnlyList<IItemTemplate> ItemTemplates { get; }
+        IReadOnlyList<IStatusTemplate> StatusTemplates { get; }
+        IReadOnlyList<IEncounterTemplate> EncounterTemplates { get; }
+        IReadOnlyList<IPassiveTemplate> PassiveTemplates { get; }
+        IReadOnlyList<IEffectTemplate> EffectTemplates { get; }
+        IReadOnlyList<IAbilityModifierTemplate> ModifierTemplates { get; }
+        IAbilityTemplate AttackAbility { get; }
+        IAbilityTemplate DefendAbility { get; }
+        IReadOnlyList<IActorTemplate> Slice3Heroes { get; }
+        IReadOnlyList<IActorTemplate> Slice4Heroes { get; }
+        IReadOnlyList<IItemTemplate> VictoryEquipment { get; }
+        IReadOnlyList<IPassiveTemplate> VictoryPassives { get; }
+        IReadOnlyList<IItemTemplate> DefeatEquipment { get; }
+        IReadOnlyList<IPassiveTemplate> DefeatPassives { get; }
+
+        bool Contains(IItemTemplate item);
+        bool Contains(IPassiveTemplate passive);
+        bool Contains(IActorTemplate actor);
+        bool Contains(IEncounterTemplate encounter);
+        IAbilityModifierTemplate ModifierFor(IItemTemplate support);
     }
 }

@@ -1,11 +1,11 @@
-using System;
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Orbs;
 
 namespace Tactics.Runtime.Domain.Items
 {
     /// <summary>
-    /// Prepared Passive Orb item slots. PartyLoadout still assigns PassiveDef ids during this phase.
+    /// Prepared Passive Orb item slots. PartyLoadout assigns Passive Orb templates.
     /// </summary>
     public sealed class PassiveItemLoadout
     {
@@ -34,7 +34,7 @@ namespace Tactics.Runtime.Domain.Items
 
             for (int i = 0; i < this.passiveItems.Count; i++)
             {
-                if (string.Equals(this.passiveItems[i].TemplateId, passiveItem.TemplateId, StringComparison.Ordinal))
+                if (TemplateIdentity<IItemTemplate>.Same(this.passiveItems[i].Template, passiveItem.Template))
                 {
                     return CompatibilityResult.Incompatible(passiveItem.Name + " is already assigned.");
                 }
@@ -44,12 +44,12 @@ namespace Tactics.Runtime.Domain.Items
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryUnassign(string passiveItemId, out Item removed)
+        public CompatibilityResult TryUnassign(IItemTemplate passiveItem, out Item removed)
         {
             removed = null;
             for (int i = 0; i < this.passiveItems.Count; i++)
             {
-                if (string.Equals(this.passiveItems[i].TemplateId, passiveItemId, StringComparison.Ordinal))
+                if (TemplateIdentity<IItemTemplate>.Same(this.passiveItems[i].Template, passiveItem))
                 {
                     removed = this.passiveItems[i];
                     this.passiveItems.RemoveAt(i);

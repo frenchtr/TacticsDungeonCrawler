@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
 
@@ -14,7 +15,7 @@ namespace Tactics.Runtime.Domain.Statuses
         public const int MaxStacks = 3;
 
         public Status Apply(
-            IDictionary<string, Status> statuses,
+            IDictionary<IStatusTemplate, Status> statuses,
             IStatusTemplate definition,
             int duration,
             int amount,
@@ -30,14 +31,15 @@ namespace Tactics.Runtime.Domain.Statuses
                 throw new ArgumentNullException(nameof(definition));
             }
 
-            if (statuses.TryGetValue(definition.Id, out Status existing))
+            Status existing = this.Find(statuses, definition);
+            if (existing != null)
             {
                 existing.Refresh(duration, amount, sourceUid);
                 return existing;
             }
 
             Status created = definition.Create(duration, amount, sourceUid);
-            statuses[definition.Id] = created;
+            statuses[definition] = created;
             return created;
         }
 
@@ -58,7 +60,7 @@ namespace Tactics.Runtime.Domain.Statuses
                 throw new ArgumentNullException(nameof(definition));
             }
 
-            Status existing = this.Find(statuses, definition.Id);
+            Status existing = this.Find(statuses, definition);
             if (existing != null)
             {
                 existing.Refresh(duration, amount, sourceUid);
@@ -100,7 +102,7 @@ namespace Tactics.Runtime.Domain.Statuses
                 0,
                 status.TickDamage,
                 StatKind.None,
-                string.Empty);
+                null);
             status.BindTickEffects(new IEffect[] { resolver.CreateEffect(definition) });
         }
 
@@ -163,17 +165,12 @@ namespace Tactics.Runtime.Domain.Statuses
         }
 
         public StatusTickResult Tick(
-            IDictionary<string, Status> statuses,
+            IDictionary<IStatusTemplate, Status> statuses,
             Actor host,
             Actor source,
             EffectResolver resolver,
             Action<Status, int> applyCompatibilityTickDamage)
         {
-            if (statuses == null)
-            {
-                throw new ArgumentNullException(nameof(statuses));
-            }
-
             if (statuses == null)
             {
                 throw new ArgumentNullException(nameof(statuses));
@@ -194,10 +191,10 @@ namespace Tactics.Runtime.Domain.Statuses
 
             StatusControlFlags flags = this.ReadFlags(list);
             var expired = new List<string>();
-            var keys = new List<string>(statuses.Keys);
+            var keys = new List<IStatusTemplate>(statuses.Keys);
             for (int i = 0; i < keys.Count; i++)
             {
-                string id = keys[i];
+                IStatusTemplate id = keys[i];
                 if (!statuses.TryGetValue(id, out Status status) || status == null)
                 {
                     statuses.Remove(id);
@@ -367,17 +364,17 @@ namespace Tactics.Runtime.Domain.Statuses
             }
         }
 
-        public void RemoveWhere(IDictionary<string, Status> statuses, Func<Status, bool> predicate)
+        public void RemoveWhere(IDictionary<IStatusTemplate, Status> statuses, Func<Status, bool> predicate)
         {
             if (statuses == null || predicate == null)
             {
                 return;
             }
 
-            var keys = new List<string>(statuses.Keys);
+            var keys = new List<IStatusTemplate>(statuses.Keys);
             for (int i = 0; i < keys.Count; i++)
             {
-                string id = keys[i];
+                IStatusTemplate id = keys[i];
                 if (statuses.TryGetValue(id, out Status status) && status != null && predicate(status))
                 {
                     statuses.Remove(id);
@@ -385,9 +382,9 @@ namespace Tactics.Runtime.Domain.Statuses
             }
         }
 
-        public Status Find(IList<Status> statuses, string templateId)
+        public Status Find(IList<Status> statuses, IStatusTemplate template)
         {
-            if (statuses == null || string.IsNullOrEmpty(templateId))
+            if (statuses == null || template == null)
             {
                 return null;
             }
@@ -395,13 +392,36 @@ namespace Tactics.Runtime.Domain.Statuses
             for (int i = 0; i < statuses.Count; i++)
             {
                 Status status = statuses[i];
-                if (status != null && status.TemplateId == templateId)
+                if (status != null && SameTemplate(status.Template, template))
                 {
                     return status;
                 }
             }
 
             return null;
+        }
+
+        public Status Find(IDictionary<IStatusTemplate, Status> statuses, IStatusTemplate template)
+        {
+            if (statuses == null || template == null)
+            {
+                return null;
+            }
+
+            foreach (Status status in statuses.Values)
+            {
+                if (status != null && SameTemplate(status.Template, template))
+                {
+                    return status;
+                }
+            }
+
+            return null;
+        }
+
+        private static bool SameTemplate(IStatusTemplate left, IStatusTemplate right)
+        {
+            return TemplateIdentity<IStatusTemplate>.Same(left, right);
         }
 
         private int TickOne(

@@ -36,19 +36,19 @@ MonoBehaviour:
   moveRange: 6
   initiative: 4
   attackRange: 1
-  equipmentIds:
-  - emberwood_staff
-  - silk_robe
-  passiveIds:
-  - arcane_flow
-  startingAbilityOrbIds: []
+  equipment:
+  - {fileID: 11400000, guid: 74e893cc7aa686928802cdd2a8268b56, type: 2}
+  - {fileID: 11400000, guid: 0981d455ae888e8b6be51f722a25c054, type: 2}
+  passives:
+  - {fileID: 11400000, guid: eb596cf4cd7b6c8458809e3f07d14927, type: 2}
+  startingAbilityOrbs: []
   abilities:
-  - abilityId: firebolt
-    supportIds:
-    - multishot
-    - ignite
-  - abilityId: fireball
-    supportIds:
-    - amplify
-  - abilityId: chill
-    supportIds: []
+  - ability: {fileID: 11400000, guid: be38c33e9dd239012ad9465644c10cff, type: 2}
+    supports:
+    - {fileID: 11400000, guid: cb29eb1c81248e766a9fe103bcff31bf, type: 2}
+    - {fileID: 11400000, guid: b3abcc017daadc9e5a9a9d31f16000c6, type: 2}
+  - ability: {fileID: 11400000, guid: e8d55831f997ddf28ba1adf4762269fa, type: 2}
+    supports:
+    - {fileID: 11400000, guid: 54d05d66dd187e13e91d107e5a14c52e, type: 2}
+  - ability: {fileID: 11400000, guid: f1fc5e2798bf07a54919bd9d08cbc057, type: 2}
+    supports: []

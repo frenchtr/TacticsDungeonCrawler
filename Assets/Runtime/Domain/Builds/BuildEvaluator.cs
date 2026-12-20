@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
@@ -21,16 +22,16 @@ namespace Tactics.Runtime.Domain.Builds
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         }
 
-        public CharacterBuild Evaluate(string heroDefId, CharacterBuildLoadout loadout, PartyOrbLoadout orbs)
+        public CharacterBuild Evaluate(IActorTemplate hero, CharacterBuildLoadout loadout, PartyOrbLoadout orbs)
         {
-            if (!this.catalog.ActorTemplates.TryGetValue(heroDefId, out var hero))
+            if (hero == null)
             {
-                throw new ArgumentException("Unknown hero: " + heroDefId);
+                throw new ArgumentNullException(nameof(hero));
             }
 
             var build = new CharacterBuild
             {
-                HeroDefId = heroDefId,
+                Hero = hero,
                 DisplayName = hero.DisplayName,
                 ClassName = hero.ClassName,
                 Roles = hero.Roles,
@@ -59,17 +60,17 @@ namespace Tactics.Runtime.Domain.Builds
 
             if (loadout != null)
             {
-                this.ApplyItem(build, loadout.Equipment.WeaponId);
-                this.ApplyItem(build, loadout.Equipment.ArmorId);
-                this.ApplyItem(build, loadout.Equipment.AccessoryId);
-                foreach (var passiveId in loadout.PassiveOrbIds)
+                this.ApplyItem(build, loadout.Equipment.Weapon);
+                this.ApplyItem(build, loadout.Equipment.Armor);
+                this.ApplyItem(build, loadout.Equipment.Accessory);
+                foreach (IPassiveTemplate passive in loadout.PassiveOrbs)
                 {
-                    this.ApplyPassive(build, passiveId);
+                    this.ApplyPassive(build, passive);
                 }
             }
 
             build.MaxHp = CombatMath.Max(1, 12 + build.Con * 4);
-            foreach (var contribution in build.Contributions)
+            foreach (StatContribution contribution in build.Contributions)
             {
                 if (contribution.Stat == "Max HP")
                 {
@@ -89,12 +90,12 @@ namespace Tactics.Runtime.Domain.Builds
 
             if (orbs != null)
             {
-                foreach (var modified in orbs.ComposeCharacter(heroDefId))
+                foreach (ModifiedAbility modified in orbs.ComposeCharacter(hero))
                 {
                     Ability ability = AbilityComposition.Clone(modified.Runtime);
                     ability.SetSupportNames(modified.Runtime.SupportNames);
                     AbilityComposition.ApplyMatchingModifiers(ability, build.AbilityPerks, "perk");
-                    build.Abilities.Add(new ModifiedAbility(modified.BaseTemplate, ability, modified.LinkedSupportIds, modified.LinkedSupportNames, modified.Compatibility));
+                    build.Abilities.Add(new ModifiedAbility(modified.BaseTemplate, ability, modified.LinkedSupports, modified.LinkedSupportNames, modified.Compatibility));
                 }
             }
 
@@ -103,7 +104,7 @@ namespace Tactics.Runtime.Domain.Builds
 
         private void ResolveAttackRange(CharacterBuild build)
         {
-            foreach (var item in build.EquippedItems)
+            foreach (IItemTemplate item in build.EquippedItems)
             {
                 if (item.SlotKind == EquipmentSlot.Weapon && item.Range > 0)
                 {
@@ -115,22 +116,22 @@ namespace Tactics.Runtime.Domain.Builds
 
         private void AddInnateAbilities(CharacterBuild build)
         {
-            var attack = InnateAbilities.CreateAttackAbility(this.catalog, build.AttackRange);
-            var defend = InnateAbilities.CreateDefendAbility(this.catalog);
-            var noSupports = new List<string>();
+            Ability attack = InnateAbilities.CreateAttackAbility(this.catalog, build.AttackRange);
+            Ability defend = InnateAbilities.CreateDefendAbility(this.catalog);
+            var noSupports = new List<IItemTemplate>();
+            var noSupportNames = new List<string>();
             var compatible = new List<CompatibilityResult>();
-            build.Abilities.Add(new ModifiedAbility(this.catalog.AbilityTemplates[InnateAbilities.AttackId], attack, noSupports, noSupports, compatible));
-            build.Abilities.Add(new ModifiedAbility(this.catalog.AbilityTemplates[InnateAbilities.DefendId], defend, noSupports, noSupports, compatible));
+            build.Abilities.Add(new ModifiedAbility(this.catalog.AttackAbility, attack, noSupports, noSupportNames, compatible));
+            build.Abilities.Add(new ModifiedAbility(this.catalog.DefendAbility, defend, noSupports, noSupportNames, compatible));
         }
 
-        private void ApplyItem(CharacterBuild build, string itemId)
+        private void ApplyItem(CharacterBuild build, IItemTemplate item)
         {
-            if (string.IsNullOrEmpty(itemId) || !this.catalog.ItemTemplates.TryGetValue(itemId, out var item))
+            if (item == null)
             {
                 return;
             }
 
-            build.EquipmentIds.Add(itemId);
             build.EquippedItems.Add(item);
             this.AddStat(build, item.Name, "STR", item.Str, refBuild => build.Str += item.Str);
             this.AddStat(build, item.Name, "DEX", item.Dex, _ => build.Dex += item.Dex);
@@ -170,14 +171,14 @@ namespace Tactics.Runtime.Domain.Builds
             }
         }
 
-        private void ApplyPassive(CharacterBuild build, string passiveId)
+        private void ApplyPassive(CharacterBuild build, IPassiveTemplate passive)
         {
-            if (string.IsNullOrEmpty(passiveId) || !this.catalog.PassiveTemplates.TryGetValue(passiveId, out var passive))
+            if (passive == null)
             {
                 return;
             }
 
-            build.PassiveOrbIds.Add(passiveId);
+            build.PassiveOrbs.Add(passive);
             build.Passives.Add(passive);
             if (passive.Effect == PassiveEffectKind.MaxHealth)
             {
@@ -255,7 +256,7 @@ namespace Tactics.Runtime.Domain.Builds
         private int Sum(CharacterBuild build, string stat)
         {
             int total = 0;
-            foreach (var contribution in build.Contributions)
+            foreach (StatContribution contribution in build.Contributions)
             {
                 if (contribution.Stat == stat)
                 {

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Passives;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content
@@ -52,9 +54,9 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private EffectTemplate[] useEffects;
 
         [Header("Orb Fields")]
-        [SerializeField] private string grantedAbilityId;
+        [SerializeField] private AbilityTemplate grantedAbility;
         [SerializeField] private int maxSupportSockets;
-        [SerializeField] private string passiveId;
+        [SerializeField] private PassiveTemplate passive;
         [SerializeField] private string[] supportRequiresAnyTags;
         [SerializeField] private string[] supportRequiresAllTags;
         [SerializeField] private string[] supportForbidsTags;
@@ -106,9 +108,9 @@ namespace Tactics.Runtime.Presentation.Content
         public IEffectTemplate PerkEffect => this.perkEffect;
         public IReadOnlyList<IEffectTemplate> PerkEffects => CopyEffects(this.perkEffects, this.perkEffect);
         public IReadOnlyList<IEffectTemplate> UseEffects => CopyEffects(this.useEffects, null);
-        public string GrantedAbilityId => this.grantedAbilityId ?? string.Empty;
+        public IAbilityTemplate GrantedAbility => this.grantedAbility;
         public int MaxSupportSockets => this.maxSupportSockets;
-        public string PassiveId => this.passiveId ?? string.Empty;
+        public IPassiveTemplate Passive => this.passive;
         public string[] SupportRequiresAnyTags => this.supportRequiresAnyTags ?? Array.Empty<string>();
         public string[] SupportRequiresAllTags => this.supportRequiresAllTags ?? Array.Empty<string>();
         public string[] SupportForbidsTags => this.supportForbidsTags ?? Array.Empty<string>();
@@ -173,9 +175,7 @@ namespace Tactics.Runtime.Presentation.Content
             this.perkEffect = perkEffectAsset;
             this.perkEffects = perkEffectAssets ?? Array.Empty<EffectTemplate>();
             this.useEffects = useEffectAssets ?? Array.Empty<EffectTemplate>();
-            this.grantedAbilityId = template.GrantedAbilityId;
             this.maxSupportSockets = template.MaxSupportSockets;
-            this.passiveId = template.PassiveId;
             this.supportRequiresAnyTags = Copy(template.SupportRequiresAnyTags);
             this.supportRequiresAllTags = Copy(template.SupportRequiresAllTags);
             this.supportForbidsTags = Copy(template.SupportForbidsTags);
@@ -192,6 +192,12 @@ namespace Tactics.Runtime.Presentation.Content
             this.supportDuration = template.SupportDuration;
             this.supportDamageMultiplier = template.SupportDamageMultiplier;
             this.icon = iconSprite;
+        }
+
+        public void SetOrbLinks(AbilityTemplate grantedAbilityAsset, PassiveTemplate passiveAsset)
+        {
+            this.grantedAbility = grantedAbilityAsset;
+            this.passive = passiveAsset;
         }
 
         private static IReadOnlyList<IEffectTemplate> CopyEffects(EffectTemplate[] source, EffectTemplate fallback)

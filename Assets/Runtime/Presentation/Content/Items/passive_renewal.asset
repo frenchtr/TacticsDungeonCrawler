@@ -48,9 +48,9 @@ MonoBehaviour:
   perkEffect: {fileID: 0}
   perkEffects: []
   useEffects: []
-  grantedAbilityId: 
+  grantedAbility: {fileID: 0}
   maxSupportSockets: 0
-  passiveId: passive_renewal
+  passive: {fileID: 11400000, guid: e30886e8d1e6714b990c406026c70622, type: 2}
   supportRequiresAnyTags: []
   supportRequiresAllTags: []
   supportForbidsTags: []

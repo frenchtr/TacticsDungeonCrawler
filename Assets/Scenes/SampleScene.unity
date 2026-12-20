@@ -488,7 +488,7 @@ MonoBehaviour:
   floatingTextPrefab: {fileID: 349681451676465660, guid: 6a6368672290c445f93084408775b218, type: 3}
   sun: {fileID: 410087040}
   catalogAsset: {fileID: 11400000, guid: 0299ce78da7790a6a95bd2e6c13f4ca9, type: 2}
-  encounterId: slice1
+  encounter: {fileID: 11400000, guid: ee4d8f9ef9f50777d8e362fcc799c0db, type: 2}
   showEncounterSelect: 1
   rules:
     startAp: 6

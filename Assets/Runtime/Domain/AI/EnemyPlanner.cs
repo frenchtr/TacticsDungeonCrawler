@@ -99,7 +99,7 @@ namespace Tactics.Runtime.Domain.AI
                 }
 
                 var sp = this.actions.Spec(uid, i);
-                if (sp.TemplateId == "defend")
+                if (InnateAbilities.IsInnate(sp) && sp.TemplateId == InnateAbilities.DefendId)
                 {
                     continue;
                 }
@@ -170,7 +170,7 @@ namespace Tactics.Runtime.Domain.AI
                 }
 
                 var ability = this.actions.Spec(c.Uid, i);
-                if (ability.TemplateId == "defend")
+                if (InnateAbilities.IsInnate(ability) && ability.TemplateId == InnateAbilities.DefendId)
                 {
                     continue;
                 }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
 using Tactics.Runtime.Domain.Passives;
@@ -11,7 +12,8 @@ namespace Tactics.Runtime.Domain.Builds
     /// </summary>
     public sealed class CharacterBuild
     {
-        public string HeroDefId { get; set; }
+        public IActorTemplate Hero { get; set; }
+        public string HeroDefId => this.Hero != null ? this.Hero.Id : string.Empty;
         public string DisplayName { get; set; }
         public string ClassName { get; set; }
         public string Roles { get; set; }
@@ -33,8 +35,7 @@ namespace Tactics.Runtime.Domain.Builds
         public int Initiative { get; set; }
         public int AttackRange { get; set; } = 1;
         public List<StatContribution> Contributions { get; } = new List<StatContribution>();
-        public List<string> EquipmentIds { get; } = new List<string>();
-        public List<string> PassiveOrbIds { get; } = new List<string>();
+        public List<IPassiveTemplate> PassiveOrbs { get; } = new List<IPassiveTemplate>();
         public List<IPassiveTemplate> Passives { get; } = new List<IPassiveTemplate>();
         public List<IAbilityModifierTemplate> AbilityPerks { get; } = new List<IAbilityModifierTemplate>();
         public List<IItemTemplate> EquippedItems { get; } = new List<IItemTemplate>();

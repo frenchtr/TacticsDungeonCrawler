@@ -36,11 +36,11 @@ MonoBehaviour:
   moveRange: 5
   initiative: 7
   attackRange: 1
-  equipmentIds: []
-  passiveIds: []
-  startingAbilityOrbIds: []
+  equipment: []
+  passives: []
+  startingAbilityOrbs: []
   abilities:
-  - abilityId: s2_step
-    supportIds: []
-  - abilityId: s2_hamstring
-    supportIds: []
+  - ability: {fileID: 11400000, guid: 214a46def8738977585531f01d3fdad0, type: 2}
+    supports: []
+  - ability: {fileID: 11400000, guid: 7e6a719201d5c2d5ab081ac2d3fa2aff, type: 2}
+    supports: []

@@ -189,7 +189,7 @@ namespace Tactics.Runtime.Domain.Combat
                         0,
                         n,
                         StatKind.None,
-                        string.Empty);
+                        null);
                     EffectContext context = EffectContext.ForActor(
                         src,
                         src,
@@ -403,7 +403,7 @@ namespace Tactics.Runtime.Domain.Combat
                 }
                 else if (e.Kind == EffectKind.Status && this.enc.Statuses)
                 {
-                    sb.Append($"\nApplies {this.catalog.StatusTemplates[e.StatusId].Name} ({e.Duration + sp.DurationBonus} turns)");
+                    sb.Append($"\nApplies {(e.Status != null ? e.Status.Name : "status")} ({e.Duration + sp.DurationBonus} turns)");
                 }
             }
 

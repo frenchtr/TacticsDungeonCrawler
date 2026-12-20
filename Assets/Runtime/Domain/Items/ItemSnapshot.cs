@@ -1,3 +1,5 @@
+using Tactics.Runtime.Domain.Abilities;
+
 namespace Tactics.Runtime.Domain.Items
 {
     /// <summary>
@@ -5,7 +7,8 @@ namespace Tactics.Runtime.Domain.Items
     /// </summary>
     public sealed class ItemSnapshot
     {
-        public string TemplateId { get; }
+        public IItemTemplate Template { get; }
+        public string TemplateId => this.Template != null ? this.Template.Id : string.Empty;
         public string Name { get; }
         public string Slot { get; }
         public string Description { get; }
@@ -22,11 +25,11 @@ namespace Tactics.Runtime.Domain.Items
         public int StackCount { get; }
         public ItemKind Kind { get; }
         public ItemSlot ItemSlot { get; }
-        public string GrantedAbilityId { get; }
+        public IAbilityTemplate GrantedAbility { get; }
         public int LinkedSupportCount { get; }
 
         public ItemSnapshot(
-            string templateId,
+            IItemTemplate template,
             string name,
             string slot,
             string description,
@@ -43,10 +46,10 @@ namespace Tactics.Runtime.Domain.Items
             int stackCount,
             ItemKind kind = ItemKind.Equipment,
             ItemSlot itemSlot = ItemSlot.Weapon,
-            string grantedAbilityId = "",
+            IAbilityTemplate grantedAbility = null,
             int linkedSupportCount = 0)
         {
-            this.TemplateId = templateId;
+            this.Template = template;
             this.Name = name;
             this.Slot = slot;
             this.Description = description;
@@ -63,7 +66,7 @@ namespace Tactics.Runtime.Domain.Items
             this.StackCount = stackCount;
             this.Kind = kind;
             this.ItemSlot = itemSlot;
-            this.GrantedAbilityId = grantedAbilityId ?? string.Empty;
+            this.GrantedAbility = grantedAbility;
             this.LinkedSupportCount = linkedSupportCount;
         }
     }

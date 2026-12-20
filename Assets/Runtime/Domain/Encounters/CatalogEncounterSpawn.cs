@@ -1,3 +1,5 @@
+using Tactics.Runtime.Domain.Actors;
+
 namespace Tactics.Runtime.Domain.Encounters
 {
     /// <summary>
@@ -5,13 +7,13 @@ namespace Tactics.Runtime.Domain.Encounters
     /// </summary>
     public sealed class CatalogEncounterSpawn : IEncounterSpawn
     {
-        public string ActorId { get; }
+        public IActorTemplate Actor { get; }
         public int X { get; }
         public int Z { get; }
 
-        public CatalogEncounterSpawn(string actorId, int x, int z)
+        public CatalogEncounterSpawn(IActorTemplate actor, int x, int z)
         {
-            this.ActorId = actorId ?? string.Empty;
+            this.Actor = actor;
             this.X = x;
             this.Z = z;
         }

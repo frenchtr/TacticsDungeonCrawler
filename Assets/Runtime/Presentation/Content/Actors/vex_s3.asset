@@ -36,11 +36,11 @@ MonoBehaviour:
   moveRange: 5
   initiative: 7
   attackRange: 1
-  equipmentIds:
-  - viper_fang
-  - leather_coat
-  passiveIds: []
-  startingAbilityOrbIds:
-  - orb_backstab
-  - orb_kidney_shot
+  equipment:
+  - {fileID: 11400000, guid: b6b6c98a87ffd7ed095168ce010f9043, type: 2}
+  - {fileID: 11400000, guid: 7bb98f077bcad9f0bb14495d600d9897, type: 2}
+  passives: []
+  startingAbilityOrbs:
+  - {fileID: 11400000, guid: ae13ffbe8ea173110b2943bfb8e957cf, type: 2}
+  - {fileID: 11400000, guid: fe7cb576a7fa17dbaa7db46a4bad9183, type: 2}
   abilities: []

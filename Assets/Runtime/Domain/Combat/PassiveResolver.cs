@@ -82,7 +82,7 @@ namespace Tactics.Runtime.Domain.Combat
                     0,
                     target.RetaliationDamage,
                     StatKind.None,
-                    string.Empty);
+                    null);
                 EffectContext context = EffectContext.ForActor(
                     target,
                     source,
@@ -146,7 +146,7 @@ namespace Tactics.Runtime.Domain.Combat
                         0,
                         0,
                         StatKind.None,
-                        string.Empty);
+                        null);
                     EffectContext context = EffectContext.ForActor(
                         source,
                         source,
@@ -186,7 +186,7 @@ namespace Tactics.Runtime.Domain.Combat
                         0,
                         source.AfterHealAp,
                         StatKind.None,
-                        string.Empty);
+                        null);
                     EffectContext context = EffectContext.ForActor(
                         source,
                         source,
@@ -239,7 +239,7 @@ namespace Tactics.Runtime.Domain.Combat
                     0,
                     0,
                     StatKind.None,
-                    string.Empty);
+                    null);
                 EffectContext context = EffectContext.ForActor(
                     unit,
                     unit,

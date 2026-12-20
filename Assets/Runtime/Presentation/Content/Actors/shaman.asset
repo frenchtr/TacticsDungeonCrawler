@@ -36,11 +36,11 @@ MonoBehaviour:
   moveRange: 4
   initiative: 2
   attackRange: 1
-  equipmentIds: []
-  passiveIds: []
-  startingAbilityOrbIds: []
+  equipment: []
+  passives: []
+  startingAbilityOrbs: []
   abilities:
-  - abilityId: mend
-    supportIds: []
-  - abilityId: hex
-    supportIds: []
+  - ability: {fileID: 11400000, guid: 602ed11e071880ff7a569e67bc1cf8b2, type: 2}
+    supports: []
+  - ability: {fileID: 11400000, guid: a02b1e8e0d0c2315893706f379ca34e5, type: 2}
+    supports: []

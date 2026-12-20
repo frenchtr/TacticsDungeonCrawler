@@ -36,9 +36,9 @@ MonoBehaviour:
   moveRange: 3
   initiative: 1
   attackRange: 1
-  equipmentIds: []
-  passiveIds: []
-  startingAbilityOrbIds: []
+  equipment: []
+  passives: []
+  startingAbilityOrbs: []
   abilities:
-  - abilityId: ground_slam
-    supportIds: []
+  - ability: {fileID: 11400000, guid: d7551a2c8df657323ac6c84ba7db4ec4, type: 2}
+    supports: []

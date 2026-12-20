@@ -85,7 +85,7 @@ namespace Tactics.Runtime.Domain.Abilities
                 throw new ArgumentNullException(nameof(catalog));
             }
 
-            Ability attack = Create(catalog.AbilityTemplates[Combat.InnateAbilities.AttackId]);
+            Ability attack = Create(catalog.AttackAbility);
             attack.ConfigureInnateAttack(range);
             return attack;
         }
@@ -97,7 +97,7 @@ namespace Tactics.Runtime.Domain.Abilities
                 throw new ArgumentNullException(nameof(catalog));
             }
 
-            return Create(catalog.AbilityTemplates[Combat.InnateAbilities.DefendId]);
+            return Create(catalog.DefendAbility);
         }
     }
 }

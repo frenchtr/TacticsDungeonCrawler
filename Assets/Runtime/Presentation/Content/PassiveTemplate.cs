@@ -1,5 +1,6 @@
 using System;
 using Tactics.Runtime.Domain.Passives;
+using Tactics.Runtime.Domain.Statuses;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content
@@ -22,7 +23,7 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private int onKillActionPoints;
         [SerializeField] private int turnStartHeal;
         [SerializeField] private int firstSpellDiscount;
-        [SerializeField] private string[] bonusVsStatusIds;
+        [SerializeField] private StatusTemplate[] bonusVsStatuses;
         [SerializeField] private float bonusMultiplier = 1f;
 
         [Header("Effects")]
@@ -39,7 +40,7 @@ namespace Tactics.Runtime.Presentation.Content
         public int OnKillActionPoints => this.onKillActionPoints;
         public int TurnStartHeal => this.turnStartHeal;
         public int FirstSpellDiscount => this.firstSpellDiscount;
-        public string[] BonusVsStatusIds => this.bonusVsStatusIds ?? Array.Empty<string>();
+        public IStatusTemplate[] BonusVsStatuses => this.CopyStatuses();
         public float BonusMultiplier => this.bonusMultiplier;
         public Sprite Icon => this.icon;
 
@@ -56,10 +57,30 @@ namespace Tactics.Runtime.Presentation.Content
             this.onKillActionPoints = template.OnKillActionPoints;
             this.turnStartHeal = template.TurnStartHeal;
             this.firstSpellDiscount = template.FirstSpellDiscount;
-            this.bonusVsStatusIds = Copy(template.BonusVsStatusIds);
             this.bonusMultiplier = template.BonusMultiplier;
             this.effects = effectAssets ?? Array.Empty<EffectTemplate>();
             this.icon = iconSprite;
+        }
+
+        public void SetBonusVsStatuses(StatusTemplate[] statuses)
+        {
+            this.bonusVsStatuses = statuses ?? Array.Empty<StatusTemplate>();
+        }
+
+        private IStatusTemplate[] CopyStatuses()
+        {
+            if (this.bonusVsStatuses == null || this.bonusVsStatuses.Length == 0)
+            {
+                return Array.Empty<IStatusTemplate>();
+            }
+
+            var copy = new IStatusTemplate[this.bonusVsStatuses.Length];
+            for (int i = 0; i < this.bonusVsStatuses.Length; i++)
+            {
+                copy[i] = this.bonusVsStatuses[i];
+            }
+
+            return copy;
         }
 
         private static string[] Copy(string[] source)

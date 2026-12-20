@@ -25,7 +25,7 @@ namespace Tactics.Tests.EditMode.Combat
         public CombatTestWorld(string encounterId, GameCatalog catalog, PartyOrbLoadout orbLoadout, PartyLoadout partyLoadout)
         {
             this.Session = new CombatSession(
-                encounterId,
+                CatalogFind.Encounter(catalog, encounterId),
                 new CombatRules(),
                 0f,
                 catalog,

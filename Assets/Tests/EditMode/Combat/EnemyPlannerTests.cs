@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Tactics.Runtime.Domain.AI;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Catalog;
 
 namespace Tactics.Tests.EditMode.Combat
 {
@@ -99,7 +100,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(world.Enemies("skirmisher")[1], new HexCoord(3, -2));
             world.Ready(bruiser);
             mage.SetHp(3);
-            bruiser.AddStatus("taunt", 1, 0, warrior.Uid);
+            bruiser.AddStatus(CatalogFind.Status(world.Session.Catalog, "taunt"), 1, 0, warrior.Uid);
             bruiser.BeginTurn(true);
             world.Ready(bruiser);
             var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);

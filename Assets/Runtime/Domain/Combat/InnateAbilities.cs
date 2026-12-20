@@ -12,6 +12,16 @@ namespace Tactics.Runtime.Domain.Combat
         public const string AttackId = "attack";
         public const string DefendId = "defend";
 
+        public static bool IsInnate(Ability ability)
+        {
+            return ability != null && IsInnate(ability.Template);
+        }
+
+        public static bool IsInnate(IAbilityTemplate template)
+        {
+            return template != null && (template.Id == AttackId || template.Id == DefendId);
+        }
+
         public static bool IsInnate(string abilityId)
         {
             return abilityId == AttackId || abilityId == DefendId;
@@ -42,7 +52,7 @@ namespace Tactics.Runtime.Domain.Combat
 
             foreach (Ability ability in granted)
             {
-                if (ability == null || IsInnate(ability.TemplateId))
+                if (ability == null || IsInnate(ability))
                 {
                     continue;
                 }

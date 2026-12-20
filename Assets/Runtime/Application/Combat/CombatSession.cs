@@ -17,7 +17,6 @@ namespace Tactics.Runtime.Application.Combat
 {
     public class CombatSession
     {
-        public string EncounterId { get; }
         public IEncounterTemplate Encounter { get; }
         public CombatRules Rules { get; }
         public float EnemyStepDelay { get; }
@@ -59,27 +58,27 @@ namespace Tactics.Runtime.Application.Combat
         private bool isPlayerPhaseOpen;
         private readonly CombatRandom random;
 
-        public CombatSession(string encounterId, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random)
-            : this(encounterId, rules, enemyStepDelay, catalog, random, null)
+        public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random)
+            : this(encounter, rules, enemyStepDelay, catalog, random, null)
         {
         }
 
-        public CombatSession(string encounterId, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout)
-            : this(encounterId, rules, enemyStepDelay, catalog, random, orbLoadout, null)
+        public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout)
+            : this(encounter, rules, enemyStepDelay, catalog, random, orbLoadout, null)
         {
         }
 
-        public CombatSession(string encounterId, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout, PartyLoadout partyLoadout)
+        public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout, PartyLoadout partyLoadout)
         {
-            this.EncounterId = encounterId;
             this.Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
-            if (!this.Catalog.EncounterTemplates.TryGetValue(encounterId, out IEncounterTemplate enc))
+            if (encounter == null)
             {
-                throw new ArgumentException("Unknown encounter: " + encounterId);
+                throw new ArgumentNullException(nameof(encounter));
             }
 
-            this.Encounter = enc;
+            this.Encounter = encounter;
+            IEncounterTemplate enc = encounter;
             this.Rules = rules ?? new CombatRules();
             this.EnemyStepDelay = enemyStepDelay;
             this.PartyLoadout = partyLoadout;
@@ -115,15 +114,15 @@ namespace Tactics.Runtime.Application.Combat
             foreach (var h in this.Encounter.Heroes)
             {
                 uid++;
-                var unit = this.Spawn("hero", h.ActorId, new HexCoord(h.X, h.Z), uid);
+                var unit = this.Spawn("hero", h.Actor, new HexCoord(h.X, h.Z), uid);
                 if (this.PartyLoadout != null)
                 {
-                    unit.ApplyBuild(this.PartyLoadout.Evaluate(h.ActorId), this.Rules);
-                    unit.ReplaceAbilities(this.PartyLoadout.BuildAbilities(h.ActorId));
+                    unit.ApplyBuild(this.PartyLoadout.Evaluate(h.Actor), this.Rules);
+                    unit.ReplaceAbilities(this.PartyLoadout.BuildAbilities(h.Actor));
                 }
                 else if (this.OrbLoadout != null)
                 {
-                    unit.AppendAbilities(this.OrbLoadout.BuildAbilities(h.ActorId));
+                    unit.AppendAbilities(this.OrbLoadout.BuildAbilities(h.Actor));
                 }
 
                 this.HeroUids.Add(uid);
@@ -133,7 +132,7 @@ namespace Tactics.Runtime.Application.Combat
             foreach (var e in this.Encounter.Enemies)
             {
                 uid++;
-                var unit = this.Spawn("enemy", e.ActorId, new HexCoord(e.X, e.Z), uid);
+                var unit = this.Spawn("enemy", e.Actor, new HexCoord(e.X, e.Z), uid);
                 this.EnemyUids.Add(uid);
                 this.Units[uid] = unit;
             }
@@ -160,11 +159,11 @@ namespace Tactics.Runtime.Application.Combat
             }
         }
 
-        private Actor Spawn(string team, string defId, HexCoord cell, int uid)
+        private Actor Spawn(string team, IActorTemplate template, HexCoord cell, int uid)
         {
-            if (!this.Catalog.ActorTemplates.TryGetValue(defId, out IActorTemplate template))
+            if (template == null)
             {
-                throw new ArgumentException("Unknown actor template: " + defId);
+                throw new ArgumentException("Encounter spawn is missing an actor template.");
             }
 
             return template.Create(new ActorSpawn(uid, team, cell, this.Rules, this.Encounter, this.random, this.Catalog));

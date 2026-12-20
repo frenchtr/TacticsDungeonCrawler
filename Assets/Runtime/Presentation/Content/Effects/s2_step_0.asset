@@ -19,4 +19,4 @@ MonoBehaviour:
   duration: 0
   amount: 0
   stat: 0
-  statusId: 
+  status: {fileID: 0}

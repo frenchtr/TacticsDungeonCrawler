@@ -38,34 +38,34 @@ MonoBehaviour:
   orbs: 0
   builds: 0
   heroes:
-  - actorId: brakka
+  - actor: {fileID: 11400000, guid: b03765f401ab97c77a88bdfe4ec75205, type: 2}
     x: -4
     z: 2
-  - actorId: iona
+  - actor: {fileID: 11400000, guid: 1a83e258b5385b490b283e31fb6324e5, type: 2}
     x: -3
     z: 2
-  - actorId: vex
+  - actor: {fileID: 11400000, guid: ab477986d97616f328e0d03457942c1c, type: 2}
     x: -4
     z: 1
-  - actorId: orin
+  - actor: {fileID: 11400000, guid: 83593328ded045c78b5e3c3cf18ae4d0, type: 2}
     x: -3
     z: 3
   enemies:
-  - actorId: grunt
+  - actor: {fileID: 11400000, guid: 05cac5b0a28b8972e95c97eb9cb51057, type: 2}
     x: 3
     z: 0
-  - actorId: grunt
+  - actor: {fileID: 11400000, guid: 05cac5b0a28b8972e95c97eb9cb51057, type: 2}
     x: 3
     z: 2
-  - actorId: archer
+  - actor: {fileID: 11400000, guid: 275789f626fecd1bfa3634c7ccd3801f, type: 2}
     x: 4
     z: -2
-  - actorId: archer
+  - actor: {fileID: 11400000, guid: 275789f626fecd1bfa3634c7ccd3801f, type: 2}
     x: 3
     z: -2
-  - actorId: shaman
+  - actor: {fileID: 11400000, guid: 22089114350cdac0aa7b08bb03d253f1, type: 2}
     x: 4
     z: 1
-  - actorId: brute
+  - actor: {fileID: 11400000, guid: 9b6132e4e5f1695adb0e70de84024b36, type: 2}
     x: 4
     z: 0

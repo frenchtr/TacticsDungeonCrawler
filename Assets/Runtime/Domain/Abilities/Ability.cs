@@ -19,7 +19,8 @@ namespace Tactics.Runtime.Domain.Abilities
         private readonly List<string> supportNames;
         private readonly List<string> perkNames;
 
-        public string TemplateId { get; }
+        public IAbilityTemplate Template { get; }
+        public string TemplateId => this.Template != null ? this.Template.Id : string.Empty;
         public string Name { get; private set; }
         public string Icon { get; }
         public string Description { get; private set; }
@@ -44,7 +45,7 @@ namespace Tactics.Runtime.Domain.Abilities
 
         private Ability(IAbilityTemplate definition)
         {
-            this.TemplateId = definition.Id;
+            this.Template = definition;
             this.Name = definition.Name;
             this.Icon = definition.Icon;
             this.Description = definition.Description;
@@ -70,7 +71,7 @@ namespace Tactics.Runtime.Domain.Abilities
 
         private Ability(Ability source)
         {
-            this.TemplateId = source.TemplateId;
+            this.Template = source.Template;
             this.Name = source.Name;
             this.Icon = source.Icon;
             this.Description = source.Description;
@@ -243,7 +244,7 @@ namespace Tactics.Runtime.Domain.Abilities
                 current.Duration,
                 current.Amount,
                 stat,
-                current.StatusId);
+                current.Status);
         }
 
         /// <summary>

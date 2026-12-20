@@ -19,4 +19,4 @@ MonoBehaviour:
   duration: 2
   amount: 0
   stat: 0
-  statusId: weaken
+  status: {fileID: 11400000, guid: 9d30be0f3f7bb397883f8a263191e3d7, type: 2}

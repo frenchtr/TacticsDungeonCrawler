@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Effects;
+using Tactics.Runtime.Domain.Passives;
 
 namespace Tactics.Runtime.Domain.Items
 {
@@ -43,9 +45,9 @@ namespace Tactics.Runtime.Domain.Items
         IEffectTemplate PerkEffect { get; }
         IReadOnlyList<IEffectTemplate> PerkEffects { get; }
         IReadOnlyList<IEffectTemplate> UseEffects { get; }
-        string GrantedAbilityId { get; }
+        IAbilityTemplate GrantedAbility { get; }
         int MaxSupportSockets { get; }
-        string PassiveId { get; }
+        IPassiveTemplate Passive { get; }
         string[] SupportRequiresAnyTags { get; }
         string[] SupportRequiresAllTags { get; }
         string[] SupportForbidsTags { get; }

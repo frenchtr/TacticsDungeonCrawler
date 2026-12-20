@@ -24,6 +24,6 @@ MonoBehaviour:
   onKillActionPoints: 0
   turnStartHeal: 2
   firstSpellDiscount: 0
-  bonusVsStatusIds: []
+  bonusVsStatuses: []
   bonusMultiplier: 1
   effects: []

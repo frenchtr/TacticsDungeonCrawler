@@ -1,3 +1,5 @@
+using Tactics.Runtime.Domain.Items;
+
 namespace Tactics.Runtime.Presentation.Hud
 {
     /// <summary>
@@ -6,15 +8,17 @@ namespace Tactics.Runtime.Presentation.Hud
     public sealed class OrbDragPayload
     {
         public OrbDragKind Kind { get; }
-        public string OrbId { get; }
-        public string SourceAbilityOrbId { get; }
+        public IItemTemplate Orb { get; }
+        public IItemTemplate SourceAbilityOrb { get; }
+        public string OrbId => this.Orb != null ? this.Orb.Id : string.Empty;
+        public string SourceAbilityOrbId => this.SourceAbilityOrb != null ? this.SourceAbilityOrb.Id : string.Empty;
         public bool FromPool { get; }
 
-        public OrbDragPayload(OrbDragKind kind, string orbId, string sourceAbilityOrbId, bool fromPool)
+        public OrbDragPayload(OrbDragKind kind, IItemTemplate orb, IItemTemplate sourceAbilityOrb, bool fromPool)
         {
             this.Kind = kind;
-            this.OrbId = orbId;
-            this.SourceAbilityOrbId = sourceAbilityOrbId;
+            this.Orb = orb;
+            this.SourceAbilityOrb = sourceAbilityOrb;
             this.FromPool = fromPool;
         }
     }

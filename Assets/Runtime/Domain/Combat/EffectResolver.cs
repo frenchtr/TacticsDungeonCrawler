@@ -419,8 +419,14 @@ namespace Tactics.Runtime.Domain.Combat
             }
 
             int duration = definition.Duration + context.DurationBonus;
-            target.AddStatus(definition.StatusId, duration, definition.Amount, source.Uid);
-            if (context.Result != null && this.catalog.StatusTemplates.TryGetValue(definition.StatusId, out IStatusTemplate status))
+            IStatusTemplate status = definition.Status;
+            if (status == null)
+            {
+                return;
+            }
+
+            target.ApplyStatus(status, duration, definition.Amount, source.Uid);
+            if (context.Result != null)
             {
                 context.Result.logs.Add($"{source.Tag} {this.ResolveHostName(context)} applies {status.Name} to {target.Tag}.");
             }

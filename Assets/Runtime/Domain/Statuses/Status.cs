@@ -13,7 +13,8 @@ namespace Tactics.Runtime.Domain.Statuses
         private readonly List<IEffect> applyEffects = new List<IEffect>();
         private readonly List<IEffect> tickEffects = new List<IEffect>();
 
-        public string TemplateId { get; }
+        public IStatusTemplate Template { get; }
+        public string TemplateId => this.Template != null ? this.Template.Id : string.Empty;
         public string Name { get; }
         public int Duration { get; private set; }
         public int Stacks { get; private set; }
@@ -36,7 +37,7 @@ namespace Tactics.Runtime.Domain.Statuses
 
         private Status(IStatusTemplate definition, int duration, int amount, int sourceUid)
         {
-            this.TemplateId = definition.Id;
+            this.Template = definition;
             this.Name = definition.Name;
             this.Duration = duration;
             this.Stacks = 1;

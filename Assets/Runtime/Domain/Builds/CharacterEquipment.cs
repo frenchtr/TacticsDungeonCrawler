@@ -4,40 +4,40 @@ namespace Tactics.Runtime.Domain.Builds
 {
     public sealed class CharacterEquipment
     {
-        public string WeaponId { get; set; }
-        public string ArmorId { get; set; }
-        public string AccessoryId { get; set; }
+        public IItemTemplate Weapon { get; set; }
+        public IItemTemplate Armor { get; set; }
+        public IItemTemplate Accessory { get; set; }
 
-        public string Get(EquipmentSlot slot)
+        public IItemTemplate Get(EquipmentSlot slot)
         {
             if (slot == EquipmentSlot.Armor)
             {
-                return this.ArmorId;
+                return this.Armor;
             }
 
             if (slot == EquipmentSlot.Accessory)
             {
-                return this.AccessoryId;
+                return this.Accessory;
             }
 
-            return this.WeaponId;
+            return this.Weapon;
         }
 
-        public void Set(EquipmentSlot slot, string itemId)
+        public void Set(EquipmentSlot slot, IItemTemplate item)
         {
             if (slot == EquipmentSlot.Armor)
             {
-                this.ArmorId = itemId;
+                this.Armor = item;
                 return;
             }
 
             if (slot == EquipmentSlot.Accessory)
             {
-                this.AccessoryId = itemId;
+                this.Accessory = item;
                 return;
             }
 
-            this.WeaponId = itemId;
+            this.Weapon = item;
         }
     }
 }

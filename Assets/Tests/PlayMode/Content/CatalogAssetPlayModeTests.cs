@@ -20,20 +20,20 @@ namespace Tactics.Tests.PlayMode.Content
             GameCatalog catalog = asset.Create();
 
             // Then
-            Assert.IsTrue(catalog.ActorTemplates.ContainsKey("brakka_s1"));
-            Assert.IsTrue(catalog.ActorTemplates.ContainsKey("brakka_s4"));
-            Assert.IsTrue(catalog.ActorTemplates.ContainsKey("grunt"));
-            Assert.AreEqual("Attack", catalog.AbilityTemplates["attack"].Name);
-            Assert.AreEqual("Defend", catalog.AbilityTemplates["defend"].Name);
-            Assert.IsTrue(catalog.EncounterTemplates.ContainsKey("slice1"));
-            Assert.IsTrue(catalog.EncounterTemplates.ContainsKey("slice4"));
-            Assert.IsTrue(catalog.EncounterTemplates.ContainsKey("prototype"));
-            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("hunter_edge"));
-            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("iron_sword"));
-            Assert.IsTrue(catalog.PassiveTemplates.ContainsKey("passive_vitality"));
-            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("orb_fireball"));
-            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("passive_vitality"));
-            Assert.AreEqual(2, catalog.EncounterTemplates["slice1"].Heroes.Length);
+            Assert.IsTrue(CatalogFind.Actor(catalog, "brakka_s1") != null);
+            Assert.IsTrue(CatalogFind.Actor(catalog, "brakka_s4") != null);
+            Assert.IsTrue(CatalogFind.Actor(catalog, "grunt") != null);
+            Assert.AreEqual("Attack", CatalogFind.Ability(catalog, "attack").Name);
+            Assert.AreEqual("Defend", CatalogFind.Ability(catalog, "defend").Name);
+            Assert.IsTrue(CatalogFind.Encounter(catalog, "slice1") != null);
+            Assert.IsTrue(CatalogFind.Encounter(catalog, "slice4") != null);
+            Assert.IsTrue(CatalogFind.Encounter(catalog, "prototype") != null);
+            Assert.IsTrue(CatalogFind.Item(catalog, "hunter_edge") != null);
+            Assert.IsTrue(CatalogFind.Item(catalog, "iron_sword") != null);
+            Assert.IsTrue(CatalogFind.Passive(catalog, "passive_vitality") != null);
+            Assert.IsTrue(CatalogFind.Item(catalog, "orb_fireball") != null);
+            Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
+            Assert.AreEqual(2, CatalogFind.Encounter(catalog, "slice1").Heroes.Length);
         }
 
         [Test]
@@ -41,8 +41,8 @@ namespace Tactics.Tests.PlayMode.Content
         {
             // Given
             GameCatalog catalog = LoadCatalogAsset().Create();
-            CombatReward victory = CombatReward.VictoryGrant();
-            CombatReward defeat = CombatReward.DefeatGrant();
+            CombatReward victory = CombatReward.VictoryGrant(catalog);
+            CombatReward defeat = CombatReward.DefeatGrant(catalog);
 
             // When
             // Then
@@ -61,18 +61,18 @@ namespace Tactics.Tests.PlayMode.Content
 
         private static void AssertLootExists(GameCatalog catalog, CombatReward reward)
         {
-            for (int i = 0; i < reward.EquipmentIds.Count; i++)
+            for (int i = 0; i < reward.Equipment.Count; i++)
             {
                 Assert.IsTrue(
-                    catalog.ItemTemplates.ContainsKey(reward.EquipmentIds[i]),
-                    "Missing loot item " + reward.EquipmentIds[i]);
+                    catalog.Contains(reward.Equipment[i]),
+                    "Missing loot item " + reward.Equipment[i].Id);
             }
 
-            for (int i = 0; i < reward.PassiveOrbIds.Count; i++)
+            for (int i = 0; i < reward.PassiveOrbs.Count; i++)
             {
                 Assert.IsTrue(
-                    catalog.PassiveTemplates.ContainsKey(reward.PassiveOrbIds[i]),
-                    "Missing loot passive " + reward.PassiveOrbIds[i]);
+                    catalog.Contains(reward.PassiveOrbs[i]),
+                    "Missing loot passive " + reward.PassiveOrbs[i].Id);
             }
         }
     }

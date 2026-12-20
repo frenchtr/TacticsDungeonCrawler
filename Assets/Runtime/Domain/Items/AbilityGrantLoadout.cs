@@ -1,5 +1,5 @@
-using System;
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Orbs;
 
 namespace Tactics.Runtime.Domain.Items
@@ -28,7 +28,7 @@ namespace Tactics.Runtime.Domain.Items
                 return CompatibilityResult.Incompatible(abilityItem.Name + " does not grant an ability.");
             }
 
-            if (string.IsNullOrEmpty(abilityItem.GrantedAbilityId))
+            if (abilityItem.GrantedAbility == null)
             {
                 return CompatibilityResult.Incompatible(abilityItem.Name + " has no granted ability.");
             }
@@ -40,7 +40,7 @@ namespace Tactics.Runtime.Domain.Items
 
             for (int i = 0; i < this.abilityItems.Count; i++)
             {
-                if (string.Equals(this.abilityItems[i].TemplateId, abilityItem.TemplateId, StringComparison.Ordinal))
+                if (TemplateIdentity<IItemTemplate>.Same(this.abilityItems[i].Template, abilityItem.Template))
                 {
                     return CompatibilityResult.Incompatible(abilityItem.Name + " is already granted.");
                 }
@@ -50,12 +50,12 @@ namespace Tactics.Runtime.Domain.Items
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryUnequip(string abilityItemId, out Item removed)
+        public CompatibilityResult TryUnequip(IItemTemplate abilityItem, out Item removed)
         {
             removed = null;
             for (int i = 0; i < this.abilityItems.Count; i++)
             {
-                if (string.Equals(this.abilityItems[i].TemplateId, abilityItemId, StringComparison.Ordinal))
+                if (TemplateIdentity<IItemTemplate>.Same(this.abilityItems[i].Template, abilityItem))
                 {
                     removed = this.abilityItems[i];
                     this.abilityItems.RemoveAt(i);
@@ -66,34 +66,34 @@ namespace Tactics.Runtime.Domain.Items
             return CompatibilityResult.Incompatible("That ability item is not granted.");
         }
 
-        public CompatibilityResult TryLinkSupport(string abilityItemId, Item supportItem)
+        public CompatibilityResult TryLinkSupport(IItemTemplate abilityItem, Item supportItem)
         {
-            Item abilityItem = this.Find(abilityItemId);
-            if (abilityItem == null)
+            Item granted = this.Find(abilityItem);
+            if (granted == null)
             {
                 return CompatibilityResult.Incompatible("That ability item is not granted.");
             }
 
-            return abilityItem.TryLinkSupport(supportItem);
+            return granted.TryLinkSupport(supportItem);
         }
 
-        public CompatibilityResult TryUnlinkSupport(string abilityItemId, string supportItemId, out Item removed)
+        public CompatibilityResult TryUnlinkSupport(IItemTemplate abilityItem, IItemTemplate supportItem, out Item removed)
         {
             removed = null;
-            Item abilityItem = this.Find(abilityItemId);
-            if (abilityItem == null)
+            Item granted = this.Find(abilityItem);
+            if (granted == null)
             {
                 return CompatibilityResult.Incompatible("That ability item is not granted.");
             }
 
-            return abilityItem.TryUnlinkSupport(supportItemId, out removed);
+            return granted.TryUnlinkSupport(supportItem, out removed);
         }
 
-        private Item Find(string abilityItemId)
+        private Item Find(IItemTemplate abilityItem)
         {
             for (int i = 0; i < this.abilityItems.Count; i++)
             {
-                if (string.Equals(this.abilityItems[i].TemplateId, abilityItemId, StringComparison.Ordinal))
+                if (TemplateIdentity<IItemTemplate>.Same(this.abilityItems[i].Template, abilityItem))
                 {
                     return this.abilityItems[i];
                 }
