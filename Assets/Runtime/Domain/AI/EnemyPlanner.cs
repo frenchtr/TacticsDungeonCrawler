@@ -333,11 +333,9 @@ namespace Tactics.Runtime.Domain.AI
         private List<UnitState> PredictHits(UnitState actor, AbilityDef ability, HexCoord origin, HexCoord targetCell)
         {
             var hits = new List<UnitState>();
-            HexCoord previous = actor.cell;
-            actor.cell = origin;
             var visibleFoes = this.Foes(actor);
             bool hasVisibleFoe = visibleFoes.Count > 0 && visibleFoes.Exists(f => !f.HasStealth());
-            foreach (int uid in this.board.Affected(actor, ability, targetCell))
+            foreach (int uid in this.board.AffectedFrom(actor, ability, origin, targetCell))
             {
                 if (this.units.TryGetValue(uid, out var unit) && unit.isAlive)
                 {
@@ -350,7 +348,6 @@ namespace Tactics.Runtime.Domain.AI
                 }
             }
 
-            actor.cell = previous;
             return hits;
         }
 

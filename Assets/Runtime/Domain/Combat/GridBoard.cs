@@ -278,6 +278,19 @@ namespace Tactics.Runtime.Domain.Combat
 
         public List<int> Affected(UnitState c, AbilityDef sp, HexCoord t)
         {
+            if (c == null)
+            {
+                return new List<int>();
+            }
+
+            return this.AffectedFrom(c, sp, c.cell, t);
+        }
+
+        /// <summary>
+        /// Resolves ability hits from a hypothetical origin without writing the live actor cell.
+        /// </summary>
+        public List<int> AffectedFrom(UnitState c, AbilityDef sp, HexCoord origin, HexCoord t)
+        {
             var list = new List<int>();
             if (c == null || sp == null)
             {
@@ -286,10 +299,10 @@ namespace Tactics.Runtime.Domain.Combat
 
             if (sp.areaShape == AreaShape.Line)
             {
-                var line = Hex.Line(c.cell, t);
+                var line = Hex.Line(origin, t);
                 foreach (var o in this.units.Values.OrderBy(o => o.uid))
                 {
-                    if (!o.isAlive || o.cell == c.cell || !line.Contains(o.cell))
+                    if (!o.isAlive || o.cell == origin || !line.Contains(o.cell))
                     {
                         continue;
                     }
@@ -306,7 +319,7 @@ namespace Tactics.Runtime.Domain.Combat
 
             if (sp.aoe > 0)
             {
-                var center = sp.target == TargetKind.Self ? c.cell : t;
+                var center = sp.target == TargetKind.Self ? origin : t;
                 foreach (var o in this.units.Values.OrderBy(o => o.uid))
                 {
                     if (!o.isAlive || Hex.Distance(o.cell, center) > sp.aoe)

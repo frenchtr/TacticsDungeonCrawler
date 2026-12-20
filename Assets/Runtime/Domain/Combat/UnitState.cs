@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Entities;
 using Tactics.Runtime.Domain.Statuses;
 using Tactics.Runtime.Domain.Templates;
@@ -72,6 +73,11 @@ namespace Tactics.Runtime.Domain.Combat
 
         public string Tag => $"<color=#{this.color.ToHtmlRgb()}>{this.displayName}</color>";
 
+        /// <summary>
+        /// Runtime actor created from the catalog template at spawn. UnitState remains the play adapter.
+        /// </summary>
+        public Actor Runtime { get; private set; }
+
         private GameCatalog catalog;
         private CombatRules rules;
         private CombatRandom random;
@@ -95,23 +101,49 @@ namespace Tactics.Runtime.Domain.Combat
             this.armorScale = rules.armorScale;
             this.bodyScale = 1f;
 
+            if (catalog == null || !catalog.ActorTemplates.TryGetValue(defId, out IActorTemplate template))
+            {
+                throw new ArgumentException("Unknown actor template: " + defId);
+            }
+
+            EncounterDefinition encounterDefinition = enc == null ? null : EncounterDefinition.FromDef(string.Empty, enc);
+            this.Runtime = template.Create(new ActorSpawn(uid, team, cell, rules, encounterDefinition, random, catalog));
+            this.BindFromActor(this.Runtime);
+            this.ApplyPlayGrants(enc, catalog);
+
+            this.hp = this.maxHp;
+            this.isAlive = true;
+            this.isFirstTurn = true;
+            this.ap = CombatMath.Min(this.maxAp, rules.startAp);
+            this.EnsureInnateAbilities();
+        }
+
+        private void BindFromActor(Actor actor)
+        {
+            this.color = actor.Color;
+            this.displayName = actor.DisplayName;
+            this.className = actor.ClassName;
+            this.roles = actor.Roles;
+            this.ai = actor.Ai;
+            this.str = actor.Str;
+            this.dex = actor.Dex;
+            this.intl = actor.Int;
+            this.con = actor.Con;
+            this.wis = actor.Wis;
+            this.armor = actor.Armor;
+            this.moveRange = actor.MoveRange;
+            this.attackRange = actor.AttackRange;
+            this.initiative = actor.Initiative;
+            this.bodyScale = actor.BodyScale;
+            this.maxHp = actor.MaxHp;
+            this.dmgScale = this.IsHero ? this.rules.heroDamageScale : this.rules.enemyStrength;
+        }
+
+        private void ApplyPlayGrants(EncounterDef enc, GameCatalog catalog)
+        {
             if (this.IsHero)
             {
-                var d = catalog.Heroes[defId];
-                this.color = d.color;
-                this.displayName = d.name;
-                this.className = d.cls;
-                this.roles = d.roles;
-                this.str = d.str;
-                this.dex = d.dex;
-                this.intl = d.intl;
-                this.con = d.con;
-                this.wis = d.wis;
-                this.armor = d.armor;
-                this.moveRange = d.moveRange;
-                this.attackRange = d.attackRange > 0 ? d.attackRange : 1;
-                this.initiative = d.initiative + random.Range(1, 5);
-                this.dmgScale = rules.heroDamageScale;
+                var d = catalog.Heroes[this.defId];
                 if (enc.equipment && !enc.builds)
                 {
                     foreach (var itemId in d.equipment)
@@ -136,7 +168,7 @@ namespace Tactics.Runtime.Domain.Combat
                     }
                 }
 
-                this.maxHp = CombatMath.Max(1, CombatRules.RoundHalfUp((12 + this.con * 4) * rules.heroHealthScale));
+                this.maxHp = CombatMath.Max(1, CombatRules.RoundHalfUp((12 + this.con * 4) * this.rules.heroHealthScale));
                 foreach (var a in d.abilities)
                 {
                     this.abilities.Add(this.CloneAbility(a.id, a.supports, enc));
@@ -150,40 +182,17 @@ namespace Tactics.Runtime.Domain.Combat
                         this.passives.Add(catalog.Passives[p]);
                     }
                 }
+
+                return;
             }
-            else
+
+            var enemy = catalog.Enemies[this.defId];
+            this.maxHp = CombatMath.Max(1, CombatRules.RoundHalfUp(enemy.hp * this.rules.enemyStrength));
+            foreach (var a in enemy.abilities)
             {
-                var d = catalog.Enemies[defId];
-                this.color = d.color;
-                this.displayName = d.shortName;
-                this.className = d.name;
-                this.roles = d.ai;
-                this.ai = d.ai;
-                this.str = d.str;
-                this.dex = d.dex;
-                this.intl = d.intl;
-                this.con = d.con;
-                this.wis = d.wis;
-                this.armor = d.armor;
-                this.moveRange = d.moveRange;
-                this.attackRange = d.attackRange > 0 ? d.attackRange : 1;
-                this.initiative = d.initiative + random.Range(1, 5);
-                this.dmgScale = rules.enemyStrength;
-                this.maxHp = CombatMath.Max(1, CombatRules.RoundHalfUp(d.hp * rules.enemyStrength));
-                foreach (var a in d.abilities)
-                {
-                    this.abilities.Add(this.CloneAbility(a, Array.Empty<string>(), enc));
-                    this.cooldowns.Add(0);
-                }
-
-                this.bodyScale = d.scale;
+                this.abilities.Add(this.CloneAbility(a, Array.Empty<string>(), enc));
+                this.cooldowns.Add(0);
             }
-
-            this.hp = this.maxHp;
-            this.isAlive = true;
-            this.isFirstTurn = true;
-            this.ap = CombatMath.Min(this.maxAp, rules.startAp);
-            this.EnsureInnateAbilities();
         }
 
         private AbilityDef CloneAbility(string id, string[] supports, EncounterDef enc)
@@ -468,7 +477,7 @@ namespace Tactics.Runtime.Domain.Combat
             int regen = this.PassiveValue(p => p.turnStartHeal);
             if (regen > 0 && this.hp < this.maxHp)
             {
-                this.HealBy(regen);
+                this.ApplyHostHeal(regen, EffectTrigger.OnTurnStart, this.PassiveName(p => p.turnStartHeal));
             }
 
             this.isStunnedNow = false;
@@ -739,6 +748,32 @@ namespace Tactics.Runtime.Domain.Combat
             }
 
             return new EffectResolver(this.encounter, this.catalog, this.random);
+        }
+
+        private void ApplyHostHeal(int amount, EffectTrigger trigger, string hostName)
+        {
+            EffectResolver resolver = this.CreateStatusEffectResolver();
+            if (resolver == null)
+            {
+                this.HealBy(amount);
+                return;
+            }
+
+            var heal = new EffectDefinition(hostName + ":heal", EffectKind.Heal, amount, amount, 0, 0, StatKind.None, string.Empty);
+            EffectContext context = EffectContext.ForUnits(
+                this,
+                this,
+                hostName,
+                trigger,
+                1f,
+                null,
+                HexCoord.None,
+                false,
+                null,
+                0,
+                hostName,
+                null);
+            resolver.ApplyEffects(new[] { heal }, context);
         }
 
         private void Float(string text, ColorRgba col)
