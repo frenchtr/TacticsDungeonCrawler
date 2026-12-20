@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2b148fe1ac37984da6b827e977f97b9, type: 3}
+  m_Name: vex_s4
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ActorTemplate
+  id: vex_s4
+  displayName: Vex
+  className: Rogue
+  roles: Damage / Controller
+  ai: 
+  isHero: 1
+  color:
+    r: 0.30980393
+    g: 0.7058824
+    b: 0.46666667
+    a: 1
+  bodyScale: 1
+  portrait: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
+  prefab: {fileID: 985535980651592532, guid: 99d92340a4fac48fa8934e752e3ebde1, type: 3}
+  baseHp: 0
+  str: 3
+  dex: 7
+  intel: 2
+  con: 4
+  wis: 3
+  armor: 0
+  moveRange: 5
+  initiative: 7
+  attackRange: 1
+  equipmentIds: []
+  passiveIds: []
+  startingAbilityOrbIds: []
+  abilities: []

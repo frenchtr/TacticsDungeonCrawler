@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 620c09e75f6238ebd8bfec8d1087de71, type: 3}
+  m_Name: s3_shield_wall
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.AbilityTemplate
+  id: s3_shield_wall
+  displayName: Shield Wall
+  iconId: shield
+  description: 'Raise a shield wall: +6 armor until your next turn.'
+  icon: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
+  actionPoints: 2
+  range: 0
+  areaRadius: 0
+  cooldown: 0
+  target: 2
+  affects: 0
+  areaShape: 0
+  isTelegraphed: 0
+  tags:
+  - defensive
+  - buff
+  projectiles: 1
+  casts: 1
+  durationBonus: 0
+  damageMultiplier: 1
+  effects:
+  - {fileID: 11400000, guid: cc9feebd4369fea268b1e46bde930caf, type: 2}

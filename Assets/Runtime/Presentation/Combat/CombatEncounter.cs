@@ -6,6 +6,7 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Orbs;
 using Tactics.Runtime.Presentation.Cameras;
+using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Hud;
 using Tactics.Runtime.Presentation.Input;
 using UnityEngine;
@@ -26,6 +27,7 @@ namespace Tactics.Runtime.Presentation.Combat
         [SerializeField] private GameObject cameraRigPrefab;
         [SerializeField] private GameObject floatingTextPrefab;
         [SerializeField] private Light sun;
+        [SerializeField] private GameCatalogAsset catalogAsset;
 
         [Header("Encounter")]
         [SerializeField] private string encounterId = "slice1";
@@ -58,7 +60,7 @@ namespace Tactics.Runtime.Presentation.Combat
         private void Start()
         {
             this.ValidateDependencies();
-            this.catalog = new GameCatalog();
+            this.catalog = this.catalogAsset.Create();
             this.fx = new Fx(this.floatingTextPrefab, this.cam);
             this.tacticsInput = new TacticsInput(this.inputActions);
             this.tacticsInput.Enable();
@@ -367,6 +369,11 @@ namespace Tactics.Runtime.Presentation.Combat
             if (this.sun == null)
             {
                 throw new System.InvalidOperationException("CombatEncounter requires a directional light.");
+            }
+
+            if (this.catalogAsset == null)
+            {
+                throw new System.InvalidOperationException("CombatEncounter requires a GameCatalogAsset.");
             }
         }
 

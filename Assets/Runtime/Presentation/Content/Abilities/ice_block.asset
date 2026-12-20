@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 620c09e75f6238ebd8bfec8d1087de71, type: 3}
+  m_Name: ice_block
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.AbilityTemplate
+  id: ice_block
+  displayName: Ice Block
+  iconId: snowflake
+  description: Encases you in ice, absorbing 12 damage.
+  icon: {fileID: 21300000, guid: 7d64987803082f84f854dc48de571837, type: 3}
+  actionPoints: 2
+  range: 0
+  areaRadius: 0
+  cooldown: 2
+  target: 2
+  affects: 0
+  areaShape: 0
+  isTelegraphed: 0
+  tags:
+  - defensive
+  - spell
+  - frost
+  projectiles: 1
+  casts: 1
+  durationBonus: 0
+  damageMultiplier: 1
+  effects:
+  - {fileID: 11400000, guid: 60755f314b912a71480d7be5d76e5923, type: 2}
