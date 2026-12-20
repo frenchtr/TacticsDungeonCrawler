@@ -12,11 +12,7 @@
             <ui:VisualElement class="encounter-card">
                 <ui:Label class="encounter-title" text="Choose encounter" picking-mode="Ignore" />
                 <ui:Label class="encounter-copy" text="Slice 1 stays available. Slice 2 fields a four-character party." picking-mode="Ignore" />
-                <ui:Button name="pick-slice1" class="encounter-pick" text="Slice 1: Goblin Scouts" />
-                <ui:Button name="pick-slice2a" class="encounter-pick" text="Slice 2A: Tactical Introduction" />
-                <ui:Button name="pick-slice2b" class="encounter-pick" text="Slice 2B: Role Coordination" />
-                <ui:Button name="pick-slice3" class="encounter-pick" text="Slice 3: Ability &amp; Support Orbs" />
-                <ui:Button name="pick-slice4" class="encounter-pick" text="Slice 4: Passive Orbs &amp; Equipment" />
+                <ui:VisualElement name="encounter-picks" class="encounter-picks" />
                 <ui:Button name="encounter-back" class="encounter-pick" text="Back to Prepare" />
             </ui:VisualElement>
         </ui:VisualElement>

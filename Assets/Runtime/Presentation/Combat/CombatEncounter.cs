@@ -62,6 +62,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.fx = new Fx(this.floatingTextPrefab, this.cam);
             this.tacticsInput = new TacticsInput(this.inputActions);
             this.tacticsInput.Enable();
+            this.hud.SetCatalog(this.catalog);
             this.hud.Bind(null, this.tacticsInput);
             this.BindHud();
             this.cam.clearFlags = CameraClearFlags.SolidColor;
@@ -255,6 +256,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.session.Floated += this.OnFloated;
             this.session.UnitDefeated += this.OnUnitDefeated;
 
+            this.hud.SetCatalog(this.catalog);
             this.hud.Bind(this.session, this.tacticsInput);
             this.hud.SetRunParty(this.catalog, partyLoadout);
 
@@ -405,7 +407,8 @@ namespace Tactics.Runtime.Presentation.Combat
                     throw new System.InvalidOperationException("Unit prefab is missing UnitView.");
                 }
 
-                view.Bind(unit);
+                int actorId = unit.uid;
+                view.Bind(actorId, unit.bodyScale, () => this.session.Snapshot(actorId));
                 this.views[unit.uid] = view;
             }
         }
@@ -539,7 +542,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 if (Physics.Raycast(this.cam.ScreenPointToRay(mp), out var hit, 200f))
                 {
                     var view = hit.collider.GetComponentInParent<UnitView>();
-                    if (view != null && view.State != null && view.State.isAlive)
+                    if (view != null && view.Snapshot != null && view.Snapshot.IsAlive)
                     {
                         hu = view;
                     }
@@ -564,7 +567,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
                     if (!useGround)
                     {
-                        n = hu.State.cell;
+                        n = hu.Snapshot.Cell;
                     }
                 }
             }
@@ -653,25 +656,25 @@ namespace Tactics.Runtime.Presentation.Combat
             this.boardView.Paint(this.session, this.reach);
             foreach (var kv in this.views)
             {
-                var c = kv.Value.State;
-                if (c == null || !c.isAlive)
+                var c = kv.Value.Snapshot;
+                if (c == null || !c.IsAlive)
                 {
                     continue;
                 }
 
                 Color ring;
-                bool emphasis = c.uid == this.session.Selected || c.uid == this.session.Turns.ActingUid;
-                if (c.uid == this.session.Selected)
+                bool emphasis = c.Uid == this.session.Selected || c.Uid == this.session.Turns.ActingUid;
+                if (c.Uid == this.session.Selected)
                 {
                     ring = ColorUtil.Hex("E0C070");
                 }
-                else if (c.uid == this.session.Turns.ActingUid)
+                else if (c.Uid == this.session.Turns.ActingUid)
                 {
                     ring = ColorUtil.Hex("E09040");
                 }
                 else if (c.IsHero)
                 {
-                    ring = this.session.Turns.CurrentSide == "hero" && !this.session.Turns.CanAct(c.uid) ? ColorUtil.Hex("3E5A70") : ColorUtil.Hex("4AA3E0");
+                    ring = this.session.Turns.CurrentSide == "hero" && !this.session.Turns.CanAct(c.Uid) ? ColorUtil.Hex("3E5A70") : ColorUtil.Hex("4AA3E0");
                 }
                 else
                 {
