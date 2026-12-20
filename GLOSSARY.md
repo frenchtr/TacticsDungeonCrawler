@@ -1,0 +1,199 @@
+# Tactics Dungeon Crawler
+
+Party tactics play across **Adventures**, the **Items** and **Abilities** that shape a **Party**, and the **Encounters** that must be resolved.
+
+## Language
+
+### Characters
+
+**Character**:
+Any friend or foe who can take part in the game, in combat or out of it. Brakka, an escort, a named Shaman, and an unnamed Goblin Bruiser are **Characters**. Players see **Character**.
+_Avoid_: Actor, Hero, Unit, NPC, combatant
+
+**Party**:
+The recruited **Characters** on an **Adventure**. Every **Party** member takes part in **Combat**. Other allied **Characters**, such as an escort, may travel with the **Party** without being members.
+_Avoid_: Team, squad, company, active party, deployed
+
+**Reserve**:
+A recruited **Character** who stays in **Town** instead of going on an **Adventure**.
+_Avoid_: Bench, inactive, standby
+
+**Inventory**:
+All **Items** held by the **Party**, including equipped **Items**.
+_Avoid_: Bag, loot pool
+
+**Stash**:
+All **Items** and other holdings kept in **Town** rather than taken on an **Adventure**, including **Items** equipped by **Reserve** **Characters**. The **Stash** is not lost on **Defeat**.
+_Avoid_: Inventory, storage, vault, bank
+
+### Items
+
+**Item**:
+Anything a **Character** or the **Party** can hold, equip, or use. **Equipment**, **Consumable**, **Ration**, and **Orb** are kinds of **Item**.
+_Avoid_: Loot, gear, pickup
+
+**Equipment**:
+A weapon, armor, or accessory **Item**. Being usable does not decide whether an **Item** is **Equipment**.
+_Avoid_: Gear, wearable
+
+**Consumable**:
+An **Item** that is spent when used, in or out of **Combat**. A **Consumable** is not **Equipment**.
+_Avoid_: Potion, usable item
+
+**Ration**:
+An **Item** consumed during an **Adventure**. A **Ration** cannot be actively used by the player.
+_Avoid_: Supply, resource, provision
+
+**Orb**:
+An **Item** that a **Character** can equip but that is not **Equipment**. **Ability Orb**, **Support Orb**, and **Passive Orb** are kinds of **Orb**.
+_Avoid_: Gem, socket
+
+**Ability Orb**:
+An **Orb** that grants an **Ability** when equipped.
+_Avoid_: Skill gem, ability item, ability grant
+
+**Support Orb**:
+An **Orb** that modifies an **Ability**. A **Support Orb** is equipped by linking it to an **Ability Orb**.
+_Avoid_: Support gem, modifier item, support socket
+
+**Passive Orb**:
+An **Orb** that grants a **Condition** when equipped. The **Orb** and the **Condition** it grants are separate concepts.
+_Avoid_: Passive item
+
+### Combat
+
+**Combat**:
+The activity of fighting.
+_Avoid_: Battle, fight
+
+**Ability**:
+A named **Combat** action a **Character** can take, such as Attack, Defend, or Fireball. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
+_Avoid_: Spell, skill, power
+
+**Action Points**:
+A **Combat** resource spent on actions such as moving, using an **Ability**, or using a **Consumable**. **Action Points** limit how many actions a **Character** takes per **Turn** on average.
+_Avoid_: Energy, mana
+
+**Condition**:
+The current state affecting a **Character**, such as Vitality, Guard, Stun, Stealth, or Taunt. A **Condition** may last while its source is present, or for a duration.
+_Avoid_: Status, buff, debuff, boon, bane, aura
+
+**Requires**:
+A rule that an **Ability** must satisfy before a **Support Orb** can modify it.
+_Avoid_: Condition, prerequisite
+
+**Grid**:
+The play space **Characters** move on, in and out of **Combat**, made of **Cells**.
+_Avoid_: Board, map, battlefield
+
+**Cell**:
+One space on a **Grid**.
+_Avoid_: Tile, hex, square
+
+**Turn**:
+A single **Character** taking their actions in **Combat**. **Turns**, **Rounds**, and **Initiative** apply only in **Combat**.
+_Avoid_: Phase, activation
+
+**Round**:
+One full cycle in which each living **Character** takes a **Turn**.
+_Avoid_: Cycle, wave
+
+**Initiative**:
+The value that orders **Turns** in a **Round**.
+_Avoid_: Speed, priority
+
+**Initiative Group**:
+**Characters** on the same side who are adjacent in **Initiative** order. Members of an **Initiative Group** may take their **Turns** in a shared stretch, switching among themselves until the group is done.
+_Avoid_: Phase, side turn, simultaneous turn
+
+### Encounters
+
+**Encounter**:
+A challenge the **Party** must resolve before the **Adventure** can continue, such as a **Combat Encounter** or a **Puzzle**.
+_Avoid_: Fight, battle, mission, node, event
+
+**Combat Encounter**:
+An **Encounter** resolved through **Combat**. A **Combat Encounter** ends in **Victory** or **Defeat**. A **Combat Encounter** is a **Skirmish**, **Elite**, or **Boss**.
+_Avoid_: Combat, fight, battle
+
+**Skirmish**:
+A **Combat Encounter** that is not an **Elite** or a **Boss**. Players see **Skirmish**.
+_Avoid_: Standard, normal combat, regular combat, combat
+
+**Elite**:
+A harder **Combat Encounter** than a **Skirmish**.
+_Avoid_: Champion, veteran
+
+**Boss**:
+A climactic **Combat Encounter**.
+_Avoid_: Elite, finale
+
+**Puzzle**:
+An **Encounter** resolved by solving a problem rather than by **Combat**. A **Puzzle** ends in **Solved** or **Failed**.
+_Avoid_: Riddle, challenge
+
+**Resolved**:
+The state of an **Encounter** that is over, so the **Adventure** can continue. **Victory**, **Solved**, and some **Failed** outcomes resolve an **Encounter**. **Defeat** does not.
+_Avoid_: Cleared, completed, passed
+
+**Solved**:
+The successful outcome of a **Puzzle**. A **Solved** **Puzzle** is **Resolved**.
+_Avoid_: Cleared, success, victory
+
+**Failed**:
+The unsuccessful outcome of a **Puzzle**. Depending on the **Puzzle**, the **Party** may retry it, or the **Puzzle** is **Resolved** with a cost such as damage or death. A **Failed** **Puzzle** that kills every **Party** member is a **Defeat**.
+_Avoid_: Defeat, loss
+
+**Victory**:
+The successful outcome of a **Combat Encounter**. A **Combat Encounter** that ends in **Victory** is **Resolved**.
+_Avoid_: Win, success, cleared
+
+**Defeat**:
+The outcome when every **Party** member falls during an **Adventure**, whether in **Combat**, a **Puzzle**, or an **Event**. The **Adventure** ends, the **Party** returns to **Town**, and every **Item** in the **Inventory** is lost.
+_Avoid_: Loss, wipe, TPK
+
+**Reward**:
+What the **Party** gains after an **Encounter** or **Event** that offers one. Not every **Encounter** or **Event** has a **Reward**.
+_Avoid_: Spoils, loot, drop
+
+### Adventure
+
+**Town**:
+The place where **Reserve** **Characters** and the **Stash** stay, and where the **Party** returns after an **Adventure**.
+_Avoid_: Hub, base
+
+**Adventure**:
+An outing that contains a series of **Encounters** and other stops, including **Campsite**, **Shop**, and **Event**. A single **Adventure** may include one or more **Quests**.
+_Avoid_: Run, expedition, delve, dungeon
+
+**Prepare**:
+The stage immediately before **Embark**, used to choose who joins the **Party**, stock **Rations**, and outfit **Characters**.
+_Avoid_: Loadout screen, setup
+
+**Loadout**:
+The **Items** a **Character** has equipped.
+_Avoid_: Build, kit, setup
+
+**Campsite**:
+An **Adventure** stop where the **Party** can **Rest**.
+_Avoid_: Camp, rest stop, Town
+
+**Shop**:
+A place to buy or sell **Items**, in **Town** or as an **Adventure** stop.
+_Avoid_: Vendor, merchant, store
+
+**Rest**:
+An action the **Party** can take at a **Campsite** to recover.
+_Avoid_: Heal stop, downtime, camp
+
+**Event**:
+An optional **Adventure** stop built around a situation the **Party** can respond to. The **Adventure** can continue whether or not the **Party** engages.
+_Avoid_: Encounter, incident
+
+**Embark**:
+Leaving **Town** to begin an **Adventure**.
+_Avoid_: Start run, depart, launch
+
+**Quest**:
+A goal the **Party** pursues on an **Adventure**. A **Quest** left incomplete can be attempted again on a later **Adventure**.
+_Avoid_: Mission, objective, task
