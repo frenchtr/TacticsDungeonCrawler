@@ -23,7 +23,7 @@ A **Party** member who travels on the **Adventure** without participating in **C
 _Avoid_: Bench, inactive, standby
 
 **Inventory**:
-The shared bag of **Items** held by the **Party**.
+All **Items** held by the **Party**, including equipped **Items**.
 _Avoid_: Stash, bag, loot pool
 
 ### Items
