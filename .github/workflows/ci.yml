@@ -15,13 +15,14 @@
 #
 # Important setup, cache, license, test, and build work is split into named
 # steps so a failed run shows the failing step in the GitHub Actions UI.
+#
+# Main only accepts squash merges from pull requests that already passed these
+# jobs, so this workflow does not run again on push to main.
 
 name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
