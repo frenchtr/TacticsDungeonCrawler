@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Orbs
 {
     /// <summary>
-    /// Runtime orb assignment for a party. Authored orb definitions stay in the catalog.
+    /// Runtime orb assignment for a party. Ability and Support Orbs are equipped as items.
     /// </summary>
     public sealed class PartyOrbLoadout
     {
@@ -15,6 +18,7 @@ namespace Tactics.Runtime.Domain.Orbs
         private readonly GameCatalog catalog;
         private readonly AbilityComposer composer = new AbilityComposer();
         private readonly Dictionary<string, CharacterOrbLoadout> characters = new Dictionary<string, CharacterOrbLoadout>();
+        private readonly Dictionary<string, AbilityGrantLoadout> grants = new Dictionary<string, AbilityGrantLoadout>();
         private readonly List<string> abilityOrbPool = new List<string>();
         private readonly List<string> supportOrbPool = new List<string>();
 
@@ -72,7 +76,18 @@ namespace Tactics.Runtime.Domain.Orbs
                 this.characters[heroDefId] = character;
             }
 
+            if (!this.grants.ContainsKey(heroDefId))
+            {
+                this.grants[heroDefId] = new AbilityGrantLoadout();
+            }
+
             return character;
+        }
+
+        public IReadOnlyList<Item> AbilityItems(string heroDefId)
+        {
+            this.EnsureCharacter(heroDefId);
+            return this.grants[heroDefId].AbilityItems;
         }
 
         public CharacterOrbLoadout Character(string heroDefId)
@@ -98,6 +113,12 @@ namespace Tactics.Runtime.Domain.Orbs
                 return CompatibilityResult.Incompatible("This character already has " + MaxAbilityOrbsPerCharacter + " Ability Orbs.");
             }
 
+            CompatibilityResult granted = this.grants[heroDefId].TryGrant(this.CreateAbilityItem(abilityOrbId));
+            if (!granted.IsCompatible)
+            {
+                return granted;
+            }
+
             this.abilityOrbPool.Remove(abilityOrbId);
             character.AbilityOrbs.Add(new EquippedAbilityOrb(abilityOrbId));
             return CompatibilityResult.Compatible();
@@ -110,6 +131,12 @@ namespace Tactics.Runtime.Domain.Orbs
             if (equipped == null)
             {
                 return CompatibilityResult.Incompatible("That Ability Orb is not assigned to this character.");
+            }
+
+            CompatibilityResult unequipped = this.grants[heroDefId].TryUnequip(abilityOrbId, out _);
+            if (!unequipped.IsCompatible)
+            {
+                return unequipped;
             }
 
             foreach (var supportId in equipped.SupportOrbIds)
@@ -171,6 +198,12 @@ namespace Tactics.Runtime.Domain.Orbs
                 return compatibility;
             }
 
+            CompatibilityResult linkResult = this.grants[heroDefId].TryLinkSupport(abilityOrbId, this.CreateSupportItem(supportOrbId));
+            if (!linkResult.IsCompatible)
+            {
+                return linkResult;
+            }
+
             this.supportOrbPool.Remove(supportOrbId);
             equipped.SupportOrbIds.Add(supportOrbId);
             return CompatibilityResult.Compatible();
@@ -183,6 +216,12 @@ namespace Tactics.Runtime.Domain.Orbs
             if (equipped == null || !equipped.SupportOrbIds.Contains(supportOrbId))
             {
                 return CompatibilityResult.Incompatible("That Support Orb is not linked to this ability.");
+            }
+
+            CompatibilityResult unlinked = this.grants[heroDefId].TryUnlinkSupport(abilityOrbId, supportOrbId, out _);
+            if (!unlinked.IsCompatible)
+            {
+                return unlinked;
             }
 
             equipped.SupportOrbIds.Remove(supportOrbId);
@@ -241,15 +280,65 @@ namespace Tactics.Runtime.Domain.Orbs
 
         private ModifiedAbility ComposeEquipped(EquippedAbilityOrb equipped)
         {
-            var orb = this.catalog.AbilityOrbs[equipped.AbilityOrbId];
-            var definition = this.catalog.Abilities[orb.abilityId];
+            Item abilityItem = this.FindAbilityItem(equipped.AbilityOrbId);
+            string abilityId = abilityItem != null && !string.IsNullOrEmpty(abilityItem.GrantedAbilityId)
+                ? abilityItem.GrantedAbilityId
+                : this.catalog.AbilityOrbs[equipped.AbilityOrbId].abilityId;
+            var definition = this.catalog.Abilities[abilityId];
             var supports = new List<SupportOrbDef>();
-            foreach (var supportId in equipped.SupportOrbIds)
+            if (abilityItem != null)
             {
-                supports.Add(this.catalog.SupportOrbs[supportId]);
+                for (int i = 0; i < abilityItem.LinkedSupports.Count; i++)
+                {
+                    supports.Add(this.catalog.SupportOrbs[abilityItem.LinkedSupports[i].TemplateId]);
+                }
+            }
+            else
+            {
+                foreach (var supportId in equipped.SupportOrbIds)
+                {
+                    supports.Add(this.catalog.SupportOrbs[supportId]);
+                }
             }
 
             return this.composer.Compose(definition, supports);
+        }
+
+        private Item FindAbilityItem(string abilityOrbId)
+        {
+            foreach (var pair in this.grants)
+            {
+                IReadOnlyList<Item> items = pair.Value.AbilityItems;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    if (items[i].TemplateId == abilityOrbId)
+                    {
+                        return items[i];
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private Item CreateAbilityItem(string abilityOrbId)
+        {
+            if (this.catalog.ItemTemplates.TryGetValue(abilityOrbId, out IItemTemplate template))
+            {
+                return template.Create();
+            }
+
+            return ItemDefinition.FromAbilityOrb(this.catalog.AbilityOrbs[abilityOrbId]).Create();
+        }
+
+        private Item CreateSupportItem(string supportOrbId)
+        {
+            if (this.catalog.ItemTemplates.TryGetValue(supportOrbId, out IItemTemplate template))
+            {
+                return template.Create();
+            }
+
+            return ItemDefinition.FromSupportOrb(this.catalog.SupportOrbs[supportOrbId]).Create();
         }
     }
 }

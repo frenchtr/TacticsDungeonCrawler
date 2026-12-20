@@ -173,6 +173,10 @@ namespace Tactics.Tests.EditMode.Templates
             Assert.IsTrue(catalog.EncounterTemplates["slice1"].Definition.Heroes.Length == 2);
             Assert.IsTrue(catalog.Heroes.ContainsKey("brakka_s4"));
             Assert.IsTrue(catalog.AbilityOrbs.ContainsKey("orb_fireball"));
+            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("orb_fireball"));
+            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("support_increased_area"));
+            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("passive_vitality"));
+            Assert.IsFalse(catalog.Items.ContainsKey("orb_fireball"));
         }
 
         [Test]

@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
 
 namespace Tactics.Tests.EditMode.Combat
@@ -226,6 +228,27 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.AreEqual(1, loadout.BuildAbilities("orin_s3").Count);
             Assert.AreEqual("s3_frost_nova", loadout.BuildAbilities("orin_s3")[0].id);
+        }
+
+        [Test]
+        public void GivenEquippedAbilityItem_WhenSupportItemIsLinked_ThenTheGrantedAbilityUsesThatSupport()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = PartyOrbLoadout.CreateSandbox(catalog);
+
+            // When
+            Item fireball = loadout.AbilityItems("orin_s3")[0];
+            var linked = loadout.TryLinkSupport("orin_s3", "orb_fireball", "support_increased_area");
+            var abilities = loadout.BuildAbilities("orin_s3");
+
+            // Then
+            Assert.AreEqual(ItemKind.AbilityGrant, fireball.Kind);
+            Assert.AreEqual("s3_fireball", fireball.GrantedAbilityId);
+            Assert.IsTrue(linked.IsCompatible, linked.Reason);
+            Assert.AreEqual(ItemKind.SupportSocket, fireball.LinkedSupports[0].Kind);
+            Assert.AreEqual("support_increased_area", fireball.LinkedSupports[0].TemplateId);
+            Assert.AreEqual(2, abilities[0].aoe);
         }
 
         [Test]

@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Builds
 {
@@ -18,6 +21,7 @@ namespace Tactics.Runtime.Domain.Builds
         private readonly GameCatalog catalog;
         private readonly BuildEvaluator evaluator;
         private readonly Dictionary<string, CharacterBuildLoadout> characters = new Dictionary<string, CharacterBuildLoadout>();
+        private readonly Dictionary<string, PassiveItemLoadout> passiveItems = new Dictionary<string, PassiveItemLoadout>();
         private readonly Dictionary<string, int> equipmentCounts = new Dictionary<string, int>();
         private readonly Dictionary<string, int> passiveCounts = new Dictionary<string, int>();
         private readonly List<string> equipmentPool = new List<string>();
@@ -115,7 +119,18 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             this.Orbs.EnsureCharacter(heroDefId);
+            if (!this.passiveItems.ContainsKey(heroDefId))
+            {
+                this.passiveItems[heroDefId] = new PassiveItemLoadout();
+            }
+
             return character;
+        }
+
+        public IReadOnlyList<Item> PassiveItems(string heroDefId)
+        {
+            this.EnsureCharacter(heroDefId);
+            return this.passiveItems[heroDefId].PassiveItems;
         }
 
         public CharacterBuild Evaluate(string heroDefId)
@@ -205,6 +220,12 @@ namespace Tactics.Runtime.Domain.Builds
                 return CompatibilityResult.Incompatible("This character already has " + MaxPassiveOrbsPerCharacter + " Passive Orbs.");
             }
 
+            CompatibilityResult assigned = this.passiveItems[heroDefId].TryAssign(this.CreatePassiveItem(passiveId));
+            if (!assigned.IsCompatible)
+            {
+                return assigned;
+            }
+
             this.RemovePassive(passiveId);
             character.PassiveOrbIds.Add(passiveId);
             return CompatibilityResult.Compatible();
@@ -216,6 +237,12 @@ namespace Tactics.Runtime.Domain.Builds
             if (!character.PassiveOrbIds.Contains(passiveId))
             {
                 return CompatibilityResult.Incompatible("That Passive Orb is not assigned to this character.");
+            }
+
+            CompatibilityResult unassigned = this.passiveItems[heroDefId].TryUnassign(passiveId, out _);
+            if (!unassigned.IsCompatible)
+            {
+                return unassigned;
             }
 
             character.PassiveOrbIds.Remove(passiveId);
@@ -450,6 +477,16 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             this.RebuildPool(this.passiveCounts, this.passivePool);
+        }
+
+        private Item CreatePassiveItem(string passiveId)
+        {
+            if (this.catalog.ItemTemplates.TryGetValue(passiveId, out IItemTemplate template))
+            {
+                return template.Create();
+            }
+
+            return ItemDefinition.FromPassiveOrb(this.catalog.Passives[passiveId]).Create();
         }
 
         private int CountOf(Dictionary<string, int> counts, string id)

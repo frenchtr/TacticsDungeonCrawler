@@ -2,6 +2,8 @@ using NUnit.Framework;
 using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
 
 namespace Tactics.Tests.EditMode.Combat
@@ -44,6 +46,24 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.Greater(build.MaxHp, 12 + build.BaseCon * 4);
             Assert.IsTrue(build.Contributions.Exists(c => c.Source == "Vitality" && c.Stat == "Max HP"));
             Assert.IsTrue(build.Contributions.Exists(c => c.Source == "Iron Sword" && c.Stat == "STR"));
+        }
+
+        [Test]
+        public void GivenAssignedPassiveItem_WhenBuildIsEvaluated_ThenThePassiveItemOwnsTheVitalityGrant()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var loadout = PartyLoadout.CreateSandbox(catalog);
+
+            // When
+            Item vitality = loadout.PassiveItems("brakka_s4")[0];
+            var build = loadout.Evaluate("brakka_s4");
+
+            // Then
+            Assert.AreEqual(ItemKind.PassiveOrb, vitality.Kind);
+            Assert.AreEqual("passive_vitality", vitality.PassiveId);
+            Assert.IsTrue(build.PassiveOrbIds.Contains(vitality.PassiveId));
+            Assert.AreEqual(ItemKind.AbilityGrant, loadout.Orbs.AbilityItems("brakka_s4")[0].Kind);
         }
 
         [Test]

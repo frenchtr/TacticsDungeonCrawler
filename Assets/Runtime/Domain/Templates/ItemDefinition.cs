@@ -303,7 +303,6 @@ namespace Tactics.Runtime.Domain.Templates
 
         /// <summary>
         /// Builds an ability-granting item template from the current Ability Orb definition.
-        /// Catalog conversion stays on AbilityOrbDef until Phase 6.
         /// </summary>
         public static ItemDefinition FromAbilityOrb(AbilityOrbDef source)
         {
@@ -407,7 +406,6 @@ namespace Tactics.Runtime.Domain.Templates
 
         /// <summary>
         /// Builds a Passive Orb item template from the current PassiveDef.
-        /// PartyLoadout still assigns PassiveDef ids until Phase 6.
         /// </summary>
         public static ItemDefinition FromPassiveOrb(PassiveDef source)
         {
