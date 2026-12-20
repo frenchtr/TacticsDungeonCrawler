@@ -1,6 +1,6 @@
 # Tactics Dungeon Crawler
 
-Party tactics combat and the items, abilities, and encounters that make up a fight.
+Party tactics play, the **Items** and **Abilities** that shape a **Party**, and the **Encounters** that must be cleared.
 
 ## Language
 
@@ -13,6 +13,10 @@ _Avoid_: Unit, hero, combatant
 **Character**:
 A playable **Actor**.
 _Avoid_: Hero, player character, party member
+
+**Party**:
+The group of allied **Actors**.
+_Avoid_: Team, squad, company
 
 ### Items
 
@@ -53,3 +57,19 @@ _Avoid_: Status, buff, debuff, boon, bane, aura
 **Requires**:
 A rule that an **Ability** must satisfy before a **Support Orb** can modify it.
 _Avoid_: Condition, prerequisite
+
+**Encounter**:
+A challenge that must be cleared, such as Combat, a Puzzle, or an event.
+_Avoid_: Fight, battle, mission, node
+
+**Grid**:
+The play space of an **Encounter**, made of **Cells**.
+_Avoid_: Board, map, battlefield
+
+**Cell**:
+One space on a **Grid**.
+_Avoid_: Tile, hex, square
+
+**Turn**:
+A single **Actor** taking their actions.
+_Avoid_: Phase, activation
