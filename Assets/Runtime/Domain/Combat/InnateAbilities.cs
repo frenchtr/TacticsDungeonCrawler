@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Entities;
 
 namespace Tactics.Runtime.Domain.Combat
 {
@@ -16,36 +17,24 @@ namespace Tactics.Runtime.Domain.Combat
             return abilityId == AttackId || abilityId == DefendId;
         }
 
+        public static Ability CreateAttackAbility(GameCatalog catalog, int range)
+        {
+            return AbilityComposition.CreateInnateAttack(catalog, range);
+        }
+
+        public static Ability CreateDefendAbility(GameCatalog catalog)
+        {
+            return AbilityComposition.CreateInnateDefend(catalog);
+        }
+
         public static AbilityDef CreateAttack(GameCatalog catalog, int range)
         {
-            var attack = catalog.Abilities[AttackId].Clone();
-            int resolvedRange = range > 0 ? range : 1;
-            attack.range = resolvedRange;
-            if (resolvedRange > 1)
-            {
-                attack.tags = new[] { "attack", "ranged" };
-                attack.desc = "Basic attack at weapon range. Rocks block line of sight.";
-                if (attack.effects != null && attack.effects.Count > 0)
-                {
-                    attack.effects[0].stat = StatKind.Dex;
-                }
-            }
-            else
-            {
-                attack.tags = new[] { "attack", "melee" };
-                attack.desc = "Basic attack at weapon range.";
-                if (attack.effects != null && attack.effects.Count > 0)
-                {
-                    attack.effects[0].stat = StatKind.Str;
-                }
-            }
-
-            return attack;
+            return CreateAttackAbility(catalog, range).ToAbilityDef();
         }
 
         public static AbilityDef CreateDefend(GameCatalog catalog)
         {
-            return catalog.Abilities[DefendId].Clone();
+            return CreateDefendAbility(catalog).ToAbilityDef();
         }
 
         public static List<AbilityDef> WithInnates(GameCatalog catalog, int attackRange, IEnumerable<AbilityDef> granted)

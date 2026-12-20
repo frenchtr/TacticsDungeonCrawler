@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Entities;
 using Tactics.Runtime.Domain.Orbs;
 
 namespace Tactics.Runtime.Domain.Builds
@@ -88,18 +89,10 @@ namespace Tactics.Runtime.Domain.Builds
             {
                 foreach (var modified in orbs.ComposeCharacter(heroDefId))
                 {
-                    var ability = modified.Ability.Clone();
-                    ability.supportNames = new List<string>(modified.Ability.supportNames);
-                    foreach (var perk in build.AbilityPerks)
-                    {
-                        if (ability.Matches(perk.requires))
-                        {
-                            ability.Apply(perk);
-                            ability.perkNames.Add(perk.name);
-                        }
-                    }
-
-                    build.Abilities.Add(new ModifiedAbility(modified.BaseDefinition, ability, modified.LinkedSupportIds, modified.LinkedSupportNames, modified.Compatibility));
+                    Ability ability = AbilityComposition.Create(modified.Ability);
+                    ability.SetSupportNames(modified.Ability.supportNames);
+                    AbilityComposition.ApplyMatchingModifiers(ability, build.AbilityPerks, "perk");
+                    build.Abilities.Add(new ModifiedAbility(modified.BaseDefinition, ability.ToAbilityDef(), modified.LinkedSupportIds, modified.LinkedSupportNames, modified.Compatibility));
                 }
             }
 

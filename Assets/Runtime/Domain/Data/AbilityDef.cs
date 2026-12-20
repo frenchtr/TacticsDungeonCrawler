@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Tactics.Runtime.Domain.Entities;
 
 namespace Tactics.Runtime.Domain.Data
 {
+    /// <summary>
+    /// Catalog ability definition. Live clone and modifier application belong to runtime Ability composition.
+    /// </summary>
     [Serializable]
     public class AbilityDef
     {
@@ -59,35 +63,12 @@ namespace Tactics.Runtime.Domain.Data
 
         public AbilityDef Clone()
         {
-            var c = (AbilityDef)this.MemberwiseClone();
-            c.effects = this.effects.Select(e => e.Clone()).ToList();
-            c.supportNames = new List<string>();
-            c.perkNames = new List<string>();
-            c.tags = this.tags != null ? (string[])this.tags.Clone() : Array.Empty<string>();
-            c.casts = this.casts < 1 ? 1 : this.casts;
-            return c;
+            return AbilityComposition.CloneDefinition(this);
         }
 
         public void Apply(ModDef m)
         {
-            if (m.ap != 0)
-            {
-                this.ap = CombatMath.Max(1, this.ap + m.ap);
-            }
-
-            if (m.range != 0 && this.range > 0)
-            {
-                this.range += m.range;
-            }
-
-            this.aoe += m.aoe;
-            this.projectiles += m.projectiles;
-            this.damageMult *= m.damageMult;
-            this.durationBonus += m.duration;
-            if (m.addEffect != null)
-            {
-                this.effects.Add(m.addEffect.Clone());
-            }
+            AbilityComposition.ApplyModifier(this, m);
         }
     }
 }

@@ -9,6 +9,7 @@ namespace Tactics.Runtime.Domain.Combat
 {
     /// <summary>
     /// Command runner for authored effect lists. Any host can submit effects; strategies own the verbs.
+    /// Ability hits convert onto the runtime Ability entity, then resolve through the shared effect path.
     /// </summary>
     public sealed class EffectResolver : IEffectRuntime
     {
@@ -59,21 +60,41 @@ namespace Tactics.Runtime.Domain.Combat
                 throw new ArgumentNullException("Effect resolution requires a source, ability, target, and result.");
             }
 
+            this.Apply(source, AbilityComposition.Create(ability), target, result, damageMultiplier, onKilled);
+        }
+
+        /// <summary>
+        /// Ability hit path for a runtime Ability. Source verbs such as Teleport run through ApplyCastEffects.
+        /// </summary>
+        public void Apply(
+            UnitState source,
+            Ability ability,
+            UnitState target,
+            AbilityResult result,
+            float damageMultiplier,
+            Action<UnitState, UnitState, AbilityResult> onKilled)
+        {
+            if (source == null || ability == null || target == null || result == null)
+            {
+                throw new ArgumentNullException("Effect resolution requires a source, ability, target, and result.");
+            }
+
+            AbilityDef adapter = ability.ToAbilityDef();
             EffectContext context = EffectContext.ForUnits(
                 source,
                 target,
-                ability,
+                adapter,
                 EffectTrigger.OnAbilityHit,
                 damageMultiplier,
                 result,
                 result.target,
                 true,
                 this.board,
-                ability.durationBonus,
-                ability.name,
+                ability.DurationBonus,
+                ability.Name,
                 onKilled);
 
-            this.ApplyHitEffects(ability.effects, context);
+            this.ApplyHitEffects(ability.Effects, context);
         }
 
         /// <summary>
@@ -365,6 +386,30 @@ namespace Tactics.Runtime.Domain.Combat
             }
         }
 
+        private void ApplyHitEffects(IReadOnlyList<EffectDefinition> effects, EffectContext context)
+        {
+            if (effects == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < effects.Count; i++)
+            {
+                if (context.TargetUnit != null && !context.TargetUnit.isAlive)
+                {
+                    break;
+                }
+
+                EffectDefinition effect = effects[i];
+                if (effect == null || EffectFactory.IsSourceEffect(effect.Kind))
+                {
+                    continue;
+                }
+
+                this.ApplyEffect(effect, context);
+            }
+        }
+
         private void ApplySourceEffects(IReadOnlyList<EffectDef> effects, EffectContext context)
         {
             if (effects == null)
@@ -439,7 +484,7 @@ namespace Tactics.Runtime.Domain.Combat
                 context.Result.logs.Add($"{source.Tag} {hostName} heals {target.Tag} for {restored}.");
             }
 
-            AbilityDef ability = context.Host as AbilityDef;
+            AbilityDef ability = this.ResolveAbilityAdapter(context);
             if (ability != null)
             {
                 this.passives.AfterAbility(source, ability, context.Result);
@@ -514,7 +559,7 @@ namespace Tactics.Runtime.Domain.Combat
 
         private float ResolveOutgoingMultiplier(UnitState source, UnitState target, EffectContext context)
         {
-            AbilityDef ability = context.Host as AbilityDef;
+            AbilityDef ability = this.ResolveAbilityAdapter(context);
             if (ability == null)
             {
                 return 1f;
@@ -525,7 +570,7 @@ namespace Tactics.Runtime.Domain.Combat
 
         private float ResolveHealMultiplier(EffectContext context)
         {
-            AbilityDef ability = context.Host as AbilityDef;
+            AbilityDef ability = this.ResolveAbilityAdapter(context);
             if (ability != null)
             {
                 return ability.damageMult;
@@ -541,13 +586,30 @@ namespace Tactics.Runtime.Domain.Combat
                 return context.HostName;
             }
 
-            AbilityDef ability = context.Host as AbilityDef;
+            AbilityDef ability = this.ResolveAbilityAdapter(context);
             if (ability != null && !string.IsNullOrEmpty(ability.name))
             {
                 return ability.name;
             }
 
             return "effect";
+        }
+
+        private AbilityDef ResolveAbilityAdapter(EffectContext context)
+        {
+            AbilityDef ability = context.Host as AbilityDef;
+            if (ability != null)
+            {
+                return ability;
+            }
+
+            Ability runtime = context.Host as Ability;
+            if (runtime != null)
+            {
+                return runtime.ToAbilityDef();
+            }
+
+            return null;
         }
 
         private bool ShouldStop(EffectContext context)
