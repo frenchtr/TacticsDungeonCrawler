@@ -1,6 +1,6 @@
 # Tactics Dungeon Crawler
 
-Party tactics play, the **Items** and **Abilities** that shape a **Party**, and the **Encounters** that must be cleared.
+Party tactics play across **Adventures**, the **Items** and **Abilities** that shape a **Party**, and the **Encounters** that must be cleared.
 
 ## Language
 
@@ -89,3 +89,25 @@ _Avoid_: Speed, priority
 **Initiative Group**:
 Allied **Characters** who are adjacent in **Initiative** order. Members of an **Initiative Group** may take their **Turns** in a shared stretch, switching among themselves until the group is done.
 _Avoid_: Phase, side turn, simultaneous turn
+
+### Adventure
+
+**Town**:
+The place the **Party** returns to outside an **Adventure**.
+_Avoid_: Hub, camp, base
+
+**Adventure**:
+An outing that contains a series of **Encounters** and other stops. A single **Adventure** may include one or more **Quests**.
+_Avoid_: Run, expedition, delve, dungeon
+
+**Prepare**:
+The stage immediately before **Embark**, used to choose the active **Party**, stock supplies, and outfit **Characters**.
+_Avoid_: Loadout screen, setup
+
+**Embark**:
+Leaving **Town** to begin an **Adventure**.
+_Avoid_: Start run, depart, launch
+
+**Quest**:
+A goal to complete during an **Adventure**.
+_Avoid_: Mission, objective, task
