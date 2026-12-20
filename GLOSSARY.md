@@ -62,6 +62,10 @@ _Avoid_: Passive item
 
 ### Combat
 
+**Combat**:
+The activity of fighting.
+_Avoid_: Battle, fight
+
 **Ability**:
 A named **Combat** action a **Character** can take, such as Attack, Defend, or Fireball. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
 _Avoid_: Spell, skill, power
@@ -78,13 +82,35 @@ _Avoid_: Status, buff, debuff, boon, bane, aura
 A rule that an **Ability** must satisfy before a **Support Orb** can modify it.
 _Avoid_: Condition, prerequisite
 
+**Grid**:
+The play space **Characters** move on, in and out of **Combat**, made of **Cells**.
+_Avoid_: Board, map, battlefield
+
+**Cell**:
+One space on a **Grid**.
+_Avoid_: Tile, hex, square
+
+**Turn**:
+A single **Character** taking their actions in **Combat**. **Turns**, **Rounds**, and **Initiative** apply only in **Combat**.
+_Avoid_: Phase, activation
+
+**Round**:
+One full cycle in which each living **Character** takes a **Turn**.
+_Avoid_: Cycle, wave
+
+**Initiative**:
+The value that orders **Turns** in a **Round**.
+_Avoid_: Speed, priority
+
+**Initiative Group**:
+**Characters** on the same side who are adjacent in **Initiative** order. Members of an **Initiative Group** may take their **Turns** in a shared stretch, switching among themselves until the group is done.
+_Avoid_: Phase, side turn, simultaneous turn
+
+### Encounters
+
 **Encounter**:
 A challenge the **Party** must resolve before the **Adventure** can continue, such as a **Combat Encounter** or a **Puzzle**.
 _Avoid_: Fight, battle, mission, node, event
-
-**Combat**:
-The activity of fighting.
-_Avoid_: Battle, fight
 
 **Combat Encounter**:
 An **Encounter** resolved through **Combat**. A **Combat Encounter** ends in **Victory** or **Defeat**. A **Combat Encounter** is a **Skirmish**, **Elite**, or **Boss**.
@@ -129,30 +155,6 @@ _Avoid_: Loss, wipe, TPK
 **Reward**:
 What the **Party** gains after an **Encounter** or **Event** that offers one. Not every **Encounter** or **Event** has a **Reward**.
 _Avoid_: Spoils, loot, drop
-
-**Grid**:
-The play space **Characters** move on, in and out of **Combat**, made of **Cells**.
-_Avoid_: Board, map, battlefield
-
-**Cell**:
-One space on a **Grid**.
-_Avoid_: Tile, hex, square
-
-**Turn**:
-A single **Character** taking their actions in **Combat**. **Turns**, **Rounds**, and **Initiative** apply only in **Combat**.
-_Avoid_: Phase, activation
-
-**Round**:
-One full cycle in which each living **Character** takes a **Turn**.
-_Avoid_: Cycle, wave
-
-**Initiative**:
-The value that orders **Turns** in a **Round**.
-_Avoid_: Speed, priority
-
-**Initiative Group**:
-**Characters** on the same side who are adjacent in **Initiative** order. Members of an **Initiative Group** may take their **Turns** in a shared stretch, switching among themselves until the group is done.
-_Avoid_: Phase, side turn, simultaneous turn
 
 ### Adventure
 
