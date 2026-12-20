@@ -123,7 +123,7 @@ A failed outcome of a **Combat Encounter**.
 _Avoid_: Loss, wipe
 
 **Reward**:
-What the **Party** gains after an **Encounter**.
+What the **Party** gains after an **Encounter** that offers one. Not every **Encounter** has a **Reward**.
 _Avoid_: Spoils, loot, drop
 
 **Grid**:
