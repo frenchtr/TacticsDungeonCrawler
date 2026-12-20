@@ -138,7 +138,7 @@ namespace Tactics.Runtime.Presentation.Combat
         {
             partyLoadout = PartyLoadout.CreateSandbox(this.catalog);
             runStarted = true;
-            this.ShowPrepare(true);
+            this.ShowPrepare(false);
         }
 
         private void ContinueRun()
@@ -149,7 +149,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 return;
             }
 
-            this.ShowPrepare(true);
+            this.ShowPrepare(false);
         }
 
         private void ShowPrepare(bool openParty)
@@ -256,6 +256,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.session.UnitDefeated += this.OnUnitDefeated;
 
             this.hud.Bind(this.session, this.tacticsInput);
+            this.hud.SetRunParty(this.catalog, partyLoadout);
 
             this.boardView = new BoardView(this.tilePrefab, this.rockPrefab);
             this.boardView.Build(this.session);
@@ -575,7 +576,11 @@ namespace Tactics.Runtime.Presentation.Combat
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                if (this.isPaused)
+                if (this.hud != null && this.hud.IsPartyOpen)
+                {
+                    this.hud.ClosePartyBuild();
+                }
+                else if (this.isPaused)
                 {
                     this.ResumeCombat();
                 }
@@ -625,7 +630,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.session.Cancel();
             }
 
-            if (this.tacticsInput.WasClickPressed && !this.hud.IsMouseOverUI)
+            if (this.tacticsInput.WasClickPressed && !this.hud.IsMouseOverUI && !this.hud.ConsumedUiClick && !this.hud.IsPartyOpen)
             {
                 int uid = this.session.ConfirmWorld();
                 if (uid != 0)

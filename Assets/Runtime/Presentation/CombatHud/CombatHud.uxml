@@ -1,68 +1,10 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <ui:Style src="CombatHud.uss" />
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
-        <ui:VisualElement name="title-screen" class="title-screen">
-            <ui:VisualElement class="title-card">
-                <ui:Label class="title-kicker" text="A tactics dungeon crawler" picking-mode="Ignore" />
-                <ui:Label class="title-name" text="Tactics Dungeon Crawler" picking-mode="Ignore" />
-                <ui:Label class="title-prompt" text="Build a party. Choose a fight. Return with spoils." picking-mode="Ignore" />
-                <ui:Button name="title-start" class="encounter-pick" text="Start" />
-                <ui:Button name="title-continue" class="encounter-pick" text="Continue" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-
-        <ui:VisualElement name="prepare-screen" class="prepare-screen">
-            <ui:VisualElement class="prepare-card">
-                <ui:Label class="prepare-title" text="Prepare" picking-mode="Ignore" />
-                <ui:Label class="prepare-copy" text="Open Party to change equipment, orbs, and inventory. Drag abilities or items onto the action bar." picking-mode="Ignore" />
-                <ui:VisualElement class="prepare-actions">
-                    <ui:Button name="prepare-party" class="encounter-pick" text="Party" />
-                    <ui:Button name="prepare-encounters" class="encounter-pick" text="Choose Encounter" />
-                    <ui:Button name="prepare-start-combat" class="encounter-pick" text="Start Fight" />
-                    <ui:Button name="prepare-title" class="encounter-pick" text="Title" />
-                </ui:VisualElement>
-            </ui:VisualElement>
-        </ui:VisualElement>
-
-        <ui:VisualElement name="party-build" class="party-build">
-            <ui:VisualElement class="party-build-card">
-                <ui:VisualElement class="party-build-header">
-                    <ui:Label class="orb-workshop-title" text="Party" picking-mode="Ignore" />
-                    <ui:Button name="build-close" class="orb-back" text="Close" />
-                </ui:VisualElement>
-                <ui:VisualElement class="party-build-body">
-                    <ui:VisualElement class="party-build-left">
-                        <ui:VisualElement name="build-hero-row" class="build-hero-row" />
-                        <ui:VisualElement class="party-build-column party-build-sheet">
-                            <ui:VisualElement class="build-identity-row">
-                                <ui:VisualElement class="build-identity">
-                                    <ui:VisualElement name="build-portrait" class="build-portrait" picking-mode="Ignore" />
-                                    <ui:Label name="build-hero-name" class="build-hero-title" picking-mode="Ignore" />
-                                    <ui:Label name="build-hero-class" class="build-hero-class" picking-mode="Ignore" />
-                                    <ui:VisualElement name="build-hero-roles" class="build-hero-roles" picking-mode="Ignore" />
-                                    <ui:VisualElement name="build-resource-bars" class="build-stat-resources" />
-                                </ui:VisualElement>
-                                <ui:VisualElement name="build-stat-row" class="build-stat-row" />
-                            </ui:VisualElement>
-                            <ui:Label class="orb-section-title" text="Equipment" picking-mode="Ignore" />
-                            <ui:VisualElement name="build-equipment-slots" class="build-equipment-slots" />
-                            <ui:Label class="orb-section-title" text="Orbs" picking-mode="Ignore" />
-                            <ui:Label class="build-orb-subtitle" text="Ability" picking-mode="Ignore" />
-                            <ui:VisualElement name="build-ability-orb-slots" class="build-ability-orb-slots" />
-                            <ui:Label class="build-orb-subtitle" text="Passive" picking-mode="Ignore" />
-                            <ui:VisualElement name="build-passive-slots" class="build-passive-slots" />
-                            <ui:Label name="build-feedback" class="orb-feedback" picking-mode="Ignore" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="party-build-column party-build-side">
-                        <ui:Label class="orb-section-title" text="Abilities" picking-mode="Ignore" />
-                        <ui:VisualElement name="build-ability-slots" class="build-ability-slots" />
-                        <ui:VisualElement name="build-bags-column" class="party-build-inventory">
-                            <ui:Label class="orb-section-title" text="Inventory" picking-mode="Ignore" />
-                            <ui:ScrollView name="build-inventory" class="build-bag-scroll" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                </ui:VisualElement>
+        <ui:VisualElement name="prepare-screen" class="prepare-screen" picking-mode="Ignore">
+            <ui:VisualElement class="prepare-actions">
+                <ui:Button name="prepare-start-combat" class="hud-nav-button" text="Start Fight" />
+                <ui:Button name="prepare-title" class="hud-nav-button" text="Return to Title" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -185,6 +127,50 @@
             </ui:Button>
         </ui:VisualElement>
 
+        <ui:Button name="hud-party" class="hud-party-toggle" text="Party" />
+
+        <ui:VisualElement name="party-build" class="party-build">
+            <ui:VisualElement class="party-build-card">
+                <ui:VisualElement class="party-build-header">
+                    <ui:Label class="orb-workshop-title" text="Party" picking-mode="Ignore" />
+                    <ui:Button name="build-close" class="orb-back" text="Close" />
+                </ui:VisualElement>
+                <ui:VisualElement class="party-build-body">
+                    <ui:VisualElement class="party-build-left">
+                        <ui:VisualElement name="build-hero-row" class="build-hero-row" />
+                        <ui:VisualElement class="party-build-column party-build-sheet">
+                            <ui:VisualElement class="build-identity-row">
+                                <ui:VisualElement class="build-identity">
+                                    <ui:VisualElement name="build-portrait" class="build-portrait" picking-mode="Ignore" />
+                                    <ui:Label name="build-hero-name" class="build-hero-title" picking-mode="Ignore" />
+                                    <ui:Label name="build-hero-class" class="build-hero-class" picking-mode="Ignore" />
+                                    <ui:VisualElement name="build-hero-roles" class="build-hero-roles" picking-mode="Ignore" />
+                                    <ui:VisualElement name="build-resource-bars" class="build-stat-resources" />
+                                </ui:VisualElement>
+                                <ui:VisualElement name="build-stat-row" class="build-stat-row" />
+                            </ui:VisualElement>
+                            <ui:Label class="orb-section-title" text="Equipment" picking-mode="Ignore" />
+                            <ui:VisualElement name="build-equipment-slots" class="build-equipment-slots" />
+                            <ui:Label class="orb-section-title" text="Orbs" picking-mode="Ignore" />
+                            <ui:Label class="build-orb-subtitle" text="Ability" picking-mode="Ignore" />
+                            <ui:VisualElement name="build-ability-orb-slots" class="build-ability-orb-slots" />
+                            <ui:Label class="build-orb-subtitle" text="Passive" picking-mode="Ignore" />
+                            <ui:VisualElement name="build-passive-slots" class="build-passive-slots" />
+                            <ui:Label name="build-feedback" class="orb-feedback" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="party-build-column party-build-side">
+                        <ui:Label class="orb-section-title" text="Abilities" picking-mode="Ignore" />
+                        <ui:VisualElement name="build-ability-slots" class="build-ability-slots" />
+                        <ui:VisualElement name="build-bags-column" class="party-build-inventory">
+                            <ui:Label class="orb-section-title" text="Inventory" picking-mode="Ignore" />
+                            <ui:ScrollView name="build-inventory" class="build-bag-scroll" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <ui:VisualElement name="tooltip" class="tooltip" picking-mode="Ignore">
             <ui:Label name="tooltip-body" class="tooltip-body" picking-mode="Ignore" />
         </ui:VisualElement>
@@ -196,6 +182,14 @@
         <ui:VisualElement name="hud-context-menu" class="hud-context-menu" />
 
         <ui:VisualElement name="hud-drag-layer" class="hud-drag-layer" picking-mode="Ignore" />
+
+        <ui:VisualElement name="title-screen" class="title-screen">
+            <ui:VisualElement class="title-stack">
+                <ui:Label class="title-name" text="Tactics Dungeon Crawler" picking-mode="Ignore" />
+                <ui:Button name="title-start" class="title-action" text="Start Run" />
+                <ui:Button name="title-continue" class="title-action" text="Continue" />
+            </ui:VisualElement>
+        </ui:VisualElement>
 
         <ui:VisualElement name="pause-overlay" class="result-overlay">
             <ui:VisualElement class="result-card">
