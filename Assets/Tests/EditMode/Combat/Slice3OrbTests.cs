@@ -21,10 +21,11 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(encounter.orbs);
             Assert.IsTrue(encounter.statuses);
             Assert.AreEqual(4, encounter.heroes.Length);
-            Assert.AreEqual(9, catalog.AbilityOrbs.Count);
+            Assert.GreaterOrEqual(catalog.AbilityOrbs.Count, 24);
             Assert.AreEqual(6, catalog.SupportOrbs.Count);
             Assert.AreEqual("s3_fireball", catalog.AbilityOrbs["orb_fireball"].abilityId);
             Assert.AreEqual(0, catalog.Heroes["orin_s3"].abilities.Length);
+            Assert.AreEqual(2, catalog.Heroes["orin_s3"].startingAbilityOrbs.Length);
         }
 
         [Test]
@@ -171,6 +172,10 @@ namespace Tactics.Tests.EditMode.Combat
             var loadout = PartyOrbLoadout.CreateSandbox(catalog);
 
             // When
+            var linkedArea = loadout.TryLinkSupport("orin_s3", "orb_fireball", "support_increased_area");
+            var linkedBurn = loadout.TryLinkSupport("orin_s3", "orb_fireball", "support_burning");
+            Assert.IsTrue(linkedArea.IsCompatible, linkedArea.Reason);
+            Assert.IsTrue(linkedBurn.IsCompatible, linkedBurn.Reason);
             var modified = loadout.Compose("orin_s3", "orb_fireball");
             string inspection = AbilityInspector.Describe(catalog, modified.BaseDefinition, modified);
 
@@ -249,12 +254,17 @@ namespace Tactics.Tests.EditMode.Combat
             var brakka = world.Hero("brakka_s3");
 
             // Then
+            Assert.AreEqual(4, orin.abilities.Count);
             Assert.AreEqual("attack", orin.abilities[0].id);
             Assert.AreEqual("defend", orin.abilities[1].id);
-            int fireball = world.AbilityIndex(orin, "s3_fireball");
-            Assert.AreEqual(2, orin.abilities[fireball].aoe);
-            int heavy = world.AbilityIndex(brakka, "s3_heavy_strike");
-            Assert.AreEqual(1.3f, brakka.abilities[heavy].damageMult, 0.001f);
+            Assert.AreEqual("s3_fireball", orin.abilities[2].id);
+            Assert.AreEqual(1, orin.abilities[2].aoe);
+            Assert.AreEqual("attack", brakka.abilities[0].id);
+            Assert.AreEqual("defend", brakka.abilities[1].id);
+            Assert.AreEqual("taunt", brakka.abilities[2].id);
+            Assert.AreEqual("s3_heavy_strike", brakka.abilities[3].id);
+            CollectionAssert.AreEqual(new[] { "serrated_blade", "bulwark_plate" }, brakka.gearIds);
+            Assert.AreEqual(0, brakka.passives.Count);
         }
 
         [Test]
@@ -271,10 +281,10 @@ namespace Tactics.Tests.EditMode.Combat
             Hex.Disk(new HexCoord(1, 0), fireball.aoe, disk);
 
             // Then
-            Assert.AreEqual(2, fireball.aoe);
+            Assert.AreEqual(1, fireball.aoe);
             Assert.IsTrue(disk.Contains(new HexCoord(1, 0)));
-            Assert.IsTrue(disk.Contains(new HexCoord(3, 0)));
-            Assert.IsFalse(disk.Contains(new HexCoord(4, 0)));
+            Assert.IsTrue(disk.Contains(new HexCoord(2, 0)));
+            Assert.IsFalse(disk.Contains(new HexCoord(3, 0)));
         }
 
         [Test]
@@ -299,8 +309,8 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(result.isOk, result.fail);
             Assert.Less(first.hp, firstHp);
             Assert.Less(second.hp, second.maxHp);
-            Assert.IsTrue(first.HasStatus("burn"));
-            Assert.IsTrue(second.HasStatus("burn"));
+            Assert.IsFalse(first.HasStatus("burn"));
+            Assert.IsFalse(second.HasStatus("burn"));
         }
 
         [Test]
@@ -332,8 +342,6 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var loadout = PartyOrbLoadout.CreateSandbox(catalog);
-            loadout.TryUnlinkSupport("orin_s3", "orb_fireball", "support_increased_area");
-            loadout.TryUnlinkSupport("orin_s3", "orb_fireball", "support_burning");
             var linked = loadout.TryLinkSupport("orin_s3", "orb_fireball", "support_multicast");
             Assert.IsTrue(linked.IsCompatible, linked.Reason);
 

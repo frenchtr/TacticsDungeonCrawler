@@ -206,11 +206,13 @@ namespace Tactics.Tests.EditMode.Combat
             var loadout = PartyOrbLoadout.CreateSandbox(catalog);
 
             // When
+            var linked = loadout.TryLinkSupport("orin_s3", "orb_fireball", "support_increased_area");
+            Assert.IsTrue(linked.IsCompatible, linked.Reason);
             var fireball = loadout.Compose("orin_s3", "orb_fireball");
 
             // Then
             Assert.AreEqual(2, fireball.Ability.aoe);
-            Assert.AreEqual(2, fireball.LinkedSupportIds.Count);
+            Assert.AreEqual(1, fireball.LinkedSupportIds.Count);
         }
 
         [Test]

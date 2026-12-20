@@ -20,6 +20,7 @@ namespace Tactics.Runtime.Domain.Data
         public int attackRange = 1;
         public string[] equipment = Array.Empty<string>();
         public string[] passives = Array.Empty<string>();
+        public string[] startingAbilityOrbs = Array.Empty<string>();
         public AbilityLoadout[] abilities = Array.Empty<AbilityLoadout>();
     }
 }

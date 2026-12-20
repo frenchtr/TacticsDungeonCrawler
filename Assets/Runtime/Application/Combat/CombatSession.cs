@@ -124,7 +124,7 @@ namespace Tactics.Runtime.Application.Combat
                 }
                 else if (this.OrbLoadout != null)
                 {
-                    unit.ReplaceAbilities(this.OrbLoadout.BuildAbilities(h.id));
+                    unit.AppendAbilities(this.OrbLoadout.BuildAbilities(h.id));
                 }
 
                 this.HeroUids.Add(uid);

@@ -120,6 +120,7 @@ namespace Tactics.Runtime.Domain.Data
                     blocks = false,
                     statuses = true,
                     orbs = true,
+                    equipment = true,
                     rocks = new[] { V(0, -1), V(0, 1), V(1, -2) },
                     heroes = new[] { S("brakka_s3", -4, 1), S("iona_s3", -4, 2), S("vex_s3", -3, 0), S("orin_s3", -3, 3) },
                     enemies = new[] { S("bruiser", 3, 0), S("skirmisher", 4, -2), S("skirmisher", 3, 2) }
@@ -167,8 +168,10 @@ namespace Tactics.Runtime.Domain.Data
                 ["root"] = new StatusDef { name = "Rooted", color = Hex("7FD3F2") },
                 ["taunt"] = new StatusDef { name = "Taunted", color = Hex("F29B52") },
                 ["guard"] = new StatusDef { name = "Defending", armor = 4, color = Hex("9FB8D8") },
+                ["bulwark"] = new StatusDef { name = "Shield Wall", armor = 6, color = Hex("7EA0C8") },
                 ["shield"] = new StatusDef { name = "Shield", color = Hex("8FE3FF") },
                 ["weaken"] = new StatusDef { name = "Weakened", mult = 0.75f, color = Hex("B58FD8") },
+                ["stealth"] = new StatusDef { name = "Stealth", color = Hex("8A8F9A") },
             };
         }
 
@@ -182,7 +185,7 @@ namespace Tactics.Runtime.Domain.Data
                 A("ranged_attack", "Ranged Attack", "crosshair", 2, 5, TargetKind.Enemy, T("attack", "ranged"), "Shoot an enemy up to 5 tiles away. Rocks block line of sight.", EffectDef.Dmg(3, 5, StatKind.Dex)),
                 A("heavy_strike", "Heavy Strike", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A brutal melee blow.", EffectDef.Dmg(5, 8, StatKind.Str)),
                 A("taunt", "Taunt", "megaphone", 2, 0, TargetKind.Self, T("control"), "Enemies within 2 tiles must attack you on their next turn.", EffectDef.Status("taunt", 1)).Aoe(2, AffectsKind.Enemy).Cd(2),
-                A("shield_wall", "Shield Wall", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Brace: +4 armor until your next turn.", EffectDef.Status("guard", 1)),
+                A("shield_wall", "Shield Wall", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Raise a shield wall: +6 armor until your next turn.", EffectDef.Status("bulwark", 1)),
                 A("smite", "Smite", "hammer", 2, 1, TargetKind.Enemy, T("attack", "melee"), "Strike with a blessed mace.", EffectDef.Dmg(4, 6, StatKind.Str)),
                 A("heal", "Mending Light", "heart", 2, 4, TargetKind.Ally, T("heal", "spell"), "Restore health to an ally.", EffectDef.Heal(6, 9, StatKind.Wis)),
                 A("blessing", "Blessing", "shield-plus", 3, 3, TargetKind.Area, T("buff", "spell", "aoe", "defensive"), "Shield allies in an area (absorbs 6 damage).", EffectDef.Status("shield", 2, 6)).Aoe(1, AffectsKind.Ally).Cd(2),
@@ -219,8 +222,19 @@ namespace Tactics.Runtime.Domain.Data
                 A("s3_heavy_strike", "Heavy Strike", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A brutal melee blow.", EffectDef.Dmg(6, 9, StatKind.Str)),
                 A("s3_healing_light", "Healing Light", "heart", 2, 4, TargetKind.Ally, T("heal", "spell"), "Restore health to an ally.", EffectDef.Heal(6, 9, StatKind.Wis)),
                 A("s3_frost_nova", "Frost Nova", "snowflake", 3, 0, TargetKind.Self, T("spell", "aoe", "control", "frost"), "Burst frost around you, damaging and rooting nearby enemies.", EffectDef.Dmg(3, 5, StatKind.Int), EffectDef.Status("root", 1)).Aoe(2, AffectsKind.Enemy).Cd(2),
-                A("s3_shield_wall", "Shield Wall", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Brace: +4 armor until your next turn.", EffectDef.Status("guard", 1)),
+                A("s3_shield_wall", "Shield Wall", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Raise a shield wall: +6 armor until your next turn.", EffectDef.Status("bulwark", 1)),
                 A("s3_shadowstep", "Shadowstep", "ghost", 1, 4, TargetKind.Tile, T("movement"), "Teleport to an empty tile, ignoring obstacles.", EffectDef.Teleport()),
+                A("cleave", "Cleave", "sword", 3, 0, TargetKind.Self, T("attack", "melee", "aoe"), "Sweep your weapon through adjacent enemies.", EffectDef.Dmg(4, 6, StatKind.Str)).Aoe(1, AffectsKind.Enemy).Cd(1),
+                A("shield_bash", "Shield Bash", "shield", 2, 1, TargetKind.Enemy, T("attack", "melee", "control"), "Bash an adjacent enemy, damaging and stunning them.", EffectDef.Dmg(3, 5, StatKind.Str), EffectDef.Status("stun", 1)).Cd(2),
+                A("charge", "Charge", "ghost", 1, 3, TargetKind.Tile, T("movement"), "Rush to an empty tile, ignoring obstacles.", EffectDef.Teleport()),
+                A("prayer_of_healing", "Prayer of Healing", "heart", 3, 3, TargetKind.Area, T("heal", "spell", "aoe"), "Restore health to allies in a small area.", EffectDef.Heal(4, 7, StatKind.Int)).Aoe(1, AffectsKind.Ally).Cd(1),
+                A("mass_ward", "Mass Ward", "shield-plus", 3, 3, TargetKind.Area, T("buff", "spell", "aoe", "defensive"), "Grant Guard to allies in a small area.", EffectDef.Status("guard", 1)).Aoe(1, AffectsKind.Ally).Cd(2),
+                A("sanctuary", "Sanctuary", "shield-plus", 2, 3, TargetKind.Ally, T("buff", "spell", "defensive"), "Shelter an ally in holy light, absorbing 8 damage.", EffectDef.Status("shield", 2, 8)).Cd(2),
+                A("hamstring", "Hamstring", "lightning", 2, 1, TargetKind.Enemy, T("attack", "melee", "control"), "Cut an adjacent enemy so they cannot move on their next turn.", EffectDef.Dmg(2, 4, StatKind.Dex), EffectDef.Status("root", 1)).Cd(1),
+                A("stealth", "Stealth", "eye", 2, 0, TargetKind.Self, T("utility"), "Slip from sight. Enemies ignore you until you attack.", EffectDef.Status("stealth", 2)).Cd(2),
+                A("smoke_bomb", "Smoke Bomb", "ghost", 2, 0, TargetKind.Self, T("defensive", "buff"), "Vanish into smoke: +4 armor until your next turn.", EffectDef.Status("guard", 1)),
+                A("blink", "Blink", "ghost", 1, 4, TargetKind.Tile, T("movement", "spell"), "Teleport to an empty tile, ignoring obstacles.", EffectDef.Teleport()),
+                A("ice_block", "Ice Block", "snowflake", 2, 0, TargetKind.Self, T("defensive", "spell", "frost"), "Encases you in ice, absorbing 12 damage.", EffectDef.Status("shield", 2, 12)).Cd(2),
             }.ToDictionary(a => a.id);
         }
 
@@ -246,11 +260,28 @@ namespace Tactics.Runtime.Domain.Data
                 ["orb_heavy_strike"] = new AbilityOrbDef { id = "orb_heavy_strike", name = "Heavy Strike Orb", desc = "Grants Heavy Strike, a high-damage melee attack.", abilityId = "s3_heavy_strike" },
                 ["orb_healing_light"] = new AbilityOrbDef { id = "orb_healing_light", name = "Healing Light Orb", desc = "Grants Healing Light, a single-target heal.", abilityId = "s3_healing_light" },
                 ["orb_frost_nova"] = new AbilityOrbDef { id = "orb_frost_nova", name = "Frost Nova Orb", desc = "Grants Frost Nova, area damage and crowd control.", abilityId = "s3_frost_nova" },
-                ["orb_shield_wall"] = new AbilityOrbDef { id = "orb_shield_wall", name = "Shield Wall Orb", desc = "Grants Shield Wall, a defensive brace.", abilityId = "s3_shield_wall" },
+                ["orb_shield_wall"] = new AbilityOrbDef { id = "orb_shield_wall", name = "Shield Wall Orb", desc = "Grants Shield Wall, a warrior tank defensive brace.", abilityId = "s3_shield_wall" },
                 ["orb_shadowstep"] = new AbilityOrbDef { id = "orb_shadowstep", name = "Shadowstep Orb", desc = "Grants Shadowstep, a teleport to reposition.", abilityId = "s3_shadowstep" },
+                ["orb_taunt"] = new AbilityOrbDef { id = "orb_taunt", name = "Taunt Orb", desc = "Grants Taunt, forcing nearby enemies to attack you.", abilityId = "taunt" },
+                ["orb_blessing"] = new AbilityOrbDef { id = "orb_blessing", name = "Blessing Orb", desc = "Grants Blessing, shielding allies in an area.", abilityId = "blessing" },
+                ["orb_backstab"] = new AbilityOrbDef { id = "orb_backstab", name = "Backstab Orb", desc = "Grants Backstab, a precise high-damage stab.", abilityId = "stab" },
+                ["orb_kidney_shot"] = new AbilityOrbDef { id = "orb_kidney_shot", name = "Kidney Shot Orb", desc = "Grants Kidney Shot, a melee stun.", abilityId = "kidney_shot" },
+                ["orb_cleave"] = new AbilityOrbDef { id = "orb_cleave", name = "Cleave Orb", desc = "Grants Cleave, a melee sweep through adjacent enemies.", abilityId = "cleave" },
+                ["orb_shield_bash"] = new AbilityOrbDef { id = "orb_shield_bash", name = "Shield Bash Orb", desc = "Grants Shield Bash, a stunning melee blow.", abilityId = "shield_bash" },
+                ["orb_charge"] = new AbilityOrbDef { id = "orb_charge", name = "Charge Orb", desc = "Grants Charge, a short rush to reposition.", abilityId = "charge" },
+                ["orb_prayer_of_healing"] = new AbilityOrbDef { id = "orb_prayer_of_healing", name = "Prayer of Healing Orb", desc = "Grants Prayer of Healing, an area heal.", abilityId = "prayer_of_healing" },
+                ["orb_mass_ward"] = new AbilityOrbDef { id = "orb_mass_ward", name = "Mass Ward Orb", desc = "Grants Mass Ward, protecting nearby allies.", abilityId = "mass_ward" },
+                ["orb_sanctuary"] = new AbilityOrbDef { id = "orb_sanctuary", name = "Sanctuary Orb", desc = "Grants Sanctuary, a holy shield for an ally.", abilityId = "sanctuary" },
+                ["orb_throwing_knives"] = new AbilityOrbDef { id = "orb_throwing_knives", name = "Throwing Knives Orb", desc = "Grants Throwing Knives, a ranged rogue attack.", abilityId = "knives" },
+                ["orb_hamstring"] = new AbilityOrbDef { id = "orb_hamstring", name = "Hamstring Orb", desc = "Grants Hamstring, a melee cut that roots the target.", abilityId = "s2_hamstring" },
+                ["orb_stealth"] = new AbilityOrbDef { id = "orb_stealth", name = "Stealth Orb", desc = "Grants Stealth, hiding from enemies until you attack.", abilityId = "stealth" },
+                ["orb_smoke_bomb"] = new AbilityOrbDef { id = "orb_smoke_bomb", name = "Smoke Bomb Orb", desc = "Grants Smoke Bomb, a rogue defensive vanish.", abilityId = "smoke_bomb" },
+                ["orb_firebolt"] = new AbilityOrbDef { id = "orb_firebolt", name = "Firebolt Orb", desc = "Grants Firebolt, a single-target fire spell.", abilityId = "firebolt" },
+                ["orb_frost_snare"] = new AbilityOrbDef { id = "orb_frost_snare", name = "Frost Snare Orb", desc = "Grants Frost Snare, rooting a distant enemy.", abilityId = "chill" },
+                ["orb_blink"] = new AbilityOrbDef { id = "orb_blink", name = "Blink Orb", desc = "Grants Blink, a mage teleport to reposition.", abilityId = "blink" },
+                ["orb_ice_block"] = new AbilityOrbDef { id = "orb_ice_block", name = "Ice Block Orb", desc = "Grants Ice Block, a mage defensive freeze.", abilityId = "ice_block" },
                 ["orb_challenge"] = new AbilityOrbDef { id = "orb_challenge", name = "Challenge Orb", desc = "Grants Challenge, forcing nearby enemies to attack you.", abilityId = "s2_challenge" },
                 ["orb_ward"] = new AbilityOrbDef { id = "orb_ward", name = "Ward Orb", desc = "Grants Ward, protecting an ally with Defending.", abilityId = "s2_ward" },
-                ["orb_hamstring"] = new AbilityOrbDef { id = "orb_hamstring", name = "Hamstring Orb", desc = "Grants Hamstring, a melee cut that roots the target.", abilityId = "s2_hamstring" },
             };
         }
 
@@ -432,25 +463,33 @@ namespace Tactics.Runtime.Domain.Data
                 {
                     name = "Brakka", cls = "Warrior", roles = "Tank / Damage", color = Hex("4A7BD0"),
                     str = 6, dex = 2, intl = 1, con = 7, wis = 2, armor = 2, moveRange = 4, initiative = 3,
-                    abilities = Array.Empty<AbilityLoadout>()
+                    equipment = T("serrated_blade", "bulwark_plate"),
+                    abilities = Array.Empty<AbilityLoadout>(),
+                    startingAbilityOrbs = T("orb_taunt", "orb_heavy_strike")
                 },
                 ["iona_s3"] = new HeroDef
                 {
                     name = "Iona", cls = "Cleric", roles = "Healer / Support", color = Hex("E8C55A"),
                     str = 3, dex = 2, intl = 6, con = 5, wis = 6, armor = 1, moveRange = 4, initiative = 2,
-                    abilities = Array.Empty<AbilityLoadout>()
+                    equipment = T("blessed_mace", "chain_vest"),
+                    abilities = Array.Empty<AbilityLoadout>(),
+                    startingAbilityOrbs = T("orb_healing_light", "orb_blessing")
                 },
                 ["vex_s3"] = new HeroDef
                 {
                     name = "Vex", cls = "Rogue", roles = "Damage / Controller", color = Hex("4FB477"),
                     str = 3, dex = 7, intl = 2, con = 4, wis = 3, armor = 0, moveRange = 5, initiative = 7,
-                    abilities = Array.Empty<AbilityLoadout>()
+                    equipment = T("viper_fang", "leather_coat"),
+                    abilities = Array.Empty<AbilityLoadout>(),
+                    startingAbilityOrbs = T("orb_backstab", "orb_kidney_shot")
                 },
                 ["orin_s3"] = new HeroDef
                 {
                     name = "Orin", cls = "Mage", roles = "Damage / Controller", color = Hex("9B6BE0"),
                     str = 1, dex = 3, intl = 7, con = 3, wis = 3, armor = 0, moveRange = 4, initiative = 4,
-                    abilities = Array.Empty<AbilityLoadout>()
+                    equipment = T("emberwood_staff", "silk_robe"),
+                    abilities = Array.Empty<AbilityLoadout>(),
+                    startingAbilityOrbs = T("orb_fireball", "orb_frost_nova")
                 },
                 ["brakka_s4"] = new HeroDef
                 {

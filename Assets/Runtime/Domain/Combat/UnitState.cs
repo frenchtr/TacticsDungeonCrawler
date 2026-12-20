@@ -130,13 +130,10 @@ namespace Tactics.Runtime.Domain.Combat
                 }
 
                 this.maxHp = CombatMath.Max(1, CombatRules.RoundHalfUp((12 + this.con * 4) * rules.heroHealthScale));
-                if (!enc.orbs)
+                foreach (var a in d.abilities)
                 {
-                    foreach (var a in d.abilities)
-                    {
-                        this.abilities.Add(this.CloneAbility(a.id, a.supports, enc));
-                        this.cooldowns.Add(0);
-                    }
+                    this.abilities.Add(this.CloneAbility(a.id, a.supports, enc));
+                    this.cooldowns.Add(0);
                 }
 
                 if (enc.passives && !enc.builds)
@@ -218,6 +215,7 @@ namespace Tactics.Runtime.Domain.Combat
             this.cooldowns.Clear();
             if (granted == null)
             {
+                this.EnsureInnateAbilities();
                 return;
             }
 
@@ -229,6 +227,38 @@ namespace Tactics.Runtime.Domain.Combat
                 }
 
                 this.abilities.Add(ability);
+                this.cooldowns.Add(0);
+            }
+
+            this.EnsureInnateAbilities();
+        }
+
+        public void AppendAbilities(List<AbilityDef> granted)
+        {
+            if (granted == null)
+            {
+                return;
+            }
+
+            foreach (var ability in granted)
+            {
+                if (ability == null || InnateAbilities.IsInnate(ability.id))
+                {
+                    continue;
+                }
+
+                var clone = ability.Clone();
+                clone.supportNames = new List<string>(ability.supportNames);
+                foreach (var perk in this.perks)
+                {
+                    if (clone.Matches(perk.requires))
+                    {
+                        clone.Apply(perk);
+                        clone.perkNames.Add(perk.name);
+                    }
+                }
+
+                this.abilities.Add(clone);
                 this.cooldowns.Add(0);
             }
 
@@ -505,9 +535,16 @@ namespace Tactics.Runtime.Domain.Combat
         public int ArmorValue()
         {
             int a = CombatRules.RoundHalfUp(this.armor * this.armorScale);
+            foreach (var kv in this.statuses)
+            {
+                if (this.catalog.Statuses.TryGetValue(kv.Key, out var status) && status.armor > 0)
+                {
+                    a += status.armor;
+                }
+            }
+
             if (this.statuses.ContainsKey("guard"))
             {
-                a += this.catalog.Statuses["guard"].armor;
                 a += this.defensiveArmorBonus;
             }
 
@@ -621,6 +658,11 @@ namespace Tactics.Runtime.Domain.Combat
         public bool HasStatus(string id)
         {
             return this.statuses.ContainsKey(id);
+        }
+
+        public void RemoveStatus(string id)
+        {
+            this.statuses.Remove(id);
         }
 
         public string StatusLine()
