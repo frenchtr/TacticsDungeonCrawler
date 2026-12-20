@@ -49,7 +49,7 @@ An **Item** that a **Character** can equip but that is not **Equipment**. **Abil
 _Avoid_: Gem, socket
 
 **Ability Orb**:
-An **Orb** that grants an **Ability** when equipped.
+An **Orb** that grants an **Ability** when equipped. Attack and Defend do not come from an **Ability Orb**.
 _Avoid_: Skill gem, ability item, ability grant
 
 **Support Orb**:
@@ -67,12 +67,16 @@ The activity of fighting.
 _Avoid_: Battle, fight
 
 **Ability**:
-A named **Combat** action a **Character** can take, such as Attack, Defend, or Fireball. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
+A named **Combat** action a **Character** can take, such as Attack, Defend, or Fireball. A **Character** can have an **Ability** without an **Ability Orb**. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
 _Avoid_: Spell, skill, power
 
 **Action Points**:
 A **Combat** resource spent on actions such as moving, using an **Ability**, or using a **Consumable**. **Action Points** limit how many actions a **Character** takes per **Turn** on average.
 _Avoid_: Energy, mana
+
+**Cooldown**:
+The **Turns** an **Ability** must wait after use before that **Character** can use it again.
+_Avoid_: Recharge, delay, lockout
 
 **Condition**:
 The current state affecting a **Character**, such as Vitality, Guard, Stun, Stealth, or Taunt. A **Condition** may last while its source is present, or for a duration.
