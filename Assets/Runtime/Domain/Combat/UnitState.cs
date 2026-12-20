@@ -496,12 +496,9 @@ namespace Tactics.Runtime.Domain.Combat
                     return false;
                 }
 
-                this.isStunnedNow = this.statuses.ContainsKey("stun");
-                this.isRootedNow = this.statuses.ContainsKey("root");
-                if (this.statuses.TryGetValue("taunt", out var ts) && ts.source > 0)
-                {
-                    this.tauntSourceUid = ts.source;
-                }
+                this.isStunnedNow = this.HasStatusBehavior(def => def.preventsActions, "stun");
+                this.isRootedNow = this.HasStatusBehavior(def => def.preventsMovement, "root");
+                this.tauntSourceUid = this.FindForcedTargetSource();
 
                 foreach (var id in this.statuses.Keys.ToList())
                 {
@@ -553,7 +550,21 @@ namespace Tactics.Runtime.Domain.Combat
 
         public float DamageMultiplier()
         {
-            return this.statuses.ContainsKey("weaken") ? this.catalog.Statuses["weaken"].mult * this.dmgScale : this.dmgScale;
+            float multiplier = this.dmgScale;
+            foreach (var kv in this.statuses)
+            {
+                if (!this.catalog.Statuses.TryGetValue(kv.Key, out var status))
+                {
+                    continue;
+                }
+
+                if (status.modifiesOutgoingDamage || kv.Key == "weaken")
+                {
+                    multiplier *= status.mult;
+                }
+            }
+
+            return multiplier;
         }
 
         public int TakeDamage(int amount)
@@ -576,14 +587,15 @@ namespace Tactics.Runtime.Domain.Combat
 
             int dmg = CombatMath.Max(1, incoming - this.ArmorValue());
             int absorbed = 0;
-            if (this.statuses.TryGetValue("shield", out var sh) && sh.amount > 0)
+            string absorbId = this.FindAbsorbStatusId();
+            if (absorbId != null && this.statuses.TryGetValue(absorbId, out var sh) && sh.amount > 0)
             {
                 absorbed = CombatMath.Min(sh.amount, dmg);
                 sh.amount -= absorbed;
                 dmg -= absorbed;
                 if (sh.amount <= 0)
                 {
-                    this.statuses.Remove("shield");
+                    this.statuses.Remove(absorbId);
                 }
             }
 
@@ -660,6 +672,66 @@ namespace Tactics.Runtime.Domain.Combat
             return this.statuses.ContainsKey(id);
         }
 
+        public bool HasStealth()
+        {
+            return this.HasStatusBehavior(def => def.grantsStealth, "stealth");
+        }
+
+        private bool HasStatusBehavior(Func<StatusDef, bool> predicate, string fallbackId)
+        {
+            foreach (var kv in this.statuses)
+            {
+                if (kv.Key == fallbackId)
+                {
+                    return true;
+                }
+
+                if (this.catalog.Statuses.TryGetValue(kv.Key, out var def) && predicate(def))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private int FindForcedTargetSource()
+        {
+            foreach (var kv in this.statuses)
+            {
+                bool isTaunt = kv.Key == "taunt";
+                if (this.catalog.Statuses.TryGetValue(kv.Key, out var def) && def.forcesTarget)
+                {
+                    isTaunt = true;
+                }
+
+                if (isTaunt && kv.Value.source > 0)
+                {
+                    return kv.Value.source;
+                }
+            }
+
+            return 0;
+        }
+
+        private string FindAbsorbStatusId()
+        {
+            foreach (var kv in this.statuses)
+            {
+                if (kv.Key == "shield")
+                {
+                    return kv.Key;
+                }
+
+                if (this.catalog.Statuses.TryGetValue(kv.Key, out var def) && def.absorbsDamage)
+                {
+                    return kv.Key;
+                }
+            }
+
+            return null;
+        }
+
         public void RemoveStatus(string id)
         {
             this.statuses.Remove(id);
@@ -672,7 +744,7 @@ namespace Tactics.Runtime.Domain.Combat
             {
                 var def = this.catalog.Statuses[kv.Key];
                 var txt = def.name;
-                if (kv.Key == "shield")
+                if (def.absorbsDamage || kv.Key == "shield")
                 {
                     txt += " " + kv.Value.amount;
                 }
