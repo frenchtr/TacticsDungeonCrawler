@@ -1,4 +1,3 @@
-using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Presentation.Combat;
 using UnityEditor;
 using UnityEngine;
@@ -41,9 +40,9 @@ namespace Tactics.Editor.Combat
             }
 
             Physics.SyncTransforms();
-            CellCoord[] cells = GridBakeSampler.Bake(volume);
+            GridBakeResult bake = GridBakeSampler.Bake(volume);
             Undo.RecordObject(bakedGrid, "Bake Ground Grid");
-            bakedGrid.SetBake(volume.Origin, volume.Yaw, cells);
+            bakedGrid.SetBake(volume.Origin, volume.Yaw, bake.Cells, bake.Obstacles);
             EditorUtility.SetDirty(bakedGrid);
 
             if (volume.BakedGrid != bakedGrid)
@@ -54,7 +53,7 @@ namespace Tactics.Editor.Combat
             }
 
             AssetDatabase.SaveAssets();
-            Debug.Log($"Baked {cells.Length} ground Cells into {AssetDatabase.GetAssetPath(bakedGrid)}.");
+            Debug.Log($"Baked {bake.Cells.Length} ground Cells and {bake.Obstacles.Length} Obstacle spaces into {AssetDatabase.GetAssetPath(bakedGrid)}.");
             return bakedGrid;
         }
     }

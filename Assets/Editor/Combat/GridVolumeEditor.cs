@@ -13,7 +13,7 @@ namespace Tactics.Editor.Combat
             this.serializedObject.Update();
 
             EditorGUILayout.HelpBox(
-                "Position and yaw come from this Transform. (0, 0, 0) is the ground-layer origin at the volume plan center.",
+                "Position and yaw come from this Transform. (0, 0, 0) is the ground-layer origin at the volume plan center. Bake samples Ground colliders for standable Cells and Obstacle colliders for occupancy.",
                 MessageType.Info);
 
             EditorGUI.BeginChangeCheck();
@@ -33,6 +33,7 @@ namespace Tactics.Editor.Combat
             EditorGUILayout.PropertyField(this.serializedObject.FindProperty("width"));
             EditorGUILayout.PropertyField(this.serializedObject.FindProperty("height"));
             EditorGUILayout.PropertyField(this.serializedObject.FindProperty("groundLayers"));
+            EditorGUILayout.PropertyField(this.serializedObject.FindProperty("obstacleLayers"));
             EditorGUILayout.PropertyField(this.serializedObject.FindProperty("bakedGrid"));
             this.serializedObject.ApplyModifiedProperties();
 

@@ -60,6 +60,7 @@ namespace Tactics.Runtime.Application.Combat
         private bool isPlayerPhaseOpen;
         private readonly CombatRandom random;
         private readonly CellCoord[] bakedCells;
+        private readonly CellCoord[] bakedObstacles;
 
         public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random)
             : this(encounter, rules, enemyStepDelay, catalog, random, null)
@@ -77,6 +78,11 @@ namespace Tactics.Runtime.Application.Combat
         }
 
         public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout, Party partyLoadout, CellCoord[] bakedCells)
+            : this(encounter, rules, enemyStepDelay, catalog, random, orbLoadout, partyLoadout, bakedCells, null)
+        {
+        }
+
+        public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout, Party partyLoadout, CellCoord[] bakedCells, CellCoord[] bakedObstacles)
         {
             this.Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
@@ -91,6 +97,7 @@ namespace Tactics.Runtime.Application.Combat
             this.EnemyStepDelay = enemyStepDelay;
             this.Party = partyLoadout;
             this.bakedCells = bakedCells;
+            this.bakedObstacles = bakedObstacles;
             if (enc.Loadouts)
             {
                 this.Party = partyLoadout ?? Party.CreateSandbox(this.Catalog);
@@ -104,17 +111,25 @@ namespace Tactics.Runtime.Application.Combat
 
         public void Build()
         {
-            if (this.bakedCells != null && this.bakedCells.Length > 0)
+            bool usesBakedGrid = this.bakedCells != null && this.bakedCells.Length > 0;
+            if (usesBakedGrid)
             {
                 this.Grid = new Grid(this.bakedCells, this.Encounter.Radius, this.Rules, this.Characters);
+                if (this.bakedObstacles != null)
+                {
+                    foreach (var obstacle in this.bakedObstacles)
+                    {
+                        this.Grid.AddObstacle(obstacle);
+                    }
+                }
             }
             else
             {
                 this.Grid = new Grid(this.Encounter.Radius, this.Rules, this.Characters);
-            }
-            foreach (var r in this.Encounter.Rocks)
-            {
-                this.Grid.AddRock(r);
+                foreach (var obstacle in this.Encounter.Rocks)
+                {
+                    this.Grid.AddObstacle(obstacle);
+                }
             }
 
             this.Actions = new ActionSystem(this.Grid, this.Rules, this.Encounter, this.Characters, this.Catalog, this.random);
@@ -170,7 +185,7 @@ namespace Tactics.Runtime.Application.Combat
 
             foreach (var c in this.Characters.Values.OrderBy(c => c.Uid))
             {
-                if (!this.Grid.InBounds(c.Cell) || this.Grid.IsRock(c.Cell))
+                if (!this.Grid.InBounds(c.Cell) || this.Grid.IsObstacle(c.Cell))
                 {
                     throw new InvalidOperationException($"Character '{c.DisplayName}' cannot stand on Cell {c.Cell}.");
                 }

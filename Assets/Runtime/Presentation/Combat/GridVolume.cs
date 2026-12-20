@@ -25,12 +25,16 @@ namespace Tactics.Runtime.Presentation.Combat
 
         [Header("Bake")]
         [SerializeField] private LayerMask groundLayers;
+        [SerializeField]
+        [Tooltip("Colliders on these layers occupy Cell spaces as Obstacles. Decorative meshes without colliders are ignored.")]
+        private LayerMask obstacleLayers;
         [SerializeField] private BakedGrid bakedGrid;
 
         public float Length => this.length;
         public float Width => this.width;
         public float Height => this.height;
         public LayerMask GroundLayers => this.groundLayers;
+        public LayerMask ObstacleLayers => this.obstacleLayers;
         public BakedGrid BakedGrid => this.bakedGrid;
         public Vector3 Origin => this.transform.position;
         public float Yaw => this.transform.eulerAngles.y;
@@ -45,6 +49,11 @@ namespace Tactics.Runtime.Presentation.Combat
         public void SetGroundLayers(LayerMask layers)
         {
             this.groundLayers = layers;
+        }
+
+        public void SetObstacleLayers(LayerMask layers)
+        {
+            this.obstacleLayers = layers;
         }
 
         public void SetBakedGrid(BakedGrid grid)
@@ -83,6 +92,22 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             return true;
+        }
+
+        public bool IntersectsCellBounds(Vector3 localCellCenter)
+        {
+            float half = GridWorld.CellBoundSize * 0.5f;
+            float halfWidth = this.width * 0.5f;
+            float halfLength = this.length * 0.5f;
+            float cellMinX = localCellCenter.x - half;
+            float cellMaxX = localCellCenter.x + half;
+            float cellMinZ = localCellCenter.z - half;
+            float cellMaxZ = localCellCenter.z + half;
+            float cellMinY = 0f;
+            float cellMaxY = GridWorld.LayerHeight;
+            return cellMaxX >= -halfWidth && cellMinX <= halfWidth
+                && cellMaxZ >= -halfLength && cellMinZ <= halfLength
+                && cellMaxY >= 0f && cellMinY <= this.height;
         }
 
         private void OnDrawGizmos()

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: s2_bolt
   displayName: Arc Bolt
   iconId: fire
-  description: Hurl a bolt of force at a distant enemy. Rocks block line of sight.
+  description: Hurl a bolt of force at a distant enemy. Obstacles block line of sight.
   icon: {fileID: 21300000, guid: dddff5c17c3909840b06b38d83d20e39, type: 3}
   actionPoints: 2
   range: 5

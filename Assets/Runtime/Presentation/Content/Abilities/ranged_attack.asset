@@ -15,7 +15,7 @@ MonoBehaviour:
   id: ranged_attack
   displayName: Ranged Attack
   iconId: crosshair
-  description: Shoot an enemy up to 5 cells away. Rocks block line of sight.
+  description: Shoot an enemy up to 5 Cells away. Obstacles block line of sight.
   icon: {fileID: 21300000, guid: bffc8ade0162fd547b9bf8e6efbc3dd3, type: 3}
   actionPoints: 2
   range: 5

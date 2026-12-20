@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Tactics.Runtime.Presentation.Combat
 {
     /// <summary>
-    /// Samples standable ground Cells inside a posed GridVolume.
+    /// Samples standable ground Cells and Obstacle occupancy inside a posed GridVolume.
     /// </summary>
     public static class GridBakeSampler
     {
@@ -13,7 +13,7 @@ namespace Tactics.Runtime.Presentation.Combat
         public const float Headroom = 2f;
         private const float SampleEpsilon = 0.01f;
 
-        public static CellCoord[] Bake(GridVolume volume)
+        public static GridBakeResult Bake(GridVolume volume)
         {
             if (volume == null)
             {
@@ -25,12 +25,18 @@ namespace Tactics.Runtime.Presentation.Combat
                 throw new System.InvalidOperationException("GridVolume requires at least one Ground layer before baking.");
             }
 
+            if (volume.ObstacleLayers.value == 0)
+            {
+                throw new System.InvalidOperationException("GridVolume requires at least one Obstacle layer before baking.");
+            }
+
             Vector3 previousOrigin = GridWorld.Origin;
             float previousYaw = GridWorld.YawDegrees;
             GridWorld.Configure(volume.Origin, volume.Yaw);
             try
             {
                 var standable = new List<CellCoord>();
+                var obstacles = new List<CellCoord>();
                 int range = CandidateRange(volume);
                 for (int q = -range; q <= range; q++)
                 {
@@ -38,12 +44,18 @@ namespace Tactics.Runtime.Presentation.Combat
                     {
                         var cell = new CellCoord(q, r);
                         Vector3 local = GridWorld.ToLocal(cell);
+                        bool occupied = HasBlockingObstacle(volume, cell);
+                        if (occupied && volume.IntersectsCellBounds(local))
+                        {
+                            obstacles.Add(cell);
+                        }
+
                         if (!volume.ContainsCellBounds(local))
                         {
                             continue;
                         }
 
-                        if (!IsStandable(volume, cell))
+                        if (occupied || !IsStandable(volume, cell))
                         {
                             continue;
                         }
@@ -52,7 +64,7 @@ namespace Tactics.Runtime.Presentation.Combat
                     }
                 }
 
-                return standable.ToArray();
+                return new GridBakeResult(standable.ToArray(), obstacles.ToArray());
             }
             finally
             {
@@ -79,6 +91,19 @@ namespace Tactics.Runtime.Presentation.Combat
             Vector3 headStart = hit.point + Vector3.up * SampleEpsilon;
             float headDistance = Headroom - SampleEpsilon;
             return !Physics.Raycast(headStart, Vector3.up, headDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        }
+
+        public static bool HasBlockingObstacle(GridVolume volume, CellCoord cell)
+        {
+            Vector3 world = GridWorld.ToWorld(cell);
+            Vector3 center = new Vector3(world.x, volume.Origin.y + GridWorld.LayerHeight * 0.5f, world.z);
+            Vector3 halfExtents = Vector3.one * (GridWorld.CellBoundSize * 0.5f);
+            return Physics.CheckBox(
+                center,
+                halfExtents,
+                GridWorld.YawRotation,
+                volume.ObstacleLayers,
+                QueryTriggerInteraction.Ignore);
         }
 
         private static int CandidateRange(GridVolume volume)

@@ -335,7 +335,7 @@ namespace Tactics.Runtime.Domain.Abilities
             if (resolvedRange > 1)
             {
                 this.Tags = new[] { "attack", "ranged" };
-                this.Description = "Basic attack at weapon range. Rocks block line of sight.";
+                this.Description = "Basic attack at weapon range. Obstacles block line of sight.";
                 this.SetEffectStat(0, StatKind.Power);
             }
             else

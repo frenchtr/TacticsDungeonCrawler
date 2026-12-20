@@ -36,9 +36,14 @@ namespace Tactics.Runtime.Presentation.Combat
 
         public void Build(CombatSession session)
         {
+            this.Build(session, true);
+        }
+
+        public void Build(CombatSession session, bool spawnObstacleVisuals)
+        {
             if (this.cellPrefab == null || this.rockPrefab == null)
             {
-                throw new System.InvalidOperationException("GridView requires Cell and rock prefabs.");
+                throw new System.InvalidOperationException("GridView requires Cell and Obstacle prefabs.");
             }
 
             var root = new GameObject("Grid").transform;
@@ -58,18 +63,23 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.tiles[cell] = rend;
             }
 
-            foreach (var r in session.Encounter.Rocks)
+            if (!spawnObstacleVisuals)
             {
-                var rock = Object.Instantiate(this.rockPrefab, root);
-                rock.name = "Rock";
-                var world = GridWorld.ToWorld(r);
-                rock.transform.position = new Vector3(world.x, world.y + 0.45f, world.z);
-                rock.transform.localScale = new Vector3(0.8f, 0.9f, 0.8f);
-                rock.transform.rotation = Quaternion.Euler(0, Random.Range(0, 60), 0);
-                var renderer = rock.GetComponent<Renderer>();
+                return;
+            }
+
+            foreach (var obstacleCell in session.Grid.AllObstacles)
+            {
+                var obstacle = Object.Instantiate(this.rockPrefab, root);
+                obstacle.name = "Obstacle";
+                var world = GridWorld.ToWorld(obstacleCell);
+                obstacle.transform.position = new Vector3(world.x, world.y + 0.45f, world.z);
+                obstacle.transform.localScale = new Vector3(0.8f, 0.9f, 0.8f);
+                obstacle.transform.rotation = Quaternion.Euler(0, Random.Range(0, 60), 0);
+                var renderer = obstacle.GetComponent<Renderer>();
                 if (renderer == null)
                 {
-                    throw new System.InvalidOperationException("Rock prefab is missing a Renderer.");
+                    throw new System.InvalidOperationException("Obstacle prefab is missing a Renderer.");
                 }
 
                 renderer.sharedMaterial = UrpMaterials.Make(ColorUtil.Hex("3F3A34"));

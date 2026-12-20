@@ -260,7 +260,8 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             CellCoord[] bakedCells = this.LoadBakedGrid();
-            this.session = new CombatSession(selectedEncounter, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout, loadouts, bakedCells);
+            CellCoord[] bakedObstacles = this.LoadBakedObstacles();
+            this.session = new CombatSession(selectedEncounter, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout, loadouts, bakedCells, bakedObstacles);
             this.session.Build();
             this.session.Moved += this.OnMoved;
             this.session.AbilityUsed += this.OnAbilityUsed;
@@ -272,7 +273,8 @@ namespace Tactics.Runtime.Presentation.Combat
             this.hud.SetRunParty(this.catalog, partyLoadout);
 
             this.gridView = new GridView(this.cellPrefab, this.rockPrefab);
-            this.gridView.Build(this.session);
+            bool spawnObstacleVisuals = this.bakedGrid == null || !this.bakedGrid.HasCells;
+            this.gridView.Build(this.session, spawnObstacleVisuals);
             this.EnsureFallbackGround();
             this.SpawnViews();
             this.SetupCamera();
@@ -387,7 +389,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
             if (this.characterPrefab == null || this.cellPrefab == null || this.rockPrefab == null || this.cameraRigPrefab == null || this.floatingTextPrefab == null)
             {
-                throw new System.InvalidOperationException("CombatEncounter requires authored prefabs for Characters, Cells, rocks, camera, and floating text.");
+                throw new System.InvalidOperationException("CombatEncounter requires authored prefabs for Characters, Cells, Obstacles, camera, and floating text.");
             }
 
             if (this.sun == null)
@@ -555,6 +557,16 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             GridWorld.Reset();
+            return null;
+        }
+
+        private CellCoord[] LoadBakedObstacles()
+        {
+            if (this.bakedGrid != null && this.bakedGrid.HasCells)
+            {
+                return this.bakedGrid.CopyObstacles();
+            }
+
             return null;
         }
 

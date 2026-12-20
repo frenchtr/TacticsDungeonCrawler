@@ -11,7 +11,7 @@ namespace Tactics.Runtime.Domain.Combat
         public readonly int radius;
         public readonly int moveCost;
         private readonly HashSet<CellCoord> cells = new HashSet<CellCoord>();
-        private readonly HashSet<CellCoord> rocks = new HashSet<CellCoord>();
+        private readonly HashSet<CellCoord> obstacles = new HashSet<CellCoord>();
         private readonly Dictionary<CellCoord, int> occ = new Dictionary<CellCoord, int>();
         private readonly Dictionary<int, Character> characters;
         private readonly CombatRules rules;
@@ -45,9 +45,11 @@ namespace Tactics.Runtime.Domain.Combat
 
         public IEnumerable<CellCoord> AllCells => this.cells;
 
-        public void AddRock(CellCoord c)
+        public IEnumerable<CellCoord> AllObstacles => this.obstacles;
+
+        public void AddObstacle(CellCoord c)
         {
-            this.rocks.Add(c);
+            this.obstacles.Add(c);
         }
 
         public void Register(Character c)
@@ -68,9 +70,9 @@ namespace Tactics.Runtime.Domain.Combat
             return this.cells.Contains(c);
         }
 
-        public bool IsRock(CellCoord c)
+        public bool IsObstacle(CellCoord c)
         {
-            return this.rocks.Contains(c);
+            return this.obstacles.Contains(c);
         }
 
         public int Occupant(CellCoord c)
@@ -80,7 +82,7 @@ namespace Tactics.Runtime.Domain.Combat
 
         public bool IsFree(CellCoord c)
         {
-            return this.InBounds(c) && !this.rocks.Contains(c) && !this.occ.ContainsKey(c);
+            return this.InBounds(c) && !this.obstacles.Contains(c) && !this.occ.ContainsKey(c);
         }
 
         public int MaxSteps(int uid)
@@ -205,7 +207,7 @@ namespace Tactics.Runtime.Domain.Combat
         {
             foreach (var p in Hex.Line(a, b))
             {
-                if (p != a && p != b && this.IsRock(p))
+                if (p != a && p != b && this.IsObstacle(p))
                 {
                     return false;
                 }
@@ -248,7 +250,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return "Pick an ally";
             }
 
-            if (sp.Target == TargetKind.Cell && (this.IsRock(t) || (o > 0 && o != c.Uid)))
+            if (sp.Target == TargetKind.Cell && (this.IsObstacle(t) || (o > 0 && o != c.Uid)))
             {
                 return "Cell is blocked";
             }
