@@ -3,7 +3,7 @@
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
         <ui:VisualElement name="prepare-screen" class="prepare-screen" picking-mode="Ignore">
             <ui:VisualElement class="prepare-actions">
-                <ui:Button name="prepare-start-combat" class="hud-nav-button" text="Start Run" />
+                <ui:Button name="prepare-start-combat" class="hud-nav-button" text="Embark" />
                 <ui:Button name="prepare-title" class="hud-nav-button" text="Return to Title" />
             </ui:VisualElement>
         </ui:VisualElement>
@@ -186,7 +186,7 @@
         <ui:VisualElement name="title-screen" class="title-screen">
             <ui:VisualElement class="title-stack">
                 <ui:Label class="title-name" text="Tactics Dungeon Crawler" picking-mode="Ignore" />
-                <ui:Button name="title-start" class="title-action" text="Start Run" />
+                <ui:Button name="title-start" class="title-action" text="New Game" />
                 <ui:Button name="title-continue" class="title-action" text="Continue" />
             </ui:VisualElement>
         </ui:VisualElement>
