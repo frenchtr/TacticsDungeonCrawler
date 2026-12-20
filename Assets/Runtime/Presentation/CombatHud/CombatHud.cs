@@ -1495,19 +1495,26 @@ namespace Tactics.Runtime.Presentation.Hud
                 o = this.session.Selected;
             }
 
-            if (o <= 0 || !this.session.Units.TryGetValue(o, out var c) || !c.isAlive || this.session.ResultTitle != null)
+            var snapshot = o > 0 ? this.session.Snapshot(o) : null;
+            if (o <= 0 || snapshot == null || !snapshot.IsAlive || this.session.ResultTitle != null || !this.session.Units.TryGetValue(o, out var c))
             {
                 this.inspect.style.display = DisplayStyle.None;
                 return;
             }
 
             this.inspect.style.display = DisplayStyle.Flex;
-            this.inspect.EnableInClassList("ally", c.IsHero);
-            this.inspectName.text = c.displayName;
-            string body = $"{c.className}  ·  {c.roles}\nHP {c.hp}/{c.maxHp}   AP {c.ap}/{c.maxAp}   Armor {c.ArmorValue()}   Crit {c.critChance}%\nSTR {c.str}  DEX {c.dex}  INT {c.intl}  CON {c.con}  WIS {c.wis}";
-            if (c.gearIds.Count > 0)
+            this.inspect.EnableInClassList("ally", snapshot.IsHero);
+            this.inspectName.text = snapshot.DisplayName;
+            string body = $"{snapshot.ClassName}  ·  {snapshot.Roles}\nHP {snapshot.Hp}/{snapshot.MaxHp}   AP {snapshot.Ap}/{snapshot.MaxAp}   Armor {c.ArmorValue()}   Crit {snapshot.CritChance}%\nSTR {snapshot.Str}  DEX {snapshot.Dex}  INT {snapshot.Int}  CON {snapshot.Con}  WIS {snapshot.Wis}";
+            if (snapshot.Items.Count > 0)
             {
-                body += "\nGear: " + string.Join(", ", c.gearIds);
+                var gearNames = new string[snapshot.Items.Count];
+                for (int i = 0; i < snapshot.Items.Count; i++)
+                {
+                    gearNames[i] = snapshot.Items[i].Name;
+                }
+
+                body += "\nGear: " + string.Join(", ", gearNames);
             }
 
             foreach (var passive in c.passives)
@@ -1521,7 +1528,7 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             int prevAction = this.session.Pending >= 0 ? this.session.Pending : this.session.HoverAction;
-            HexCoord inspectCell = this.session.Board.InBounds(this.session.Hover) ? this.session.Hover : c.cell;
+            HexCoord inspectCell = this.session.Board.InBounds(this.session.Hover) ? this.session.Hover : snapshot.Cell;
             if (this.session.Selected > 0 && prevAction >= 0 && this.session.Actions.CheckTarget(this.session.Selected, prevAction, inspectCell) == "")
             {
                 var p = this.session.Actions.Predict(this.session.Selected, prevAction, o);
@@ -1635,7 +1642,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 var sp = this.session.Actions.Spec(this.session.Selected, i);
                 string reason = this.session.Actions.Check(this.session.Selected, i);
                 bool ok = reason == "";
-                int cd = c.cooldowns[i];
+                int cd = i < snapshot.Abilities.Count ? snapshot.Abilities[i].RemainingCooldown : 0;
                 btn.EnableInClassList("selected", this.session.Pending == i);
                 btn.EnableInClassList("disabled", !ok);
                 btn.tooltip = sp != null ? (ok ? sp.name : reason) : "";
