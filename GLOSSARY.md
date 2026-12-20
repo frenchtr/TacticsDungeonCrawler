@@ -23,12 +23,12 @@ A starting setup for a **Character**, such as Warrior, including **Attributes**,
 _Avoid_: Class, archetype, template
 
 **Attribute**:
-A core **Character** value, such as Strength, Dexterity, Intelligence, Constitution, or Wisdom. An **Attribute** drives multiple **Stats**.
-_Avoid_: Stat, ability score, primary stat
+One of a few named special **Stats**: Strength, Dexterity, Intelligence, Constitution, or Wisdom.
+_Avoid_: ability score, primary stat
 
 **Stat**:
-A gameplay value that modifiers can change, such as Crit Chance, Movement, or maximum **Health**.
-_Avoid_: Attribute, property, number
+A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Any **Stat** can potentially drive other **Stats**. Examples include **Initiative**, Armor, Crit Chance, and Movement.
+_Avoid_: property, number
 
 **Inventory**:
 All **Items** held by the **Party**, including equipped **Items**.
@@ -69,7 +69,7 @@ An **Orb** that modifies an **Ability**. A **Support Orb** is equipped by linkin
 _Avoid_: Support gem, modifier item, support socket
 
 **Passive Orb**:
-An **Orb** that grants a **Condition** when equipped. The **Orb** and the **Condition** it grants are separate concepts. While the **Condition** is active, it may change stats, trigger effects, or do both.
+An **Orb** that grants a **Condition** when equipped. The **Orb** and the **Condition** it grants are separate concepts. While the **Condition** is active, it may change **Stats**, trigger effects, or do both.
 _Avoid_: Passive item
 
 ### Combat
@@ -82,9 +82,17 @@ _Avoid_: Battle, fight
 A named **Combat** action a **Character** can take, such as Attack, Defend, or Fireball. A **Character** can have an **Ability** without an **Ability Orb**. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
 _Avoid_: Spell, skill, power
 
+**Resource**:
+A **Character** value with a current amount that can be spent, lost, or restored. **Health**, **Mana**, and **Action Points** are **Resources**.
+_Avoid_: Stat, pool
+
 **Action Points**:
-A **Combat** resource spent on actions such as moving, using an **Ability**, or using a **Consumable**. **Action Points** limit how many actions a **Character** takes per **Turn** on average.
+A **Combat** **Resource** spent on actions such as moving, using an **Ability**, or using a **Consumable**. **Action Points** limit how many actions a **Character** takes per **Turn** on average.
 _Avoid_: Energy, mana
+
+**Mana**:
+A **Resource**. **Mana** is not **Action Points**.
+_Avoid_: Energy, Action Points
 
 **Cooldown**:
 The **Turns** an **Ability** must wait after use before that **Character** can use it again. An **Ability** usually has a **Cooldown** or **Charges**, not both.
@@ -95,7 +103,7 @@ The uses an **Ability** currently has. Using the **Ability** spends one **Charge
 _Avoid_: uses, ammo
 
 **Health**:
-A **Character**'s current and maximum life. Damage lowers current **Health**; healing restores it. A **Character** is killed at 0 **Health**.
+A **Resource** for a **Character**'s current and maximum life. Damage lowers current **Health**; healing restores it. A **Character** is killed at 0 **Health**.
 _Avoid_: HP, hit points
 
 **Killed**:
@@ -103,7 +111,7 @@ The state of a **Character** at 0 **Health**.
 _Avoid_: Dead, dies, death, falls, Fallen
 
 **Condition**:
-The current state affecting a **Character**, such as Vitality, Guard, Stun, Stealth, or Taunt. A **Condition** may last while its source is present, or for a duration. While active, a **Condition** may change stats, trigger effects, or do both.
+The current state affecting a **Character**, such as Vitality, Guard, Stun, Stealth, or Taunt. A **Condition** may last while its source is present, or for a duration. While active, a **Condition** may change **Stats**, trigger effects, or do both.
 _Avoid_: Status, buff, debuff, boon, bane, aura
 
 **Requires**:
@@ -130,8 +138,12 @@ _Avoid_: Cycle, wave
 The value that orders **Turns** in a **Round**.
 _Avoid_: Speed, priority
 
+**Side**:
+The fighting group a **Character** belongs to in **Combat**. A **Combat Encounter** may have more than two **Sides**.
+_Avoid_: Team, Alignment, Disposition
+
 **Initiative Group**:
-**Characters** on the same side who are adjacent in **Initiative** order. Members of an **Initiative Group** may take their **Turns** in a shared stretch, switching among themselves until the group is done.
+**Characters** on the same **Side** who are adjacent in **Initiative** order. Members of an **Initiative Group** may take their **Turns** in a shared stretch, switching among themselves until the group is done.
 _Avoid_: Phase, side turn, simultaneous turn
 
 ### Encounters
