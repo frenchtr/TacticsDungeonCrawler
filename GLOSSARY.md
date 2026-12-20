@@ -18,6 +18,30 @@ _Avoid_: Team, squad, company, active party, deployed
 A recruited **Character** who stays in **Town** instead of going on an **Adventure**.
 _Avoid_: Bench, inactive, standby
 
+**Preset**:
+A starting setup for a **Character**, such as Warrior, including **Attributes**, **Loadout**, **Orbs**, and **Skill** starting values. A **Character** can diverge from a **Preset**.
+_Avoid_: Class, archetype, template
+
+**Attribute**:
+One of a few named special **Stats**: Power, Toughness, or Speed. Power affects the magnitude of **Abilities**. Toughness affects maximum **Health**. Speed increases Movement, **Initiative**, and **Action Point** recovery each **Turn**.
+_Avoid_: Strength, Dexterity, Intelligence, Constitution, Wisdom, ability score, primary stat
+
+**Stat**:
+A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Maximum **Health** and maximum **Armor** are **Stats**. Any **Stat** can potentially drive other **Stats**. The **Stats** are Power, Toughness, Speed, **Initiative**, Crit Chance, Attack Range, Damage, Movement, maximum **Health**, and maximum **Armor**.
+_Avoid_: property, number
+
+**Skill**:
+A ranked capability such as Stealth or Persuasion that governs **Combat** and non-combat outcomes. Every **Character** has every **Skill**, starting low and then raised or lowered by **Preset**. A **Skill** is not an **Ability** and not a **Condition**.
+_Avoid_: Ability, Condition, talent, proficiency
+
+**Rank**:
+The current level of a **Skill**.
+_Avoid_: Level, tier, grade
+
+**Skill Progress**:
+The fill toward the next **Rank** of a **Skill**.
+_Avoid_: XP, experience, skill points
+
 **Inventory**:
 All **Items** held by the **Party**, including equipped **Items**.
 _Avoid_: Bag, loot pool
@@ -49,7 +73,7 @@ An **Item** that a **Character** can equip but that is not **Equipment**. **Abil
 _Avoid_: Gem, socket
 
 **Ability Orb**:
-An **Orb** that grants an **Ability** when equipped.
+An **Orb** that grants an **Ability** when equipped. Attack and Defend do not come from an **Ability Orb**.
 _Avoid_: Skill gem, ability item, ability grant
 
 **Support Orb**:
@@ -57,7 +81,7 @@ An **Orb** that modifies an **Ability**. A **Support Orb** is equipped by linkin
 _Avoid_: Support gem, modifier item, support socket
 
 **Passive Orb**:
-An **Orb** that grants a **Condition** when equipped. The **Orb** and the **Condition** it grants are separate concepts.
+An **Orb** that grants a **Condition** when equipped. The **Orb** and the **Condition** it grants are separate concepts. While the **Condition** is active, it may change **Stats**, trigger effects, or do both.
 _Avoid_: Passive item
 
 ### Combat
@@ -67,15 +91,43 @@ The activity of fighting.
 _Avoid_: Battle, fight
 
 **Ability**:
-A named **Combat** action a **Character** can take, such as Attack, Defend, or Fireball. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
-_Avoid_: Spell, skill, power
+A named **Combat** action a **Character** can take, such as Attack, Defend, Hide, or Fireball. A **Character** can have an **Ability** without an **Ability Orb**. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
+_Avoid_: Spell, Skill, power
+
+**Resource**:
+A pool with a current amount and a maximum amount. The current amount can be spent, lost, or restored. **Health**, **Armor**, **Mana**, and **Action Points** are **Resources**.
+_Avoid_: Stat
 
 **Action Points**:
-A **Combat** resource spent on actions such as moving, using an **Ability**, or using a **Consumable**. **Action Points** limit how many actions a **Character** takes per **Turn** on average.
+A **Combat** **Resource** spent on actions such as moving, using an **Ability**, or using a **Consumable**. **Action Points** limit how many actions a **Character** takes per **Turn** on average.
 _Avoid_: Energy, mana
 
+**Mana**:
+A **Resource**. **Mana** is not **Action Points**.
+_Avoid_: Energy, Action Points
+
+**Cooldown**:
+The **Turns** an **Ability** must wait after use before that **Character** can use it again. An **Ability** usually has a **Cooldown** or **Charges**, not both.
+_Avoid_: Recharge, delay, lockout
+
+**Charges**:
+The uses an **Ability** currently has. Using the **Ability** spends one **Charge**. A spent **Charge** returns after a number of **Turns**. At 0 **Charges**, that **Character** cannot use the **Ability**. **Charges** are not the Charge **Ability**.
+_Avoid_: uses, ammo
+
+**Health**:
+A **Resource** for a **Character**'s life. Current **Health** and maximum **Health** together make the pool. Maximum **Health** is a **Stat**. Damage lowers current **Health**; healing restores it. A **Character** is killed at 0 **Health**.
+_Avoid_: HP, hit points
+
+**Armor**:
+A **Resource** for mitigating damage. Current **Armor** and maximum **Armor** together make the pool. Maximum **Armor** is a **Stat** and comes from **Equipment**. **Armor** returns to full at the beginning of each **Combat**. Incoming damage reduces current **Armor** first. While **Armor** remains, it mitigates that much damage. At 0 **Armor**, the full damage amount is taken.
+_Avoid_: damage reduction, Toughness
+
+**Killed**:
+The state of a **Character** at 0 **Health**.
+_Avoid_: Dead, dies, death, falls, Fallen
+
 **Condition**:
-The current state affecting a **Character**, such as Vitality, Guard, Stun, Stealth, or Taunt. A **Condition** may last while its source is present, or for a duration.
+The current state affecting a **Character**, such as Vitality, Guard, Stun, Hide, or Taunt. A **Condition** may last while its source is present, or for a duration. While active, a **Condition** may change **Stats**, trigger effects, or do both.
 _Avoid_: Status, buff, debuff, boon, bane, aura
 
 **Requires**:
@@ -95,15 +147,19 @@ A single **Character** taking their actions in **Combat**. **Turns**, **Rounds**
 _Avoid_: Phase, activation
 
 **Round**:
-One full cycle in which each living **Character** takes a **Turn**.
+One full cycle in which each **Character** who is not **Killed** takes a **Turn**.
 _Avoid_: Cycle, wave
 
 **Initiative**:
 The value that orders **Turns** in a **Round**.
-_Avoid_: Speed, priority
+_Avoid_: priority
+
+**Side**:
+The fighting group a **Character** belongs to in **Combat**. A **Combat Encounter** may have more than two **Sides**.
+_Avoid_: Team, Alignment, Disposition
 
 **Initiative Group**:
-**Characters** on the same side who are adjacent in **Initiative** order. Members of an **Initiative Group** may take their **Turns** in a shared stretch, switching among themselves until the group is done.
+**Characters** on the same **Side** who are adjacent in **Initiative** order. Members of an **Initiative Group** may take their **Turns** in a shared stretch, switching among themselves until the group is done.
 _Avoid_: Phase, side turn, simultaneous turn
 
 ### Encounters
@@ -141,7 +197,7 @@ The successful outcome of a **Puzzle**. A **Solved** **Puzzle** is **Resolved**.
 _Avoid_: Cleared, success, victory
 
 **Failed**:
-The unsuccessful outcome of a **Puzzle**. Depending on the **Puzzle**, the **Party** may retry it, or the **Puzzle** is **Resolved** with a cost such as damage or death. A **Failed** **Puzzle** that kills every **Party** member is a **Defeat**.
+The unsuccessful outcome of a **Puzzle**. Depending on the **Puzzle**, the **Party** may retry it, or the **Puzzle** is **Resolved** with a cost such as damage or a **Character** being killed. A **Failed** **Puzzle** that kills every **Party** member is a **Defeat**.
 _Avoid_: Defeat, loss
 
 **Victory**:
@@ -149,8 +205,8 @@ The successful outcome of a **Combat Encounter**. A **Combat Encounter** that en
 _Avoid_: Win, success, cleared
 
 **Defeat**:
-The outcome when every **Party** member falls during an **Adventure**, whether in **Combat**, a **Puzzle**, or an **Event**. The **Adventure** ends, the **Party** returns to **Town**, and every **Item** in the **Inventory** is lost.
-_Avoid_: Loss, wipe, TPK
+The outcome when every **Party** member is killed during an **Adventure**, whether in **Combat**, a **Puzzle**, or an **Event**. The **Adventure** ends, the **Party** returns to **Town**, and every **Item** in the **Inventory** is lost.
+_Avoid_: Loss, wipe, TPK, falls
 
 **Reward**:
 What the **Party** gains after an **Encounter** or **Event** that offers one. Not every **Encounter** or **Event** has a **Reward**.
