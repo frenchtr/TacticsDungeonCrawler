@@ -1,6 +1,6 @@
 # Tactics Dungeon Crawler
 
-Party tactics play across **Adventures**, the **Items** and **Abilities** that shape a **Party**, and the **Encounters** that must be cleared.
+Party tactics play across **Adventures**, the **Items** and **Abilities** that shape a **Party**, and the **Encounters** that must be resolved.
 
 ## Language
 
@@ -75,7 +75,7 @@ A rule that an **Ability** must satisfy before a **Support Orb** can modify it.
 _Avoid_: Condition, prerequisite
 
 **Encounter**:
-A challenge that must be cleared before the **Adventure** can continue, such as a **Combat Encounter** or a **Puzzle**.
+A challenge the **Party** must resolve before the **Adventure** can continue, such as a **Combat Encounter** or a **Puzzle**.
 _Avoid_: Fight, battle, mission, node, event
 
 **Combat**:
@@ -83,7 +83,7 @@ The activity of fighting.
 _Avoid_: Battle, fight
 
 **Combat Encounter**:
-An **Encounter** cleared through **Combat**. A **Combat Encounter** is a **Skirmish**, **Elite**, or **Boss**.
+An **Encounter** resolved through **Combat**. A **Combat Encounter** ends in **Victory** or **Defeat**. A **Combat Encounter** is a **Skirmish**, **Elite**, or **Boss**.
 _Avoid_: Combat, fight, battle
 
 **Skirmish**:
@@ -99,20 +99,24 @@ A climactic **Combat Encounter**.
 _Avoid_: Elite, finale
 
 **Puzzle**:
-An **Encounter** that must be cleared by solving a problem rather than by **Combat**. A **Puzzle** ends in **Cleared** or **Failed**.
+An **Encounter** resolved by solving a problem rather than by **Combat**. A **Puzzle** ends in **Solved** or **Failed**.
 _Avoid_: Riddle, challenge
 
-**Cleared**:
-The outcome of an **Encounter** the **Party** has passed. A cleared **Combat Encounter** is a **Victory**, and a cleared **Puzzle** is one the **Party** has solved.
-_Avoid_: Success, completed
+**Resolved**:
+The state of an **Encounter** that is over, so the **Adventure** can continue. **Victory**, **Solved**, and some **Failed** outcomes resolve an **Encounter**. **Defeat** does not.
+_Avoid_: Cleared, completed, passed
+
+**Solved**:
+The successful outcome of a **Puzzle**. A **Solved** **Puzzle** is **Resolved**.
+_Avoid_: Cleared, success, victory
 
 **Failed**:
-A failed outcome of a **Puzzle**.
+The unsuccessful outcome of a **Puzzle**. Depending on the **Puzzle**, the **Party** may retry it, or the **Puzzle** is **Resolved** with a cost such as damage or death.
 _Avoid_: Defeat, loss
 
 **Victory**:
-The **Cleared** outcome of a **Combat Encounter**.
-_Avoid_: Win, success
+The successful outcome of a **Combat Encounter**. A **Combat Encounter** that ends in **Victory** is **Resolved**.
+_Avoid_: Win, success, cleared
 
 **Defeat**:
 The outcome of a **Combat Encounter** in which every **Party** member falls. The **Adventure** ends, the **Party** returns to **Town**, and every **Item** in the **Inventory** is lost.
