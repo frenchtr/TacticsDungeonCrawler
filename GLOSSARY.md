@@ -29,7 +29,7 @@ _Avoid_: Stash, bag, loot pool
 ### Items
 
 **Item**:
-Anything the **Party** can hold, assign, equip, or use. **Equipment**, **Consumable**, **Supply**, and Orbs are kinds of **Item**.
+Anything the **Party** can hold, equip, or use. **Equipment**, **Consumable**, **Supply**, and **Orb** are kinds of **Item**.
 _Avoid_: Loot, gear, pickup
 
 **Equipment**:
@@ -44,16 +44,20 @@ _Avoid_: Potion, usable item
 An **Item** consumed during an **Adventure**. A **Supply** cannot be actively used by the player.
 _Avoid_: Ration, resource, provision
 
+**Orb**:
+An **Item** that a **Character** can equip but that is not **Equipment**. **Ability Orb**, **Support Orb**, and **Passive Orb** are kinds of **Orb**.
+_Avoid_: Gem, socket
+
 **Ability Orb**:
-An equippable **Item** that grants an **Ability** when assigned. An **Ability Orb** is not **Equipment**.
-_Avoid_: Skill gem, ability item
+An **Orb** that grants an **Ability** when equipped.
+_Avoid_: Skill gem, ability item, ability grant
 
 **Support Orb**:
-An equippable **Item** that modifies an **Ability** when linked to an **Ability Orb**. A **Support Orb** is not **Equipment**.
-_Avoid_: Support gem, modifier item
+An **Orb** that modifies an **Ability** when linked to an **Ability Orb**.
+_Avoid_: Support gem, modifier item, support socket
 
 **Passive Orb**:
-An equippable **Item** that grants a **Condition** when assigned. A **Passive Orb** is not **Equipment**. The **Item** and the **Condition** it grants are separate concepts.
+An **Orb** that grants a **Condition** when equipped. The **Orb** and the **Condition** it grants are separate concepts.
 _Avoid_: Passive item
 
 ### Combat
@@ -161,7 +165,7 @@ The stage immediately before **Embark**, used to choose Active and Reserve **Par
 _Avoid_: Loadout screen, setup
 
 **Loadout**:
-The current assignment of **Items**, Orbs, and Active or Reserve roles for a **Character** or the **Party**.
+The **Items** each **Character** has equipped, and whether each **Party** member is Active or Reserve.
 _Avoid_: Build, kit, setup
 
 **Camp**:
