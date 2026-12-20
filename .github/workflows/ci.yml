@@ -1,0 +1,185 @@
+# CI for TacticsDungeonCrawler.
+#
+# Secrets (Settings -> Secrets and variables -> Actions):
+#   UNITY_LICENSE              Base64 Unity Personal license file (.ulf or .xml)
+#   UNITY_LICENSE_SERIAL       Optional serial, used only when the file secret is empty
+#
+# Variable:
+#   ENABLE_CD                  Set to true to run the placeholder Deploy job
+#
+# Unity jobs use a plain Ubuntu runner and the Unity CLI. Windows Mono players
+# are cross-built with the windows-mono module. Add another matrix row to ship
+# a second player.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  UNITY_FORMAT: github
+  UNITY_NON_INTERACTIVE: "1"
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Run lint
+        run: bash Tools/Lint/lint.sh
+
+  editmode:
+    name: EditMode
+    needs: lint
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: ./.github/actions/setup-unity
+        with:
+          cache-scope: editmode
+          license-file-base64: ${{ secrets.UNITY_LICENSE }}
+          license-serial: ${{ secrets.UNITY_LICENSE_SERIAL }}
+
+      - name: Run EditMode tests
+        run: >
+          unity test
+          --mode EditMode
+          --report-format junit
+          --output test-results-editmode.xml
+          --timeout 1800
+          -- -nographics
+
+      - name: Upload EditMode results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-editmode
+          path: test-results-editmode.xml
+          if-no-files-found: warn
+          retention-days: 3
+
+      - name: Return a serial license
+        if: always() && secrets.UNITY_LICENSE_SERIAL != '' && secrets.UNITY_LICENSE == ''
+        run: unity license return --yes
+        continue-on-error: true
+
+  playmode:
+    name: PlayMode
+    needs: editmode
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: ./.github/actions/setup-unity
+        with:
+          cache-scope: playmode
+          license-file-base64: ${{ secrets.UNITY_LICENSE }}
+          license-serial: ${{ secrets.UNITY_LICENSE_SERIAL }}
+
+      - name: Run PlayMode tests
+        run: >
+          unity test
+          --mode PlayMode
+          --report-format junit
+          --output test-results-playmode.xml
+          --timeout 1800
+          -- -nographics
+
+      - name: Upload PlayMode results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-playmode
+          path: test-results-playmode.xml
+          if-no-files-found: warn
+          retention-days: 3
+
+      - name: Return a serial license
+        if: always() && secrets.UNITY_LICENSE_SERIAL != '' && secrets.UNITY_LICENSE == ''
+        run: unity license return --yes
+        continue-on-error: true
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: playmode
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: StandaloneWindows64
+            module: windows-mono
+            runner: ubuntu-latest
+            output: build/StandaloneWindows64/TacticsDungeonCrawler.exe
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - uses: ./.github/actions/setup-unity
+        with:
+          modules: ${{ matrix.module }}
+          cache-scope: ${{ matrix.target }}
+          cache-target: ${{ matrix.target }}
+          license-file-base64: ${{ secrets.UNITY_LICENSE }}
+          license-serial: ${{ secrets.UNITY_LICENSE_SERIAL }}
+
+      - name: Build ${{ matrix.target }}
+        run: >
+          unity build
+          --target ${{ matrix.target }}
+          --output ${{ matrix.output }}
+          --timeout 2400
+          --args "-nographics"
+
+      - name: Upload the build
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.target }}
+          path: build/
+          retention-days: 3
+
+      - name: Return a serial license
+        if: always() && secrets.UNITY_LICENSE_SERIAL != '' && secrets.UNITY_LICENSE == ''
+        run: unity license return --yes
+        continue-on-error: true
+
+  deploy:
+    name: Deploy
+    needs: [editmode, playmode, build]
+    if: vars.ENABLE_CD == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: CD is enabled but not configured
+        run: |
+          echo "ENABLE_CD is true, but no deployment target is configured yet."
+          echo "Add the upload or release steps to the Deploy job, then re-run."
+          exit 1

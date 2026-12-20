@@ -6,8 +6,7 @@
         "Tactics.Application",
         "Tactics.Presentation",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner",
-        "Unity.UI.TestFramework.Runtime"
+        "UnityEditor.TestRunner"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

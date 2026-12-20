@@ -1,0 +1,140 @@
+name: Setup Unity
+description: Install the Unity CLI and Editor, restore caches, and activate a Personal license.
+
+inputs:
+  modules:
+    description: Optional Unity install modules, such as windows-mono.
+    required: false
+    default: ""
+  cache-scope:
+    description: Distinguishes Library caches for test and build jobs.
+    required: true
+  cache-target:
+    description: Optional Unity build target used when computing the Library cache key.
+    required: false
+    default: ""
+  license-file-base64:
+    description: Base64-encoded Unity license file.
+    required: false
+    default: ""
+  license-serial:
+    description: Optional Unity license serial.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install the Unity CLI
+      uses: Unity-Technologies/setup-unity-cli@v1
+
+    - name: Read the project Editor version
+      id: editor
+      shell: bash
+      run: |
+        version="$(awk '/m_EditorVersion:/ { print $2; exit }' ProjectSettings/ProjectVersion.txt)"
+        if [[ -z "$version" ]]; then
+          echo "Could not read m_EditorVersion from ProjectSettings/ProjectVersion.txt" >&2
+          exit 1
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Git LFS objects
+      uses: actions/cache@v4
+      with:
+        path: .git/lfs
+        key: lfs-${{ hashFiles('.gitattributes') }}-${{ github.sha }}
+        restore-keys: |
+          lfs-${{ hashFiles('.gitattributes') }}-
+          lfs-
+
+    - name: Pull Git LFS files
+      shell: bash
+      run: git lfs pull
+
+    - name: Restore the Unity download cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.config/unityhub/downloads
+        key: unity-downloads-${{ steps.editor.outputs.version }}-${{ inputs.modules }}
+
+    - name: Compute the Library cache key
+      id: cache-key
+      shell: bash
+      env:
+        CACHE_TARGET: ${{ inputs.cache-target }}
+      run: |
+        if [[ -n "$CACHE_TARGET" ]]; then
+          echo "key=$(unity cache key --target "$CACHE_TARGET" --format human --no-banner)" >> "$GITHUB_OUTPUT"
+        else
+          echo "key=$(unity cache key --format human --no-banner)" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Restore the project Library folder
+      uses: actions/cache@v4
+      with:
+        path: Library
+        key: unity-library-${{ inputs.cache-scope }}-${{ steps.cache-key.outputs.key }}
+
+    - name: Clear leftover Editor lock files
+      shell: bash
+      run: |
+        rm -f Library/EditorInstance.json
+        find Library -name '*.pid' -delete 2>/dev/null || true
+
+    - name: Free disk space
+      shell: bash
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
+        df -h
+
+    - name: Install the Editor runtime libraries
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y --no-install-recommends \
+          libgl1 libglu1-mesa libgtk-3-0t64 libnss3 \
+          libasound2t64 libgbm1 libdrm2 libxtst6 \
+          libxrandr2 libxcursor1 libxcomposite1 libxdamage1 \
+          libxfixes3 libxi6 libxrender1 libxext6 \
+          libsm6 libice6 libxkbcommon0 libpango-1.0-0 \
+          libpangocairo-1.0-0 libcairo2 libgdk-pixbuf-2.0-0 libatk1.0-0t64 \
+          libatk-bridge2.0-0t64 libcups2t64 libdbus-1-3 libnotify4 \
+          libsecret-1-0
+
+    - name: Install the Unity Editor
+      shell: bash
+      env:
+        EDITOR_VERSION: ${{ steps.editor.outputs.version }}
+        MODULES: ${{ inputs.modules }}
+      run: |
+        if [[ -n "$MODULES" ]]; then
+          unity install "$EDITOR_VERSION" --module "$MODULES" --yes --accept-eula
+        else
+          unity install "$EDITOR_VERSION" --yes --accept-eula
+        fi
+
+    - name: Activate the Unity license
+      id: license
+      shell: bash
+      env:
+        UNITY_LICENSE: ${{ inputs.license-file-base64 }}
+        UNITY_LICENSE_SERIAL: ${{ inputs.license-serial }}
+      run: |
+        if [[ -n "$UNITY_LICENSE" ]]; then
+          license_path="$RUNNER_TEMP/UnityLicense.ulf"
+          printf '%s' "$UNITY_LICENSE" | base64 --decode > "$license_path"
+          unity license activate --file "$license_path"
+          rm -f "$license_path"
+          echo "return=false" >> "$GITHUB_OUTPUT"
+        elif [[ -n "$UNITY_LICENSE_SERIAL" ]]; then
+          unity license activate
+          echo "return=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "Set UNITY_LICENSE or UNITY_LICENSE_SERIAL before running Unity jobs." >&2
+          exit 1
+        fi
+
+    - name: Preflight
+      shell: bash
+      run: unity doctor --ci
