@@ -123,12 +123,19 @@ namespace Tactics.Runtime.Domain.Catalog
         public static ItemDef ToItemDef(ItemDefinition definition)
         {
             ModDef perk = null;
-            if (!string.IsNullOrEmpty(definition.PerkName) || definition.PerkEffect != null)
+            if (!string.IsNullOrEmpty(definition.PerkName) || definition.PerkEffect != null || definition.PerkDuration != 0 || definition.PerkAbilityActionPoints != 0 || definition.PerkRange != 0 || definition.PerkAreaRadius != 0 || definition.PerkProjectiles != 0 || definition.PerkDamageMultiplier != 1f)
             {
                 perk = new ModDef
                 {
                     name = definition.PerkName,
+                    desc = definition.PerkDescription,
                     requires = CopyStrings(definition.PerkRequires),
+                    ap = definition.PerkAbilityActionPoints,
+                    range = definition.PerkRange,
+                    aoe = definition.PerkAreaRadius,
+                    projectiles = definition.PerkProjectiles,
+                    duration = definition.PerkDuration,
+                    damageMult = definition.PerkDamageMultiplier,
                     addEffect = definition.PerkEffect == null ? null : definition.PerkEffect.ToDef()
                 };
             }

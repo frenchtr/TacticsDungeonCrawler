@@ -648,9 +648,22 @@ namespace Tactics.Runtime.Domain.Data
             {
                 ItemDefinition item = ItemDefinition.FromDef(pair.Key, pair.Value);
                 items[pair.Key] = item;
-                if (item.PerkEffect != null)
+                for (int i = 0; i < item.PerkEffects.Count; i++)
                 {
-                    effects[item.PerkEffect.Id] = item.PerkEffect;
+                    EffectDefinition perkEffect = item.PerkEffects[i];
+                    if (perkEffect != null)
+                    {
+                        effects[perkEffect.Id] = perkEffect;
+                    }
+                }
+
+                for (int i = 0; i < item.UseEffects.Count; i++)
+                {
+                    EffectDefinition useEffect = item.UseEffects[i];
+                    if (useEffect != null)
+                    {
+                        effects[useEffect.Id] = useEffect;
+                    }
                 }
             }
 

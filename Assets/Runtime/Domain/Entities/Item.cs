@@ -1,15 +1,22 @@
 using System;
+using System.Collections.Generic;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Effects;
+using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Snapshots;
 using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Entities
 {
     /// <summary>
-    /// Runtime item instance. Owns live stack count; authored stats stay on the template.
+    /// Runtime item instance. Owns live stack count, linked support sockets, and copied perk data.
+    /// Authored stats stay on the template.
     /// </summary>
     public sealed class Item
     {
+        private readonly List<Item> linkedSupports = new List<Item>();
+        private readonly EffectDefinition[] useEffects;
+
         public string TemplateId { get; }
         public string Name { get; }
         public string Slot { get; }
@@ -26,8 +33,19 @@ namespace Tactics.Runtime.Domain.Entities
         public int Range { get; }
         public bool IsConsumable { get; }
         public EquipmentSlot SlotKind { get; }
+        public ItemKind Kind { get; }
+        public ItemSlot ItemSlot { get; }
         public EquipmentPerkKind PerkKind { get; }
+        public ItemStatModifiers Stats { get; }
+        public ItemPerk Perk { get; }
+        public string GrantedAbilityId { get; }
+        public int MaxSupportSockets { get; }
+        public string PassiveId { get; }
         public int StackCount { get; private set; }
+        public IReadOnlyList<Item> LinkedSupports => this.linkedSupports;
+        public IReadOnlyList<EffectDefinition> UseEffects => this.useEffects;
+        public bool CanEquipToEquipmentSlot => this.Kind == ItemKind.Equipment && !this.IsConsumable;
+        public bool IsSpent => this.IsConsumable && this.StackCount <= 0;
 
         private Item(ItemDefinition definition)
         {
@@ -47,7 +65,15 @@ namespace Tactics.Runtime.Domain.Entities
             this.Range = definition.Range;
             this.IsConsumable = definition.IsConsumable;
             this.SlotKind = definition.SlotKind;
+            this.Kind = definition.Kind;
+            this.ItemSlot = definition.ItemSlot;
             this.PerkKind = definition.PerkKind;
+            this.Stats = ItemStatModifiers.FromDefinition(definition);
+            this.Perk = ItemPerk.FromDefinition(definition);
+            this.GrantedAbilityId = definition.GrantedAbilityId;
+            this.MaxSupportSockets = definition.MaxSupportSockets;
+            this.PassiveId = definition.PassiveId;
+            this.useEffects = CopyEffects(definition.UseEffects);
             this.StackCount = 1;
         }
 
@@ -64,6 +90,93 @@ namespace Tactics.Runtime.Domain.Entities
         public void SetStackCount(int stackCount)
         {
             this.StackCount = stackCount < 0 ? 0 : stackCount;
+        }
+
+        public CompatibilityResult TryConsume()
+        {
+            if (!this.IsConsumable)
+            {
+                return CompatibilityResult.Incompatible(this.Name + " cannot be used.");
+            }
+
+            if (this.StackCount <= 0)
+            {
+                return CompatibilityResult.Incompatible(this.Name + " is already spent.");
+            }
+
+            this.StackCount -= 1;
+            return CompatibilityResult.Compatible();
+        }
+
+        public bool MatchesAbility(Ability ability)
+        {
+            if (ability == null)
+            {
+                return false;
+            }
+
+            return this.Perk.MatchesTags(ability.Tags);
+        }
+
+        public IReadOnlyList<EffectDefinition> GetTriggeredEffects(EffectTrigger trigger)
+        {
+            if (trigger == EffectTrigger.OnItemUse)
+            {
+                return this.useEffects;
+            }
+
+            return this.Perk.EffectsFor(trigger);
+        }
+
+        public CompatibilityResult TryLinkSupport(Item supportItem)
+        {
+            if (this.Kind != ItemKind.AbilityGrant)
+            {
+                return CompatibilityResult.Incompatible(this.Name + " has no support sockets.");
+            }
+
+            if (supportItem == null)
+            {
+                return CompatibilityResult.Incompatible("No support item is selected.");
+            }
+
+            if (supportItem.Kind != ItemKind.SupportSocket)
+            {
+                return CompatibilityResult.Incompatible(supportItem.Name + " is not a support item.");
+            }
+
+            int maxSockets = this.MaxSupportSockets > 0 ? this.MaxSupportSockets : AbilityGrantLoadout.MaxSupportItems;
+            if (this.linkedSupports.Count >= maxSockets)
+            {
+                return CompatibilityResult.Incompatible("This ability item has no empty support sockets.");
+            }
+
+            for (int i = 0; i < this.linkedSupports.Count; i++)
+            {
+                if (string.Equals(this.linkedSupports[i].TemplateId, supportItem.TemplateId, StringComparison.Ordinal))
+                {
+                    return CompatibilityResult.Incompatible(supportItem.Name + " is already linked.");
+                }
+            }
+
+            this.linkedSupports.Add(supportItem);
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryUnlinkSupport(string supportItemId, out Item removed)
+        {
+            removed = null;
+            for (int i = 0; i < this.linkedSupports.Count; i++)
+            {
+                if (string.Equals(this.linkedSupports[i].TemplateId, supportItemId, StringComparison.Ordinal))
+                {
+                    removed = this.linkedSupports[i];
+                    this.linkedSupports.RemoveAt(i);
+                    return CompatibilityResult.Compatible();
+                }
+            }
+
+            return CompatibilityResult.Incompatible("That support item is not linked.");
         }
 
         public ItemSnapshot CreateSnapshot()
@@ -83,7 +196,27 @@ namespace Tactics.Runtime.Domain.Entities
                 this.IsConsumable,
                 this.SlotKind,
                 this.PerkKind,
-                this.StackCount);
+                this.StackCount,
+                this.Kind,
+                this.ItemSlot,
+                this.GrantedAbilityId,
+                this.linkedSupports.Count);
+        }
+
+        private static EffectDefinition[] CopyEffects(IReadOnlyList<EffectDefinition> source)
+        {
+            if (source == null || source.Count == 0)
+            {
+                return Array.Empty<EffectDefinition>();
+            }
+
+            var copy = new EffectDefinition[source.Count];
+            for (int i = 0; i < source.Count; i++)
+            {
+                copy[i] = source[i];
+            }
+
+            return copy;
         }
     }
 }
