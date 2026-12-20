@@ -22,16 +22,16 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(world.Enemy("bruiser"), new HexCoord(3, 2));
             world.Place(world.Enemies("skirmisher")[1], new HexCoord(3, -2));
             world.Ready(skirmisher);
-            warrior.hp = warrior.maxHp;
-            mage.hp = 4;
+            warrior.SetHp(warrior.MaxHp);
+            mage.SetHp(4);
             var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
 
             // When
-            var plan = planner.MakePlan(skirmisher.uid);
+            var plan = planner.MakePlan(skirmisher.Uid);
 
             // Then
             Assert.IsNotNull(plan);
-            Assert.AreEqual(mage.cell, plan.target);
+            Assert.AreEqual(mage.Cell, plan.target);
         }
 
         [Test]
@@ -51,11 +51,11 @@ namespace Tactics.Tests.EditMode.Combat
             var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
 
             // When
-            var plan = planner.MakePlan(caster.uid);
+            var plan = planner.MakePlan(caster.Uid);
 
             // Then
             Assert.IsNotNull(plan);
-            Assert.AreEqual("s2_cinder", world.Session.Actions.Spec(caster.uid, plan.abilityIndex).id);
+            Assert.AreEqual("s2_cinder", world.Session.Actions.Spec(caster.Uid, plan.abilityIndex).TemplateId);
         }
 
         [Test]
@@ -75,11 +75,11 @@ namespace Tactics.Tests.EditMode.Combat
             var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
 
             // When
-            var plan = planner.MakePlan(caster.uid);
+            var plan = planner.MakePlan(caster.Uid);
 
             // Then
             Assert.IsNotNull(plan);
-            Assert.AreEqual("s2_hexbolt", world.Session.Actions.Spec(caster.uid, plan.abilityIndex).id);
+            Assert.AreEqual("s2_hexbolt", world.Session.Actions.Spec(caster.Uid, plan.abilityIndex).TemplateId);
         }
 
         [Test]
@@ -98,16 +98,18 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(world.Enemies("skirmisher")[0], new HexCoord(3, 2));
             world.Place(world.Enemies("skirmisher")[1], new HexCoord(3, -2));
             world.Ready(bruiser);
-            mage.hp = 3;
-            bruiser.tauntSourceUid = warrior.uid;
+            mage.SetHp(3);
+            bruiser.AddStatus("taunt", 1, 0, warrior.Uid);
+            bruiser.BeginTurn(true);
+            world.Ready(bruiser);
             var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
 
             // When
-            var plan = planner.MakePlan(bruiser.uid);
+            var plan = planner.MakePlan(bruiser.Uid);
 
             // Then
             Assert.IsNotNull(plan);
-            Assert.AreEqual(warrior.cell, plan.target);
+            Assert.AreEqual(warrior.Cell, plan.target);
         }
 
         [Test]
@@ -120,11 +122,11 @@ namespace Tactics.Tests.EditMode.Combat
             var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
 
             // When
-            var plan = planner.MakePlan(archer.uid);
+            var plan = planner.MakePlan(archer.Uid);
 
             // Then
             Assert.IsNotNull(plan);
-            Assert.AreEqual("attack", world.Session.Actions.Spec(archer.uid, plan.abilityIndex).id);
+            Assert.AreEqual("attack", world.Session.Actions.Spec(archer.Uid, plan.abilityIndex).TemplateId);
         }
     }
 }

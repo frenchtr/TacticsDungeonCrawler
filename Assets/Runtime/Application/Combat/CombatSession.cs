@@ -2,10 +2,13 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.AI;
-using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Builds;
+using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Orbs;
 using Tactics.Runtime.Domain.Turns;
 using UnityEngine;
@@ -15,7 +18,7 @@ namespace Tactics.Runtime.Application.Combat
     public class CombatSession
     {
         public string EncounterId { get; }
-        public EncounterDef Encounter { get; }
+        public IEncounterTemplate Encounter { get; }
         public CombatRules Rules { get; }
         public float EnemyStepDelay { get; }
         public GameCatalog Catalog { get; }
@@ -25,7 +28,8 @@ namespace Tactics.Runtime.Application.Combat
         public ActionSystem Actions { get; private set; }
         public TurnFlow Turns { get; private set; }
         public EnemyTurn Ai { get; private set; }
-        public readonly Dictionary<int, UnitState> Units = new Dictionary<int, UnitState>();
+        public readonly Dictionary<int, Actor> Units = new Dictionary<int, Actor>();
+        public Dictionary<int, Actor> Actors => this.Units;
         public readonly List<int> HeroUids = new List<int>();
         public readonly List<int> EnemyUids = new List<int>();
 
@@ -55,11 +59,6 @@ namespace Tactics.Runtime.Application.Combat
         private bool isPlayerPhaseOpen;
         private readonly CombatRandom random;
 
-        public CombatSession(string encounterId, CombatRules rules, float enemyStepDelay)
-            : this(encounterId, rules, enemyStepDelay, new GameCatalog(), new CombatRandom(UnityEngine.Random.Range), null)
-        {
-        }
-
         public CombatSession(string encounterId, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random)
             : this(encounterId, rules, enemyStepDelay, catalog, random, null)
         {
@@ -75,7 +74,7 @@ namespace Tactics.Runtime.Application.Combat
             this.EncounterId = encounterId;
             this.Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
-            if (!this.Catalog.Encounters.TryGetValue(encounterId, out var enc))
+            if (!this.Catalog.EncounterTemplates.TryGetValue(encounterId, out IEncounterTemplate enc))
             {
                 throw new ArgumentException("Unknown encounter: " + encounterId);
             }
@@ -84,12 +83,12 @@ namespace Tactics.Runtime.Application.Combat
             this.Rules = rules ?? new CombatRules();
             this.EnemyStepDelay = enemyStepDelay;
             this.PartyLoadout = partyLoadout;
-            if (enc.builds)
+            if (enc.Builds)
             {
                 this.PartyLoadout = partyLoadout ?? PartyLoadout.CreateSandbox(this.Catalog);
                 this.OrbLoadout = this.PartyLoadout.Orbs;
             }
-            else if (enc.orbs)
+            else if (enc.Orbs)
             {
                 this.OrbLoadout = orbLoadout ?? PartyOrbLoadout.CreateSandbox(this.Catalog);
             }
@@ -97,8 +96,8 @@ namespace Tactics.Runtime.Application.Combat
 
         public void Build()
         {
-            this.Board = new GridBoard(this.Encounter.radius, this.Rules, this.Units);
-            foreach (var r in this.Encounter.rocks)
+            this.Board = new GridBoard(this.Encounter.Radius, this.Rules, this.Units);
+            foreach (var r in this.Encounter.Rocks)
             {
                 this.Board.AddRock(r);
             }
@@ -113,37 +112,37 @@ namespace Tactics.Runtime.Application.Combat
             this.Ai = new EnemyTurn(this, planner, this.Actions, this.Units);
 
             int uid = 0;
-            foreach (var h in this.Encounter.heroes)
+            foreach (var h in this.Encounter.Heroes)
             {
                 uid++;
-                var unit = this.Spawn("hero", h.id, new HexCoord(h.x, h.z), uid);
+                var unit = this.Spawn("hero", h.ActorId, new HexCoord(h.X, h.Z), uid);
                 if (this.PartyLoadout != null)
                 {
-                    unit.ApplyBuild(this.PartyLoadout.Evaluate(h.id), this.Rules);
-                    unit.ReplaceAbilities(this.PartyLoadout.BuildAbilities(h.id));
+                    unit.ApplyBuild(this.PartyLoadout.Evaluate(h.ActorId), this.Rules);
+                    unit.ReplaceAbilities(this.PartyLoadout.BuildAbilities(h.ActorId));
                 }
                 else if (this.OrbLoadout != null)
                 {
-                    unit.AppendAbilities(this.OrbLoadout.BuildAbilities(h.id));
+                    unit.AppendAbilities(this.OrbLoadout.BuildAbilities(h.ActorId));
                 }
 
                 this.HeroUids.Add(uid);
                 this.Units[uid] = unit;
             }
 
-            foreach (var e in this.Encounter.enemies)
+            foreach (var e in this.Encounter.Enemies)
             {
                 uid++;
-                var unit = this.Spawn("enemy", e.id, new HexCoord(e.x, e.z), uid);
+                var unit = this.Spawn("enemy", e.ActorId, new HexCoord(e.X, e.Z), uid);
                 this.EnemyUids.Add(uid);
                 this.Units[uid] = unit;
             }
 
-            var counts = this.EnemyUids.GroupBy(u => this.Units[u].displayName).ToDictionary(g => g.Key, g => g.Count());
+            var counts = this.EnemyUids.GroupBy(u => this.Units[u].DisplayName).ToDictionary(g => g.Key, g => g.Count());
             var seen = new Dictionary<string, int>();
             foreach (var u in this.EnemyUids)
             {
-                var n = this.Units[u].displayName;
+                var n = this.Units[u].DisplayName;
                 if (counts[n] < 2)
                 {
                     continue;
@@ -151,27 +150,40 @@ namespace Tactics.Runtime.Application.Combat
 
                 seen.TryGetValue(n, out int s);
                 seen[n] = ++s;
-                this.Units[u].displayName = n + " " + (char)('A' + s - 1);
+                this.Units[u].DisplayName = n + " " + (char)('A' + s - 1);
             }
 
-            foreach (var c in this.Units.Values.OrderBy(c => c.uid))
+            foreach (var c in this.Units.Values.OrderBy(c => c.Uid))
             {
                 this.Board.Register(c);
                 this.Turns.Register(c);
             }
         }
 
-        private UnitState Spawn(string team, string defId, HexCoord cell, int uid)
+        private Actor Spawn(string team, string defId, HexCoord cell, int uid)
         {
-            var unit = new UnitState();
-            unit.Init(uid, team, defId, cell, this.Rules, this.Encounter, this.Catalog, this.random);
-            return unit;
+            if (!this.Catalog.ActorTemplates.TryGetValue(defId, out IActorTemplate template))
+            {
+                throw new ArgumentException("Unknown actor template: " + defId);
+            }
+
+            return template.Create(new ActorSpawn(uid, team, cell, this.Rules, this.Encounter, this.random, this.Catalog));
+        }
+
+        public ActorSnapshot Snapshot(int uid)
+        {
+            if (!this.Units.TryGetValue(uid, out var unit) || unit == null)
+            {
+                return null;
+            }
+
+            return unit.CreateSnapshot();
         }
 
         public IEnumerator RunFight()
         {
             yield return new WaitForSeconds(0.15f);
-            this.Log($"<b>{this.Encounter.type}: {this.Encounter.name}</b>  ({this.HeroUids.Count} vs {this.EnemyUids.Count})");
+            this.Log($"<b>{this.Encounter.Type}: {this.Encounter.Name}</b>  ({this.HeroUids.Count} vs {this.EnemyUids.Count})");
             this.isReady = true;
             this.Turns.Begin();
             int lastRound = this.Turns.Round;
@@ -221,10 +233,10 @@ namespace Tactics.Runtime.Application.Combat
                 if (this.Turns.BeginTurnOf(u))
                 {
                     this.DrainFloats(u);
-                    if (this.Units[u].isStunnedNow)
+                    if (this.Units[u].IsStunnedNow)
                     {
-                        this.Units[u].isDone = true;
-                        this.Log($"{this.Units[u].displayName} is stunned and loses the turn.");
+                        this.Units[u].IsDone = true;
+                        this.Log($"{this.Units[u].DisplayName} is stunned and loses the turn.");
                     }
                 }
                 else
@@ -260,7 +272,7 @@ namespace Tactics.Runtime.Application.Combat
                     yield break;
                 }
 
-                if (!this.Units[u].isAlive)
+                if (!this.Units[u].IsAlive)
                 {
                     continue;
                 }
@@ -349,8 +361,8 @@ namespace Tactics.Runtime.Application.Combat
                 return true;
             }
 
-            int h = this.HeroUids.Count(u => this.Units[u].isAlive);
-            int e = this.EnemyUids.Count(u => this.Units[u].isAlive);
+            int h = this.HeroUids.Count(u => this.Units[u].IsAlive);
+            int e = this.EnemyUids.Count(u => this.Units[u].IsAlive);
             if (h > 0 && e > 0)
             {
                 return false;
@@ -362,21 +374,22 @@ namespace Tactics.Runtime.Application.Combat
             this.Selected = 0;
             this.Pending = -1;
             var passives = new PassiveResolver();
+            var effects = new EffectResolver(this.Encounter, this.Catalog, this.random);
             foreach (int heroUid in this.HeroUids)
             {
-                passives.OnEncounterEnd(this.Units[heroUid]);
+                passives.OnEncounterEnd(this.Units[heroUid], effects);
                 this.DrainFloats(heroUid);
             }
             if (e == 0)
             {
                 this.ResultTitle = "Victory";
-                this.ResultBody = $"The {this.Encounter.name} are defeated in {this.Turns.Round} rounds.\nSurvivors: " +
-                             string.Join(", ", this.HeroUids.Where(u => this.Units[u].isAlive).Select(u => this.Units[u].displayName));
+                this.ResultBody = $"The {this.Encounter.Name} are defeated in {this.Turns.Round} rounds.\nSurvivors: " +
+                             string.Join(", ", this.HeroUids.Where(u => this.Units[u].IsAlive).Select(u => this.Units[u].DisplayName));
             }
             else
             {
                 this.ResultTitle = "Defeat";
-                this.ResultBody = $"Your party fell to the {this.Encounter.name} in round {this.Turns.Round}.";
+                this.ResultBody = $"Your party fell to the {this.Encounter.Name} in round {this.Turns.Round}.";
             }
 
             return true;
@@ -392,9 +405,9 @@ namespace Tactics.Runtime.Application.Combat
             this.Selected = uid;
             this.Pending = -1;
             var c = this.Units[uid];
-            var others = this.Turns.CanActNow().Where(u => u != uid).Select(u => this.Units[u].displayName).ToList();
-            var msg = $"<color=#5CC8E8>Player phase</color>   {c.Tag} - {c.ap} AP";
-            if (c.isRootedNow)
+            var others = this.Turns.CanActNow().Where(u => u != uid).Select(u => this.Units[u].DisplayName).ToList();
+            var msg = $"<color=#5CC8E8>Player phase</color>   {c.Tag} - {c.Ap} AP";
+            if (c.IsRootedNow)
             {
                 msg += "  <color=#7FD3F2>(rooted)</color>";
             }
@@ -404,7 +417,7 @@ namespace Tactics.Runtime.Application.Combat
                 msg += $"   <size=13><color=#B8B0A0>{string.Join(", ", others)} can also act (Tab or click)</color></size>";
             }
 
-            if (c.ap <= 0)
+            if (c.Ap <= 0)
             {
                 msg += "   <color=#FFD54A>Out of AP - End Turn (Space)</color>";
             }
@@ -539,10 +552,10 @@ namespace Tactics.Runtime.Application.Combat
                 return;
             }
 
-            if (sp.target == TargetKind.Self)
+            if (sp.Target == TargetKind.Self)
             {
                 int uid = this.Selected;
-                if (this.TryAbility(uid, i, this.Units[uid].cell).isOk)
+                if (this.TryAbility(uid, i, this.Units[uid].Cell).isOk)
                 {
                     this.pendingPlayerUid = uid;
                 }
@@ -578,13 +591,13 @@ namespace Tactics.Runtime.Application.Combat
             {
                 this.Flash("Wait for the player phase");
             }
-            else if (!this.Units[uid].isAlive)
+            else if (!this.Units[uid].IsAlive)
             {
-                this.Flash($"{this.Units[uid].displayName} has fallen");
+                this.Flash($"{this.Units[uid].DisplayName} has fallen");
             }
             else
             {
-                this.Flash($"{this.Units[uid].displayName} has already ended the turn");
+                this.Flash($"{this.Units[uid].DisplayName} has already ended the turn");
             }
         }
 
@@ -596,7 +609,7 @@ namespace Tactics.Runtime.Application.Combat
             }
 
             var c = this.Units[this.Selected];
-            this.Log($"{c.Tag} ends the turn" + (c.ap > 0 ? $" ({c.ap} AP unused)" : "") + ".");
+            this.Log($"{c.Tag} ends the turn" + (c.Ap > 0 ? $" ({c.Ap} AP unused)" : "") + ".");
             this.Pending = -1;
             this.Turns.EndTurn(this.Selected);
             if (this.Turns.CanActNow().Count == 0)
@@ -660,7 +673,7 @@ namespace Tactics.Runtime.Application.Combat
                 {
                     this.Select(o);
                 }
-                else if (this.Units.TryGetValue(uid, out var sel) && this.Units[o].team != sel.team)
+                else if (this.Units.TryGetValue(uid, out var sel) && this.Units[o].Team != sel.Team)
                 {
                     this.Flash($"Choose an attack first (1-{this.Actions.Count(uid)})");
                 }

@@ -1,5 +1,7 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Infrastructure.Rendering;
 using UnityEngine;
@@ -11,31 +13,47 @@ namespace Tactics.Runtime.Presentation.Combat
         [SerializeField] private Renderer ringRenderer;
         [SerializeField] private Renderer bodyRenderer;
         [SerializeField] private Renderer headRenderer;
-        public UnitState State { get; private set; }
+        public int ActorId { get; private set; }
+        public ActorSnapshot Snapshot => this.readSnapshot != null ? this.readSnapshot() : null;
+        private Func<ActorSnapshot> readSnapshot;
+        private float bodyScale = 1f;
         private Vector3 baseScale = Vector3.one;
         private int lastHp;
         private bool isDying;
 
-        public void Bind(UnitState state)
+        public void Bind(int actorId, float scale, Func<ActorSnapshot> snapshotReader)
         {
-            this.State = state;
-            this.lastHp = state.hp;
+            if (snapshotReader == null)
+            {
+                throw new ArgumentNullException(nameof(snapshotReader));
+            }
+
+            this.ActorId = actorId;
+            this.bodyScale = scale > 0f ? scale : 1f;
+            this.readSnapshot = snapshotReader;
+            ActorSnapshot snapshot = this.Snapshot;
+            this.lastHp = snapshot != null ? snapshot.Hp : 0;
             this.ApplyColors();
-            this.baseScale = Vector3.one * state.bodyScale;
+            this.baseScale = Vector3.one * this.bodyScale;
             this.transform.localScale = this.baseScale;
-            this.transform.position = HexWorld.ToWorld(state.cell);
+            if (snapshot != null)
+            {
+                this.transform.position = HexWorld.ToWorld(snapshot.Cell);
+            }
         }
 
         private void ApplyColors()
         {
             if (this.ringRenderer == null || this.bodyRenderer == null || this.headRenderer == null)
             {
-                throw new System.InvalidOperationException("UnitView prefab is missing required renderers.");
+                throw new InvalidOperationException("UnitView prefab is missing required renderers.");
             }
 
+            ActorSnapshot snapshot = this.Snapshot;
+            Color body = snapshot != null ? ColorUtil.ToUnity(snapshot.Color) : Color.white;
             UrpMaterials.Tint(this.ringRenderer, Color.white);
-            UrpMaterials.Tint(this.bodyRenderer, ColorUtil.ToUnity(this.State.color));
-            UrpMaterials.Tint(this.headRenderer, Color.Lerp(ColorUtil.ToUnity(this.State.color), Color.white, 0.2f));
+            UrpMaterials.Tint(this.bodyRenderer, body);
+            UrpMaterials.Tint(this.headRenderer, Color.Lerp(body, Color.white, 0.2f));
         }
 
         public void SetRing(Color c, bool emphasis = false)
@@ -52,18 +70,19 @@ namespace Tactics.Runtime.Presentation.Combat
 
         public void SyncFromState()
         {
-            if (this.State == null)
+            ActorSnapshot snapshot = this.Snapshot;
+            if (snapshot == null)
             {
                 return;
             }
 
-            if (!this.isDying && this.State.hp < this.lastHp)
+            if (!this.isDying && snapshot.Hp < this.lastHp)
             {
                 this.StartCoroutine(this.Punch());
             }
 
-            this.lastHp = this.State.hp;
-            if (!this.State.isAlive && !this.isDying)
+            this.lastHp = snapshot.Hp;
+            if (!snapshot.IsAlive && !this.isDying)
             {
                 this.isDying = true;
                 this.StartCoroutine(this.Shrink());
@@ -88,9 +107,10 @@ namespace Tactics.Runtime.Presentation.Combat
 
         public void SnapToCell()
         {
-            if (this.State != null)
+            ActorSnapshot snapshot = this.Snapshot;
+            if (snapshot != null)
             {
-                this.transform.position = HexWorld.ToWorld(this.State.cell);
+                this.transform.position = HexWorld.ToWorld(snapshot.Cell);
             }
         }
 
@@ -111,7 +131,8 @@ namespace Tactics.Runtime.Presentation.Combat
         {
             for (float t = 0; t < 0.2f; t += Time.deltaTime)
             {
-                if (this.State != null && this.State.isAlive)
+                ActorSnapshot snapshot = this.Snapshot;
+                if (snapshot != null && snapshot.IsAlive)
                 {
                     this.transform.localScale = this.baseScale * (1f + 0.18f * Mathf.Sin(t / 0.2f * Mathf.PI));
                 }
@@ -119,7 +140,8 @@ namespace Tactics.Runtime.Presentation.Combat
                 yield return null;
             }
 
-            if (this.State != null && this.State.isAlive)
+            ActorSnapshot live = this.Snapshot;
+            if (live != null && live.IsAlive)
             {
                 this.transform.localScale = this.baseScale;
             }

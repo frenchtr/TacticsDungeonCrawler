@@ -1,7 +1,10 @@
 using System;
 using System.Text;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Passives;
 
 namespace Tactics.Runtime.Domain.Builds
 {
@@ -45,7 +48,7 @@ namespace Tactics.Runtime.Domain.Builds
 
             foreach (var item in build.EquippedItems)
             {
-                sb.Append("\n- ").Append(item.slot).Append(": ").Append(item.name).Append(" — ").Append(item.desc);
+                sb.Append("\n- ").Append(item.Slot).Append(": ").Append(item.Name).Append(" — ").Append(item.Description);
             }
 
             sb.Append("\n\nPassive Orbs");
@@ -56,7 +59,7 @@ namespace Tactics.Runtime.Domain.Builds
 
             foreach (var passive in build.Passives)
             {
-                sb.Append("\n- ").Append(passive.name).Append(": ").Append(passive.desc);
+                sb.Append("\n- ").Append(passive.Name).Append(": ").Append(passive.Description);
             }
 
             sb.Append("\n\nAbilities");
@@ -67,15 +70,15 @@ namespace Tactics.Runtime.Domain.Builds
 
             foreach (var ability in build.Abilities)
             {
-                sb.Append("\n- ").Append(ability.Ability.name);
+                sb.Append("\n- ").Append(ability.Runtime.Name);
                 if (ability.LinkedSupportNames.Count > 0)
                 {
                     sb.Append(" [").Append(string.Join(", ", ability.LinkedSupportNames)).Append("]");
                 }
 
-                if (ability.Ability.perkNames.Count > 0)
+                if (ability.Runtime.PerkNames.Count > 0)
                 {
-                    sb.Append(" {").Append(string.Join(", ", ability.Ability.perkNames)).Append("}");
+                    sb.Append(" {").Append(string.Join(", ", ability.Runtime.PerkNames)).Append("}");
                 }
             }
 
@@ -133,7 +136,7 @@ namespace Tactics.Runtime.Domain.Builds
             return sb.ToString();
         }
 
-        public static string DescribeItem(ItemDef item, ItemDef equipped)
+        public static string DescribeItem(IItemTemplate item, IItemTemplate equipped)
         {
             if (item == null)
             {
@@ -141,42 +144,42 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             var sb = new StringBuilder();
-            sb.Append(item.name);
-            if (!string.IsNullOrEmpty(item.slot))
+            sb.Append(item.Name);
+            if (!string.IsNullOrEmpty(item.Slot))
             {
-                sb.Append(" (").Append(item.slot).Append(")");
+                sb.Append(" (").Append(item.Slot).Append(")");
             }
 
-            if (!string.IsNullOrEmpty(item.desc))
+            if (!string.IsNullOrEmpty(item.Description))
             {
-                sb.Append("\n").Append(item.desc);
+                sb.Append("\n").Append(item.Description);
             }
 
             AppendItemStatLine(sb, item);
 
-            if (equipped != null && item.IsEquipment)
+            if (equipped != null && item.Kind == ItemKind.Equipment)
             {
-                sb.Append("\n\nCompared with ").Append(equipped.name);
-                AppendDelta(sb, "STR", item.str - equipped.str);
-                AppendDelta(sb, "DEX", item.dex - equipped.dex);
-                AppendDelta(sb, "INT", item.intl - equipped.intl);
-                AppendDelta(sb, "CON", item.con - equipped.con);
-                AppendDelta(sb, "WIS", item.wis - equipped.wis);
-                AppendDelta(sb, "Armor", item.armor - equipped.armor);
-                AppendDelta(sb, "Max HP", item.maxHp - equipped.maxHp);
-                AppendDelta(sb, "Damage", item.damage - equipped.damage);
-                AppendDelta(sb, "Crit", item.critChance - equipped.critChance);
-                AppendDelta(sb, "Attack range", item.range - equipped.range);
-                if (!string.IsNullOrEmpty(equipped.desc))
+                sb.Append("\n\nCompared with ").Append(equipped.Name);
+                AppendDelta(sb, "STR", item.Str - equipped.Str);
+                AppendDelta(sb, "DEX", item.Dex - equipped.Dex);
+                AppendDelta(sb, "INT", item.Int - equipped.Int);
+                AppendDelta(sb, "CON", item.Con - equipped.Con);
+                AppendDelta(sb, "WIS", item.Wis - equipped.Wis);
+                AppendDelta(sb, "Armor", item.Armor - equipped.Armor);
+                AppendDelta(sb, "Max HP", item.MaxHp - equipped.MaxHp);
+                AppendDelta(sb, "Damage", item.Damage - equipped.Damage);
+                AppendDelta(sb, "Crit", item.CritChance - equipped.CritChance);
+                AppendDelta(sb, "Attack range", item.Range - equipped.Range);
+                if (!string.IsNullOrEmpty(equipped.Description))
                 {
-                    sb.Append("\nEquipped: ").Append(equipped.desc);
+                    sb.Append("\nEquipped: ").Append(equipped.Description);
                 }
             }
 
             return sb.ToString();
         }
 
-        public static string DescribePassive(PassiveDef passive)
+        public static string DescribePassive(IPassiveTemplate passive)
         {
             if (passive == null)
             {
@@ -184,28 +187,28 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             var sb = new StringBuilder();
-            sb.Append(passive.name);
-            if (!string.IsNullOrEmpty(passive.desc))
+            sb.Append(passive.Name);
+            if (!string.IsNullOrEmpty(passive.Description))
             {
-                sb.Append("\n").Append(passive.desc);
+                sb.Append("\n").Append(passive.Description);
             }
 
-            sb.Append("\nTrigger: ").Append(passive.trigger);
-            sb.Append("\nEffect: ").Append(passive.effect);
-            if (passive.amount != 0)
+            sb.Append("\nTrigger: ").Append(passive.Trigger);
+            sb.Append("\nEffect: ").Append(passive.Effect);
+            if (passive.Amount != 0)
             {
-                sb.Append(" ").Append(passive.amount);
+                sb.Append(" ").Append(passive.Amount);
             }
 
-            if (passive.multiplier != 0f && passive.multiplier != 1f)
+            if (passive.Multiplier != 0f && passive.Multiplier != 1f)
             {
-                sb.Append(" x").Append(passive.multiplier.ToString("0.##"));
+                sb.Append(" x").Append(passive.Multiplier.ToString("0.##"));
             }
 
             return sb.ToString();
         }
 
-        public static string DescribeAbility(AbilityDef ability)
+        public static string DescribeAbility(IAbilityTemplate ability)
         {
             return DescribeAbility(ability, null);
         }
@@ -217,10 +220,10 @@ namespace Tactics.Runtime.Domain.Builds
                 return "";
             }
 
-            return DescribeAbility(modified.Ability, modified);
+            return DescribeAbility(modified.Runtime, modified);
         }
 
-        public static string DescribeAbility(AbilityDef ability, ModifiedAbility modified)
+        public static string DescribeAbility(Ability ability, ModifiedAbility modified)
         {
             if (ability == null)
             {
@@ -228,22 +231,22 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             var sb = new StringBuilder();
-            sb.Append(ability.name);
-            if (!string.IsNullOrEmpty(ability.desc))
+            sb.Append(ability.Name);
+            if (!string.IsNullOrEmpty(ability.Description))
             {
-                sb.Append("\n").Append(ability.desc);
+                sb.Append("\n").Append(ability.Description);
             }
 
-            sb.Append("\nAP ").Append(ability.ap);
-            sb.Append("  Range ").Append(ability.range);
-            if (ability.aoe > 0)
+            sb.Append("\nAP ").Append(ability.ActionPoints);
+            sb.Append("  Range ").Append(ability.Range);
+            if (ability.AreaRadius > 0)
             {
-                sb.Append("  AoE ").Append(ability.aoe);
+                sb.Append("  AoE ").Append(ability.AreaRadius);
             }
 
-            if (ability.cooldown > 0)
+            if (ability.Cooldown > 0)
             {
-                sb.Append("  Cooldown ").Append(ability.cooldown);
+                sb.Append("  Cooldown ").Append(ability.Cooldown);
             }
 
             if (modified != null && modified.LinkedSupportNames.Count > 0)
@@ -251,15 +254,25 @@ namespace Tactics.Runtime.Domain.Builds
                 sb.Append("\nSupports: ").Append(string.Join(", ", modified.LinkedSupportNames));
             }
 
-            if (ability.perkNames != null && ability.perkNames.Count > 0)
+            if (ability.PerkNames != null && ability.PerkNames.Count > 0)
             {
-                sb.Append("\nPerks: ").Append(string.Join(", ", ability.perkNames));
+                sb.Append("\nPerks: ").Append(string.Join(", ", ability.PerkNames));
             }
 
             return sb.ToString();
         }
 
-        public static string DescribeAbilityOrb(GameCatalog catalog, AbilityOrbDef orb)
+        public static string DescribeAbility(IAbilityTemplate ability, ModifiedAbility modified)
+        {
+            if (ability == null)
+            {
+                return "";
+            }
+
+            return DescribeAbility(ability.Create(), modified);
+        }
+
+        public static string DescribeAbilityOrb(GameCatalog catalog, IItemTemplate orb)
         {
             if (orb == null)
             {
@@ -267,22 +280,22 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             var sb = new StringBuilder();
-            sb.Append(orb.name);
-            if (!string.IsNullOrEmpty(orb.desc))
+            sb.Append(orb.Name);
+            if (!string.IsNullOrEmpty(orb.Description))
             {
-                sb.Append("\n").Append(orb.desc);
+                sb.Append("\n").Append(orb.Description);
             }
 
-            if (catalog != null && catalog.Abilities.TryGetValue(orb.abilityId, out var ability))
+            if (catalog != null && catalog.AbilityTemplates.TryGetValue(orb.GrantedAbilityId, out var ability))
             {
                 sb.Append("\n\n").Append(DescribeAbility(ability));
             }
 
-            sb.Append("\nSupport sockets: ").Append(orb.maxSupports);
+            sb.Append("\nSupport sockets: ").Append(orb.MaxSupportSockets);
             return sb.ToString();
         }
 
-        public static string DescribeSupportOrb(SupportOrbDef support)
+        public static string DescribeSupportOrb(IItemTemplate support)
         {
             if (support == null)
             {
@@ -290,36 +303,36 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             var sb = new StringBuilder();
-            sb.Append(support.name);
-            if (!string.IsNullOrEmpty(support.desc))
+            sb.Append(support.Name);
+            if (!string.IsNullOrEmpty(support.Description))
             {
-                sb.Append("\n").Append(support.desc);
+                sb.Append("\n").Append(support.Description);
             }
 
-            if (support.ap != 0)
+            if (support.SupportActionPoints != 0)
             {
-                sb.Append("\nAP ").Append(support.ap > 0 ? "+" : "").Append(support.ap);
+                sb.Append("\nAP ").Append(support.SupportActionPoints > 0 ? "+" : "").Append(support.SupportActionPoints);
             }
 
-            if (support.range != 0)
+            if (support.SupportRange != 0)
             {
-                sb.Append("\nRange ").Append(support.range > 0 ? "+" : "").Append(support.range);
+                sb.Append("\nRange ").Append(support.SupportRange > 0 ? "+" : "").Append(support.SupportRange);
             }
 
-            if (support.aoe != 0)
+            if (support.SupportAreaRadius != 0)
             {
-                sb.Append("\nAoE ").Append(support.aoe > 0 ? "+" : "").Append(support.aoe);
+                sb.Append("\nAoE ").Append(support.SupportAreaRadius > 0 ? "+" : "").Append(support.SupportAreaRadius);
             }
 
-            if (support.damageMult != 0f && support.damageMult != 1f)
+            if (support.SupportDamageMultiplier != 0f && support.SupportDamageMultiplier != 1f)
             {
-                sb.Append("\nDamage x").Append(support.damageMult.ToString("0.##"));
+                sb.Append("\nDamage x").Append(support.SupportDamageMultiplier.ToString("0.##"));
             }
 
             return sb.ToString();
         }
 
-        public static string Compare(GameCatalog catalog, ItemDef candidate, ItemDef equipped)
+        public static string Compare(GameCatalog catalog, IItemTemplate candidate, IItemTemplate equipped)
         {
             if (candidate == null)
             {
@@ -327,7 +340,7 @@ namespace Tactics.Runtime.Domain.Builds
             }
 
             var sb = new StringBuilder();
-            sb.Append(candidate.name).Append(" (").Append(candidate.slot).Append(")\n").Append(candidate.desc);
+            sb.Append(candidate.Name).Append(" (").Append(candidate.Slot).Append(")\n").Append(candidate.Description);
             if (equipped == null)
             {
                 sb.Append("\n\nNothing equipped in this slot.");
@@ -335,49 +348,49 @@ namespace Tactics.Runtime.Domain.Builds
                 return sb.ToString();
             }
 
-            sb.Append("\n\nCompared with ").Append(equipped.name);
-            AppendDelta(sb, "STR", candidate.str - equipped.str);
-            AppendDelta(sb, "DEX", candidate.dex - equipped.dex);
-            AppendDelta(sb, "INT", candidate.intl - equipped.intl);
-            AppendDelta(sb, "CON", candidate.con - equipped.con);
-            AppendDelta(sb, "WIS", candidate.wis - equipped.wis);
-            AppendDelta(sb, "Armor", candidate.armor - equipped.armor);
-            AppendDelta(sb, "Max HP", candidate.maxHp - equipped.maxHp);
-            AppendDelta(sb, "Damage", candidate.damage - equipped.damage);
-            AppendDelta(sb, "Crit", candidate.critChance - equipped.critChance);
-            AppendDelta(sb, "Attack range", candidate.range - equipped.range);
-            if (!string.IsNullOrEmpty(equipped.desc))
+            sb.Append("\n\nCompared with ").Append(equipped.Name);
+            AppendDelta(sb, "STR", candidate.Str - equipped.Str);
+            AppendDelta(sb, "DEX", candidate.Dex - equipped.Dex);
+            AppendDelta(sb, "INT", candidate.Int - equipped.Int);
+            AppendDelta(sb, "CON", candidate.Con - equipped.Con);
+            AppendDelta(sb, "WIS", candidate.Wis - equipped.Wis);
+            AppendDelta(sb, "Armor", candidate.Armor - equipped.Armor);
+            AppendDelta(sb, "Max HP", candidate.MaxHp - equipped.MaxHp);
+            AppendDelta(sb, "Damage", candidate.Damage - equipped.Damage);
+            AppendDelta(sb, "Crit", candidate.CritChance - equipped.CritChance);
+            AppendDelta(sb, "Attack range", candidate.Range - equipped.Range);
+            if (!string.IsNullOrEmpty(equipped.Description))
             {
-                sb.Append("\nEquipped: ").Append(equipped.desc);
+                sb.Append("\nEquipped: ").Append(equipped.Description);
             }
 
             return sb.ToString();
         }
 
-        private static void AppendItemStats(StringBuilder sb, string label, ItemDef item)
+        private static void AppendItemStats(StringBuilder sb, string label, IItemTemplate item)
         {
             sb.Append("\n").Append(label)
-                .Append(": STR ").Append(item.str)
-                .Append(" DEX ").Append(item.dex)
-                .Append(" INT ").Append(item.intl)
-                .Append(" CON ").Append(item.con)
-                .Append(" WIS ").Append(item.wis)
-                .Append(" Armor ").Append(item.armor);
+                .Append(": STR ").Append(item.Str)
+                .Append(" DEX ").Append(item.Dex)
+                .Append(" INT ").Append(item.Int)
+                .Append(" CON ").Append(item.Con)
+                .Append(" WIS ").Append(item.Wis)
+                .Append(" Armor ").Append(item.Armor);
         }
 
-        private static void AppendItemStatLine(StringBuilder sb, ItemDef item)
+        private static void AppendItemStatLine(StringBuilder sb, IItemTemplate item)
         {
             bool any = false;
-            AppendNamedStat(sb, ref any, "STR", item.str);
-            AppendNamedStat(sb, ref any, "DEX", item.dex);
-            AppendNamedStat(sb, ref any, "INT", item.intl);
-            AppendNamedStat(sb, ref any, "CON", item.con);
-            AppendNamedStat(sb, ref any, "WIS", item.wis);
-            AppendNamedStat(sb, ref any, "Armor", item.armor);
-            AppendNamedStat(sb, ref any, "Max HP", item.maxHp);
-            AppendNamedStat(sb, ref any, "Damage", item.damage);
-            AppendNamedStat(sb, ref any, "Crit", item.critChance);
-            if (item.IsEquipment && item.SlotKind == EquipmentSlot.Weapon && item.range > 0)
+            AppendNamedStat(sb, ref any, "STR", item.Str);
+            AppendNamedStat(sb, ref any, "DEX", item.Dex);
+            AppendNamedStat(sb, ref any, "INT", item.Int);
+            AppendNamedStat(sb, ref any, "CON", item.Con);
+            AppendNamedStat(sb, ref any, "WIS", item.Wis);
+            AppendNamedStat(sb, ref any, "Armor", item.Armor);
+            AppendNamedStat(sb, ref any, "Max HP", item.MaxHp);
+            AppendNamedStat(sb, ref any, "Damage", item.Damage);
+            AppendNamedStat(sb, ref any, "Crit", item.CritChance);
+            if (item.Kind == ItemKind.Equipment && item.SlotKind == EquipmentSlot.Weapon && item.Range > 0)
             {
                 if (!any)
                 {
@@ -389,7 +402,7 @@ namespace Tactics.Runtime.Domain.Builds
                     sb.Append("  ");
                 }
 
-                sb.Append("Range ").Append(item.range);
+                sb.Append("Range ").Append(item.Range);
             }
         }
 

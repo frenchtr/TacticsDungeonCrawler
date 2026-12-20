@@ -15,11 +15,11 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(warrior, new HexCoord(0, 0));
             world.Place(bruiser, new HexCoord(1, 0));
             world.Ready(warrior);
-            warrior.ap = 1;
+            warrior.SetActionPoints(1);
             int strike = world.AbilityIndex(warrior, "attack");
 
             // When
-            string reason = world.Session.Actions.Check(warrior.uid, strike);
+            string reason = world.Session.Actions.Check(warrior.Uid, strike);
 
             // Then
             Assert.AreEqual("Not enough AP for Attack (needs 2)", reason);
@@ -35,16 +35,16 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(warrior, new HexCoord(0, 0));
             world.Place(bruiser, new HexCoord(1, 0));
             world.Ready(warrior);
-            int hpBefore = bruiser.hp;
+            int hpBefore = bruiser.Hp;
             int strike = world.AbilityIndex(warrior, "attack");
 
             // When
-            var result = world.Session.Actions.Perform(warrior.uid, strike, bruiser.cell);
+            var result = world.Session.Actions.Perform(warrior.Uid, strike, bruiser.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Less(bruiser.hp, hpBefore);
-            Assert.AreEqual(warrior.maxAp - 2, warrior.ap);
+            Assert.Less(bruiser.Hp, hpBefore);
+            Assert.AreEqual(warrior.MaxAp - 2, warrior.Ap);
         }
 
         [Test]
@@ -57,15 +57,15 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(cleric, new HexCoord(0, 0));
             world.Place(warrior, new HexCoord(1, 0));
             world.Ready(cleric);
-            warrior.hp = 10;
+            warrior.SetHp(10);
             int heal = world.AbilityIndex(cleric, "s2_heal");
 
             // When
-            var result = world.Session.Actions.Perform(cleric.uid, heal, warrior.cell);
+            var result = world.Session.Actions.Perform(cleric.Uid, heal, warrior.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Greater(warrior.hp, 10);
+            Assert.Greater(warrior.Hp, 10);
         }
 
         [Test]
@@ -79,7 +79,7 @@ namespace Tactics.Tests.EditMode.Combat
             int guard = world.AbilityIndex(warrior, "defend");
 
             // When
-            var result = world.Session.Actions.Perform(warrior.uid, guard, warrior.cell);
+            var result = world.Session.Actions.Perform(warrior.Uid, guard, warrior.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -100,7 +100,7 @@ namespace Tactics.Tests.EditMode.Combat
             int hamstring = world.AbilityIndex(rogue, "s2_hamstring");
 
             // When
-            var result = world.Session.Actions.Perform(rogue.uid, hamstring, skirmisher.cell);
+            var result = world.Session.Actions.Perform(rogue.Uid, hamstring, skirmisher.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -119,17 +119,17 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(first, new HexCoord(1, 0));
             world.Place(second, new HexCoord(1, 1));
             world.Ready(mage);
-            int firstHp = first.hp;
-            int secondHp = second.hp;
+            int firstHp = first.Hp;
+            int secondHp = second.Hp;
             int burst = world.AbilityIndex(mage, "s2_burst");
 
             // When
-            var result = world.Session.Actions.Perform(mage.uid, burst, first.cell);
+            var result = world.Session.Actions.Perform(mage.Uid, burst, first.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Less(first.hp, firstHp);
-            Assert.Less(second.hp, secondHp);
+            Assert.Less(first.Hp, firstHp);
+            Assert.Less(second.Hp, secondHp);
         }
 
         [Test]
@@ -144,12 +144,12 @@ namespace Tactics.Tests.EditMode.Combat
             int step = world.AbilityIndex(rogue, "s2_step");
 
             // When
-            var result = world.Session.Actions.Perform(rogue.uid, step, destination);
+            var result = world.Session.Actions.Perform(rogue.Uid, step, destination);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
             Assert.IsTrue(result.hasTeleported);
-            Assert.AreEqual(destination, rogue.cell);
+            Assert.AreEqual(destination, rogue.Cell);
         }
 
         [Test]
@@ -159,7 +159,7 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("slice1");
 
             // When
-            bool statusesEnabled = world.Session.Encounter.statuses;
+            bool statusesEnabled = world.Session.Encounter.Statuses;
 
             // Then
             Assert.IsFalse(statusesEnabled);

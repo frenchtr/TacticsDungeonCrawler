@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0eaa4280a477a56e86c7ad3361df6ef, type: 3}
+  m_Name: slice4
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.EncounterTemplate
+  id: slice4
+  displayName: Buildcraft Ambush
+  type: Combat
+  radius: 5
+  rocks:
+  - q: 0
+    r: -1
+  - q: 0
+    r: 1
+  - q: 1
+    r: -2
+  blocks: 0
+  statuses: 1
+  supports: 0
+  passives: 1
+  equipment: 1
+  telegraphs: 0
+  orbs: 1
+  builds: 1
+  heroes:
+  - actorId: brakka_s4
+    x: -4
+    z: 1
+  - actorId: iona_s4
+    x: -4
+    z: 2
+  - actorId: vex_s4
+    x: -3
+    z: 0
+  - actorId: orin_s4
+    x: -3
+    z: 3
+  enemies:
+  - actorId: bruiser
+    x: 3
+    z: 0
+  - actorId: skirmisher
+    x: 4
+    z: -2
+  - actorId: skirmisher
+    x: 3
+    z: 2

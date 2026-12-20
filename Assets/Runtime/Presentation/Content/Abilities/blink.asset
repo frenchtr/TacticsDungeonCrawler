@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 620c09e75f6238ebd8bfec8d1087de71, type: 3}
+  m_Name: blink
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.AbilityTemplate
+  id: blink
+  displayName: Blink
+  iconId: ghost
+  description: Teleport to an empty tile, ignoring obstacles.
+  icon: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+  actionPoints: 1
+  range: 4
+  areaRadius: 0
+  cooldown: 0
+  target: 3
+  affects: 0
+  areaShape: 0
+  isTelegraphed: 0
+  tags:
+  - movement
+  - spell
+  projectiles: 1
+  casts: 1
+  durationBonus: 0
+  damageMultiplier: 1
+  effects:
+  - {fileID: 11400000, guid: a7af378a2f5726ccca2fbef37ec5d0fc, type: 2}

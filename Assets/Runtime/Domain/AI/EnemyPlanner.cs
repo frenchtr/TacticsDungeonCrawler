@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
 
 namespace Tactics.Runtime.Domain.AI
 {
@@ -9,31 +10,31 @@ namespace Tactics.Runtime.Domain.AI
     {
         private readonly GridBoard board;
         private readonly ActionSystem actions;
-        private readonly Dictionary<int, UnitState> units;
+        private readonly Dictionary<int, Actor> units;
 
-        public EnemyPlanner(GridBoard board, ActionSystem actions, Dictionary<int, UnitState> units)
+        public EnemyPlanner(GridBoard board, ActionSystem actions, Dictionary<int, Actor> units)
         {
             this.board = board;
             this.actions = actions;
             this.units = units;
         }
 
-        public List<UnitState> Foes(UnitState c)
+        public List<Actor> Foes(Actor c)
         {
-            if (c.tauntSourceUid > 0 && this.units.TryGetValue(c.tauntSourceUid, out var t) && t.isAlive)
+            if (c.TauntSourceUid > 0 && this.units.TryGetValue(c.TauntSourceUid, out var t) && t.IsAlive)
             {
-                return new List<UnitState> { t };
+                return new List<Actor> { t };
             }
 
-            var foes = this.units.Values.Where(o => o.isAlive && o.team != c.team).ToList();
-            var visible = foes.Where(o => !o.HasStatus("stealth")).ToList();
+            var foes = this.units.Values.Where(o => o.IsAlive && o.Team != c.Team).ToList();
+            var visible = foes.Where(o => !o.HasStealth()).ToList();
             return visible.Count > 0 ? visible : foes;
         }
 
         public EnemyPlan MakePlan(int uid)
         {
             var c = this.units[uid];
-            if (c.ai == "bruiser" || c.ai == "skirmisher" || c.ai == "caster")
+            if (c.Ai == "bruiser" || c.Ai == "skirmisher" || c.Ai == "caster")
             {
                 return this.MakeScoredPlan(c);
             }
@@ -51,7 +52,7 @@ namespace Tactics.Runtime.Domain.AI
             }
 
             var reach = this.board.Reachable(uid);
-            int bestD = targets.Min(t => Hex.Distance(c.cell, t.cell));
+            int bestD = targets.Min(t => Hex.Distance(c.Cell, t.Cell));
             HexCoord? best = null;
             HexCoord? casterFallback = null;
             int casterFallbackDistance = bestD;
@@ -59,8 +60,8 @@ namespace Tactics.Runtime.Domain.AI
             {
                 foreach (var t in targets)
                 {
-                    int d = Hex.Distance(k, t.cell);
-                    if (c.ai == "caster")
+                    int d = Hex.Distance(k, t.Cell);
+                    if (c.Ai == "caster")
                     {
                         if (d >= 3 && d <= 5 && (best == null || d < bestD))
                         {
@@ -87,9 +88,9 @@ namespace Tactics.Runtime.Domain.AI
             return best ?? casterFallback;
         }
 
-        private EnemyPlan MakeLegacyPlan(UnitState c)
+        private EnemyPlan MakeLegacyPlan(Actor c)
         {
-            int uid = c.uid;
+            int uid = c.Uid;
             for (int i = 0; i < this.actions.Count(uid); i++)
             {
                 if (this.actions.Check(uid, i) != "")
@@ -98,25 +99,25 @@ namespace Tactics.Runtime.Domain.AI
                 }
 
                 var sp = this.actions.Spec(uid, i);
-                if (sp.id == "defend")
+                if (sp.TemplateId == "defend")
                 {
                     continue;
                 }
 
                 int cost = this.actions.Cost(uid, i);
-                List<UnitState> targets;
-                if (sp.target == TargetKind.Ally)
+                List<Actor> targets;
+                if (sp.Target == TargetKind.Ally)
                 {
-                    targets = this.units.Values.Where(o => o.isAlive && o.team == c.team && o.hp < o.maxHp * 0.7f)
-                        .OrderBy(o => (float)o.hp / o.maxHp).ToList();
+                    targets = this.units.Values.Where(o => o.IsAlive && o.Team == c.Team && o.Hp < o.MaxHp * 0.7f)
+                        .OrderBy(o => (float)o.Hp / o.MaxHp).ToList();
                 }
-                else if (c.ai == "ranged")
+                else if (c.Ai == "ranged")
                 {
-                    targets = this.Foes(c).OrderBy(o => o.hp).ToList();
+                    targets = this.Foes(c).OrderBy(o => o.Hp).ToList();
                 }
                 else
                 {
-                    targets = this.Foes(c).OrderBy(o => Hex.Distance(o.cell, c.cell)).ToList();
+                    targets = this.Foes(c).OrderBy(o => Hex.Distance(o.Cell, c.Cell)).ToList();
                 }
 
                 int steps = this.MoveBudget(c, cost);
@@ -128,15 +129,15 @@ namespace Tactics.Runtime.Domain.AI
                     int bestScore = 0;
                     foreach (var kv in reach)
                     {
-                        if (this.board.ReasonFrom(c, sp, kv.Key, t.cell) != "")
+                        if (this.board.ReasonFrom(c, sp, kv.Key, t.Cell) != "")
                         {
                             continue;
                         }
 
                         int score = kv.Value;
-                        if (c.ai == "ranged")
+                        if (c.Ai == "ranged")
                         {
-                            int near = enemiesOf.Count == 0 ? 99 : enemiesOf.Min(h => Hex.Distance(kv.Key, h.cell));
+                            int near = enemiesOf.Count == 0 ? 99 : enemiesOf.Min(h => Hex.Distance(kv.Key, h.Cell));
                             score = kv.Value - CombatMath.Min(near, 4) * 2;
                         }
 
@@ -149,7 +150,7 @@ namespace Tactics.Runtime.Domain.AI
 
                     if (best != null)
                     {
-                        return new EnemyPlan { abilityIndex = i, move = best.Value, target = t.cell };
+                        return new EnemyPlan { abilityIndex = i, move = best.Value, target = t.Cell };
                     }
                 }
             }
@@ -157,26 +158,26 @@ namespace Tactics.Runtime.Domain.AI
             return null;
         }
 
-        private EnemyPlan MakeScoredPlan(UnitState c)
+        private EnemyPlan MakeScoredPlan(Actor c)
         {
             EnemyPlan bestPlan = null;
             int bestScore = int.MinValue;
-            for (int i = 0; i < this.actions.Count(c.uid); i++)
+            for (int i = 0; i < this.actions.Count(c.Uid); i++)
             {
-                if (this.actions.Check(c.uid, i) != "")
+                if (this.actions.Check(c.Uid, i) != "")
                 {
                     continue;
                 }
 
-                var ability = this.actions.Spec(c.uid, i);
-                if (ability.id == "defend")
+                var ability = this.actions.Spec(c.Uid, i);
+                if (ability.TemplateId == "defend")
                 {
                     continue;
                 }
 
-                int cost = this.actions.Cost(c.uid, i);
+                int cost = this.actions.Cost(c.Uid, i);
                 int steps = this.MoveBudget(c, cost);
-                var reach = this.board.Reachable(c.uid, steps);
+                var reach = this.board.Reachable(c.Uid, steps);
                 foreach (var origin in reach.Keys)
                 {
                     foreach (var targetCell in this.CandidateTargets(c, ability, origin))
@@ -199,19 +200,19 @@ namespace Tactics.Runtime.Domain.AI
             return bestScore > 0 ? bestPlan : null;
         }
 
-        private IEnumerable<HexCoord> CandidateTargets(UnitState actor, AbilityDef ability, HexCoord origin)
+        private IEnumerable<HexCoord> CandidateTargets(Actor actor, Ability ability, HexCoord origin)
         {
-            if (ability.target == TargetKind.Self)
+            if (ability.Target == TargetKind.Self)
             {
                 yield return origin;
                 yield break;
             }
 
-            if (ability.target == TargetKind.Area || ability.target == TargetKind.Tile)
+            if (ability.Target == TargetKind.Area || ability.Target == TargetKind.Tile)
             {
                 foreach (var cell in Hex.MapCells(this.board.radius))
                 {
-                    if (Hex.Distance(origin, cell) <= ability.range)
+                    if (Hex.Distance(origin, cell) <= ability.Range)
                     {
                         yield return cell;
                     }
@@ -220,11 +221,11 @@ namespace Tactics.Runtime.Domain.AI
                 yield break;
             }
 
-            if (ability.target == TargetKind.Enemy)
+            if (ability.Target == TargetKind.Enemy)
             {
                 foreach (var foe in this.Foes(actor))
                 {
-                    yield return foe.cell;
+                    yield return foe.Cell;
                 }
 
                 yield break;
@@ -232,14 +233,14 @@ namespace Tactics.Runtime.Domain.AI
 
             foreach (var unit in this.units.Values)
             {
-                if (unit.isAlive)
+                if (unit.IsAlive)
                 {
-                    yield return unit.cell;
+                    yield return unit.Cell;
                 }
             }
         }
 
-        private int ScorePlan(UnitState actor, AbilityDef ability, HexCoord origin, HexCoord targetCell, int moveSteps)
+        private int ScorePlan(Actor actor, Ability ability, HexCoord origin, HexCoord targetCell, int moveSteps)
         {
             var hits = this.PredictHits(actor, ability, origin, targetCell);
             if (hits.Count == 0)
@@ -248,11 +249,11 @@ namespace Tactics.Runtime.Domain.AI
             }
 
             int score = 10 - moveSteps;
-            if (actor.ai == "bruiser")
+            if (actor.Ai == "bruiser")
             {
                 score += this.ScoreBruiser(actor, hits, origin);
             }
-            else if (actor.ai == "skirmisher")
+            else if (actor.Ai == "skirmisher")
             {
                 score += this.ScoreSkirmisher(actor, hits);
             }
@@ -264,19 +265,19 @@ namespace Tactics.Runtime.Domain.AI
             return score;
         }
 
-        private int ScoreBruiser(UnitState actor, List<UnitState> hits, HexCoord origin)
+        private int ScoreBruiser(Actor actor, List<Actor> hits, HexCoord origin)
         {
             int score = 0;
             foreach (var hit in hits)
             {
-                if (hit.team == actor.team)
+                if (hit.Team == actor.Team)
                 {
                     continue;
                 }
 
                 score += 40;
-                score += CombatMath.Max(0, 8 - Hex.Distance(origin, hit.cell));
-                if (hit.HasStatus("root"))
+                score += CombatMath.Max(0, 8 - Hex.Distance(origin, hit.Cell));
+                if (hit.HasMovementPrevention())
                 {
                     score += 6;
                 }
@@ -285,21 +286,21 @@ namespace Tactics.Runtime.Domain.AI
             return score;
         }
 
-        private int ScoreSkirmisher(UnitState actor, List<UnitState> hits)
+        private int ScoreSkirmisher(Actor actor, List<Actor> hits)
         {
             int score = 0;
             foreach (var hit in hits)
             {
-                if (hit.team == actor.team)
+                if (hit.Team == actor.Team)
                 {
                     continue;
                 }
 
                 score += 30;
-                score += (hit.maxHp - hit.hp) * 3;
-                score += CombatMath.Max(0, 12 - hit.hp);
+                score += (hit.MaxHp - hit.Hp) * 3;
+                score += CombatMath.Max(0, 12 - hit.Hp);
                 score += CombatMath.Max(0, 3 - hit.ArmorValue()) * 4;
-                if (hit.HasStatus("root") || hit.HasStatus("taunt"))
+                if (hit.HasMovementPrevention() || hit.HasForcedTarget())
                 {
                     score += 8;
                 }
@@ -308,40 +309,38 @@ namespace Tactics.Runtime.Domain.AI
             return score;
         }
 
-        private int ScoreCaster(UnitState actor, AbilityDef ability, List<UnitState> hits, HexCoord origin)
+        private int ScoreCaster(Actor actor, Ability ability, List<Actor> hits, HexCoord origin)
         {
-            int hostileHits = hits.Count(h => h.team != actor.team);
+            int hostileHits = hits.Count(h => h.Team != actor.Team);
             int score = hostileHits * 28;
-            if (ability.aoe > 0)
+            if (ability.AreaRadius > 0)
             {
                 score += hostileHits >= 2 ? 36 : -24;
             }
 
-            int nearest = this.Foes(actor).Count == 0 ? 6 : this.Foes(actor).Min(f => Hex.Distance(origin, f.cell));
+            int nearest = this.Foes(actor).Count == 0 ? 6 : this.Foes(actor).Min(f => Hex.Distance(origin, f.Cell));
             score += CombatMath.Min(nearest, 5) * 3;
             foreach (var hit in hits)
             {
-                if (hit.team != actor.team)
+                if (hit.Team != actor.Team)
                 {
-                    score += CombatMath.Max(0, 10 - hit.hp);
+                    score += CombatMath.Max(0, 10 - hit.Hp);
                 }
             }
 
             return score;
         }
 
-        private List<UnitState> PredictHits(UnitState actor, AbilityDef ability, HexCoord origin, HexCoord targetCell)
+        private List<Actor> PredictHits(Actor actor, Ability ability, HexCoord origin, HexCoord targetCell)
         {
-            var hits = new List<UnitState>();
-            HexCoord previous = actor.cell;
-            actor.cell = origin;
+            var hits = new List<Actor>();
             var visibleFoes = this.Foes(actor);
-            bool hasVisibleFoe = visibleFoes.Count > 0 && visibleFoes.Exists(f => !f.HasStatus("stealth"));
-            foreach (int uid in this.board.Affected(actor, ability, targetCell))
+            bool hasVisibleFoe = visibleFoes.Count > 0 && visibleFoes.Exists(f => !f.HasStealth());
+            foreach (int uid in this.board.AffectedFrom(actor, ability, origin, targetCell))
             {
-                if (this.units.TryGetValue(uid, out var unit) && unit.isAlive)
+                if (this.units.TryGetValue(uid, out var unit) && unit.IsAlive)
                 {
-                    if (hasVisibleFoe && unit.team != actor.team && unit.HasStatus("stealth"))
+                    if (hasVisibleFoe && unit.Team != actor.Team && unit.HasStealth())
                     {
                         continue;
                     }
@@ -350,34 +349,33 @@ namespace Tactics.Runtime.Domain.AI
                 }
             }
 
-            actor.cell = previous;
             return hits;
         }
 
-        private List<UnitState> PreferredApproachTargets(UnitState c)
+        private List<Actor> PreferredApproachTargets(Actor c)
         {
             var foes = this.Foes(c);
-            if (c.ai == "skirmisher")
+            if (c.Ai == "skirmisher")
             {
-                return foes.OrderBy(o => o.hp).ThenBy(o => o.ArmorValue()).ToList();
+                return foes.OrderBy(o => o.Hp).ThenBy(o => o.ArmorValue()).ToList();
             }
 
-            if (c.ai == "caster")
+            if (c.Ai == "caster")
             {
-                return foes.OrderBy(o => o.hp).ToList();
+                return foes.OrderBy(o => o.Hp).ToList();
             }
 
-            return foes.OrderBy(o => Hex.Distance(o.cell, c.cell)).ToList();
+            return foes.OrderBy(o => Hex.Distance(o.Cell, c.Cell)).ToList();
         }
 
-        private int MoveBudget(UnitState c, int abilityCost)
+        private int MoveBudget(Actor c, int abilityCost)
         {
-            if (c.isRootedNow)
+            if (c.IsRootedNow)
             {
                 return 0;
             }
 
-            return CombatMath.Max(0, CombatMath.Min((c.ap - abilityCost) / this.board.moveCost, c.moveRange - c.movedThisTurn));
+            return CombatMath.Max(0, CombatMath.Min((c.Ap - abilityCost) / this.board.moveCost, c.MoveRange - c.MovedThisTurn));
         }
     }
 }

@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Application.Combat;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Infrastructure.Rendering;
 using UnityEngine;
 
@@ -41,7 +42,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
             var enc = session.Encounter;
             var root = new GameObject("Board").transform;
-            foreach (var cell in Hex.MapCells(enc.radius))
+            foreach (var cell in Hex.MapCells(enc.Radius))
             {
                 var tile = Object.Instantiate(this.tilePrefab, root);
                 tile.name = $"Tile {cell.q},{cell.r}";
@@ -56,7 +57,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.tiles[cell] = rend;
             }
 
-            foreach (var r in enc.rocks)
+            foreach (var r in enc.Rocks)
             {
                 var rock = Object.Instantiate(this.rockPrefab, root);
                 rock.name = "Rock";
@@ -85,30 +86,31 @@ namespace Tactics.Runtime.Presentation.Combat
             bool isValidAlly = false;
             var active = None;
             int selected = session.Selected;
-            UnitState sel = selected > 0 && session.Units.TryGetValue(selected, out var s0) ? s0 : null;
-            if (sel != null && !session.IsPlayerLocked)
+            Actor sel = selected > 0 && session.Units.TryGetValue(selected, out var s0) ? s0 : null;
+            var selectedSnapshot = selected > 0 ? session.Snapshot(selected) : null;
+            if (sel != null && selectedSnapshot != null && !session.IsPlayerLocked)
             {
-                active = sel.cell;
+                active = selectedSnapshot.Cell;
                 var sp = session.Actions.Spec(selected, session.Pending >= 0 ? session.Pending : session.HoverAction);
                 if (sp != null)
                 {
                     isAbility = true;
                     session.Board.Cells(sel, sp, range, valid);
-                    isValidAlly = sp.target == TargetKind.Ally || sp.target == TargetKind.Tile;
-                    if (sp.target == TargetKind.Self && sp.aoe > 0)
+                    isValidAlly = sp.Target == TargetKind.Ally || sp.Target == TargetKind.Tile;
+                    if (sp.Target == TargetKind.Self && sp.AreaRadius > 0)
                     {
-                        Hex.Disk(sel.cell, sp.aoe, aoe);
+                        Hex.Disk(selectedSnapshot.Cell, sp.AreaRadius, aoe);
                     }
-                    else if (sp.areaShape == AreaShape.Line && valid.Contains(session.Hover))
+                    else if (sp.AreaShape == AreaShape.Line && valid.Contains(session.Hover))
                     {
-                        foreach (var cell in Hex.Line(sel.cell, session.Hover))
+                        foreach (var cell in Hex.Line(selectedSnapshot.Cell, session.Hover))
                         {
                             aoe.Add(cell);
                         }
                     }
-                    else if (sp.aoe > 0 && valid.Contains(session.Hover))
+                    else if (sp.AreaRadius > 0 && valid.Contains(session.Hover))
                     {
-                        Hex.Disk(session.Hover, sp.aoe, aoe);
+                        Hex.Disk(session.Hover, sp.AreaRadius, aoe);
                     }
                 }
                 else if (reach.TryGetValue(session.Hover, out int st) && st > 0)
@@ -119,9 +121,13 @@ namespace Tactics.Runtime.Presentation.Combat
                     }
                 }
             }
-            else if (session.Units.TryGetValue(session.Turns.ActingUid, out var acting))
+            else
             {
-                active = acting.cell;
+                var actingSnapshot = session.Snapshot(session.Turns.ActingUid);
+                if (actingSnapshot != null)
+                {
+                    active = actingSnapshot.Cell;
+                }
             }
 
             foreach (var t in session.Actions.telegraphs)

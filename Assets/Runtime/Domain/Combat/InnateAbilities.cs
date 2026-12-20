@@ -1,5 +1,6 @@
 using System.Collections.Generic;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Catalog;
 
 namespace Tactics.Runtime.Domain.Combat
 {
@@ -16,44 +17,22 @@ namespace Tactics.Runtime.Domain.Combat
             return abilityId == AttackId || abilityId == DefendId;
         }
 
-        public static AbilityDef CreateAttack(GameCatalog catalog, int range)
+        public static Ability CreateAttackAbility(GameCatalog catalog, int range)
         {
-            var attack = catalog.Abilities[AttackId].Clone();
-            int resolvedRange = range > 0 ? range : 1;
-            attack.range = resolvedRange;
-            if (resolvedRange > 1)
-            {
-                attack.tags = new[] { "attack", "ranged" };
-                attack.desc = "Basic attack at weapon range. Rocks block line of sight.";
-                if (attack.effects != null && attack.effects.Count > 0)
-                {
-                    attack.effects[0].stat = StatKind.Dex;
-                }
-            }
-            else
-            {
-                attack.tags = new[] { "attack", "melee" };
-                attack.desc = "Basic attack at weapon range.";
-                if (attack.effects != null && attack.effects.Count > 0)
-                {
-                    attack.effects[0].stat = StatKind.Str;
-                }
-            }
-
-            return attack;
+            return AbilityComposition.CreateInnateAttack(catalog, range);
         }
 
-        public static AbilityDef CreateDefend(GameCatalog catalog)
+        public static Ability CreateDefendAbility(GameCatalog catalog)
         {
-            return catalog.Abilities[DefendId].Clone();
+            return AbilityComposition.CreateInnateDefend(catalog);
         }
 
-        public static List<AbilityDef> WithInnates(GameCatalog catalog, int attackRange, IEnumerable<AbilityDef> granted)
+        public static List<Ability> WithInnates(GameCatalog catalog, int attackRange, IEnumerable<Ability> granted)
         {
-            var abilities = new List<AbilityDef>
+            var abilities = new List<Ability>
             {
-                CreateAttack(catalog, attackRange),
-                CreateDefend(catalog)
+                CreateAttackAbility(catalog, attackRange),
+                CreateDefendAbility(catalog)
             };
 
             if (granted == null)
@@ -61,9 +40,9 @@ namespace Tactics.Runtime.Domain.Combat
                 return abilities;
             }
 
-            foreach (var ability in granted)
+            foreach (Ability ability in granted)
             {
-                if (ability == null || IsInnate(ability.id))
+                if (ability == null || IsInnate(ability.TemplateId))
                 {
                     continue;
                 }

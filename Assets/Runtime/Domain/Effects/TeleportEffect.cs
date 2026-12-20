@@ -1,0 +1,29 @@
+using System;
+
+namespace Tactics.Runtime.Domain.Effects
+{
+    /// <summary>
+    /// Shared teleport verb. Moves the source to the context destination.
+    /// </summary>
+    public sealed class TeleportEffect : IEffect
+    {
+        private readonly IEffectTemplate definition;
+        private readonly IEffectRuntime runtime;
+
+        public TeleportEffect(IEffectTemplate definition, IEffectRuntime runtime)
+        {
+            this.definition = definition ?? throw new ArgumentNullException(nameof(definition));
+            this.runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
+        }
+
+        public void Apply(EffectContext context)
+        {
+            if (context == null)
+            {
+                throw new ArgumentNullException(nameof(context));
+            }
+
+            this.runtime.ApplyTeleport(this.definition, context);
+        }
+    }
+}

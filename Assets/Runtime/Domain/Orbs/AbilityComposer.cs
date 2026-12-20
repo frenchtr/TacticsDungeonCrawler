@@ -1,31 +1,34 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Effects;
+using Tactics.Runtime.Domain.Items;
 
 namespace Tactics.Runtime.Domain.Orbs
 {
     /// <summary>
-    /// Builds a modified ability from a base definition and linked Support Orbs.
+    /// Builds a modified ability from a base template and linked Support Orbs.
     /// Independent numeric modifiers are collected first so link order cannot change the result.
     /// </summary>
     public sealed class AbilityComposer
     {
         public const int MinimumApCost = 1;
 
-        public ModifiedAbility Compose(AbilityDef definition, IReadOnlyList<SupportOrbDef> supports)
+        public ModifiedAbility Compose(IAbilityTemplate definition, IReadOnlyList<IItemTemplate> supports)
         {
             if (definition == null)
             {
                 throw new ArgumentNullException(nameof(definition));
             }
 
-            var linked = supports ?? Array.Empty<SupportOrbDef>();
+            var linked = supports ?? Array.Empty<IItemTemplate>();
             var compatibility = new List<CompatibilityResult>();
-            var accepted = new List<SupportOrbDef>();
-            foreach (var support in linked)
+            var accepted = new List<IItemTemplate>();
+            for (int i = 0; i < linked.Count; i++)
             {
-                var result = SupportCompatibility.Evaluate(definition, support);
+                IItemTemplate support = linked[i];
+                CompatibilityResult result = SupportCompatibility.Evaluate(definition, support);
                 compatibility.Add(result);
                 if (result.IsCompatible && support != null)
                 {
@@ -33,56 +36,54 @@ namespace Tactics.Runtime.Domain.Orbs
                 }
             }
 
-            var ordered = accepted.OrderBy(s => s.id, StringComparer.Ordinal).ToList();
-            var modified = definition.Clone();
+            var ordered = accepted.OrderBy(s => s.Id, StringComparer.Ordinal).ToList();
+            Ability runtime = AbilityComposition.Create(definition);
             int apDelta = 0;
             int rangeDelta = 0;
             int aoeDelta = 0;
             int durationDelta = 0;
             int extraCasts = 0;
             float damageMult = 1f;
-            var addedEffects = new List<EffectDef>();
+            var addedEffects = new List<IEffectTemplate>();
             var supportIds = new List<string>();
             var supportNames = new List<string>();
+            var modifiers = new List<AbilityModifier>();
 
-            foreach (var support in ordered)
+            for (int i = 0; i < ordered.Count; i++)
             {
-                apDelta += support.ap;
-                if (definition.range > 0)
+                IItemTemplate support = ordered[i];
+                apDelta += support.SupportActionPoints;
+                if (definition.Range > 0)
                 {
-                    rangeDelta += support.range;
+                    rangeDelta += support.SupportRange;
                 }
 
-                aoeDelta += support.aoe;
-                durationDelta += support.duration;
-                extraCasts += support.extraCasts;
-                damageMult *= support.damageMult;
-                if (support.addEffect != null)
+                aoeDelta += support.SupportAreaRadius;
+                durationDelta += support.SupportDuration;
+                extraCasts += support.SupportExtraCasts;
+                damageMult *= support.SupportDamageMultiplier;
+                if (support.PerkEffect != null)
                 {
-                    addedEffects.Add(support.addEffect.Clone());
+                    addedEffects.Add(support.PerkEffect);
                 }
 
-                supportIds.Add(support.id);
-                supportNames.Add(support.name);
+                supportIds.Add(support.Id);
+                supportNames.Add(support.Name);
+                modifiers.Add(new AbilityModifier(support.Id, support.Name, "support"));
             }
 
-            modified.ap = CombatMath.Max(MinimumApCost, definition.ap + apDelta);
-            if (definition.range > 0)
-            {
-                modified.range = definition.range + rangeDelta;
-            }
+            runtime.ApplySupportComposition(
+                apDelta,
+                rangeDelta,
+                aoeDelta,
+                durationDelta,
+                extraCasts,
+                damageMult,
+                addedEffects,
+                modifiers,
+                supportNames);
 
-            modified.aoe = definition.aoe + aoeDelta;
-            modified.durationBonus = definition.durationBonus + durationDelta;
-            modified.casts = CombatMath.Max(1, definition.casts + extraCasts);
-            modified.damageMult = definition.damageMult * damageMult;
-            foreach (var effect in addedEffects)
-            {
-                modified.effects.Add(effect);
-            }
-
-            modified.supportNames = supportNames;
-            return new ModifiedAbility(definition, modified, supportIds, supportNames, compatibility);
+            return new ModifiedAbility(definition, runtime, supportIds, supportNames, compatibility);
         }
     }
 }

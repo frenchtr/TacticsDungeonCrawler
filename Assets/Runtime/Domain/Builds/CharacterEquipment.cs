@@ -1,4 +1,4 @@
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Items;
 
 namespace Tactics.Runtime.Domain.Builds
 {

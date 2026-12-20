@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c502f88c849fb107a9c340c68f773c6a, type: 3}
+  m_Name: passive_executioner
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.PassiveTemplate
+  id: passive_executioner
+  displayName: Executioner
+  description: Deals 40% more damage to enemies below 40% health.
+  icon: {fileID: 21300000, guid: 85c575590133e5a4cb0b31b0a07638b5, type: 3}
+  trigger: 3
+  effect: 4
+  amount: 0
+  multiplier: 1.4
+  healthThreshold: 0.4
+  onKillActionPoints: 0
+  turnStartHeal: 0
+  firstSpellDiscount: 0
+  bonusVsStatusIds: []
+  bonusMultiplier: 1
+  effects: []
