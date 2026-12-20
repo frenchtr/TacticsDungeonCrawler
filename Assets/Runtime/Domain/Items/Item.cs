@@ -13,7 +13,7 @@ namespace Tactics.Runtime.Domain.Items
     public sealed class Item
     {
         private readonly List<Item> linkedSupports = new List<Item>();
-        private readonly EffectDefinition[] useEffects;
+        private readonly IEffectTemplate[] useEffects;
 
         public string TemplateId { get; }
         public string Name { get; }
@@ -41,11 +41,11 @@ namespace Tactics.Runtime.Domain.Items
         public string PassiveId { get; }
         public int StackCount { get; private set; }
         public IReadOnlyList<Item> LinkedSupports => this.linkedSupports;
-        public IReadOnlyList<EffectDefinition> UseEffects => this.useEffects;
+        public IReadOnlyList<IEffectTemplate> UseEffects => this.useEffects;
         public bool CanEquipToEquipmentSlot => this.Kind == ItemKind.Equipment && !this.IsConsumable;
         public bool IsSpent => this.IsConsumable && this.StackCount <= 0;
 
-        private Item(ItemDefinition definition)
+        private Item(IItemTemplate definition)
         {
             this.TemplateId = definition.Id;
             this.Name = definition.Name;
@@ -66,8 +66,8 @@ namespace Tactics.Runtime.Domain.Items
             this.Kind = definition.Kind;
             this.ItemSlot = definition.ItemSlot;
             this.PerkKind = definition.PerkKind;
-            this.Stats = ItemStatModifiers.FromDefinition(definition);
-            this.Perk = ItemPerk.FromDefinition(definition);
+            this.Stats = ItemStatModifiers.FromTemplate(definition);
+            this.Perk = ItemPerk.FromTemplate(definition);
             this.GrantedAbilityId = definition.GrantedAbilityId;
             this.MaxSupportSockets = definition.MaxSupportSockets;
             this.PassiveId = definition.PassiveId;
@@ -75,7 +75,7 @@ namespace Tactics.Runtime.Domain.Items
             this.StackCount = 1;
         }
 
-        public static Item FromTemplate(ItemDefinition definition)
+        public static Item FromTemplate(IItemTemplate definition)
         {
             if (definition == null)
             {
@@ -116,7 +116,7 @@ namespace Tactics.Runtime.Domain.Items
             return this.Perk.MatchesTags(ability.Tags);
         }
 
-        public IReadOnlyList<EffectDefinition> GetTriggeredEffects(EffectTrigger trigger)
+        public IReadOnlyList<IEffectTemplate> GetTriggeredEffects(EffectTrigger trigger)
         {
             if (trigger == EffectTrigger.OnItemUse)
             {
@@ -201,14 +201,14 @@ namespace Tactics.Runtime.Domain.Items
                 this.linkedSupports.Count);
         }
 
-        private static EffectDefinition[] CopyEffects(IReadOnlyList<EffectDefinition> source)
+        private static IEffectTemplate[] CopyEffects(IReadOnlyList<IEffectTemplate> source)
         {
             if (source == null || source.Count == 0)
             {
-                return Array.Empty<EffectDefinition>();
+                return Array.Empty<IEffectTemplate>();
             }
 
-            var copy = new EffectDefinition[source.Count];
+            var copy = new IEffectTemplate[source.Count];
             for (int i = 0; i < source.Count; i++)
             {
                 copy[i] = source[i];

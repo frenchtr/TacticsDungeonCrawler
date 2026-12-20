@@ -2,7 +2,6 @@ using System.Text;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Statuses;
 
 namespace Tactics.Runtime.Domain.Orbs
 {
@@ -11,15 +10,15 @@ namespace Tactics.Runtime.Domain.Orbs
     /// </summary>
     public static class AbilityInspector
     {
-        public static string Describe(GameCatalog catalog, AbilityDef definition, ModifiedAbility modified)
+        public static string Describe(GameCatalog catalog, IAbilityTemplate definition, ModifiedAbility modified)
         {
             var sb = new StringBuilder();
-            sb.Append("Base: ").Append(definition.name);
-            sb.Append("  AP ").Append(definition.ap);
-            sb.Append("  range ").Append(definition.range);
-            sb.Append("  area ").Append(definition.aoe);
-            sb.Append("  casts ").Append(definition.casts);
-            sb.Append("\n").Append(definition.desc);
+            sb.Append("Base: ").Append(definition.Name);
+            sb.Append("  AP ").Append(definition.ActionPoints);
+            sb.Append("  range ").Append(definition.Range);
+            sb.Append("  area ").Append(definition.AreaRadius);
+            sb.Append("  casts ").Append(definition.Casts);
+            sb.Append("\n").Append(definition.Description);
 
             if (modified.LinkedSupportNames.Count == 0)
             {
@@ -37,32 +36,32 @@ namespace Tactics.Runtime.Domain.Orbs
                 sb.Append(result.IsCompatible ? "compatible" : result.Reason);
             }
 
-            var ability = modified.Ability;
-            sb.Append("\nModified: AP ").Append(ability.ap);
-            sb.Append("  range ").Append(ability.range);
-            sb.Append("  area ").Append(ability.aoe);
-            sb.Append("  casts ").Append(ability.casts);
-            if (ability.damageMult != 1f)
+            Ability ability = modified.Runtime;
+            sb.Append("\nModified: AP ").Append(ability.ActionPoints);
+            sb.Append("  range ").Append(ability.Range);
+            sb.Append("  area ").Append(ability.AreaRadius);
+            sb.Append("  casts ").Append(ability.Casts);
+            if (ability.DamageMultiplier != 1f)
             {
-                sb.Append("  damage x").Append(ability.damageMult.ToString("0.##"));
+                sb.Append("  damage x").Append(ability.DamageMultiplier.ToString("0.##"));
             }
 
-            foreach (var effect in ability.effects)
+            foreach (IEffectTemplate effect in ability.Effects)
             {
-                sb.Append("\nEffect ").Append(effect.type);
-                if (effect.type == EffectKind.Damage || effect.type == EffectKind.Heal)
+                sb.Append("\nEffect ").Append(effect.Kind);
+                if (effect.Kind == EffectKind.Damage || effect.Kind == EffectKind.Heal)
                 {
-                    sb.Append(" ").Append(effect.min).Append("-").Append(effect.max);
+                    sb.Append(" ").Append(effect.Min).Append("-").Append(effect.Max);
                 }
-                else if (effect.type == EffectKind.Status)
+                else if (effect.Kind == EffectKind.Status)
                 {
-                    string statusName = effect.status;
-                    if (catalog != null && catalog.Statuses.TryGetValue(effect.status, out var status))
+                    string statusName = effect.StatusId;
+                    if (catalog != null && catalog.StatusTemplates.TryGetValue(effect.StatusId, out var status))
                     {
-                        statusName = status.name;
+                        statusName = status.Name;
                     }
 
-                    sb.Append(" ").Append(statusName).Append(" (").Append(effect.dur + ability.durationBonus).Append(")");
+                    sb.Append(" ").Append(statusName).Append(" (").Append(effect.Duration + ability.DurationBonus).Append(")");
                 }
             }
 

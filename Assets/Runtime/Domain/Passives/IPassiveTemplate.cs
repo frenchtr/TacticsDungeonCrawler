@@ -6,6 +6,17 @@ namespace Tactics.Runtime.Domain.Passives
     public interface IPassiveTemplate
     {
         string Id { get; }
-        PassiveDefinition Definition { get; }
+        string Name { get; }
+        string Description { get; }
+        PassiveTrigger Trigger { get; }
+        PassiveEffectKind Effect { get; }
+        int Amount { get; }
+        float Multiplier { get; }
+        float HealthThreshold { get; }
+        int OnKillActionPoints { get; }
+        int TurnStartHeal { get; }
+        int FirstSpellDiscount { get; }
+        string[] BonusVsStatusIds { get; }
+        float BonusMultiplier { get; }
     }
 }

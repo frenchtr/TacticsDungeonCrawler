@@ -1,3 +1,5 @@
+using Tactics.Runtime.Domain.Combat;
+
 namespace Tactics.Runtime.Domain.Effects
 {
     /// <summary>
@@ -6,6 +8,12 @@ namespace Tactics.Runtime.Domain.Effects
     public interface IEffectTemplate
     {
         string Id { get; }
-        EffectDefinition Definition { get; }
+        EffectKind Kind { get; }
+        int Min { get; }
+        int Max { get; }
+        int Duration { get; }
+        int Amount { get; }
+        StatKind Stat { get; }
+        string StatusId { get; }
     }
 }

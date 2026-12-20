@@ -116,7 +116,7 @@ public class CombatHudStatesTest : RuntimeUITestFixture
     {
         ResetState();
         var hero = m_Session.Units[m_Session.Selected];
-        hero.hp = 4;
+        hero.SetHp(4);
         m_Hud.Refresh();
     }
 

@@ -42,85 +42,85 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private AbilityLoadoutData[] abilities;
 
         public string Id => this.id;
+        public string DisplayName => this.displayName;
+        public string ClassName => this.className;
+        public string Roles => this.roles;
+        public string Ai => this.ai;
+        public bool IsHero => this.isHero;
+        public ColorRgba Color => this.color;
+        public float BodyScale => this.bodyScale;
+        public int BaseHp => this.baseHp;
+        public int Str => this.str;
+        public int Dex => this.dex;
+        public int Int => this.intel;
+        public int Con => this.con;
+        public int Wis => this.wis;
+        public int Armor => this.armor;
+        public int MoveRange => this.moveRange;
+        public int Initiative => this.initiative;
+        public int AttackRange => this.attackRange;
+        public string[] EquipmentIds => this.equipmentIds ?? Array.Empty<string>();
+        public string[] PassiveIds => this.passiveIds ?? Array.Empty<string>();
+        public string[] StartingAbilityOrbIds => this.startingAbilityOrbIds ?? Array.Empty<string>();
+        public IAbilityLoadout[] Abilities => this.CopyLoadouts();
         public Texture2D Portrait => this.portrait;
         public GameObject Prefab => this.prefab;
-        public ActorDefinition Definition => this.CreateDefinition();
 
         public Actor Create(ActorSpawn spawn)
         {
-            return this.CreateDefinition().Create(spawn);
+            return Actor.FromTemplate(this, spawn);
         }
 
-        public ActorDefinition CreateDefinition()
+        public void SetData(IActorTemplate template, Texture2D portraitTexture, GameObject unitPrefab)
         {
-            AbilityLoadoutData[] source = this.abilities ?? Array.Empty<AbilityLoadoutData>();
-            var loadouts = new AbilityLoadoutDefinition[source.Length];
-            for (int i = 0; i < source.Length; i++)
+            this.id = template.Id;
+            this.displayName = template.DisplayName;
+            this.className = template.ClassName;
+            this.roles = template.Roles;
+            this.ai = template.Ai;
+            this.isHero = template.IsHero;
+            this.color = template.Color;
+            this.bodyScale = template.BodyScale;
+            this.baseHp = template.BaseHp;
+            this.str = template.Str;
+            this.dex = template.Dex;
+            this.intel = template.Int;
+            this.con = template.Con;
+            this.wis = template.Wis;
+            this.armor = template.Armor;
+            this.moveRange = template.MoveRange;
+            this.initiative = template.Initiative;
+            this.attackRange = template.AttackRange;
+            this.equipmentIds = Copy(template.EquipmentIds);
+            this.passiveIds = Copy(template.PassiveIds);
+            this.startingAbilityOrbIds = Copy(template.StartingAbilityOrbIds);
+            this.abilities = new AbilityLoadoutData[template.Abilities.Length];
+            for (int i = 0; i < template.Abilities.Length; i++)
             {
-                AbilityLoadoutData entry = source[i];
-                loadouts[i] = entry == null
-                    ? new AbilityLoadoutDefinition(string.Empty, Array.Empty<string>())
-                    : new AbilityLoadoutDefinition(entry.AbilityId, Copy(entry.SupportIds));
-            }
-
-            return new ActorDefinition(
-                this.id,
-                this.displayName,
-                this.className,
-                this.roles,
-                this.ai,
-                this.isHero,
-                this.color,
-                this.bodyScale,
-                this.baseHp,
-                this.str,
-                this.dex,
-                this.intel,
-                this.con,
-                this.wis,
-                this.armor,
-                this.moveRange,
-                this.initiative,
-                this.attackRange,
-                Copy(this.equipmentIds),
-                Copy(this.passiveIds),
-                Copy(this.startingAbilityOrbIds),
-                loadouts);
-        }
-
-        public void SetData(ActorDefinition definition, Texture2D portraitTexture, GameObject unitPrefab)
-        {
-            this.id = definition.Id;
-            this.displayName = definition.DisplayName;
-            this.className = definition.ClassName;
-            this.roles = definition.Roles;
-            this.ai = definition.Ai;
-            this.isHero = definition.IsHero;
-            this.color = definition.Color;
-            this.bodyScale = definition.BodyScale;
-            this.baseHp = definition.BaseHp;
-            this.str = definition.Str;
-            this.dex = definition.Dex;
-            this.intel = definition.Int;
-            this.con = definition.Con;
-            this.wis = definition.Wis;
-            this.armor = definition.Armor;
-            this.moveRange = definition.MoveRange;
-            this.initiative = definition.Initiative;
-            this.attackRange = definition.AttackRange;
-            this.equipmentIds = Copy(definition.EquipmentIds);
-            this.passiveIds = Copy(definition.PassiveIds);
-            this.startingAbilityOrbIds = Copy(definition.StartingAbilityOrbIds);
-            this.abilities = new AbilityLoadoutData[definition.Abilities.Length];
-            for (int i = 0; i < definition.Abilities.Length; i++)
-            {
-                this.abilities[i] = new AbilityLoadoutData(
-                    definition.Abilities[i].AbilityId,
-                    Copy(definition.Abilities[i].SupportIds));
+                IAbilityLoadout loadout = template.Abilities[i];
+                this.abilities[i] = loadout == null
+                    ? new AbilityLoadoutData(string.Empty, Array.Empty<string>())
+                    : new AbilityLoadoutData(loadout.AbilityId, Copy(loadout.SupportIds));
             }
 
             this.portrait = portraitTexture;
             this.prefab = unitPrefab;
+        }
+
+        private IAbilityLoadout[] CopyLoadouts()
+        {
+            if (this.abilities == null || this.abilities.Length == 0)
+            {
+                return Array.Empty<IAbilityLoadout>();
+            }
+
+            var copy = new IAbilityLoadout[this.abilities.Length];
+            for (int i = 0; i < this.abilities.Length; i++)
+            {
+                copy[i] = this.abilities[i] ?? new AbilityLoadoutData(string.Empty, Array.Empty<string>());
+            }
+
+            return copy;
         }
 
         private static string[] Copy(string[] source)

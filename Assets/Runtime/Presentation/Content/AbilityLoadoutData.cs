@@ -1,4 +1,5 @@
 using System;
+using Tactics.Runtime.Domain.Abilities;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content
@@ -7,13 +8,13 @@ namespace Tactics.Runtime.Presentation.Content
     /// Serializable ability grant stored on an actor template.
     /// </summary>
     [Serializable]
-    public sealed class AbilityLoadoutData
+    public sealed class AbilityLoadoutData : IAbilityLoadout
     {
         [SerializeField] private string abilityId;
         [SerializeField] private string[] supportIds;
 
         public string AbilityId => this.abilityId;
-        public string[] SupportIds => this.supportIds;
+        public string[] SupportIds => this.supportIds ?? Array.Empty<string>();
 
         public AbilityLoadoutData()
         {

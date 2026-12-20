@@ -1,3 +1,6 @@
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Combat;
+
 namespace Tactics.Runtime.Domain.Actors
 {
     /// <summary>
@@ -6,7 +9,28 @@ namespace Tactics.Runtime.Domain.Actors
     public interface IActorTemplate
     {
         string Id { get; }
-        ActorDefinition Definition { get; }
+        string DisplayName { get; }
+        string ClassName { get; }
+        string Roles { get; }
+        string Ai { get; }
+        bool IsHero { get; }
+        ColorRgba Color { get; }
+        float BodyScale { get; }
+        int BaseHp { get; }
+        int Str { get; }
+        int Dex { get; }
+        int Int { get; }
+        int Con { get; }
+        int Wis { get; }
+        int Armor { get; }
+        int MoveRange { get; }
+        int Initiative { get; }
+        int AttackRange { get; }
+        string[] EquipmentIds { get; }
+        string[] PassiveIds { get; }
+        string[] StartingAbilityOrbIds { get; }
+        IAbilityLoadout[] Abilities { get; }
+
         Actor Create(ActorSpawn spawn);
     }
 }

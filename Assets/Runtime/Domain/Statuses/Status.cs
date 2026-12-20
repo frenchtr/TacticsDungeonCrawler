@@ -34,7 +34,7 @@ namespace Tactics.Runtime.Domain.Statuses
         public IReadOnlyList<IEffect> ApplyEffects => this.applyEffects;
         public IReadOnlyList<IEffect> TickEffects => this.tickEffects;
 
-        private Status(StatusDefinition definition, int duration, int amount, int sourceUid)
+        private Status(IStatusTemplate definition, int duration, int amount, int sourceUid)
         {
             this.TemplateId = definition.Id;
             this.Name = definition.Name;
@@ -56,7 +56,7 @@ namespace Tactics.Runtime.Domain.Statuses
             this.AppliesDefensiveArmorBonus = definition.AppliesDefensiveArmorBonus;
         }
 
-        public static Status FromTemplate(StatusDefinition definition, int duration, int amount, int sourceUid)
+        public static Status FromTemplate(IStatusTemplate definition, int duration, int amount, int sourceUid)
         {
             if (definition == null)
             {

@@ -7,10 +7,10 @@ namespace Tactics.Runtime.Domain.Effects
     /// </summary>
     public sealed class DamageEffect : IEffect
     {
-        private readonly EffectDefinition definition;
+        private readonly IEffectTemplate definition;
         private readonly IEffectRuntime runtime;
 
-        public DamageEffect(EffectDefinition definition, IEffectRuntime runtime)
+        public DamageEffect(IEffectTemplate definition, IEffectRuntime runtime)
         {
             this.definition = definition ?? throw new ArgumentNullException(nameof(definition));
             this.runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));

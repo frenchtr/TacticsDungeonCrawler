@@ -15,7 +15,7 @@ namespace Tactics.Runtime.Domain.Statuses
 
         public Status Apply(
             IDictionary<string, Status> statuses,
-            StatusDefinition definition,
+            IStatusTemplate definition,
             int duration,
             int amount,
             int sourceUid)
@@ -43,7 +43,7 @@ namespace Tactics.Runtime.Domain.Statuses
 
         public Status Apply(
             IList<Status> statuses,
-            StatusDefinition definition,
+            IStatusTemplate definition,
             int duration,
             int amount,
             int sourceUid)
@@ -92,7 +92,7 @@ namespace Tactics.Runtime.Domain.Statuses
                 return;
             }
 
-            EffectDefinition definition = new EffectDefinition(
+            IEffectTemplate definition = new CatalogEffectTemplate(
                 status.TemplateId + ":tick",
                 EffectKind.Damage,
                 status.TickDamage,
@@ -124,18 +124,6 @@ namespace Tactics.Runtime.Domain.Statuses
             EffectResolver resolver,
             Action<Status, int> applyCompatibilityTickDamage)
         {
-            return this.Tick(statuses, host, source, null, null, resolver, applyCompatibilityTickDamage);
-        }
-
-        public StatusTickResult Tick(
-            IList<Status> statuses,
-            Actor host,
-            Actor source,
-            UnitState unitHost,
-            UnitState unitSource,
-            EffectResolver resolver,
-            Action<Status, int> applyCompatibilityTickDamage)
-        {
             if (statuses == null)
             {
                 throw new ArgumentNullException(nameof(statuses));
@@ -150,7 +138,7 @@ namespace Tactics.Runtime.Domain.Statuses
                     continue;
                 }
 
-                tickDamage += this.TickOne(status, host, source, unitHost, unitSource, resolver, applyCompatibilityTickDamage);
+                tickDamage += this.TickOne(status, host, source, resolver, applyCompatibilityTickDamage);
             }
 
             StatusControlFlags flags = this.ReadFlags(statuses);
@@ -186,27 +174,6 @@ namespace Tactics.Runtime.Domain.Statuses
                 throw new ArgumentNullException(nameof(statuses));
             }
 
-            return this.Tick(statuses, host, source, null, null, resolver, applyCompatibilityTickDamage);
-        }
-
-        public StatusTickResult Tick(
-            IDictionary<string, Status> statuses,
-            UnitState unitHost,
-            EffectResolver resolver,
-            Action<Status, int> applyCompatibilityTickDamage)
-        {
-            return this.Tick(statuses, null, null, unitHost, unitHost, resolver, applyCompatibilityTickDamage);
-        }
-
-        public StatusTickResult Tick(
-            IDictionary<string, Status> statuses,
-            Actor host,
-            Actor source,
-            UnitState unitHost,
-            UnitState unitSource,
-            EffectResolver resolver,
-            Action<Status, int> applyCompatibilityTickDamage)
-        {
             if (statuses == null)
             {
                 throw new ArgumentNullException(nameof(statuses));
@@ -222,7 +189,7 @@ namespace Tactics.Runtime.Domain.Statuses
                     continue;
                 }
 
-                tickDamage += this.TickOne(status, host, source, unitHost, unitSource, resolver, applyCompatibilityTickDamage);
+                tickDamage += this.TickOne(status, host, source, resolver, applyCompatibilityTickDamage);
             }
 
             StatusControlFlags flags = this.ReadFlags(list);
@@ -441,16 +408,12 @@ namespace Tactics.Runtime.Domain.Statuses
             Status status,
             Actor host,
             Actor source,
-            UnitState unitHost,
-            UnitState unitSource,
             EffectResolver resolver,
             Action<Status, int> applyCompatibilityTickDamage)
         {
-            if (status.TickEffects.Count > 0 && resolver != null && (host != null || unitHost != null))
+            if (status.TickEffects.Count > 0 && resolver != null && host != null)
             {
-                EffectContext context = unitHost != null
-                    ? StatusEffectDispatch.CreateUnitContext(unitSource, unitHost, status, EffectTrigger.OnStatusTick)
-                    : StatusEffectDispatch.CreateContext(source, host, status, EffectTrigger.OnStatusTick);
+                EffectContext context = StatusEffectDispatch.CreateContext(source, host, status, EffectTrigger.OnStatusTick);
                 StatusEffectDispatch.Apply(status.TickEffects, context, resolver);
                 return 0;
             }

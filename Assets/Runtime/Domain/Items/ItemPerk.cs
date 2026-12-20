@@ -10,7 +10,7 @@ namespace Tactics.Runtime.Domain.Items
     /// </summary>
     public sealed class ItemPerk
     {
-        private readonly EffectDefinition[] effects;
+        private readonly IEffectTemplate[] effects;
 
         public EquipmentPerkKind Kind { get; }
         public string Name { get; }
@@ -25,7 +25,7 @@ namespace Tactics.Runtime.Domain.Items
         public int Projectiles { get; }
         public int Duration { get; }
         public float DamageMultiplier { get; }
-        public IReadOnlyList<EffectDefinition> Effects => this.effects;
+        public IReadOnlyList<IEffectTemplate> Effects => this.effects;
 
         public ItemPerk(
             EquipmentPerkKind kind,
@@ -41,7 +41,7 @@ namespace Tactics.Runtime.Domain.Items
             int projectiles,
             int duration,
             float damageMultiplier,
-            IReadOnlyList<EffectDefinition> effects)
+            IReadOnlyList<IEffectTemplate> effects)
         {
             this.Kind = kind;
             this.Name = name ?? string.Empty;
@@ -75,36 +75,36 @@ namespace Tactics.Runtime.Domain.Items
                 0,
                 0,
                 1f,
-                Array.Empty<EffectDefinition>());
+                Array.Empty<IEffectTemplate>());
         }
 
-        public static ItemPerk FromDefinition(ItemDefinition definition)
+        public static ItemPerk FromTemplate(IItemTemplate template)
         {
-            if (definition == null)
+            if (template == null)
             {
                 return None();
             }
 
-            if (definition.PerkKind == EquipmentPerkKind.None && string.IsNullOrEmpty(definition.PerkName) && definition.PerkEffects.Count == 0)
+            if (template.PerkKind == EquipmentPerkKind.None && string.IsNullOrEmpty(template.PerkName) && template.PerkEffects.Count == 0)
             {
                 return None();
             }
 
             return new ItemPerk(
-                definition.PerkKind,
-                definition.PerkName,
-                definition.PerkDescription,
-                definition.PerkRequires,
-                definition.PerkAmount,
-                definition.PerkActionPoints,
-                definition.PerkMultiplier,
-                definition.PerkAbilityActionPoints,
-                definition.PerkRange,
-                definition.PerkAreaRadius,
-                definition.PerkProjectiles,
-                definition.PerkDuration,
-                definition.PerkDamageMultiplier,
-                definition.PerkEffects);
+                template.PerkKind,
+                template.PerkName,
+                template.PerkDescription,
+                template.PerkRequires,
+                template.PerkAmount,
+                template.PerkActionPoints,
+                template.PerkMultiplier,
+                template.PerkAbilityActionPoints,
+                template.PerkRange,
+                template.PerkAreaRadius,
+                template.PerkProjectiles,
+                template.PerkDuration,
+                template.PerkDamageMultiplier,
+                template.PerkEffects);
         }
 
         public bool HasPerk => this.Kind != EquipmentPerkKind.None || this.Effects.Count > 0 || !string.IsNullOrEmpty(this.Name);
@@ -136,11 +136,11 @@ namespace Tactics.Runtime.Domain.Items
             return false;
         }
 
-        public IReadOnlyList<EffectDefinition> EffectsFor(EffectTrigger trigger)
+        public IReadOnlyList<IEffectTemplate> EffectsFor(EffectTrigger trigger)
         {
             if (this.effects.Length == 0)
             {
-                return Array.Empty<EffectDefinition>();
+                return Array.Empty<IEffectTemplate>();
             }
 
             if (this.Kind == EquipmentPerkKind.AbilityMod && trigger == EffectTrigger.OnAbilityHit)
@@ -153,7 +153,7 @@ namespace Tactics.Runtime.Domain.Items
                 return this.effects;
             }
 
-            return Array.Empty<EffectDefinition>();
+            return Array.Empty<IEffectTemplate>();
         }
 
         private static string[] CopyStrings(string[] source)
@@ -168,14 +168,14 @@ namespace Tactics.Runtime.Domain.Items
             return copy;
         }
 
-        private static EffectDefinition[] CopyEffects(IReadOnlyList<EffectDefinition> source)
+        private static IEffectTemplate[] CopyEffects(IReadOnlyList<IEffectTemplate> source)
         {
             if (source == null || source.Count == 0)
             {
-                return Array.Empty<EffectDefinition>();
+                return Array.Empty<IEffectTemplate>();
             }
 
-            var copy = new EffectDefinition[source.Count];
+            var copy = new IEffectTemplate[source.Count];
             for (int i = 0; i < source.Count; i++)
             {
                 copy[i] = source[i];

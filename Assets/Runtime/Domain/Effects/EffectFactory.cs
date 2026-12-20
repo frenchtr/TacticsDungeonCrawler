@@ -8,7 +8,7 @@ namespace Tactics.Runtime.Domain.Effects
     /// </summary>
     public static class EffectFactory
     {
-        public static IEffect Create(EffectDefinition definition, IEffectRuntime runtime)
+        public static IEffect Create(IEffectTemplate definition, IEffectRuntime runtime)
         {
             if (definition == null)
             {
@@ -35,11 +35,6 @@ namespace Tactics.Runtime.Domain.Effects
                 default:
                     throw new ArgumentOutOfRangeException(nameof(definition), definition.Kind, "Unknown effect kind.");
             }
-        }
-
-        public static IEffect Create(EffectDef definition, string id, IEffectRuntime runtime)
-        {
-            return Create(EffectDefinition.FromDef(id, definition), runtime);
         }
 
         public static bool IsSourceEffect(EffectKind kind)

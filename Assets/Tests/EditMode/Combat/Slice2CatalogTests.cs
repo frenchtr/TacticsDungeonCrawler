@@ -1,7 +1,9 @@
 using System;
 using NUnit.Framework;
+using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Encounters;
 
 namespace Tactics.Tests.EditMode.Combat
 {
@@ -14,23 +16,23 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            var encounter = catalog.Encounters["slice1"];
+            IEncounterTemplate encounter = catalog.EncounterTemplates["slice1"];
 
             // Then
-            Assert.AreEqual(2, encounter.heroes.Length);
-            Assert.AreEqual("brakka_s1", encounter.heroes[0].id);
-            Assert.AreEqual("vex_s1", encounter.heroes[1].id);
-            Assert.IsFalse(encounter.statuses);
-            Assert.IsFalse(encounter.supports);
-            Assert.IsFalse(encounter.passives);
-            Assert.IsFalse(encounter.equipment);
-            CollectionAssert.AreEqual(Array.Empty<string>(), AbilityIds(catalog.Heroes["brakka_s1"]));
-            CollectionAssert.AreEqual(Array.Empty<string>(), AbilityIds(catalog.Heroes["vex_s1"]));
-            Assert.AreEqual(1, catalog.Heroes["brakka_s1"].attackRange);
-            Assert.AreEqual(5, catalog.Heroes["vex_s1"].attackRange);
-            Assert.IsTrue(catalog.Abilities.ContainsKey("attack"));
-            Assert.IsTrue(catalog.Abilities.ContainsKey("defend"));
-            Assert.AreEqual("Defending", catalog.Statuses["guard"].name);
+            Assert.AreEqual(2, encounter.Heroes.Length);
+            Assert.AreEqual("brakka_s1", encounter.Heroes[0].ActorId);
+            Assert.AreEqual("vex_s1", encounter.Heroes[1].ActorId);
+            Assert.IsFalse(encounter.Statuses);
+            Assert.IsFalse(encounter.Supports);
+            Assert.IsFalse(encounter.Passives);
+            Assert.IsFalse(encounter.Equipment);
+            CollectionAssert.AreEqual(Array.Empty<string>(), AbilityIds(catalog.ActorTemplates["brakka_s1"]));
+            CollectionAssert.AreEqual(Array.Empty<string>(), AbilityIds(catalog.ActorTemplates["vex_s1"]));
+            Assert.AreEqual(1, catalog.ActorTemplates["brakka_s1"].AttackRange);
+            Assert.AreEqual(5, catalog.ActorTemplates["vex_s1"].AttackRange);
+            Assert.IsTrue(catalog.AbilityTemplates.ContainsKey("attack"));
+            Assert.IsTrue(catalog.AbilityTemplates.ContainsKey("defend"));
+            Assert.AreEqual("Defending", catalog.StatusTemplates["guard"].Name);
         }
 
         [Test]
@@ -40,42 +42,43 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            var encounterA = catalog.Encounters["slice2a"];
-            var encounterB = catalog.Encounters["slice2b"];
+            IEncounterTemplate encounterA = catalog.EncounterTemplates["slice2a"];
+            IEncounterTemplate encounterB = catalog.EncounterTemplates["slice2b"];
 
             // Then
-            Assert.AreEqual(4, encounterA.heroes.Length);
-            Assert.AreEqual(4, encounterB.heroes.Length);
-            Assert.IsTrue(encounterA.statuses);
-            Assert.IsTrue(encounterB.statuses);
-            Assert.IsFalse(encounterA.supports);
-            Assert.IsFalse(encounterA.passives);
-            Assert.IsFalse(encounterA.equipment);
-            Assert.IsFalse(encounterA.telegraphs);
-            Assert.IsFalse(encounterB.supports);
-            Assert.IsFalse(encounterB.passives);
-            Assert.IsFalse(encounterB.equipment);
-            Assert.AreEqual("Warrior", catalog.Heroes["brakka_s2"].cls);
-            Assert.AreEqual("Cleric", catalog.Heroes["iona_s2"].cls);
-            Assert.AreEqual("Rogue", catalog.Heroes["vex_s2"].cls);
-            Assert.AreEqual("Mage", catalog.Heroes["orin_s2"].cls);
-            Assert.AreEqual(1, catalog.Heroes["brakka_s2"].abilities.Length);
-            Assert.AreEqual(2, catalog.Heroes["iona_s2"].abilities.Length);
-            Assert.AreEqual(2, catalog.Heroes["vex_s2"].abilities.Length);
-            Assert.AreEqual(3, catalog.Heroes["orin_s2"].abilities.Length);
-            Assert.AreEqual(0, catalog.Heroes["brakka_s2"].equipment.Length);
-            Assert.AreEqual(0, catalog.Heroes["iona_s2"].passives.Length);
-            Assert.AreEqual("bruiser", catalog.Enemies["bruiser"].ai);
-            Assert.AreEqual("skirmisher", catalog.Enemies["skirmisher"].ai);
-            Assert.AreEqual("caster", catalog.Enemies["caster"].ai);
+            Assert.AreEqual(4, encounterA.Heroes.Length);
+            Assert.AreEqual(4, encounterB.Heroes.Length);
+            Assert.IsTrue(encounterA.Statuses);
+            Assert.IsTrue(encounterB.Statuses);
+            Assert.IsFalse(encounterA.Supports);
+            Assert.IsFalse(encounterA.Passives);
+            Assert.IsFalse(encounterA.Equipment);
+            Assert.IsFalse(encounterA.Telegraphs);
+            Assert.IsFalse(encounterB.Supports);
+            Assert.IsFalse(encounterB.Passives);
+            Assert.IsFalse(encounterB.Equipment);
+            Assert.AreEqual("Warrior", catalog.ActorTemplates["brakka_s2"].ClassName);
+            Assert.AreEqual("Cleric", catalog.ActorTemplates["iona_s2"].ClassName);
+            Assert.AreEqual("Rogue", catalog.ActorTemplates["vex_s2"].ClassName);
+            Assert.AreEqual("Mage", catalog.ActorTemplates["orin_s2"].ClassName);
+            Assert.AreEqual(1, catalog.ActorTemplates["brakka_s2"].Abilities.Length);
+            Assert.AreEqual(2, catalog.ActorTemplates["iona_s2"].Abilities.Length);
+            Assert.AreEqual(2, catalog.ActorTemplates["vex_s2"].Abilities.Length);
+            Assert.AreEqual(3, catalog.ActorTemplates["orin_s2"].Abilities.Length);
+            Assert.AreEqual(0, catalog.ActorTemplates["brakka_s2"].EquipmentIds.Length);
+            Assert.AreEqual(0, catalog.ActorTemplates["iona_s2"].PassiveIds.Length);
+            Assert.AreEqual("bruiser", catalog.ActorTemplates["bruiser"].Ai);
+            Assert.AreEqual("skirmisher", catalog.ActorTemplates["skirmisher"].Ai);
+            Assert.AreEqual("caster", catalog.ActorTemplates["caster"].Ai);
         }
 
-        private static string[] AbilityIds(HeroDef hero)
+        private static string[] AbilityIds(IActorTemplate hero)
         {
-            var ids = new string[hero.abilities.Length];
-            for (int i = 0; i < hero.abilities.Length; i++)
+            IAbilityLoadout[] abilities = hero.Abilities ?? Array.Empty<IAbilityLoadout>();
+            var ids = new string[abilities.Length];
+            for (int i = 0; i < abilities.Length; i++)
             {
-                ids[i] = hero.abilities[i].id;
+                ids[i] = abilities[i].AbilityId;
             }
 
             return ids;

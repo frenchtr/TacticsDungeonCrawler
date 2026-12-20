@@ -17,17 +17,17 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            var encounter = catalog.Encounters["slice4"];
+            var encounter = catalog.EncounterTemplates["slice4"];
 
             // Then
-            Assert.IsTrue(encounter.builds);
-            Assert.IsTrue(encounter.orbs);
-            Assert.AreEqual(4, encounter.heroes.Length);
-            Assert.GreaterOrEqual(catalog.Items.Count, 12);
-            Assert.IsTrue(catalog.Passives.ContainsKey("passive_vitality"));
-            Assert.IsTrue(catalog.Passives.ContainsKey("passive_renewal"));
-            Assert.AreEqual(2, catalog.Heroes["brakka_s4"].wis);
-            Assert.AreEqual(StatKind.Wis, catalog.Abilities["s3_healing_light"].effects[0].stat);
+            Assert.IsTrue(encounter.Builds);
+            Assert.IsTrue(encounter.Orbs);
+            Assert.AreEqual(4, encounter.Heroes.Length);
+            Assert.GreaterOrEqual(catalog.ItemTemplates.Count, 12);
+            Assert.IsTrue(catalog.PassiveTemplates.ContainsKey("passive_vitality"));
+            Assert.IsTrue(catalog.PassiveTemplates.ContainsKey("passive_renewal"));
+            Assert.AreEqual(2, catalog.ActorTemplates["brakka_s4"].Wis);
+            Assert.AreEqual(StatKind.Wis, catalog.AbilityTemplates["s3_healing_light"].Effects[0].Stat);
         }
 
         [Test]
@@ -109,7 +109,7 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            string comparison = BuildInspector.Compare(catalog, catalog.Items["hunter_edge"], catalog.Items["iron_sword"]);
+            string comparison = BuildInspector.Compare(catalog, catalog.ItemTemplates["hunter_edge"], catalog.ItemTemplates["iron_sword"]);
 
             // Then
             StringAssert.Contains("Hunter's Edge", comparison);
@@ -131,10 +131,10 @@ namespace Tactics.Tests.EditMode.Combat
             var warrior = world.Hero("brakka_s4");
 
             // Then
-            Assert.AreEqual(expected.Str, warrior.str);
-            Assert.AreEqual(expected.MaxHp, warrior.maxHp);
-            Assert.AreEqual(expected.LowHealthDamageMult, warrior.lowHealthWeaponMult, 0.001f);
-            Assert.Greater(warrior.abilities.Count, 0);
+            Assert.AreEqual(expected.Str, warrior.Str);
+            Assert.AreEqual(expected.MaxHp, warrior.MaxHp);
+            Assert.AreEqual(expected.LowHealthDamageMult, warrior.LowHealthDamageMultiplier, 0.001f);
+            Assert.Greater(warrior.Abilities.Count, 0);
         }
 
         [Test]
@@ -152,16 +152,16 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(cleric, new HexCoord(0, 0));
             world.Place(skirmisher, new HexCoord(1, 0));
             world.Ready(skirmisher);
-            int attackerHp = skirmisher.hp;
+            int attackerHp = skirmisher.Hp;
             int lunge = world.AbilityIndex(skirmisher, "attack");
 
             // When
-            var result = world.Session.Actions.Perform(skirmisher.uid, lunge, cleric.cell);
+            var result = world.Session.Actions.Perform(skirmisher.Uid, lunge, cleric.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.IsTrue(cleric.isAlive);
-            Assert.Less(skirmisher.hp, attackerHp);
+            Assert.IsTrue(cleric.IsAlive);
+            Assert.Less(skirmisher.Hp, attackerHp);
             Assert.IsTrue(result.logs.Exists(line => line.Contains("Retaliation")));
         }
 
@@ -179,15 +179,15 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(mage, new HexCoord(0, 0));
             world.Place(bruiser, new HexCoord(2, 0));
             world.Ready(mage);
-            bruiser.AddStatus("root", 2, 0, mage.uid);
+            bruiser.AddStatus("root", 2, 0, mage.Uid);
             var resolver = new PassiveResolver();
 
             // When
-            float multiplier = resolver.OutgoingDamageMultiplier(mage, bruiser, mage.abilities[world.AbilityIndex(mage, "attack")]);
+            float multiplier = resolver.OutgoingDamageMultiplier(mage, bruiser, mage.Abilities[world.AbilityIndex(mage, "attack")]);
 
             // Then
-            Assert.Greater(mage.opportunistMult, 1f);
-            Assert.AreEqual(mage.opportunistMult, multiplier, 0.001f);
+            Assert.Greater(mage.OpportunistMultiplier, 1f);
+            Assert.AreEqual(mage.OpportunistMultiplier, multiplier, 0.001f);
         }
 
         [Test]
@@ -202,8 +202,8 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
             var world = new CombatTestWorld("slice4", catalog, loadout.Orbs, loadout);
             var warrior = world.Hero("brakka_s4");
-            warrior.hp = warrior.maxHp - 10;
-            int before = warrior.hp;
+            warrior.SetHp(warrior.MaxHp - 10);
+            int before = warrior.Hp;
 
             // When
             foreach (int uid in world.Session.EnemyUids)
@@ -215,7 +215,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(world.Session.isOver);
-            Assert.Greater(warrior.hp, before);
+            Assert.Greater(warrior.Hp, before);
         }
 
         [Test]
@@ -231,7 +231,7 @@ namespace Tactics.Tests.EditMode.Combat
             var fireball = loadout.Compose("orin_s3", "orb_fireball");
 
             // Then
-            Assert.AreEqual(2, fireball.Ability.aoe);
+            Assert.AreEqual(2, fireball.Runtime.AreaRadius);
             Assert.AreEqual(1, fireball.LinkedSupportIds.Count);
         }
 
@@ -246,10 +246,10 @@ namespace Tactics.Tests.EditMode.Combat
             var grunt = world.Enemies("bruiser")[0];
 
             // Then
-            Assert.AreEqual("attack", warrior.abilities[0].id);
-            Assert.AreEqual("defend", warrior.abilities[1].id);
-            Assert.AreEqual("attack", grunt.abilities[0].id);
-            Assert.AreEqual("defend", grunt.abilities[1].id);
+            Assert.AreEqual("attack", warrior.Abilities[0].TemplateId);
+            Assert.AreEqual("defend", warrior.Abilities[1].TemplateId);
+            Assert.AreEqual("attack", grunt.Abilities[0].TemplateId);
+            Assert.AreEqual("defend", grunt.Abilities[1].TemplateId);
             Assert.Greater(world.AbilityIndex(warrior, "s3_heavy_strike"), 1);
         }
 
@@ -277,9 +277,9 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(2, mage.AttackRange);
             CollectionAssert.Contains(warrior.PassiveOrbIds, "passive_vitality");
             CollectionAssert.Contains(cleric.PassiveOrbIds, "passive_renewal");
-            Assert.IsTrue(warrior.Abilities.Exists(a => a.Ability.id == "s2_challenge"));
-            Assert.IsTrue(cleric.Abilities.Exists(a => a.Ability.id == "s2_ward"));
-            Assert.IsTrue(rogue.Abilities.Exists(a => a.Ability.id == "s2_hamstring"));
+            Assert.IsTrue(warrior.Abilities.Exists(a => a.Runtime.TemplateId == "s2_challenge"));
+            Assert.IsTrue(cleric.Abilities.Exists(a => a.Runtime.TemplateId == "s2_ward"));
+            Assert.IsTrue(rogue.Abilities.Exists(a => a.Runtime.TemplateId == "s2_hamstring"));
             Assert.Greater(loadout.EquipmentPool.Count, 0);
         }
 
@@ -373,11 +373,11 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var loadout = PartyLoadout.CreateSandbox(catalog);
-            var worn = catalog.Items[loadout.EquippedItemId("brakka_s4", EquipmentSlot.Weapon)];
+            var worn = catalog.ItemTemplates[loadout.EquippedItemId("brakka_s4", EquipmentSlot.Weapon)];
 
             // When
-            string occupied = BuildInspector.DescribeItem(catalog.Items["oak_bow"], worn);
-            string empty = BuildInspector.DescribeItem(catalog.Items["oak_bow"], null);
+            string occupied = BuildInspector.DescribeItem(catalog.ItemTemplates["oak_bow"], worn);
+            string empty = BuildInspector.DescribeItem(catalog.ItemTemplates["oak_bow"], null);
 
             // Then
             StringAssert.Contains("Compared with Iron Sword", occupied);
@@ -393,7 +393,7 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            string tooltip = BuildInspector.DescribeItem(catalog.Items["iron_sword"], null);
+            string tooltip = BuildInspector.DescribeItem(catalog.ItemTemplates["iron_sword"], null);
 
             // Then
             StringAssert.Contains("Iron Sword", tooltip);
@@ -410,7 +410,7 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
             var loadout = PartyLoadout.CreateSandbox(catalog);
             var build = loadout.Evaluate("brakka_s4");
-            var heavyStrike = build.Abilities.Find(ability => ability.Ability.id == "s3_heavy_strike");
+            var heavyStrike = build.Abilities.Find(ability => ability.Runtime.TemplateId == "s3_heavy_strike");
 
             // When
             string tooltip = BuildInspector.DescribeAbility(heavyStrike);
@@ -445,7 +445,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(fourth.IsCompatible);
             Assert.IsFalse(fifth.IsCompatible);
             Assert.AreEqual(4, loadout.Orbs.Character("brakka_s4").AbilityOrbs.Count);
-            Assert.AreEqual(4, catalog.AbilityOrbs["orb_heavy_strike"].maxSupports);
+            Assert.AreEqual(4, catalog.ItemTemplates["orb_heavy_strike"].MaxSupportSockets);
         }
 
         [Test]
@@ -542,8 +542,8 @@ namespace Tactics.Tests.EditMode.Combat
             int attack = world.AbilityIndex(mage, "attack");
 
             // Then
-            Assert.AreEqual(2, mage.abilities[attack].range);
-            Assert.IsTrue(mage.abilities[attack].HasTag("ranged"));
+            Assert.AreEqual(2, mage.Abilities[attack].Range);
+            Assert.IsTrue(mage.Abilities[attack].HasTag("ranged"));
         }
     }
 }

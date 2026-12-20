@@ -207,7 +207,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.hud.HidePrepare();
             replayEncounterId = selectedEncounterId;
             this.encounterId = selectedEncounterId;
-            if (this.catalog.Encounters.TryGetValue(selectedEncounterId, out var encounter) && encounter.builds)
+            if (this.catalog.EncounterTemplates.TryGetValue(selectedEncounterId, out var encounter) && encounter.Builds)
             {
                 if (partyLoadout == null)
                 {
@@ -220,7 +220,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 return;
             }
 
-            if (this.catalog.Encounters.TryGetValue(selectedEncounterId, out encounter) && encounter.orbs)
+            if (this.catalog.EncounterTemplates.TryGetValue(selectedEncounterId, out encounter) && encounter.Orbs)
             {
                 this.pendingOrbLoadout = partyLoadout != null ? partyLoadout.Orbs : PartyOrbLoadout.CreateSandbox(this.catalog);
                 this.StartCombat(selectedEncounterId);
@@ -246,7 +246,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.pendingReward = null;
             this.hud.HideAllShellScreens();
             PartyLoadout builds = null;
-            if (this.catalog.Encounters.TryGetValue(selectedEncounterId, out var encounter) && encounter.builds)
+            if (this.catalog.EncounterTemplates.TryGetValue(selectedEncounterId, out var encounter) && encounter.Builds)
             {
                 builds = partyLoadout ?? PartyLoadout.CreateSandbox(this.catalog);
                 partyLoadout = builds;
@@ -408,16 +408,16 @@ namespace Tactics.Runtime.Presentation.Combat
             foreach (var unit in this.session.Units.Values)
             {
                 var instance = Instantiate(this.unitPrefab);
-                instance.name = $"{unit.team}_{unit.defId}_{unit.uid}";
+                instance.name = $"{unit.Team}_{unit.TemplateId}_{unit.Uid}";
                 var view = instance.GetComponent<UnitView>();
                 if (view == null)
                 {
                     throw new System.InvalidOperationException("Unit prefab is missing UnitView.");
                 }
 
-                int actorId = unit.uid;
-                view.Bind(actorId, unit.bodyScale, () => this.session.Snapshot(actorId));
-                this.views[unit.uid] = view;
+                int actorId = unit.Uid;
+                view.Bind(actorId, unit.BodyScale, () => this.session.Snapshot(actorId));
+                this.views[unit.Uid] = view;
             }
         }
 
@@ -433,7 +433,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.cam.transform.localPosition = new Vector3(0, 11.47f, -16.38f);
             this.cam.transform.localRotation = Quaternion.Euler(35, 0, 0);
             this.cam.orthographic = true;
-            float ortho = 5f + enc.radius * 0.9f;
+            float ortho = 5f + enc.Radius * 0.9f;
             this.cam.orthographicSize = ortho;
             this.cam.clearFlags = CameraClearFlags.SolidColor;
             this.cam.backgroundColor = ColorUtil.Hex("23201C");
@@ -443,7 +443,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 throw new System.InvalidOperationException("Camera rig prefab is missing TacticsCamera.");
             }
 
-            this.tacticsCamera.Configure(this.cam, this.tacticsInput, center, 4.5f, ortho + 3.5f, 3.5f + enc.radius * 0.9f, () => this.hud != null && this.hud.IsMouseOverUI);
+            this.tacticsCamera.Configure(this.cam, this.tacticsInput, center, 4.5f, ortho + 3.5f, 3.5f + enc.Radius * 0.9f, () => this.hud != null && this.hud.IsMouseOverUI);
         }
 
         private void OnMoved(MoveResult result)
@@ -564,8 +564,8 @@ namespace Tactics.Runtime.Presentation.Combat
                         if (this.session.Pending >= 0)
                         {
                             var sp = this.session.Actions.Spec(this.session.Selected, this.session.Pending);
-                            useGround = (sp.target == TargetKind.Tile || sp.target == TargetKind.Area)
-                                        && this.session.Board.ReasonFrom(this.session.Units[this.session.Selected], sp, this.session.Units[this.session.Selected].cell, n) == "";
+                            useGround = (sp.Target == TargetKind.Tile || sp.Target == TargetKind.Area)
+                                        && this.session.Board.ReasonFrom(this.session.Units[this.session.Selected], sp, this.session.Units[this.session.Selected].Cell, n) == "";
                         }
                         else
                         {

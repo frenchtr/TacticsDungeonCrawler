@@ -23,7 +23,7 @@ namespace Tactics.Runtime.Domain.Builds
 
         public CharacterBuild Evaluate(string heroDefId, CharacterBuildLoadout loadout, PartyOrbLoadout orbs)
         {
-            if (!this.catalog.Heroes.TryGetValue(heroDefId, out var hero))
+            if (!this.catalog.ActorTemplates.TryGetValue(heroDefId, out var hero))
             {
                 throw new ArgumentException("Unknown hero: " + heroDefId);
             }
@@ -31,31 +31,31 @@ namespace Tactics.Runtime.Domain.Builds
             var build = new CharacterBuild
             {
                 HeroDefId = heroDefId,
-                DisplayName = hero.name,
-                ClassName = hero.cls,
-                Roles = hero.roles,
-                BaseStr = hero.str,
-                BaseDex = hero.dex,
-                BaseInt = hero.intl,
-                BaseCon = hero.con,
-                BaseWis = hero.wis,
-                Str = hero.str,
-                Dex = hero.dex,
-                Int = hero.intl,
-                Con = hero.con,
-                Wis = hero.wis,
-                Armor = hero.armor,
-                MoveRange = hero.moveRange,
-                Initiative = hero.initiative,
-                AttackRange = hero.attackRange > 0 ? hero.attackRange : 1
+                DisplayName = hero.DisplayName,
+                ClassName = hero.ClassName,
+                Roles = hero.Roles,
+                BaseStr = hero.Str,
+                BaseDex = hero.Dex,
+                BaseInt = hero.Int,
+                BaseCon = hero.Con,
+                BaseWis = hero.Wis,
+                Str = hero.Str,
+                Dex = hero.Dex,
+                Int = hero.Int,
+                Con = hero.Con,
+                Wis = hero.Wis,
+                Armor = hero.Armor,
+                MoveRange = hero.MoveRange,
+                Initiative = hero.Initiative,
+                AttackRange = hero.AttackRange > 0 ? hero.AttackRange : 1
             };
 
-            this.AddContribution(build, hero.name + " base", "STR", hero.str);
-            this.AddContribution(build, hero.name + " base", "DEX", hero.dex);
-            this.AddContribution(build, hero.name + " base", "INT", hero.intl);
-            this.AddContribution(build, hero.name + " base", "CON", hero.con);
-            this.AddContribution(build, hero.name + " base", "WIS", hero.wis);
-            this.AddContribution(build, hero.name + " base", "Armor", hero.armor);
+            this.AddContribution(build, hero.DisplayName + " base", "STR", hero.Str);
+            this.AddContribution(build, hero.DisplayName + " base", "DEX", hero.Dex);
+            this.AddContribution(build, hero.DisplayName + " base", "INT", hero.Int);
+            this.AddContribution(build, hero.DisplayName + " base", "CON", hero.Con);
+            this.AddContribution(build, hero.DisplayName + " base", "WIS", hero.Wis);
+            this.AddContribution(build, hero.DisplayName + " base", "Armor", hero.Armor);
 
             if (loadout != null)
             {
@@ -91,10 +91,10 @@ namespace Tactics.Runtime.Domain.Builds
             {
                 foreach (var modified in orbs.ComposeCharacter(heroDefId))
                 {
-                    Ability ability = AbilityComposition.Create(modified.Ability);
-                    ability.SetSupportNames(modified.Ability.supportNames);
+                    Ability ability = AbilityComposition.Clone(modified.Runtime);
+                    ability.SetSupportNames(modified.Runtime.SupportNames);
                     AbilityComposition.ApplyMatchingModifiers(ability, build.AbilityPerks, "perk");
-                    build.Abilities.Add(new ModifiedAbility(modified.BaseDefinition, ability.ToAbilityDef(), modified.LinkedSupportIds, modified.LinkedSupportNames, modified.Compatibility));
+                    build.Abilities.Add(new ModifiedAbility(modified.BaseTemplate, ability, modified.LinkedSupportIds, modified.LinkedSupportNames, modified.Compatibility));
                 }
             }
 
@@ -105,9 +105,9 @@ namespace Tactics.Runtime.Domain.Builds
         {
             foreach (var item in build.EquippedItems)
             {
-                if (item.SlotKind == EquipmentSlot.Weapon && item.range > 0)
+                if (item.SlotKind == EquipmentSlot.Weapon && item.Range > 0)
                 {
-                    build.AttackRange = item.range;
+                    build.AttackRange = item.Range;
                     return;
                 }
             }
@@ -115,104 +115,120 @@ namespace Tactics.Runtime.Domain.Builds
 
         private void AddInnateAbilities(CharacterBuild build)
         {
-            var attack = InnateAbilities.CreateAttack(this.catalog, build.AttackRange);
-            var defend = InnateAbilities.CreateDefend(this.catalog);
+            var attack = InnateAbilities.CreateAttackAbility(this.catalog, build.AttackRange);
+            var defend = InnateAbilities.CreateDefendAbility(this.catalog);
             var noSupports = new List<string>();
             var compatible = new List<CompatibilityResult>();
-            build.Abilities.Add(new ModifiedAbility(this.catalog.Abilities[InnateAbilities.AttackId], attack, noSupports, noSupports, compatible));
-            build.Abilities.Add(new ModifiedAbility(this.catalog.Abilities[InnateAbilities.DefendId], defend, noSupports, noSupports, compatible));
+            build.Abilities.Add(new ModifiedAbility(this.catalog.AbilityTemplates[InnateAbilities.AttackId], attack, noSupports, noSupports, compatible));
+            build.Abilities.Add(new ModifiedAbility(this.catalog.AbilityTemplates[InnateAbilities.DefendId], defend, noSupports, noSupports, compatible));
         }
 
         private void ApplyItem(CharacterBuild build, string itemId)
         {
-            if (string.IsNullOrEmpty(itemId) || !this.catalog.Items.TryGetValue(itemId, out var item))
+            if (string.IsNullOrEmpty(itemId) || !this.catalog.ItemTemplates.TryGetValue(itemId, out var item))
             {
                 return;
             }
 
             build.EquipmentIds.Add(itemId);
             build.EquippedItems.Add(item);
-            this.AddStat(build, item.name, "STR", item.str, refBuild => build.Str += item.str);
-            this.AddStat(build, item.name, "DEX", item.dex, _ => build.Dex += item.dex);
-            this.AddStat(build, item.name, "INT", item.intl, _ => build.Int += item.intl);
-            this.AddStat(build, item.name, "CON", item.con, _ => build.Con += item.con);
-            this.AddStat(build, item.name, "WIS", item.wis, _ => build.Wis += item.wis);
-            this.AddStat(build, item.name, "Armor", item.armor, _ => build.Armor += item.armor);
-            this.AddStat(build, item.name, "Max HP", item.maxHp, _ => { });
-            this.AddStat(build, item.name, "Damage", item.damage, _ => build.DamageBonus += item.damage);
-            this.AddStat(build, item.name, "Crit", item.critChance, _ => { });
-            if (item.SlotKind == EquipmentSlot.Weapon && item.range > 0)
+            this.AddStat(build, item.Name, "STR", item.Str, refBuild => build.Str += item.Str);
+            this.AddStat(build, item.Name, "DEX", item.Dex, _ => build.Dex += item.Dex);
+            this.AddStat(build, item.Name, "INT", item.Int, _ => build.Int += item.Int);
+            this.AddStat(build, item.Name, "CON", item.Con, _ => build.Con += item.Con);
+            this.AddStat(build, item.Name, "WIS", item.Wis, _ => build.Wis += item.Wis);
+            this.AddStat(build, item.Name, "Armor", item.Armor, _ => build.Armor += item.Armor);
+            this.AddStat(build, item.Name, "Max HP", item.MaxHp, _ => { });
+            this.AddStat(build, item.Name, "Damage", item.Damage, _ => build.DamageBonus += item.Damage);
+            this.AddStat(build, item.Name, "Crit", item.CritChance, _ => { });
+            if (item.SlotKind == EquipmentSlot.Weapon && item.Range > 0)
             {
-                this.AddContribution(build, item.name, "Attack Range", item.range);
+                this.AddContribution(build, item.Name, "Attack Range", item.Range);
             }
 
-            if (item.perk != null)
+            if (item.PerkKind == EquipmentPerkKind.AbilityMod)
             {
-                build.AbilityPerks.Add(item.perk);
+                build.AbilityPerks.Add(ToModifier(item));
             }
 
-            if (item.perkKind == EquipmentPerkKind.BonusVsControlled && item.perkMult > 1f)
+            if (item.PerkKind == EquipmentPerkKind.BonusVsControlled && item.PerkMultiplier > 1f)
             {
-                build.ControlledDamageMult *= item.perkMult;
+                build.ControlledDamageMult *= item.PerkMultiplier;
             }
-            else if (item.perkKind == EquipmentPerkKind.BonusVsLowHealth && item.perkMult > 1f)
+            else if (item.PerkKind == EquipmentPerkKind.BonusVsLowHealth && item.PerkMultiplier > 1f)
             {
-                build.LowHealthDamageMult *= item.perkMult;
+                build.LowHealthDamageMult *= item.PerkMultiplier;
             }
-            else if (item.perkKind == EquipmentPerkKind.DefensiveAbilityBonus)
+            else if (item.PerkKind == EquipmentPerkKind.DefensiveAbilityBonus)
             {
-                build.DefensiveArmorBonus += item.perkAmount;
+                build.DefensiveArmorBonus += item.PerkAmount;
             }
-            else if (item.perkKind == EquipmentPerkKind.AfterHealBonus)
+            else if (item.PerkKind == EquipmentPerkKind.AfterHealBonus)
             {
-                build.AfterHealSelf += item.perkAmount;
-                build.AfterHealAp += item.perkAp;
+                build.AfterHealSelf += item.PerkAmount;
+                build.AfterHealAp += item.PerkActionPoints;
             }
         }
 
         private void ApplyPassive(CharacterBuild build, string passiveId)
         {
-            if (string.IsNullOrEmpty(passiveId) || !this.catalog.Passives.TryGetValue(passiveId, out var passive))
+            if (string.IsNullOrEmpty(passiveId) || !this.catalog.PassiveTemplates.TryGetValue(passiveId, out var passive))
             {
                 return;
             }
 
             build.PassiveOrbIds.Add(passiveId);
             build.Passives.Add(passive);
-            if (passive.effect == PassiveEffectKind.MaxHealth)
+            if (passive.Effect == PassiveEffectKind.MaxHealth)
             {
-                this.AddContribution(build, passive.name, "Max HP", passive.amount);
+                this.AddContribution(build, passive.Name, "Max HP", passive.Amount);
             }
-            else if (passive.effect == PassiveEffectKind.CritChance)
+            else if (passive.Effect == PassiveEffectKind.CritChance)
             {
-                this.AddContribution(build, passive.name, "Crit", passive.amount);
+                this.AddContribution(build, passive.Name, "Crit", passive.Amount);
             }
-            else if (passive.effect == PassiveEffectKind.Retaliate)
+            else if (passive.Effect == PassiveEffectKind.Retaliate)
             {
-                build.RetaliationDamage += passive.amount;
+                build.RetaliationDamage += passive.Amount;
             }
-            else if (passive.effect == PassiveEffectKind.BonusVsLowHealth)
+            else if (passive.Effect == PassiveEffectKind.BonusVsLowHealth)
             {
-                build.ExecutionerThreshold = passive.healthThreshold;
-                build.ExecutionerMult *= passive.multiplier;
+                build.ExecutionerThreshold = passive.HealthThreshold;
+                build.ExecutionerMult *= passive.Multiplier;
             }
-            else if (passive.effect == PassiveEffectKind.Momentum)
+            else if (passive.Effect == PassiveEffectKind.Momentum)
             {
-                build.MomentumBonus += passive.amount;
+                build.MomentumBonus += passive.Amount;
             }
-            else if (passive.effect == PassiveEffectKind.DamageReductionAboveThreshold)
+            else if (passive.Effect == PassiveEffectKind.DamageReductionAboveThreshold)
             {
-                build.BulwarkThreshold = passive.healthThreshold;
-                build.BulwarkMult *= passive.multiplier;
+                build.BulwarkThreshold = passive.HealthThreshold;
+                build.BulwarkMult *= passive.Multiplier;
             }
-            else if (passive.effect == PassiveEffectKind.BonusVsControlled)
+            else if (passive.Effect == PassiveEffectKind.BonusVsControlled)
             {
-                build.OpportunistMult *= passive.multiplier;
+                build.OpportunistMult *= passive.Multiplier;
             }
-            else if (passive.effect == PassiveEffectKind.RestoreHealth)
+            else if (passive.Effect == PassiveEffectKind.RestoreHealth)
             {
-                build.RenewalHeal += passive.amount;
+                build.RenewalHeal += passive.Amount;
             }
+        }
+
+        private static IAbilityModifierTemplate ToModifier(IItemTemplate item)
+        {
+            return new CatalogAbilityModifierTemplate(
+                item.Id,
+                item.PerkName,
+                item.PerkDescription,
+                item.PerkRequires,
+                item.PerkAbilityActionPoints,
+                item.PerkRange,
+                item.PerkAreaRadius,
+                item.PerkProjectiles,
+                item.PerkDuration,
+                item.PerkDamageMultiplier,
+                item.PerkEffect);
         }
 
         private void AddStat(CharacterBuild build, string source, string stat, int amount, Action<CharacterBuild> apply)

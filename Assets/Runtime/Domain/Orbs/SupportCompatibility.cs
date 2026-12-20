@@ -1,7 +1,6 @@
-using System;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Items;
 
 namespace Tactics.Runtime.Domain.Orbs
 {
@@ -10,7 +9,7 @@ namespace Tactics.Runtime.Domain.Orbs
     /// </summary>
     public static class SupportCompatibility
     {
-        public static CompatibilityResult Evaluate(AbilityDef ability, SupportOrbDef support)
+        public static CompatibilityResult Evaluate(IAbilityTemplate ability, IItemTemplate support)
         {
             if (ability == null)
             {
@@ -22,71 +21,76 @@ namespace Tactics.Runtime.Domain.Orbs
                 return CompatibilityResult.Incompatible("No Support Orb is selected.");
             }
 
-            if (support.forbidsTags != null)
+            if (support.SupportForbidsTags != null)
             {
-                foreach (var tag in support.forbidsTags)
+                for (int i = 0; i < support.SupportForbidsTags.Length; i++)
                 {
+                    string tag = support.SupportForbidsTags[i];
                     if (ability.HasTag(tag))
                     {
-                        return CompatibilityResult.Incompatible($"{support.name} cannot modify abilities tagged {tag}.");
+                        return CompatibilityResult.Incompatible($"{support.Name} cannot modify abilities tagged {tag}.");
                     }
                 }
             }
 
-            if (support.requiresAllTags != null)
+            if (support.SupportRequiresAllTags != null)
             {
-                foreach (var tag in support.requiresAllTags)
+                for (int i = 0; i < support.SupportRequiresAllTags.Length; i++)
                 {
+                    string tag = support.SupportRequiresAllTags[i];
                     if (!ability.HasTag(tag))
                     {
-                        return CompatibilityResult.Incompatible($"{support.name} requires the {tag} tag.");
+                        return CompatibilityResult.Incompatible($"{support.Name} requires the {tag} tag.");
                     }
                 }
             }
 
-            if (support.requiresAnyTag != null && support.requiresAnyTag.Length > 0 && !ability.Matches(support.requiresAnyTag))
+            if (support.SupportRequiresAnyTags != null
+                && support.SupportRequiresAnyTags.Length > 0
+                && !ability.Matches(support.SupportRequiresAnyTags))
             {
-                return CompatibilityResult.Incompatible($"{support.name} requires one of: {string.Join(", ", support.requiresAnyTag)}.");
+                return CompatibilityResult.Incompatible($"{support.Name} requires one of: {string.Join(", ", support.SupportRequiresAnyTags)}.");
             }
 
-            if (support.requiresArea && ability.aoe <= 0 && ability.areaShape != AreaShape.Line)
+            if (support.SupportRequiresArea && ability.AreaRadius <= 0 && ability.AreaShape != AreaShape.Line)
             {
-                return CompatibilityResult.Incompatible($"{support.name} can only modify area abilities.");
+                return CompatibilityResult.Incompatible($"{support.Name} can only modify area abilities.");
             }
 
-            if (support.requiresDamage && !HasEffect(ability, EffectKind.Damage))
+            if (support.SupportRequiresDamage && !HasEffect(ability, EffectKind.Damage))
             {
-                return CompatibilityResult.Incompatible($"{support.name} can only modify abilities that deal damage.");
+                return CompatibilityResult.Incompatible($"{support.Name} can only modify abilities that deal damage.");
             }
 
-            if (support.requiresHeal && !HasEffect(ability, EffectKind.Heal))
+            if (support.SupportRequiresHeal && !HasEffect(ability, EffectKind.Heal))
             {
-                return CompatibilityResult.Incompatible($"{support.name} can only modify healing abilities.");
+                return CompatibilityResult.Incompatible($"{support.Name} can only modify healing abilities.");
             }
 
-            if (support.requiresPositiveRange && ability.range <= 0)
+            if (support.SupportRequiresPositiveRange && ability.Range <= 0)
             {
-                return CompatibilityResult.Incompatible($"{support.name} can only modify abilities with a targeting range.");
+                return CompatibilityResult.Incompatible($"{support.Name} can only modify abilities with a targeting range.");
             }
 
-            if (support.requiresRepeatableEffects && !HasRepeatableEffects(ability))
+            if (support.SupportRequiresRepeatableEffects && !HasRepeatableEffects(ability))
             {
-                return CompatibilityResult.Incompatible($"{support.name} can only modify abilities that apply damage, healing, or statuses.");
+                return CompatibilityResult.Incompatible($"{support.Name} can only modify abilities that apply damage, healing, or statuses.");
             }
 
             return CompatibilityResult.Compatible();
         }
 
-        public static bool HasEffect(AbilityDef ability, EffectKind kind)
+        public static bool HasEffect(IAbilityTemplate ability, EffectKind kind)
         {
-            if (ability?.effects == null)
+            if (ability?.Effects == null)
             {
                 return false;
             }
 
-            foreach (var effect in ability.effects)
+            for (int i = 0; i < ability.Effects.Count; i++)
             {
-                if (effect != null && effect.type == kind)
+                IEffectTemplate effect = ability.Effects[i];
+                if (effect != null && effect.Kind == kind)
                 {
                     return true;
                 }
@@ -95,7 +99,7 @@ namespace Tactics.Runtime.Domain.Orbs
             return false;
         }
 
-        private static bool HasRepeatableEffects(AbilityDef ability)
+        private static bool HasRepeatableEffects(IAbilityTemplate ability)
         {
             return HasEffect(ability, EffectKind.Damage)
                 || HasEffect(ability, EffectKind.Heal)

@@ -9,8 +9,8 @@ namespace Tactics.Runtime.Domain.Turns
 {
     public class TurnFlow
     {
-        private readonly EncounterDef enc;
-        private readonly Dictionary<int, UnitState> units;
+        private readonly IEncounterTemplate enc;
+        private readonly Dictionary<int, Actor> units;
         private readonly List<int> uids = new List<int>();
         private readonly StatusRuntime statusRuntime = new StatusRuntime();
         private List<TurnEntry> order = new List<TurnEntry>();
@@ -22,32 +22,32 @@ namespace Tactics.Runtime.Domain.Turns
         public System.Action<string> log;
         public System.Action<int> onDefeated;
 
-        public TurnFlow(EncounterDef enc, Dictionary<int, UnitState> units)
+        public TurnFlow(IEncounterTemplate enc, Dictionary<int, Actor> units)
         {
             this.enc = enc;
             this.units = units;
         }
 
-        public void Register(UnitState c)
+        public void Register(Actor c)
         {
-            this.uids.Add(c.uid);
+            this.uids.Add(c.Uid);
         }
 
         private IEnumerable<int> Alive(TurnEntry e)
         {
-            return e.units.Where(u => this.units[u].isAlive);
+            return e.units.Where(u => this.units[u].IsAlive);
         }
 
         private int Compare(int a, int b)
         {
             var ca = this.units[a];
             var cb = this.units[b];
-            if (ca.initiative != cb.initiative)
+            if (ca.Initiative != cb.Initiative)
             {
-                return cb.initiative.CompareTo(ca.initiative);
+                return cb.Initiative.CompareTo(ca.Initiative);
             }
 
-            if (ca.team != cb.team)
+            if (ca.Team != cb.Team)
             {
                 return ca.IsHero ? -1 : 1;
             }
@@ -60,7 +60,7 @@ namespace Tactics.Runtime.Domain.Turns
             var sorted = new List<int>(this.uids);
             sorted.Sort(this.Compare);
             this.order = new List<TurnEntry>();
-            if (!this.enc.blocks)
+            if (!this.enc.Blocks)
             {
                 var heroes = new TurnEntry { side = "hero" };
                 var enemies = new TurnEntry { side = "enemy" };
@@ -79,19 +79,19 @@ namespace Tactics.Runtime.Domain.Turns
                 {
                     var c = this.units[u];
                     var last = this.order.Count > 0 ? this.order[this.order.Count - 1] : null;
-                    if (last != null && last.side == c.team && (c.IsHero || this.units[last.units[0]].defId == c.defId))
+                    if (last != null && last.side == c.Team && (c.IsHero || this.units[last.units[0]].TemplateId == c.TemplateId))
                     {
                         last.units.Add(u);
                     }
                     else
                     {
-                        this.order.Add(new TurnEntry { side = c.team, units = { u } });
+                        this.order.Add(new TurnEntry { side = c.Team, units = { u } });
                     }
                 }
             }
 
             this.log?.Invoke("<color=#B8B0A0>Initiative: " +
-                        string.Join(", ", sorted.Select(u => this.units[u].displayName + " " + this.units[u].initiative)) +
+                        string.Join(", ", sorted.Select(u => this.units[u].DisplayName + " " + this.units[u].Initiative)) +
                         "</color>");
         }
 
@@ -143,18 +143,15 @@ namespace Tactics.Runtime.Domain.Turns
         public bool BeginTurnOf(int uid)
         {
             var c = this.units[uid];
-            bool isOk = c.BeginTurn(this.enc.statuses);
-            if (!isOk && !c.isAlive)
+            bool isOk = c.BeginTurn(this.enc.Statuses);
+            if (!isOk && !c.IsAlive)
             {
                 this.onDefeated?.Invoke(uid);
             }
 
-            return isOk && c.isAlive;
+            return isOk && c.IsAlive;
         }
 
-        /// <summary>
-        /// Ticks runtime Status entities at actor turn start. Play still uses UnitState until Phase 3.
-        /// </summary>
         public StatusTickResult BeginActorTurn(
             Actor actor,
             Actor source,
@@ -192,7 +189,7 @@ namespace Tactics.Runtime.Domain.Turns
                 return false;
             }
 
-            if (!this.units.TryGetValue(uid, out var c) || !c.isAlive || c.isDone)
+            if (!this.units.TryGetValue(uid, out var c) || !c.IsAlive || c.IsDone)
             {
                 return false;
             }
@@ -212,7 +209,7 @@ namespace Tactics.Runtime.Domain.Turns
                 return false;
             }
 
-            this.units[uid].isDone = true;
+            this.units[uid].IsDone = true;
             return true;
         }
 

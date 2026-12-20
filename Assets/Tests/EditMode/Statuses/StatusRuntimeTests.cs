@@ -17,7 +17,7 @@ namespace Tactics.Tests.EditMode.Statuses
         {
             // Given
             var catalog = new GameCatalog();
-            StatusDefinition bleed = catalog.StatusTemplates["bleed"].Definition;
+            IStatusTemplate bleed = catalog.StatusTemplates["bleed"];
             var runtime = new StatusRuntime();
             var statuses = new Dictionary<string, Status>();
 
@@ -39,7 +39,7 @@ namespace Tactics.Tests.EditMode.Statuses
         {
             // Given
             var catalog = new GameCatalog();
-            StatusDefinition bleed = catalog.StatusTemplates["bleed"].Definition;
+            IStatusTemplate bleed = catalog.StatusTemplates["bleed"];
             var runtime = new StatusRuntime();
             var statuses = new List<Status>();
             runtime.Apply(statuses, bleed, 3, 0, 1);
@@ -59,7 +59,7 @@ namespace Tactics.Tests.EditMode.Statuses
         {
             // Given
             var catalog = new GameCatalog();
-            StatusDefinition burn = catalog.StatusTemplates["burn"].Definition;
+            IStatusTemplate burn = catalog.StatusTemplates["burn"];
             var runtime = new StatusRuntime();
             var statuses = new List<Status> { burn.Create(2, 0, 9) };
             int damageTaken = 0;
@@ -79,7 +79,7 @@ namespace Tactics.Tests.EditMode.Statuses
         {
             // Given
             var catalog = new GameCatalog();
-            StatusDefinition burn = catalog.StatusTemplates["burn"].Definition;
+            IStatusTemplate burn = catalog.StatusTemplates["burn"];
             var runtime = new StatusRuntime();
             var statuses = new Dictionary<string, Status>();
             runtime.Apply(statuses, burn, 1, 0, 2);
@@ -158,9 +158,9 @@ namespace Tactics.Tests.EditMode.Statuses
             var recorder = new RecordingEffect();
             burn.BindTickEffects(new IEffect[] { recorder });
             actor.AddStatus(burn);
-            var encounter = catalog.Encounters["slice1"];
+            var encounter = catalog.EncounterTemplates["slice1"];
             var resolver = new EffectResolver(encounter, catalog, new CombatRandom((min, max) => min));
-            var turns = new TurnFlow(encounter, new Dictionary<int, UnitState>());
+            var turns = new TurnFlow(encounter, new Dictionary<int, Actor>());
 
             // When
             StatusTickResult result = turns.BeginActorTurn(actor, actor, resolver, null);
@@ -179,9 +179,9 @@ namespace Tactics.Tests.EditMode.Statuses
             // Given
             var catalog = new GameCatalog();
             Actor actor = CreateActor(catalog, 4);
-            StatusDefinition shield = catalog.StatusTemplates["shield"].Definition;
+            IStatusTemplate shield = catalog.StatusTemplates["shield"];
             var recorder = new RecordingEffect();
-            var resolver = new EffectResolver(catalog.Encounters["slice1"], catalog, new CombatRandom((min, max) => min));
+            var resolver = new EffectResolver(catalog.EncounterTemplates["slice1"], catalog, new CombatRandom((min, max) => min));
             var runtime = new StatusRuntime();
 
             // When
@@ -200,8 +200,8 @@ namespace Tactics.Tests.EditMode.Statuses
         public void GivenUnitWithBurn_WhenTurnBegins_ThenPlayPathStillAppliesDotThroughStatusEntities()
         {
             // Given
-            UnitState bruiser = CreateEnemy();
-            int hpBefore = bruiser.hp;
+            Actor bruiser = CreateEnemy();
+            int hpBefore = bruiser.Hp;
             bruiser.AddStatus("burn", 2, 0, 1);
 
             // When
@@ -209,17 +209,16 @@ namespace Tactics.Tests.EditMode.Statuses
 
             // Then
             Assert.IsTrue(began);
-            Assert.AreEqual(hpBefore - 3, bruiser.hp);
+            Assert.AreEqual(hpBefore - 3, bruiser.Hp);
             Assert.IsTrue(bruiser.HasStatus("burn"));
-            Assert.AreEqual(1, bruiser.statuses["burn"].dur);
-            Assert.AreSame(bruiser.ActiveStatuses()["burn"], bruiser.statuses["burn"].Runtime);
+            Assert.AreEqual(1, FindStatus(bruiser, "burn").Duration);
         }
 
         [Test]
         public void GivenUnitWithStunAndRoot_WhenTurnBegins_ThenControlFlagsAreSetFromStatusEntities()
         {
             // Given
-            UnitState bruiser = CreateEnemy();
+            Actor bruiser = CreateEnemy();
             bruiser.AddStatus("stun", 1, 0, 2);
             bruiser.AddStatus("root", 1, 0, 2);
 
@@ -227,8 +226,8 @@ namespace Tactics.Tests.EditMode.Statuses
             bruiser.BeginTurn(true);
 
             // Then
-            Assert.IsTrue(bruiser.isStunnedNow);
-            Assert.IsTrue(bruiser.isRootedNow);
+            Assert.IsTrue(bruiser.IsStunnedNow);
+            Assert.IsTrue(bruiser.IsRootedNow);
             Assert.IsFalse(bruiser.HasStatus("stun"));
             Assert.IsFalse(bruiser.HasStatus("root"));
         }
@@ -237,8 +236,8 @@ namespace Tactics.Tests.EditMode.Statuses
         public void GivenStealthedUnit_WhenStealthIsRemoved_ThenDefinitionStealthFlagClears()
         {
             // Given
-            UnitState rogue = CreateEnemy();
-            rogue.AddStatus("stealth", 2, 0, rogue.uid);
+            Actor rogue = CreateEnemy();
+            rogue.AddStatus("stealth", 2, 0, rogue.Uid);
 
             // When
             bool hadStealth = rogue.HasStealth();
@@ -254,8 +253,8 @@ namespace Tactics.Tests.EditMode.Statuses
         public void GivenBurnWithBoundDamage_WhenUnitTurnBegins_ThenDotAppliesOnceThroughTheDamageStrategy()
         {
             // Given
-            UnitState bruiser = CreateEnemy();
-            int hpBefore = bruiser.hp;
+            Actor bruiser = CreateEnemy();
+            int hpBefore = bruiser.Hp;
             bruiser.AddStatus("burn", 2, 0, 1);
 
             // When
@@ -263,18 +262,18 @@ namespace Tactics.Tests.EditMode.Statuses
 
             // Then
             Assert.IsTrue(began);
-            Assert.AreEqual(hpBefore - 3, bruiser.hp);
-            Assert.AreEqual(1, bruiser.ActiveStatuses()["burn"].TickEffects.Count);
-            Assert.IsInstanceOf<DamageEffect>(bruiser.ActiveStatuses()["burn"].TickEffects[0]);
-            Assert.AreEqual(1, bruiser.statuses["burn"].dur);
+            Assert.AreEqual(hpBefore - 3, bruiser.Hp);
+            Assert.AreEqual(1, FindStatus(bruiser, "burn").TickEffects.Count);
+            Assert.IsInstanceOf<DamageEffect>(FindStatus(bruiser, "burn").TickEffects[0]);
+            Assert.AreEqual(1, FindStatus(bruiser, "burn").Duration);
         }
 
         [Test]
         public void GivenStackedBleed_WhenUnitTurnBegins_ThenDamageStrategyUsesStackCountOnce()
         {
             // Given
-            UnitState bruiser = CreateEnemy();
-            int hpBefore = bruiser.hp;
+            Actor bruiser = CreateEnemy();
+            int hpBefore = bruiser.Hp;
             bruiser.AddStatus("bleed", 3, 0, 1);
             bruiser.AddStatus("bleed", 3, 0, 1);
 
@@ -282,8 +281,8 @@ namespace Tactics.Tests.EditMode.Statuses
             bruiser.BeginTurn(true);
 
             // Then
-            Assert.AreEqual(2, bruiser.ActiveStatuses()["bleed"].Stacks);
-            Assert.AreEqual(hpBefore - 4, bruiser.hp);
+            Assert.AreEqual(2, FindStatus(bruiser, "bleed").Stacks);
+            Assert.AreEqual(hpBefore - 4, bruiser.Hp);
         }
 
         [Test]
@@ -291,43 +290,40 @@ namespace Tactics.Tests.EditMode.Statuses
         {
             // Given
             var catalog = new GameCatalog();
-            EncounterDef encounter = catalog.Encounters["slice2a"];
-            UnitState bruiser = CreateEnemy(catalog, encounter);
-            int hpBefore = bruiser.hp;
+            IEncounterTemplate encounter = catalog.EncounterTemplates["slice2a"];
+            Actor bruiser = CreateEnemy(catalog, encounter);
+            int hpBefore = bruiser.Hp;
             bruiser.AddStatus("burn", 2, 0, 1);
-            var units = new Dictionary<int, UnitState> { [bruiser.uid] = bruiser };
+            var units = new Dictionary<int, Actor> { [bruiser.Uid] = bruiser };
             var turns = new TurnFlow(encounter, units);
             turns.Register(bruiser);
             turns.Begin();
 
             // When
-            bool began = turns.BeginTurnOf(bruiser.uid);
+            bool began = turns.BeginTurnOf(bruiser.Uid);
 
             // Then
             Assert.IsTrue(began);
-            Assert.AreEqual(hpBefore - 3, bruiser.hp);
-            Assert.AreEqual(1, bruiser.ActiveStatuses()["burn"].Duration);
+            Assert.AreEqual(hpBefore - 3, bruiser.Hp);
+            Assert.AreEqual(1, FindStatus(bruiser, "burn").Duration);
         }
 
-        private static UnitState CreateEnemy()
+        private static Actor CreateEnemy()
         {
             var catalog = new GameCatalog();
-            return CreateEnemy(catalog, catalog.Encounters["slice2a"]);
+            return CreateEnemy(catalog, catalog.EncounterTemplates["slice2a"]);
         }
 
-        private static UnitState CreateEnemy(GameCatalog catalog, EncounterDef encounter)
+        private static Actor CreateEnemy(GameCatalog catalog, IEncounterTemplate encounter)
         {
-            var unit = new UnitState();
-            unit.Init(
+            return catalog.ActorTemplates["bruiser"].Create(new ActorSpawn(
                 11,
                 "enemy",
-                "bruiser",
                 new HexCoord(0, 0),
                 new CombatRules(),
                 encounter,
-                catalog,
-                new CombatRandom((min, max) => min));
-            return unit;
+                new CombatRandom((min, max) => min),
+                catalog));
         }
 
         private static Actor CreateActor(GameCatalog catalog, int uid)
@@ -338,10 +334,23 @@ namespace Tactics.Tests.EditMode.Statuses
                 "enemy",
                 new HexCoord(0, 0),
                 new CombatRules(),
-                catalog.EncounterTemplates["slice1"].Definition,
+                catalog.EncounterTemplates["slice1"],
                 new CombatRandom((min, max) => min),
                 catalog);
             return template.Create(spawn);
+        }
+
+        private static Status FindStatus(Actor actor, string templateId)
+        {
+            for (int i = 0; i < actor.Statuses.Count; i++)
+            {
+                if (actor.Statuses[i].TemplateId == templateId)
+                {
+                    return actor.Statuses[i];
+                }
+            }
+
+            return null;
         }
 
         private sealed class RecordingEffect : IEffect

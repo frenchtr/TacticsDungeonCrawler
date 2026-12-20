@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Combat;
@@ -27,6 +28,7 @@ namespace Tactics.Runtime.Domain.Actors
         public int MoveRange { get; }
         public int AttackRange { get; }
         public int Armor { get; }
+        public int ArmorValue { get; }
         public int Str { get; }
         public int Dex { get; }
         public int Int { get; }
@@ -48,6 +50,9 @@ namespace Tactics.Runtime.Domain.Actors
         public float BulwarkMultiplier { get; }
         public bool IsAlive { get; }
         public bool IsHero { get; }
+        public bool IsDone { get; }
+        public string StatusLine { get; }
+        public IReadOnlyList<string> PassiveNames { get; }
         public IReadOnlyList<AbilitySnapshot> Abilities { get; }
         public IReadOnlyList<ItemSnapshot> Items { get; }
         public IReadOnlyList<StatusSnapshot> Statuses { get; }
@@ -69,6 +74,7 @@ namespace Tactics.Runtime.Domain.Actors
             int moveRange,
             int attackRange,
             int armor,
+            int armorValue,
             int str,
             int dex,
             int intel,
@@ -90,6 +96,9 @@ namespace Tactics.Runtime.Domain.Actors
             float bulwarkMultiplier,
             bool isAlive,
             bool isHero,
+            bool isDone,
+            string statusLine,
+            IReadOnlyList<string> passiveNames,
             IReadOnlyList<AbilitySnapshot> abilities,
             IReadOnlyList<ItemSnapshot> items,
             IReadOnlyList<StatusSnapshot> statuses)
@@ -110,6 +119,7 @@ namespace Tactics.Runtime.Domain.Actors
             this.MoveRange = moveRange;
             this.AttackRange = attackRange;
             this.Armor = armor;
+            this.ArmorValue = armorValue;
             this.Str = str;
             this.Dex = dex;
             this.Int = intel;
@@ -131,6 +141,9 @@ namespace Tactics.Runtime.Domain.Actors
             this.BulwarkMultiplier = bulwarkMultiplier;
             this.IsAlive = isAlive;
             this.IsHero = isHero;
+            this.IsDone = isDone;
+            this.StatusLine = statusLine ?? string.Empty;
+            this.PassiveNames = passiveNames ?? Array.Empty<string>();
             this.Abilities = abilities;
             this.Items = items;
             this.Statuses = statuses;

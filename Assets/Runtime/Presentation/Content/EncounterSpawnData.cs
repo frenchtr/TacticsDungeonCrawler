@@ -1,4 +1,5 @@
 using System;
+using Tactics.Runtime.Domain.Encounters;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content
@@ -7,7 +8,7 @@ namespace Tactics.Runtime.Presentation.Content
     /// Serializable encounter spawn stored on an encounter template.
     /// </summary>
     [Serializable]
-    public sealed class EncounterSpawnData
+    public sealed class EncounterSpawnData : IEncounterSpawn
     {
         [SerializeField] private string actorId;
         [SerializeField] private int x;

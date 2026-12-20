@@ -23,18 +23,17 @@ namespace Tactics.Tests.PlayMode.Content
             Assert.IsTrue(catalog.ActorTemplates.ContainsKey("brakka_s1"));
             Assert.IsTrue(catalog.ActorTemplates.ContainsKey("brakka_s4"));
             Assert.IsTrue(catalog.ActorTemplates.ContainsKey("grunt"));
-            Assert.AreEqual("Attack", catalog.AbilityTemplates["attack"].Definition.Name);
-            Assert.AreEqual("Defend", catalog.AbilityTemplates["defend"].Definition.Name);
+            Assert.AreEqual("Attack", catalog.AbilityTemplates["attack"].Name);
+            Assert.AreEqual("Defend", catalog.AbilityTemplates["defend"].Name);
             Assert.IsTrue(catalog.EncounterTemplates.ContainsKey("slice1"));
             Assert.IsTrue(catalog.EncounterTemplates.ContainsKey("slice4"));
             Assert.IsTrue(catalog.EncounterTemplates.ContainsKey("prototype"));
             Assert.IsTrue(catalog.ItemTemplates.ContainsKey("hunter_edge"));
             Assert.IsTrue(catalog.ItemTemplates.ContainsKey("iron_sword"));
             Assert.IsTrue(catalog.PassiveTemplates.ContainsKey("passive_vitality"));
-            Assert.IsTrue(catalog.AbilityOrbs.ContainsKey("orb_fireball"));
             Assert.IsTrue(catalog.ItemTemplates.ContainsKey("orb_fireball"));
             Assert.IsTrue(catalog.ItemTemplates.ContainsKey("passive_vitality"));
-            Assert.AreEqual(2, catalog.EncounterTemplates["slice1"].Definition.Heroes.Length);
+            Assert.AreEqual(2, catalog.EncounterTemplates["slice1"].Heroes.Length);
         }
 
         [Test]

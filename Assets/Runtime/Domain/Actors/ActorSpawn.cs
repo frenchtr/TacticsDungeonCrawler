@@ -14,7 +14,7 @@ namespace Tactics.Runtime.Domain.Actors
         public string Team { get; }
         public HexCoord Cell { get; }
         public CombatRules Rules { get; }
-        public EncounterDefinition Encounter { get; }
+        public IEncounterTemplate Encounter { get; }
         public CombatRandom Random { get; }
         public IGameCatalog Catalog { get; }
 
@@ -23,7 +23,7 @@ namespace Tactics.Runtime.Domain.Actors
             string team,
             HexCoord cell,
             CombatRules rules,
-            EncounterDefinition encounter,
+            IEncounterTemplate encounter,
             CombatRandom random,
             IGameCatalog catalog)
         {

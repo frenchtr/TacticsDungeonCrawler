@@ -30,7 +30,7 @@ namespace Tactics.Tests.EditMode.Templates
             Assert.AreNotSame(first, second);
             Assert.AreEqual(1, first.Hp);
             Assert.AreEqual(second.MaxHp, second.Hp);
-            Assert.AreEqual(template.Definition.Con, second.Con);
+            Assert.AreEqual(template.Con, second.Con);
         }
 
         [Test]
@@ -39,8 +39,8 @@ namespace Tactics.Tests.EditMode.Templates
             // Given
             var catalog = new GameCatalog();
             IActorTemplate template = catalog.ActorTemplates["grunt"];
-            int templateHp = template.Definition.BaseHp;
-            int templateStr = template.Definition.Str;
+            int templateHp = template.BaseHp;
+            int templateStr = template.Str;
             Actor actor = template.Create(CreateSpawn(7, "enemy", catalog));
 
             // When
@@ -48,8 +48,8 @@ namespace Tactics.Tests.EditMode.Templates
             actor.SetCell(new HexCoord(2, -1));
 
             // Then
-            Assert.AreEqual(templateHp, template.Definition.BaseHp);
-            Assert.AreEqual(templateStr, template.Definition.Str);
+            Assert.AreEqual(templateHp, template.BaseHp);
+            Assert.AreEqual(templateStr, template.Str);
             Assert.AreEqual(0, actor.Hp);
             Assert.IsFalse(actor.IsAlive);
             Assert.AreEqual(2, actor.Cell.q);
@@ -61,8 +61,8 @@ namespace Tactics.Tests.EditMode.Templates
             // Given
             var catalog = new GameCatalog();
             IAbilityTemplate template = catalog.AbilityTemplates["attack"];
-            int templateCooldown = template.Definition.Cooldown;
-            int templateRange = template.Definition.Range;
+            int templateCooldown = template.Cooldown;
+            int templateRange = template.Range;
 
             // When
             Ability first = template.Create();
@@ -75,8 +75,8 @@ namespace Tactics.Tests.EditMode.Templates
             Assert.AreEqual(3, first.RemainingCooldown);
             Assert.AreEqual(0, second.RemainingCooldown);
             Assert.AreEqual(templateRange, second.Range);
-            Assert.AreEqual(templateCooldown, template.Definition.Cooldown);
-            Assert.AreEqual(templateRange, template.Definition.Range);
+            Assert.AreEqual(templateCooldown, template.Cooldown);
+            Assert.AreEqual(templateRange, template.Range);
         }
 
         [Test]
@@ -85,7 +85,7 @@ namespace Tactics.Tests.EditMode.Templates
             // Given
             var catalog = new GameCatalog();
             IItemTemplate template = catalog.ItemTemplates["health_potion"];
-            bool templateConsumable = template.Definition.IsConsumable;
+            bool templateConsumable = template.IsConsumable;
 
             // When
             Item first = template.Create();
@@ -96,8 +96,8 @@ namespace Tactics.Tests.EditMode.Templates
             Assert.AreNotSame(first, second);
             Assert.AreEqual(4, first.StackCount);
             Assert.AreEqual(1, second.StackCount);
-            Assert.AreEqual(templateConsumable, template.Definition.IsConsumable);
-            Assert.IsTrue(template.Definition.IsConsumable);
+            Assert.AreEqual(templateConsumable, template.IsConsumable);
+            Assert.IsTrue(template.IsConsumable);
         }
 
         [Test]
@@ -106,7 +106,7 @@ namespace Tactics.Tests.EditMode.Templates
             // Given
             var catalog = new GameCatalog();
             IStatusTemplate template = catalog.StatusTemplates["burn"];
-            int templateTick = template.Definition.TickDamage;
+            int templateTick = template.TickDamage;
 
             // When
             Status first = template.Create(2, 0, 11);
@@ -120,26 +120,26 @@ namespace Tactics.Tests.EditMode.Templates
             Assert.AreEqual(3, first.Stacks);
             Assert.AreEqual(2, second.Duration);
             Assert.AreEqual(1, second.Stacks);
-            Assert.AreEqual(templateTick, template.Definition.TickDamage);
-            Assert.AreEqual(3, template.Definition.TickDamage);
+            Assert.AreEqual(templateTick, template.TickDamage);
+            Assert.AreEqual(3, template.TickDamage);
         }
 
         [Test]
-        public void GivenCatalogStatuses_WhenLoaded_ThenHardcodedBehaviorLivesOnDefinitions()
+        public void GivenCatalogStatuses_WhenLoaded_ThenHardcodedBehaviorLivesOnTemplates()
         {
             // Given
             var catalog = new GameCatalog();
 
             // When
-            StatusDefinition stun = catalog.StatusTemplates["stun"].Definition;
-            StatusDefinition root = catalog.StatusTemplates["root"].Definition;
-            StatusDefinition taunt = catalog.StatusTemplates["taunt"].Definition;
-            StatusDefinition guard = catalog.StatusTemplates["guard"].Definition;
-            StatusDefinition weaken = catalog.StatusTemplates["weaken"].Definition;
-            StatusDefinition shield = catalog.StatusTemplates["shield"].Definition;
-            StatusDefinition burn = catalog.StatusTemplates["burn"].Definition;
-            StatusDefinition bleed = catalog.StatusTemplates["bleed"].Definition;
-            StatusDefinition stealth = catalog.StatusTemplates["stealth"].Definition;
+            IStatusTemplate stun = catalog.StatusTemplates["stun"];
+            IStatusTemplate root = catalog.StatusTemplates["root"];
+            IStatusTemplate taunt = catalog.StatusTemplates["taunt"];
+            IStatusTemplate guard = catalog.StatusTemplates["guard"];
+            IStatusTemplate weaken = catalog.StatusTemplates["weaken"];
+            IStatusTemplate shield = catalog.StatusTemplates["shield"];
+            IStatusTemplate burn = catalog.StatusTemplates["burn"];
+            IStatusTemplate bleed = catalog.StatusTemplates["bleed"];
+            IStatusTemplate stealth = catalog.StatusTemplates["stealth"];
 
             // Then
             Assert.IsTrue(stun.PreventsActions);
@@ -167,19 +167,18 @@ namespace Tactics.Tests.EditMode.Templates
             // Then
             Assert.IsTrue(catalog.ActorTemplates.ContainsKey("brakka_s1"));
             Assert.IsTrue(catalog.ActorTemplates.ContainsKey("grunt"));
-            Assert.AreEqual("Attack", catalog.AbilityTemplates["attack"].Definition.Name);
-            Assert.AreEqual("weapon", catalog.ItemTemplates["iron_sword"].Definition.Slot);
-            Assert.AreEqual(1, catalog.ItemTemplates["iron_sword"].Definition.Range);
-            Assert.AreEqual(EquipmentPerkKind.AbilityMod, catalog.ItemTemplates["serrated_blade"].Definition.PerkKind);
-            Assert.AreEqual(PassiveTrigger.Always, catalog.PassiveTemplates["passive_vitality"].Definition.Trigger);
-            Assert.AreEqual(PassiveEffectKind.MaxHealth, catalog.PassiveTemplates["passive_vitality"].Definition.Effect);
-            Assert.IsTrue(catalog.EncounterTemplates["slice1"].Definition.Heroes.Length == 2);
-            Assert.IsTrue(catalog.Heroes.ContainsKey("brakka_s4"));
-            Assert.IsTrue(catalog.AbilityOrbs.ContainsKey("orb_fireball"));
+            Assert.AreEqual("Attack", catalog.AbilityTemplates["attack"].Name);
+            Assert.AreEqual("weapon", catalog.ItemTemplates["iron_sword"].Slot);
+            Assert.AreEqual(1, catalog.ItemTemplates["iron_sword"].Range);
+            Assert.AreEqual(EquipmentPerkKind.AbilityMod, catalog.ItemTemplates["serrated_blade"].PerkKind);
+            Assert.AreEqual(PassiveTrigger.Always, catalog.PassiveTemplates["passive_vitality"].Trigger);
+            Assert.AreEqual(PassiveEffectKind.MaxHealth, catalog.PassiveTemplates["passive_vitality"].Effect);
+            Assert.IsTrue(catalog.EncounterTemplates["slice1"].Heroes.Length == 2);
+            Assert.IsTrue(catalog.ActorTemplates.ContainsKey("brakka_s4"));
             Assert.IsTrue(catalog.ItemTemplates.ContainsKey("orb_fireball"));
             Assert.IsTrue(catalog.ItemTemplates.ContainsKey("support_increased_area"));
             Assert.IsTrue(catalog.ItemTemplates.ContainsKey("passive_vitality"));
-            Assert.IsFalse(catalog.Items.ContainsKey("orb_fireball"));
+            Assert.AreEqual(ItemKind.AbilityGrant, catalog.ItemTemplates["orb_fireball"].Kind);
         }
 
         [Test]
@@ -189,16 +188,16 @@ namespace Tactics.Tests.EditMode.Templates
             var catalog = new GameCatalog();
 
             // When
-            ItemDefinition bow = catalog.ItemTemplates["oak_bow"].Definition;
-            PassiveDefinition bloodlust = catalog.PassiveTemplates["bloodlust"].Definition;
-            EncounterDefinition slice4 = catalog.EncounterTemplates["slice4"].Definition;
+            IItemTemplate bow = catalog.ItemTemplates["oak_bow"];
+            IPassiveTemplate bloodlust = catalog.PassiveTemplates["bloodlust"];
+            IEncounterTemplate slice4 = catalog.EncounterTemplates["slice4"];
 
             // Then
             Assert.AreEqual(5, bow.Range);
             Assert.AreEqual(EquipmentSlot.Weapon, bow.SlotKind);
             Assert.AreEqual(2, bloodlust.OnKillActionPoints);
             Assert.IsTrue(slice4.Builds);
-            Assert.IsTrue(catalog.Encounters.ContainsKey("slice1"));
+            Assert.IsTrue(catalog.EncounterTemplates.ContainsKey("slice1"));
         }
 
         private static ActorSpawn CreateSpawn(int uid, string team, GameCatalog catalog)
@@ -208,7 +207,7 @@ namespace Tactics.Tests.EditMode.Templates
                 team,
                 new HexCoord(0, 0),
                 new CombatRules(),
-                catalog.EncounterTemplates["slice1"].Definition,
+                catalog.EncounterTemplates["slice1"],
                 new CombatRandom((min, max) => min),
                 catalog);
         }

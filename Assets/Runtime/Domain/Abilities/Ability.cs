@@ -14,7 +14,7 @@ namespace Tactics.Runtime.Domain.Abilities
     {
         public const int MinimumActionPoints = 1;
 
-        private readonly List<EffectDefinition> effects;
+        private readonly List<IEffectTemplate> effects;
         private readonly List<AbilityModifier> linkedModifiers;
         private readonly List<string> supportNames;
         private readonly List<string> perkNames;
@@ -33,7 +33,7 @@ namespace Tactics.Runtime.Domain.Abilities
         public AreaShape AreaShape { get; }
         public bool IsTelegraphed { get; }
         public string[] Tags { get; private set; }
-        public IReadOnlyList<EffectDefinition> Effects => this.effects;
+        public IReadOnlyList<IEffectTemplate> Effects => this.effects;
         public IReadOnlyList<AbilityModifier> LinkedModifiers => this.linkedModifiers;
         public IReadOnlyList<string> SupportNames => this.supportNames;
         public IReadOnlyList<string> PerkNames => this.perkNames;
@@ -42,7 +42,7 @@ namespace Tactics.Runtime.Domain.Abilities
         public int DurationBonus { get; private set; }
         public float DamageMultiplier { get; private set; }
 
-        private Ability(AbilityDefinition definition)
+        private Ability(IAbilityTemplate definition)
         {
             this.TemplateId = definition.Id;
             this.Name = definition.Name;
@@ -94,7 +94,7 @@ namespace Tactics.Runtime.Domain.Abilities
             this.DamageMultiplier = source.DamageMultiplier;
         }
 
-        public static Ability FromTemplate(AbilityDefinition definition)
+        public static Ability FromTemplate(IAbilityTemplate definition)
         {
             if (definition == null)
             {
@@ -102,18 +102,6 @@ namespace Tactics.Runtime.Domain.Abilities
             }
 
             return new Ability(definition);
-        }
-
-        public static Ability FromAbilityDef(AbilityDef source)
-        {
-            if (source == null)
-            {
-                throw new ArgumentNullException(nameof(source));
-            }
-
-            Ability ability = FromTemplate(AbilityDefinition.FromDef(source));
-            ability.CopyLinkedNames(source.supportNames, source.perkNames);
-            return ability;
         }
 
         public Ability Clone()
@@ -229,7 +217,7 @@ namespace Tactics.Runtime.Domain.Abilities
             this.linkedModifiers.Add(modifier);
         }
 
-        public void AddEffect(EffectDefinition effect)
+        public void AddEffect(IEffectTemplate effect)
         {
             if (effect == null)
             {
@@ -246,8 +234,8 @@ namespace Tactics.Runtime.Domain.Abilities
                 return;
             }
 
-            EffectDefinition current = this.effects[index];
-            this.effects[index] = new EffectDefinition(
+            IEffectTemplate current = this.effects[index];
+            this.effects[index] = new CatalogEffectTemplate(
                 current.Id,
                 current.Kind,
                 current.Min,
@@ -261,33 +249,33 @@ namespace Tactics.Runtime.Domain.Abilities
         /// <summary>
         /// Applies one authored modifier using the current combat rules for AP, range, area, and added effects.
         /// </summary>
-        public void ApplyModifier(ModDef modifier)
+        public void ApplyModifier(IAbilityModifierTemplate modifier)
         {
             if (modifier == null)
             {
                 throw new ArgumentNullException(nameof(modifier));
             }
 
-            if (modifier.ap != 0)
+            if (modifier.ActionPoints != 0)
             {
-                this.ActionPoints = CombatMath.Max(MinimumActionPoints, this.ActionPoints + modifier.ap);
+                this.ActionPoints = CombatMath.Max(MinimumActionPoints, this.ActionPoints + modifier.ActionPoints);
             }
 
-            if (modifier.range != 0 && this.Range > 0)
+            if (modifier.Range != 0 && this.Range > 0)
             {
-                this.Range += modifier.range;
+                this.Range += modifier.Range;
             }
 
-            this.AreaRadius += modifier.aoe;
-            this.Projectiles += modifier.projectiles;
-            this.DamageMultiplier *= modifier.damageMult;
-            this.DurationBonus += modifier.duration;
-            if (modifier.addEffect != null)
+            this.AreaRadius += modifier.AreaRadius;
+            this.Projectiles += modifier.Projectiles;
+            this.DamageMultiplier *= modifier.DamageMultiplier;
+            this.DurationBonus += modifier.Duration;
+            if (modifier.AddedEffect != null)
             {
-                this.AddEffect(EffectDefinition.FromDef(this.TemplateId + ":linked:" + this.effects.Count, modifier.addEffect));
+                this.AddEffect(modifier.AddedEffect);
             }
 
-            this.LinkModifier(new AbilityModifier(modifier.name, modifier.name, "mod"));
+            this.LinkModifier(new AbilityModifier(modifier.Id, modifier.Name, "mod"));
         }
 
         public void ApplySupportComposition(
@@ -297,7 +285,7 @@ namespace Tactics.Runtime.Domain.Abilities
             int durationDelta,
             int extraCasts,
             float damageMultiplier,
-            IReadOnlyList<EffectDef> addedEffects,
+            IReadOnlyList<IEffectTemplate> addedEffects,
             IReadOnlyList<AbilityModifier> modifiers,
             IReadOnlyList<string> supportNames)
         {
@@ -315,13 +303,13 @@ namespace Tactics.Runtime.Domain.Abilities
             {
                 for (int i = 0; i < addedEffects.Count; i++)
                 {
-                    EffectDef added = addedEffects[i];
+                    IEffectTemplate added = addedEffects[i];
                     if (added == null)
                     {
                         continue;
                     }
 
-                    this.AddEffect(EffectDefinition.FromDef(this.TemplateId + ":support:" + this.effects.Count, added));
+                    this.AddEffect(added);
                 }
             }
 
@@ -357,39 +345,6 @@ namespace Tactics.Runtime.Domain.Abilities
             }
 
             this.LinkModifier(new AbilityModifier("innate_attack_range", "Weapon range", "innate"));
-        }
-
-        public AbilityDef ToAbilityDef()
-        {
-            var effectDefs = new List<EffectDef>();
-            for (int i = 0; i < this.effects.Count; i++)
-            {
-                effectDefs.Add(this.effects[i].ToDef());
-            }
-
-            return new AbilityDef
-            {
-                id = this.TemplateId,
-                name = this.Name,
-                icon = this.Icon,
-                desc = this.Description,
-                ap = this.ActionPoints,
-                range = this.Range,
-                aoe = this.AreaRadius,
-                cooldown = this.Cooldown,
-                target = this.Target,
-                affects = this.Affects,
-                areaShape = this.AreaShape,
-                telegraph = this.IsTelegraphed,
-                tags = TemplateLists.Copy(this.Tags),
-                effects = effectDefs,
-                projectiles = this.Projectiles,
-                casts = this.Casts < 1 ? 1 : this.Casts,
-                durationBonus = this.DurationBonus,
-                damageMult = this.DamageMultiplier,
-                supportNames = new List<string>(this.supportNames),
-                perkNames = new List<string>(this.perkNames)
-            };
         }
 
         public AbilitySnapshot CreateSnapshot()
@@ -445,9 +400,9 @@ namespace Tactics.Runtime.Domain.Abilities
             }
         }
 
-        private static List<EffectDefinition> CopyEffects(IReadOnlyList<EffectDefinition> source)
+        private static List<IEffectTemplate> CopyEffects(IReadOnlyList<IEffectTemplate> source)
         {
-            var copy = new List<EffectDefinition>();
+            var copy = new List<IEffectTemplate>();
             if (source == null)
             {
                 return copy;

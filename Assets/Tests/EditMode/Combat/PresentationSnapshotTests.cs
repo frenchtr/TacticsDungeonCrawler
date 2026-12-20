@@ -14,18 +14,18 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("slice1");
             var warrior = world.Hero("brakka_s1");
-            warrior.hp = 7;
+            warrior.SetHp(7);
 
             // When
-            ActorSnapshot snapshot = world.Session.Snapshot(warrior.uid);
+            ActorSnapshot snapshot = world.Session.Snapshot(warrior.Uid);
 
             // Then
             Assert.IsNotNull(snapshot);
-            Assert.AreEqual(warrior.uid, snapshot.Uid);
+            Assert.AreEqual(warrior.Uid, snapshot.Uid);
             Assert.AreEqual("brakka_s1", snapshot.TemplateId);
             Assert.AreEqual(7, snapshot.Hp);
-            Assert.AreEqual(warrior.maxHp, snapshot.MaxHp);
-            Assert.AreEqual(warrior.cell, snapshot.Cell);
+            Assert.AreEqual(warrior.MaxHp, snapshot.MaxHp);
+            Assert.AreEqual(warrior.Cell, snapshot.Cell);
             Assert.IsTrue(snapshot.IsHero);
             Assert.Greater(snapshot.Abilities.Count, 0);
             Assert.AreEqual("attack", snapshot.Abilities[0].TemplateId);

@@ -40,24 +40,24 @@ namespace Tactics.Runtime.Domain.Items
             this.Range = range;
         }
 
-        public static ItemStatModifiers FromDefinition(ItemDefinition definition)
+        public static ItemStatModifiers FromTemplate(IItemTemplate template)
         {
-            if (definition == null)
+            if (template == null)
             {
                 return Empty();
             }
 
             return new ItemStatModifiers(
-                definition.Str,
-                definition.Dex,
-                definition.Int,
-                definition.Con,
-                definition.Wis,
-                definition.Armor,
-                definition.MaxHp,
-                definition.Damage,
-                definition.CritChance,
-                definition.Range);
+                template.Str,
+                template.Dex,
+                template.Int,
+                template.Con,
+                template.Wis,
+                template.Armor,
+                template.MaxHp,
+                template.Damage,
+                template.CritChance,
+                template.Range);
         }
 
         public static ItemStatModifiers Empty()

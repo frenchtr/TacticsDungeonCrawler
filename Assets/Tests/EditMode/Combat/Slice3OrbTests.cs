@@ -6,7 +6,6 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
-using Tactics.Runtime.Domain.Statuses;
 
 namespace Tactics.Tests.EditMode.Combat
 {
@@ -19,17 +18,17 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            var encounter = catalog.Encounters["slice3"];
+            var encounter = catalog.EncounterTemplates["slice3"];
 
             // Then
-            Assert.IsTrue(encounter.orbs);
-            Assert.IsTrue(encounter.statuses);
-            Assert.AreEqual(4, encounter.heroes.Length);
-            Assert.GreaterOrEqual(catalog.AbilityOrbs.Count, 24);
-            Assert.AreEqual(6, catalog.SupportOrbs.Count);
-            Assert.AreEqual("s3_fireball", catalog.AbilityOrbs["orb_fireball"].abilityId);
-            Assert.AreEqual(0, catalog.Heroes["orin_s3"].abilities.Length);
-            Assert.AreEqual(2, catalog.Heroes["orin_s3"].startingAbilityOrbs.Length);
+            Assert.IsTrue(encounter.Orbs);
+            Assert.IsTrue(encounter.Statuses);
+            Assert.AreEqual(4, encounter.Heroes.Length);
+            Assert.GreaterOrEqual(CountKind(catalog, ItemKind.AbilityGrant), 24);
+            Assert.AreEqual(6, CountSliceSupportOrbs(catalog));
+            Assert.AreEqual("s3_fireball", catalog.ItemTemplates["orb_fireball"].GrantedAbilityId);
+            Assert.AreEqual(0, catalog.ActorTemplates["orin_s3"].Abilities.Length);
+            Assert.AreEqual(2, catalog.ActorTemplates["orin_s3"].StartingAbilityOrbIds.Length);
         }
 
         [Test]
@@ -39,7 +38,7 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            var result = SupportCompatibility.Evaluate(catalog.Abilities["s3_fireball"], catalog.SupportOrbs["support_increased_area"]);
+            var result = SupportCompatibility.Evaluate(catalog.AbilityTemplates["s3_fireball"], catalog.ItemTemplates["support_increased_area"]);
 
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
@@ -52,7 +51,7 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            var result = SupportCompatibility.Evaluate(catalog.Abilities["s3_healing_light"], catalog.SupportOrbs["support_burning"]);
+            var result = SupportCompatibility.Evaluate(catalog.AbilityTemplates["s3_healing_light"], catalog.ItemTemplates["support_burning"]);
 
             // Then
             Assert.IsFalse(result.IsCompatible);
@@ -66,7 +65,7 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            var result = SupportCompatibility.Evaluate(catalog.Abilities["s3_shield_wall"], catalog.SupportOrbs["support_increased_area"]);
+            var result = SupportCompatibility.Evaluate(catalog.AbilityTemplates["s3_shield_wall"], catalog.ItemTemplates["support_increased_area"]);
 
             // Then
             Assert.IsFalse(result.IsCompatible);
@@ -80,7 +79,7 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            var result = SupportCompatibility.Evaluate(catalog.Abilities["s3_frost_nova"], catalog.SupportOrbs["support_extended_range"]);
+            var result = SupportCompatibility.Evaluate(catalog.AbilityTemplates["s3_frost_nova"], catalog.ItemTemplates["support_extended_range"]);
 
             // Then
             Assert.IsFalse(result.IsCompatible);
@@ -93,23 +92,23 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var composer = new AbilityComposer();
-            var fireball = catalog.Abilities["s3_fireball"];
-            var area = catalog.SupportOrbs["support_increased_area"];
-            var burning = catalog.SupportOrbs["support_burning"];
+            var fireball = catalog.AbilityTemplates["s3_fireball"];
+            var area = catalog.ItemTemplates["support_increased_area"];
+            var burning = catalog.ItemTemplates["support_burning"];
 
             // When
             var first = composer.Compose(fireball, new[] { area, burning });
             var second = composer.Compose(fireball, new[] { burning, area });
 
             // Then
-            Assert.AreEqual(first.Ability.aoe, second.Ability.aoe);
-            Assert.AreEqual(first.Ability.ap, second.Ability.ap);
-            Assert.AreEqual(first.Ability.effects.Count, second.Ability.effects.Count);
-            Assert.AreEqual(2, first.Ability.aoe);
-            Assert.AreEqual(2, first.Ability.effects.Count);
-            Assert.AreEqual(EffectKind.Status, first.Ability.effects[1].type);
-            Assert.AreEqual("burn", first.Ability.effects[1].status);
-            Assert.AreEqual(1, catalog.Abilities["s3_fireball"].aoe);
+            Assert.AreEqual(first.Runtime.AreaRadius, second.Runtime.AreaRadius);
+            Assert.AreEqual(first.Runtime.ActionPoints, second.Runtime.ActionPoints);
+            Assert.AreEqual(first.Runtime.Effects.Count, second.Runtime.Effects.Count);
+            Assert.AreEqual(2, first.Runtime.AreaRadius);
+            Assert.AreEqual(2, first.Runtime.Effects.Count);
+            Assert.AreEqual(EffectKind.Status, first.Runtime.Effects[1].Kind);
+            Assert.AreEqual("burn", first.Runtime.Effects[1].StatusId);
+            Assert.AreEqual(1, catalog.AbilityTemplates["s3_fireball"].AreaRadius);
         }
 
         [Test]
@@ -121,12 +120,12 @@ namespace Tactics.Tests.EditMode.Combat
 
             // When
             var modified = composer.Compose(
-                catalog.Abilities["s3_heavy_strike"],
-                new[] { catalog.SupportOrbs["support_increased_damage"] });
+                catalog.AbilityTemplates["s3_heavy_strike"],
+                new[] { catalog.ItemTemplates["support_increased_damage"] });
 
             // Then
-            Assert.AreEqual(1.3f, modified.Ability.damageMult, 0.001f);
-            Assert.AreEqual(1f, catalog.Abilities["s3_heavy_strike"].damageMult);
+            Assert.AreEqual(1.3f, modified.Runtime.DamageMultiplier, 0.001f);
+            Assert.AreEqual(1f, catalog.AbilityTemplates["s3_heavy_strike"].DamageMultiplier);
         }
 
         [Test]
@@ -135,20 +134,15 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var composer = new AbilityComposer();
-            var cheap = new SupportOrbDef
-            {
-                id = "support_reduced_cost_b",
-                name = "Reduced Cost",
-                ap = -1
-            };
+            IItemTemplate cheap = CreateReducedCostSupport("support_reduced_cost_b");
 
             // When
             var modified = composer.Compose(
-                catalog.Abilities["s3_shadowstep"],
-                new[] { catalog.SupportOrbs["support_reduced_cost"], cheap });
+                catalog.AbilityTemplates["s3_shadowstep"],
+                new[] { catalog.ItemTemplates["support_reduced_cost"], cheap });
 
             // Then
-            Assert.AreEqual(1, modified.Ability.ap);
+            Assert.AreEqual(1, modified.Runtime.ActionPoints);
         }
 
         [Test]
@@ -160,12 +154,12 @@ namespace Tactics.Tests.EditMode.Combat
 
             // When
             var modified = composer.Compose(
-                catalog.Abilities["s3_fireball"],
-                new[] { catalog.SupportOrbs["support_multicast"] });
+                catalog.AbilityTemplates["s3_fireball"],
+                new[] { catalog.ItemTemplates["support_multicast"] });
 
             // Then
-            Assert.AreEqual(2, modified.Ability.casts);
-            Assert.AreEqual(0.7f, modified.Ability.damageMult, 0.001f);
+            Assert.AreEqual(2, modified.Runtime.Casts);
+            Assert.AreEqual(0.7f, modified.Runtime.DamageMultiplier, 0.001f);
         }
 
         [Test]
@@ -181,10 +175,10 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(linkedArea.IsCompatible, linkedArea.Reason);
             Assert.IsTrue(linkedBurn.IsCompatible, linkedBurn.Reason);
             var modified = loadout.Compose("orin_s3", "orb_fireball");
-            string inspection = AbilityInspector.Describe(catalog, modified.BaseDefinition, modified);
+            string inspection = AbilityInspector.Describe(catalog, modified.BaseTemplate, modified);
 
             // Then
-            Assert.AreEqual(2, modified.Ability.aoe);
+            Assert.AreEqual(2, modified.Runtime.AreaRadius);
             StringAssert.Contains("Increased Area", inspection);
             StringAssert.Contains("Burning", inspection);
             StringAssert.Contains("Modified:", inspection);
@@ -202,17 +196,17 @@ namespace Tactics.Tests.EditMode.Combat
 
             // When
             var orin = composer.Compose(
-                catalog.Abilities["s3_fireball"],
-                new[] { catalog.SupportOrbs["support_increased_area"], catalog.SupportOrbs["support_burning"] });
+                catalog.AbilityTemplates["s3_fireball"],
+                new[] { catalog.ItemTemplates["support_increased_area"], catalog.ItemTemplates["support_burning"] });
             var vex = composer.Compose(
-                catalog.Abilities["s3_fireball"],
-                new[] { catalog.SupportOrbs["support_multicast"] });
+                catalog.AbilityTemplates["s3_fireball"],
+                new[] { catalog.ItemTemplates["support_multicast"] });
 
             // Then
-            Assert.AreEqual(2, orin.Ability.aoe);
-            Assert.AreEqual(1, vex.Ability.aoe);
-            Assert.AreEqual(1, orin.Ability.casts);
-            Assert.AreEqual(2, vex.Ability.casts);
+            Assert.AreEqual(2, orin.Runtime.AreaRadius);
+            Assert.AreEqual(1, vex.Runtime.AreaRadius);
+            Assert.AreEqual(1, orin.Runtime.Casts);
+            Assert.AreEqual(2, vex.Runtime.Casts);
         }
 
         [Test]
@@ -229,7 +223,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.AreEqual(1, loadout.BuildAbilities("orin_s3").Count);
-            Assert.AreEqual("s3_frost_nova", loadout.BuildAbilities("orin_s3")[0].id);
+            Assert.AreEqual("s3_frost_nova", loadout.BuildAbilities("orin_s3")[0].TemplateId);
         }
 
         [Test]
@@ -250,7 +244,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(linked.IsCompatible, linked.Reason);
             Assert.AreEqual(ItemKind.SupportSocket, fireball.LinkedSupports[0].Kind);
             Assert.AreEqual("support_increased_area", fireball.LinkedSupports[0].TemplateId);
-            Assert.AreEqual(2, abilities[0].aoe);
+            Assert.AreEqual(2, abilities[0].AreaRadius);
         }
 
         [Test]
@@ -279,17 +273,17 @@ namespace Tactics.Tests.EditMode.Combat
             var brakka = world.Hero("brakka_s3");
 
             // Then
-            Assert.AreEqual(4, orin.abilities.Count);
-            Assert.AreEqual("attack", orin.abilities[0].id);
-            Assert.AreEqual("defend", orin.abilities[1].id);
-            Assert.AreEqual("s3_fireball", orin.abilities[2].id);
-            Assert.AreEqual(1, orin.abilities[2].aoe);
-            Assert.AreEqual("attack", brakka.abilities[0].id);
-            Assert.AreEqual("defend", brakka.abilities[1].id);
-            Assert.AreEqual("taunt", brakka.abilities[2].id);
-            Assert.AreEqual("s3_heavy_strike", brakka.abilities[3].id);
-            CollectionAssert.AreEqual(new[] { "serrated_blade", "bulwark_plate" }, brakka.gearIds);
-            Assert.AreEqual(0, brakka.passives.Count);
+            Assert.AreEqual(4, orin.Abilities.Count);
+            Assert.AreEqual("attack", orin.Abilities[0].TemplateId);
+            Assert.AreEqual("defend", orin.Abilities[1].TemplateId);
+            Assert.AreEqual("s3_fireball", orin.Abilities[2].TemplateId);
+            Assert.AreEqual(1, orin.Abilities[2].AreaRadius);
+            Assert.AreEqual("attack", brakka.Abilities[0].TemplateId);
+            Assert.AreEqual("defend", brakka.Abilities[1].TemplateId);
+            Assert.AreEqual("taunt", brakka.Abilities[2].TemplateId);
+            Assert.AreEqual("s3_heavy_strike", brakka.Abilities[3].TemplateId);
+            CollectionAssert.AreEqual(new[] { "serrated_blade", "bulwark_plate" }, brakka.GearIds);
+            Assert.AreEqual(0, brakka.Passives.Count);
         }
 
         [Test]
@@ -299,14 +293,14 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("slice3");
             var orin = world.Hero("orin_s3");
             world.Place(orin, new HexCoord(-2, 0));
-            var fireball = orin.abilities[world.AbilityIndex(orin, "s3_fireball")];
+            var fireball = orin.Abilities[world.AbilityIndex(orin, "s3_fireball")];
             var disk = new HashSet<HexCoord>();
 
             // When
-            Hex.Disk(new HexCoord(1, 0), fireball.aoe, disk);
+            Hex.Disk(new HexCoord(1, 0), fireball.AreaRadius, disk);
 
             // Then
-            Assert.AreEqual(1, fireball.aoe);
+            Assert.AreEqual(1, fireball.AreaRadius);
             Assert.IsTrue(disk.Contains(new HexCoord(1, 0)));
             Assert.IsTrue(disk.Contains(new HexCoord(2, 0)));
             Assert.IsFalse(disk.Contains(new HexCoord(3, 0)));
@@ -324,16 +318,16 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(first, new HexCoord(1, 0));
             world.Place(second, new HexCoord(2, 0));
             world.Ready(orin);
-            int firstHp = first.hp;
+            int firstHp = first.Hp;
             int fireball = world.AbilityIndex(orin, "s3_fireball");
 
             // When
-            var result = world.Session.Actions.Perform(orin.uid, fireball, first.cell);
+            var result = world.Session.Actions.Perform(orin.Uid, fireball, first.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Less(first.hp, firstHp);
-            Assert.Less(second.hp, second.maxHp);
+            Assert.Less(first.Hp, firstHp);
+            Assert.Less(second.Hp, second.MaxHp);
             Assert.IsFalse(first.HasStatus("burn"));
             Assert.IsFalse(second.HasStatus("burn"));
         }
@@ -348,16 +342,16 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(orin, new HexCoord(0, 0));
             world.Place(bruiser, new HexCoord(1, 0));
             world.Ready(orin);
-            int hpBefore = bruiser.hp;
+            int hpBefore = bruiser.Hp;
             int nova = world.AbilityIndex(orin, "s3_frost_nova");
 
             // When
-            var result = world.Session.Actions.Perform(orin.uid, nova, orin.cell);
+            var result = world.Session.Actions.Perform(orin.Uid, nova, orin.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.AreEqual(2, orin.abilities[nova].aoe);
-            Assert.Less(bruiser.hp, hpBefore);
+            Assert.AreEqual(2, orin.Abilities[nova].AreaRadius);
+            Assert.Less(bruiser.Hp, hpBefore);
             Assert.IsTrue(bruiser.HasStatus("root"));
         }
 
@@ -376,26 +370,26 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(orin, new HexCoord(-2, 0));
             world.Place(target, new HexCoord(1, 0));
             world.Ready(orin);
-            int hpBefore = target.hp;
+            int hpBefore = target.Hp;
             int fireball = world.AbilityIndex(orin, "s3_fireball");
 
             // When
-            var result = world.Session.Actions.Perform(orin.uid, fireball, target.cell);
+            var result = world.Session.Actions.Perform(orin.Uid, fireball, target.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.AreEqual(2, orin.abilities[fireball].casts);
+            Assert.AreEqual(2, orin.Abilities[fireball].Casts);
             int hits = 0;
             foreach (var line in result.logs)
             {
-                if (line.Contains("hits") && line.Contains(target.displayName))
+                if (line.Contains("hits") && line.Contains(target.DisplayName))
                 {
                     hits++;
                 }
             }
 
             Assert.AreEqual(2, hits);
-            Assert.Less(target.hp, hpBefore);
+            Assert.Less(target.Hp, hpBefore);
         }
 
         [Test]
@@ -410,27 +404,108 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(onLine, new HexCoord(1, 0));
             world.Place(offLine, new HexCoord(1, 1));
             world.Ready(mage);
-            mage.abilities[0] = new AbilityDef
-            {
-                id = "test_line",
-                name = "Piercing Line",
-                ap = 2,
-                range = 4,
-                target = TargetKind.Area,
-                areaShape = AreaShape.Line,
-                affects = AffectsKind.Enemy,
-                tags = new[] { "spell", "aoe" },
-                effects = new List<EffectDef> { EffectDef.Dmg(3, 3, StatKind.Int) }
-            };
-            int offHp = offLine.hp;
+            mage.AddAbility(new CatalogAbilityTemplate(
+                "test_line",
+                "Piercing Line",
+                string.Empty,
+                string.Empty,
+                2,
+                4,
+                0,
+                0,
+                TargetKind.Area,
+                AffectsKind.Enemy,
+                AreaShape.Line,
+                false,
+                new[] { "spell", "aoe" },
+                new IEffectTemplate[] { CatalogEffectTemplate.Damage("test_line:damage", 3, 3, StatKind.Int) }).Create());
+            int line = world.AbilityIndex(mage, "test_line");
+            int offHp = offLine.Hp;
 
             // When
-            var result = world.Session.Actions.Perform(mage.uid, 0, onLine.cell);
+            var result = world.Session.Actions.Perform(mage.Uid, line, onLine.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Less(onLine.hp, onLine.maxHp);
-            Assert.AreEqual(offHp, offLine.hp);
+            Assert.Less(onLine.Hp, onLine.MaxHp);
+            Assert.AreEqual(offHp, offLine.Hp);
+        }
+
+        private static int CountKind(GameCatalog catalog, ItemKind kind)
+        {
+            int count = 0;
+            foreach (var pair in catalog.ItemTemplates)
+            {
+                if (pair.Value.Kind == kind)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private static int CountSliceSupportOrbs(GameCatalog catalog)
+        {
+            int count = 0;
+            foreach (var pair in catalog.ItemTemplates)
+            {
+                if (pair.Value.Kind == ItemKind.SupportSocket && pair.Key.StartsWith("support_"))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private static IItemTemplate CreateReducedCostSupport(string id)
+        {
+            return new CatalogItemTemplate(
+                id,
+                "Reduced Cost",
+                "support",
+                "Reduces AP cost by 1, to a minimum of 1.",
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                false,
+                false,
+                EquipmentSlot.Accessory,
+                EquipmentPerkKind.None,
+                0,
+                0,
+                1f,
+                "Reduced Cost",
+                null,
+                null,
+                ItemKind.SupportSocket,
+                ItemSlot.Support,
+                "Reduces AP cost by 1, to a minimum of 1.",
+                -1,
+                0,
+                0,
+                0,
+                0,
+                1f,
+                null,
+                null,
+                string.Empty,
+                0,
+                string.Empty,
+                null,
+                null,
+                null,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                1f);
         }
     }
 }

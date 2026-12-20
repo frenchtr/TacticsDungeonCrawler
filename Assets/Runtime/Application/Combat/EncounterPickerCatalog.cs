@@ -55,12 +55,7 @@ namespace Tactics.Runtime.Application.Combat
 
             if (catalog.EncounterTemplates.TryGetValue(encounterId, out IEncounterTemplate template))
             {
-                return encounterId + ": " + template.Definition.Name;
-            }
-
-            if (catalog.Encounters.TryGetValue(encounterId, out var encounter))
-            {
-                return encounterId + ": " + encounter.name;
+                return encounterId + ": " + template.Name;
             }
 
             return encounterId;
