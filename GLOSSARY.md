@@ -107,15 +107,15 @@ An **Encounter** that must be cleared by solving a problem rather than by **Comb
 _Avoid_: Riddle, challenge
 
 **Cleared**:
-A successful outcome of a **Puzzle**.
-_Avoid_: Victory, solved, success
+The outcome of an **Encounter** the **Party** has passed. A cleared **Combat Encounter** is a **Victory**, and a cleared **Puzzle** is one the **Party** has solved.
+_Avoid_: Success, passed, completed
 
 **Failed**:
 A failed outcome of a **Puzzle**.
 _Avoid_: Defeat, loss
 
 **Victory**:
-A successful outcome of a **Combat Encounter**.
+The **Cleared** outcome of a **Combat Encounter**.
 _Avoid_: Win, success
 
 **Defeat**:
