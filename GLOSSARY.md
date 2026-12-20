@@ -15,8 +15,16 @@ A person in the fiction, playable or not. Brakka, an escort, and a named Shaman 
 _Avoid_: Hero, NPC, actor
 
 **Party**:
-The group of allied **Characters**.
+All recruited allied **Characters**. The whole **Party** travels on an **Adventure**. Some members are Active and some are Reserve.
 _Avoid_: Team, squad, company
+
+**Active**:
+A **Party** member who participates in Combat.
+_Avoid_: Deployed, fielded
+
+**Reserve**:
+A **Party** member who travels on the **Adventure** without participating in Combat. A Reserve member may still provide benefits, skills, or utility.
+_Avoid_: Bench, inactive, standby
 
 **Inventory**:
 The shared bag of **Items** held by the **Party**.
@@ -63,7 +71,7 @@ A rule that an **Ability** must satisfy before a **Support Orb** can modify it.
 _Avoid_: Condition, prerequisite
 
 **Encounter**:
-A challenge that must be cleared, such as Combat, a Puzzle, or an event.
+A challenge that must be cleared, such as Combat, a Puzzle, or a Help the NPC challenge.
 _Avoid_: Fight, battle, mission, node
 
 **Grid**:
@@ -94,15 +102,31 @@ _Avoid_: Phase, side turn, simultaneous turn
 
 **Town**:
 The place the **Party** returns to outside an **Adventure**.
-_Avoid_: Hub, camp, base
+_Avoid_: Hub, base
 
 **Adventure**:
-An outing that contains a series of **Encounters** and other stops. A single **Adventure** may include one or more **Quests**.
+An outing that contains a series of **Encounters** and other stops, including **Camp**, **Shop**, **Rest**, and **Event**. A single **Adventure** may include one or more **Quests**.
 _Avoid_: Run, expedition, delve, dungeon
 
 **Prepare**:
-The stage immediately before **Embark**, used to choose the active **Party**, stock supplies, and outfit **Characters**.
+The stage immediately before **Embark**, used to choose Active and Reserve **Party** members, stock supplies, and outfit **Characters**.
 _Avoid_: Loadout screen, setup
+
+**Camp**:
+An **Adventure** stop where the **Party** makes camp.
+_Avoid_: Town, rest stop
+
+**Shop**:
+An **Adventure** stop for buying or selling.
+_Avoid_: Vendor, merchant, store
+
+**Rest**:
+An **Adventure** stop for recovering.
+_Avoid_: Heal stop, downtime
+
+**Event**:
+An **Adventure** stop built around a situation the **Party** responds to, such as a discovery or a choice.
+_Avoid_: Encounter, incident
 
 **Embark**:
 Leaving **Town** to begin an **Adventure**.
