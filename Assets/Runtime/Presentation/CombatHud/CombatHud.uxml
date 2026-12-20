@@ -3,7 +3,7 @@
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
         <ui:VisualElement name="prepare-screen" class="prepare-screen" picking-mode="Ignore">
             <ui:VisualElement class="prepare-actions">
-                <ui:Button name="prepare-start-combat" class="hud-nav-button" text="Start Fight" />
+                <ui:Button name="prepare-start-combat" class="hud-nav-button" text="Start Run" />
                 <ui:Button name="prepare-title" class="hud-nav-button" text="Return to Title" />
             </ui:VisualElement>
         </ui:VisualElement>

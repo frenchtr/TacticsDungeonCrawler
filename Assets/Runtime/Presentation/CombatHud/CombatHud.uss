@@ -1618,9 +1618,9 @@
 }
 
 .prepare-screen {
-    align-items: flex-end;
-    justify-content: flex-start;
-    padding: 16px 18px 0 18px;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 18px 108px 18px;
     background-color: rgba(0, 0, 0, 0);
 }
 
@@ -1644,6 +1644,7 @@
 .prepare-actions {
     flex-direction: row;
     align-items: center;
+    justify-content: center;
 }
 
 .hud-nav-button,
@@ -1679,6 +1680,10 @@
 .hud-nav-button {
     width: 148px;
     margin-left: 8px;
+}
+
+#prepare-start-combat {
+    margin-left: 0;
 }
 
 .hud-party-toggle {
