@@ -132,6 +132,66 @@ namespace Tactics.Runtime.Domain.Entities
             this.Ap = ap;
         }
 
+        public int StatOf(StatKind stat)
+        {
+            if (stat == StatKind.Str)
+            {
+                return this.Str;
+            }
+
+            if (stat == StatKind.Dex)
+            {
+                return this.Dex;
+            }
+
+            if (stat == StatKind.Int)
+            {
+                return this.Int;
+            }
+
+            if (stat == StatKind.Con)
+            {
+                return this.Con;
+            }
+
+            if (stat == StatKind.Wis)
+            {
+                return this.Wis;
+            }
+
+            return 0;
+        }
+
+        public int TakeDamage(int amount)
+        {
+            if (!this.IsAlive)
+            {
+                return 0;
+            }
+
+            int dealt = CombatMath.Max(1, amount - this.Armor);
+            this.SetHp(this.Hp - dealt);
+            return dealt;
+        }
+
+        public int HealBy(int amount)
+        {
+            int before = this.Hp;
+            int restored = this.Hp + amount;
+            if (restored > this.MaxHp)
+            {
+                restored = this.MaxHp;
+            }
+
+            this.SetHp(restored);
+            return this.Hp - before;
+        }
+
+        public void GainAP(int amount)
+        {
+            this.SetActionPoints(this.Ap + amount);
+        }
+
         public void AddAbility(Ability ability)
         {
             if (ability == null)

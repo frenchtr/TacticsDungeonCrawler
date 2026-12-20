@@ -37,5 +37,10 @@ namespace Tactics.Runtime.Domain.Data
         {
             return new EffectDef { type = EffectKind.Teleport };
         }
+
+        public static EffectDef GainAP(int amount)
+        {
+            return new EffectDef { type = EffectKind.GainAP, amount = amount };
+        }
     }
 }
