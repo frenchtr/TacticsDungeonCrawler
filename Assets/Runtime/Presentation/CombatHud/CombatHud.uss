@@ -1609,9 +1609,19 @@
     right: 0;
     top: 0;
     bottom: 0;
+}
+
+.title-screen {
     align-items: center;
     justify-content: center;
-    background-color: rgba(8, 7, 6, 0.78);
+    background-color: #0C0A08;
+}
+
+.prepare-screen {
+    align-items: flex-end;
+    justify-content: flex-start;
+    padding: 16px 18px 0 18px;
+    background-color: rgba(0, 0, 0, 0);
 }
 
 .title-screen.visible,
@@ -1624,77 +1634,86 @@
     align-items: stretch;
     justify-content: stretch;
     padding: 10px 12px 8px 12px;
-    background-color: rgba(8, 7, 6, 0.55);
+    background-color: rgba(8, 7, 6, 0.94);
 }
 
 .party-build.visible {
     display: flex;
 }
 
-.prepare-card {
-    width: 560px;
-    align-items: center;
-    padding: 28px 28px 22px 28px;
-    background-color: rgba(14, 12, 10, 0.94);
-    border-width: 1px;
-    border-color: var(--iron);
-}
-
-.prepare-title {
-    color: var(--accent);
-    font-size: var(--heading);
-    -unity-font-style: bold;
-    margin-bottom: 10px;
-}
-
-.prepare-copy {
-    color: var(--text);
-    font-size: var(--body);
-    margin-bottom: 18px;
-    white-space: normal;
-    -unity-text-align: middle-center;
-}
-
 .prepare-actions {
-    width: 100%;
-}
-
-.prepare-actions .encounter-pick {
-    margin-bottom: 8px;
-}
-
-.title-card {
-    width: 520px;
+    flex-direction: row;
     align-items: center;
-    padding: 36px 32px 28px 32px;
-    background-color: rgba(14, 12, 10, 0.94);
+}
+
+.hud-nav-button,
+.hud-party-toggle,
+.title-action {
+    height: 38px;
+    background-color: var(--slot);
+    background-image: none;
     border-width: 1px;
     border-color: var(--iron);
+    color: var(--text);
 }
 
-.title-kicker {
-    color: var(--muted);
-    font-size: var(--caption);
-    letter-spacing: 2px;
-    margin-bottom: 10px;
-    -unity-text-align: middle-center;
+.hud-nav-button:hover,
+.hud-party-toggle:hover,
+.title-action:hover,
+.unity-button.hud-nav-button:hover,
+.unity-button.hud-party-toggle:hover,
+.unity-button.title-action:hover {
+    background-color: var(--slot-hover);
+    background-image: none;
+    border-color: var(--accent);
+    color: var(--text);
+}
+
+.unity-button.hud-nav-button,
+.unity-button.hud-party-toggle,
+.unity-button.title-action {
+    background-image: none;
+    color: var(--text);
+}
+
+.hud-nav-button {
+    width: 148px;
+    margin-left: 8px;
+}
+
+.hud-party-toggle {
+    display: none;
+    position: absolute;
+    left: 16px;
+    top: 12px;
+    width: 112px;
+}
+
+.hud-party-toggle.visible {
+    display: flex;
+}
+
+.hud-party-toggle.combat {
+    top: 10px;
+}
+
+.title-stack {
+    align-items: center;
 }
 
 .title-name {
     color: var(--accent);
-    font-size: 36px;
+    font-size: 52px;
     -unity-font-style: bold;
-    margin-bottom: 12px;
+    margin-bottom: 36px;
     -unity-text-align: middle-center;
     white-space: normal;
 }
 
-.title-prompt {
-    color: var(--text);
-    font-size: var(--body);
-    margin-bottom: 22px;
-    -unity-text-align: middle-center;
-    white-space: normal;
+.title-action {
+    width: 220px;
+    height: 42px;
+    margin-bottom: 10px;
 }
 
 .party-build-card {
