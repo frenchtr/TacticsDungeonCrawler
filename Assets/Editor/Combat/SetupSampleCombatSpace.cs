@@ -16,6 +16,7 @@ namespace Tactics.Editor.Combat
         private const string FloorMaterialPath = "Assets/Runtime/Presentation/Combat/CombatGround.mat";
         private const string WallMaterialPath = "Assets/Runtime/Presentation/Combat/CombatWall.mat";
         private const string CellMaterialPath = "Assets/Runtime/Presentation/Combat/Cell.mat";
+        private const string DifficultTerrainMaterialPath = "Assets/Runtime/Presentation/Combat/DifficultTerrain.mat";
         private const string BakedGridPath = "Assets/Runtime/Presentation/Combat/SampleCombatGrid.asset";
         private const string GroundLayerName = "Ground";
         private const string ObstacleLayerName = "Obstacle";
@@ -40,10 +41,12 @@ namespace Tactics.Editor.Combat
 
             Material floorMaterial = MakeMaterial(FloorMaterialPath, new Color(0.28f, 0.26f, 0.23f));
             Material wallMaterial = MakeMaterial(WallMaterialPath, new Color(0.18f, 0.16f, 0.14f));
+            Material difficultTerrainMaterial = MakeMaterial(DifficultTerrainMaterialPath, new Color(0.42f, 0.32f, 0.16f));
             EnsureFloor(space.transform, floorMaterial, groundLayer);
             EnsureWalls(space.transform, wallMaterial, obstacleLayer);
             EnsureObstacles(space.transform, wallMaterial, obstacleLayer);
             EnsureDecorativePillar(space.transform, wallMaterial);
+            EnsureDifficultTerrain(space.transform, difficultTerrainMaterial);
 
             GridVolume volume = Object.FindAnyObjectByType<GridVolume>();
             if (volume == null)
@@ -69,6 +72,11 @@ namespace Tactics.Editor.Combat
             if (!bakedGrid.HasCells)
             {
                 throw new System.InvalidOperationException("SampleScene bake produced no standable ground Cells.");
+            }
+
+            if (bakedGrid.CopyDifficultTerrainCells().Length == 0)
+            {
+                throw new System.InvalidOperationException("SampleScene bake produced no Difficult Terrain Cells.");
             }
 
             var encounterSo = new SerializedObject(encounter);
@@ -133,6 +141,35 @@ namespace Tactics.Editor.Combat
             floor.transform.localRotation = Quaternion.identity;
             floor.transform.localScale = new Vector3(GridVolume.DefaultWidth, 0.1f, GridVolume.DefaultLength);
             floor.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        private static void EnsureDifficultTerrain(Transform parent, Material material)
+        {
+            Transform existingPatch = parent.Find("DifficultTerrain");
+            GameObject patch = existingPatch != null ? existingPatch.gameObject : GameObject.CreatePrimitive(PrimitiveType.Cube);
+            patch.name = "DifficultTerrain";
+            patch.tag = GridBakeSampler.DifficultTerrainTag;
+            patch.layer = 0;
+            patch.transform.SetParent(parent, false);
+            patch.transform.localPosition = new Vector3(4.3f, 0.02f, 2.2f);
+            patch.transform.localRotation = Quaternion.identity;
+            patch.transform.localScale = new Vector3(4.2f, 0.04f, 4.2f);
+            patch.GetComponent<Renderer>().sharedMaterial = material;
+            Collider patchCollider = patch.GetComponent<Collider>();
+            patchCollider.isTrigger = true;
+
+            Transform existingVolume = parent.Find("DifficultTerrainVolume");
+            GameObject volumeObject = existingVolume != null ? existingVolume.gameObject : new GameObject("DifficultTerrainVolume");
+            volumeObject.transform.SetParent(parent, false);
+            volumeObject.transform.localPosition = new Vector3(4.3f, 0f, 2.2f);
+            volumeObject.transform.localRotation = Quaternion.identity;
+            DifficultTerrainVolume volume = volumeObject.GetComponent<DifficultTerrainVolume>();
+            if (volume == null)
+            {
+                volume = volumeObject.AddComponent<DifficultTerrainVolume>();
+            }
+
+            volume.SetSize(4.2f, 4.2f, 2f);
         }
 
         private static void EnsureWalls(Transform parent, Material material, int obstacleLayer)

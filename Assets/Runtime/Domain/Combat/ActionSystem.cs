@@ -113,8 +113,8 @@ namespace Tactics.Runtime.Domain.Combat
 
         public int MoveCost(int uid, CellCoord t)
         {
-            int s = this.grid.PathLength(uid, t);
-            return s <= 0 ? -1 : s * this.grid.moveCost;
+            int cost = this.grid.PathLength(uid, t);
+            return cost <= 0 ? -1 : cost * this.grid.moveCost;
         }
 
         public string CanMove(int uid, CellCoord t)
@@ -167,8 +167,9 @@ namespace Tactics.Runtime.Domain.Combat
                 return new MoveResult { isOk = false, fail = "Out of reach (AP or move range)", uid = uid };
             }
 
-            c.SpendAP(path.Count * this.grid.moveCost);
-            c.MovedThisTurn += path.Count;
+            int pathCost = this.grid.PathCost(path);
+            c.SpendAP(pathCost * this.grid.moveCost);
+            c.MovedThisTurn += pathCost;
             return new MoveResult { isOk = true, uid = uid, path = path };
         }
 

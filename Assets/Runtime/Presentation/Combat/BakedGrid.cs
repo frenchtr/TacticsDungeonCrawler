@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Tactics.Runtime.Presentation.Combat
 {
     /// <summary>
-    /// Authored ground-layer Cells and Obstacle occupancy produced by an editor Grid bake.
+    /// Authored ground-layer Cells, Obstacle occupancy, and Difficult Terrain produced by an editor Grid bake.
     /// </summary>
     [CreateAssetMenu(menuName = "Tactics/Baked Grid")]
     public sealed class BakedGrid : ScriptableObject
@@ -15,6 +15,7 @@ namespace Tactics.Runtime.Presentation.Combat
         [SerializeField] private float yaw;
         [SerializeField] private CellCoordData[] cells;
         [SerializeField] private CellCoordData[] obstacles;
+        [SerializeField] private CellCoordData[] difficultTerrainCells;
 
         public Vector3 Origin => this.origin;
         public float Yaw => this.yaw;
@@ -30,12 +31,23 @@ namespace Tactics.Runtime.Presentation.Combat
             return CopyCoords(this.obstacles);
         }
 
-        public void SetBake(Vector3 gridOrigin, float gridYaw, CellCoord[] bakedCells, CellCoord[] bakedObstacles)
+        public CellCoord[] CopyDifficultTerrainCells()
+        {
+            return CopyCoords(this.difficultTerrainCells);
+        }
+
+        public void SetBake(Vector3 gridOrigin, float gridYaw, CellCoord[] bakedCells)
+        {
+            this.SetBake(gridOrigin, gridYaw, bakedCells, System.Array.Empty<CellCoord>(), System.Array.Empty<CellCoord>());
+        }
+
+        public void SetBake(Vector3 gridOrigin, float gridYaw, CellCoord[] bakedCells, CellCoord[] bakedObstacles, CellCoord[] bakedDifficultTerrainCells)
         {
             this.origin = gridOrigin;
             this.yaw = gridYaw;
             this.cells = ToCoordData(bakedCells);
             this.obstacles = ToCoordData(bakedObstacles);
+            this.difficultTerrainCells = ToCoordData(bakedDifficultTerrainCells);
         }
 
         private static CellCoord[] CopyCoords(CellCoordData[] source)

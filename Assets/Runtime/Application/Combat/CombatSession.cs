@@ -61,6 +61,7 @@ namespace Tactics.Runtime.Application.Combat
         private readonly CombatRandom random;
         private readonly CellCoord[] bakedCells;
         private readonly CellCoord[] bakedObstacles;
+        private readonly CellCoord[] bakedDifficultTerrainCells;
 
         public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random)
             : this(encounter, rules, enemyStepDelay, catalog, random, null)
@@ -78,11 +79,16 @@ namespace Tactics.Runtime.Application.Combat
         }
 
         public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout, Party partyLoadout, CellCoord[] bakedCells)
-            : this(encounter, rules, enemyStepDelay, catalog, random, orbLoadout, partyLoadout, bakedCells, null)
+            : this(encounter, rules, enemyStepDelay, catalog, random, orbLoadout, partyLoadout, bakedCells, null, null)
         {
         }
 
         public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout, Party partyLoadout, CellCoord[] bakedCells, CellCoord[] bakedObstacles)
+            : this(encounter, rules, enemyStepDelay, catalog, random, orbLoadout, partyLoadout, bakedCells, bakedObstacles, null)
+        {
+        }
+
+        public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout, Party partyLoadout, CellCoord[] bakedCells, CellCoord[] bakedObstacles, CellCoord[] bakedDifficultTerrainCells)
         {
             this.Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
@@ -98,6 +104,7 @@ namespace Tactics.Runtime.Application.Combat
             this.Party = partyLoadout;
             this.bakedCells = bakedCells;
             this.bakedObstacles = bakedObstacles;
+            this.bakedDifficultTerrainCells = bakedDifficultTerrainCells;
             if (enc.Loadouts)
             {
                 this.Party = partyLoadout ?? Party.CreateSandbox(this.Catalog);
@@ -114,7 +121,7 @@ namespace Tactics.Runtime.Application.Combat
             bool usesBakedGrid = this.bakedCells != null && this.bakedCells.Length > 0;
             if (usesBakedGrid)
             {
-                this.Grid = new Grid(this.bakedCells, this.Encounter.Radius, this.Rules, this.Characters);
+                this.Grid = new Grid(this.bakedCells, this.Encounter.Radius, this.Rules, this.Characters, this.bakedDifficultTerrainCells);
                 if (this.bakedObstacles != null)
                 {
                     foreach (var obstacle in this.bakedObstacles)

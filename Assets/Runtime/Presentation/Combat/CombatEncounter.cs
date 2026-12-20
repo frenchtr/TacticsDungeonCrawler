@@ -64,6 +64,7 @@ namespace Tactics.Runtime.Presentation.Combat
         private static readonly CellCoord None = CellCoord.None;
         private int pendingAfterUid;
         private GameObject fallbackGround;
+        private CellCoord[] bakedDifficultTerrainCells;
 
         private void Start()
         {
@@ -261,7 +262,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
             CellCoord[] bakedCells = this.LoadBakedGrid();
             CellCoord[] bakedObstacles = this.LoadBakedObstacles();
-            this.session = new CombatSession(selectedEncounter, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout, loadouts, bakedCells, bakedObstacles);
+            this.session = new CombatSession(selectedEncounter, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout, loadouts, bakedCells, bakedObstacles, this.bakedDifficultTerrainCells);
             this.session.Build();
             this.session.Moved += this.OnMoved;
             this.session.AbilityUsed += this.OnAbilityUsed;
@@ -553,10 +554,12 @@ namespace Tactics.Runtime.Presentation.Combat
             if (this.bakedGrid != null && this.bakedGrid.HasCells)
             {
                 GridWorld.Configure(this.bakedGrid.Origin, this.bakedGrid.Yaw);
+                this.bakedDifficultTerrainCells = this.bakedGrid.CopyDifficultTerrainCells();
                 return this.bakedGrid.CopyCells();
             }
 
             GridWorld.Reset();
+            this.bakedDifficultTerrainCells = null;
             return null;
         }
 
