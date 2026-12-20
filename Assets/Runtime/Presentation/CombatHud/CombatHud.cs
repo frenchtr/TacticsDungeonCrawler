@@ -167,6 +167,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private string lastTimeline = "";
         private string lastSide = "";
         private int lastRound = -1;
+        private int lastSelected;
         private string turnToast = "";
         private float turnToastUntil;
         private bool logCollapsed;
@@ -1121,11 +1122,13 @@ namespace Tactics.Runtime.Presentation.Hud
 
             string side = this.session.Turns.CurrentSide ?? "";
             int round = this.session.Turns.Round;
-            if (!this.session.isOver && (side != this.lastSide || round != this.lastRound) && !string.IsNullOrEmpty(side))
+            int selected = this.session.Selected;
+            if (!this.session.isOver && (side != this.lastSide || round != this.lastRound || selected != this.lastSelected) && !string.IsNullOrEmpty(side))
             {
                 bool roundChanged = round != this.lastRound && round > 0;
                 this.lastSide = side;
                 this.lastRound = round;
+                this.lastSelected = selected;
                 if (roundChanged)
                 {
                     this.turnToast = "Round " + round;
@@ -1133,7 +1136,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 else
                 {
                     string group = side == "enemy" ? "Enemy Initiative Group" : "Party Initiative Group";
-                    if (this.session.Selected > 0 && this.session.Characters.TryGetValue(this.session.Selected, out var acting))
+                    if (selected > 0 && this.session.Characters.TryGetValue(selected, out var acting))
                     {
                         this.turnToast = group + " · " + acting.DisplayName;
                     }
