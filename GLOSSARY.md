@@ -29,7 +29,7 @@ _Avoid_: Inventory, storage, vault, bank
 ### Items
 
 **Item**:
-Anything the **Party** can hold, equip, or use. **Equipment**, **Consumable**, **Ration**, and **Orb** are kinds of **Item**.
+Anything a **Character** or the **Party** can hold, equip, or use. **Equipment**, **Consumable**, **Ration**, and **Orb** are kinds of **Item**.
 _Avoid_: Loot, gear, pickup
 
 **Equipment**:
