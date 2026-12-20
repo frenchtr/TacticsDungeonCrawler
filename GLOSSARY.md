@@ -27,7 +27,7 @@ One of a few named special **Stats**: Power, Toughness, or Speed. Power affects 
 _Avoid_: Strength, Dexterity, Intelligence, Constitution, Wisdom, ability score, primary stat
 
 **Stat**:
-A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Maximum **Health** is a **Stat**. Any **Stat** can potentially drive other **Stats**. The **Stats** are Power, Toughness, Speed, **Initiative**, Crit Chance, Attack Range, Damage, Movement, and maximum **Health**.
+A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Maximum **Health** and maximum **Armor** are **Stats**. Any **Stat** can potentially drive other **Stats**. The **Stats** are Power, Toughness, Speed, **Initiative**, Crit Chance, Attack Range, Damage, Movement, maximum **Health**, and maximum **Armor**.
 _Avoid_: property, number
 
 **Skill**:
@@ -119,7 +119,7 @@ A **Resource** for a **Character**'s life. Current **Health** and maximum **Heal
 _Avoid_: HP, hit points
 
 **Armor**:
-A **Resource** granted by **Equipment**. Maximum **Armor** comes from **Equipment**. **Armor** returns to full at the beginning of each **Combat**. Incoming damage reduces current **Armor** first. While **Armor** remains, it mitigates that much damage. At 0 **Armor**, the full damage amount is taken.
+A **Resource** for mitigating damage. Current **Armor** and maximum **Armor** together make the pool. Maximum **Armor** is a **Stat** and comes from **Equipment**. **Armor** returns to full at the beginning of each **Combat**. Incoming damage reduces current **Armor** first. While **Armor** remains, it mitigates that much damage. At 0 **Armor**, the full damage amount is taken.
 _Avoid_: Stat, damage reduction, Toughness
 
 **Killed**:
