@@ -758,7 +758,6 @@ jobs:
           --target ${{ matrix.target }}
           --output ${{ matrix.output }}
           --timeout 2400
-          --args "-nographics"
 
       - name: Upload the build
         if: success()
