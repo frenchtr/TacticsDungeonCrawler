@@ -11,12 +11,8 @@ Any friend or foe who can take part in the game, in combat or out of it. Brakka,
 _Avoid_: Actor, Hero, Unit, NPC, combatant
 
 **Party**:
-All recruited allied **Characters**. The whole **Party** travels on an **Adventure**, and other allied **Characters**, such as an escort, may travel with it without being members. Some members are Active and some are Reserve.
-_Avoid_: Team, squad, company
-
-**Active**:
-A **Party** member who participates in **Combat**. A member can switch between Active and **Reserve** at any time outside an **Encounter**.
-_Avoid_: Deployed, fielded
+The recruited **Characters** on an **Adventure**. Every **Party** member takes part in **Combat**. Other allied **Characters**, such as an escort, may travel with the **Party** without being members.
+_Avoid_: Team, squad, company, active, deployed
 
 **Reserve**:
 A recruited **Character** who stays in **Town** instead of going on an **Adventure**.
@@ -161,11 +157,11 @@ An outing that contains a series of **Encounters** and other stops, including **
 _Avoid_: Run, expedition, delve, dungeon
 
 **Prepare**:
-The stage immediately before **Embark**, used to choose Active and Reserve **Party** members, stock **Rations**, and outfit **Characters**.
+The stage immediately before **Embark**, used to choose who joins the **Party**, stock **Rations**, and outfit **Characters**.
 _Avoid_: Loadout screen, setup
 
 **Loadout**:
-The **Items** each **Character** has equipped, and whether each **Party** member is Active or Reserve.
+The **Items** each **Character** has equipped, and which recruited **Characters** are in the **Party**.
 _Avoid_: Build, kit, setup
 
 **Camp**:
