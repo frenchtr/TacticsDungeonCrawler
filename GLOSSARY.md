@@ -79,7 +79,7 @@ A rule that an **Ability** must satisfy before a **Support Orb** can modify it.
 _Avoid_: Condition, prerequisite
 
 **Encounter**:
-A challenge that must be cleared, such as a **Combat Encounter**, a Puzzle, or a Help the NPC challenge.
+A challenge that must be cleared, such as a **Combat Encounter** or a **Puzzle**.
 _Avoid_: Fight, battle, mission, node
 
 **Combat**:
@@ -101,6 +101,22 @@ _Avoid_: Champion, veteran
 **Boss**:
 A climactic **Combat Encounter**.
 _Avoid_: Elite, finale
+
+**Puzzle**:
+An **Encounter** that must be cleared by solving a problem rather than by **Combat**.
+_Avoid_: Riddle, challenge
+
+**Victory**:
+A successful outcome of a **Combat Encounter**.
+_Avoid_: Win, success
+
+**Defeat**:
+A failed outcome of a **Combat Encounter**.
+_Avoid_: Loss, wipe
+
+**Reward**:
+What the **Party** gains after an **Encounter**.
+_Avoid_: Spoils, loot, drop
 
 **Grid**:
 The play space of an **Encounter**, made of **Cells**.
