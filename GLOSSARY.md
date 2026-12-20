@@ -108,7 +108,7 @@ _Avoid_: Riddle, challenge
 
 **Cleared**:
 The outcome of an **Encounter** the **Party** has passed. A cleared **Combat Encounter** is a **Victory**, and a cleared **Puzzle** is one the **Party** has solved.
-_Avoid_: Success, passed, completed
+_Avoid_: Success, completed
 
 **Failed**:
 A failed outcome of a **Puzzle**.
