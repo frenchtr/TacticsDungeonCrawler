@@ -1,0 +1,91 @@
+[![main](https://github.com/frenchtr/TacticsDungeonCrawler/actions/workflows/ci.yml/badge.svg)](https://github.com/frenchtr/TacticsDungeonCrawler/actions/workflows/ci.yml)
+
+# Tactics Dungeon Crawler
+
+A Unity party tactics game. Recruited Characters form a Party, take Items and Abilities on an Adventure, and resolve Encounters on a Grid.
+
+The current player build is version `0.1.0`. Open `Assets/Scenes/SampleScene.unity` to play the combat slice.
+
+## Requirements
+
+- Unity `6000.6.7f1`
+- Git LFS
+- .NET SDK 9 for lint
+
+Images, audio, models, and other binary assets are stored with Git LFS. Install LFS before cloning, or pull the files after clone.
+
+## Getting started
+
+```bash
+git lfs install
+git clone https://github.com/frenchtr/TacticsDungeonCrawler.git
+cd TacticsDungeonCrawler
+git lfs pull
+```
+
+Open the project in Unity `6000.6.7f1`, then open `Assets/Scenes/SampleScene.unity` and enter Play Mode.
+
+## Project layout
+
+Runtime code lives under `Assets/Runtime/`, organized by architectural layer and then by feature:
+
+```text
+Assets/
+├── Runtime/
+│   ├── Domain/
+│   ├── Application/
+│   ├── Infrastructure/
+│   └── Presentation/
+├── Editor/
+├── Scenes/
+├── Settings/
+├── Tests/
+│   ├── EditMode/
+│   └── PlayMode/
+└── ThirdParty/
+```
+
+Keep prefabs and other Unity assets with the feature that owns them. Lint rejects top-level `Assets/Prefabs`, `Assets/Scripts`, and `Assets/Materials` folders.
+
+## Lint
+
+Lint checks formatting, C# file names, Unity `.meta` files, and folder layout. It does not need the Unity Editor.
+
+```bash
+bash Tools/Lint/lint.sh
+```
+
+## Tests
+
+EditMode tests cover domain and combat rules. PlayMode tests cover Unity catalog assets.
+
+From the Unity Test Runner, or with the Unity CLI:
+
+```bash
+unity test . --mode EditMode
+unity test . --mode PlayMode
+```
+
+Write automated tests after a work item reaches the Test stage. Planned Given–When–Then cases belong on the work item during Plan.
+
+## Continuous integration
+
+GitHub Actions runs the [CI workflow](https://github.com/frenchtr/TacticsDungeonCrawler/actions/workflows/ci.yml) on pull requests and on manual dispatch. The jobs are:
+
+- Lint
+- Test - EditMode
+- Test - PlayMode
+- Build (StandaloneWindows64)
+
+Unity jobs need repository secrets for a Unity license. See the comments at the top of `.github/workflows/ci.yml`.
+
+## Documentation
+
+| Document | Purpose |
+| --- | --- |
+| [GLOSSARY.md](GLOSSARY.md) | Domain language for Characters, Items, Combat, Encounters, and Adventures |
+| [Docs/rules/](Docs/rules/README.md) | Engineering, player experience, and developer experience rules |
+| [Docs/adr/](Docs/adr/README.md) | Architecture decision records |
+| [AGENTS.md](AGENTS.md) | Agent rules and pointers to issue tracking and domain docs |
+
+Issues live in Jira project `TAC` on [frenchtr.atlassian.net](https://frenchtr.atlassian.net/jira/software/projects/TAC/boards/73).
