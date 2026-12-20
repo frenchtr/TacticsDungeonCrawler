@@ -111,7 +111,7 @@ The successful outcome of a **Puzzle**. A **Solved** **Puzzle** is **Resolved**.
 _Avoid_: Cleared, success, victory
 
 **Failed**:
-The unsuccessful outcome of a **Puzzle**. Depending on the **Puzzle**, the **Party** may retry it, or the **Puzzle** is **Resolved** with a cost such as damage or death.
+The unsuccessful outcome of a **Puzzle**. Depending on the **Puzzle**, the **Party** may retry it, or the **Puzzle** is **Resolved** with a cost such as damage or death. A **Failed** **Puzzle** that kills every **Party** member is a **Defeat**.
 _Avoid_: Defeat, loss
 
 **Victory**:
@@ -119,7 +119,7 @@ The successful outcome of a **Combat Encounter**. A **Combat Encounter** that en
 _Avoid_: Win, success, cleared
 
 **Defeat**:
-The outcome of a **Combat Encounter** in which every **Party** member falls. The **Adventure** ends, the **Party** returns to **Town**, and every **Item** in the **Inventory** is lost.
+The outcome when every **Party** member falls during an **Adventure**, whether in **Combat**, a **Puzzle**, or an **Event**. The **Adventure** ends, the **Party** returns to **Town**, and every **Item** in the **Inventory** is lost.
 _Avoid_: Loss, wipe, TPK
 
 **Reward**:
