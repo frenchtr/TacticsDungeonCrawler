@@ -1,16 +1,17 @@
 # Agent rules
 
-These documents are the project's engineering rules. Follow them for new and changed work.
+These documents are the project's rules for engineering, player experience, and developer experience. Follow them for new and changed work.
 
 Apply these rules to new and changed work. The project has been aligned to them.
 
 ## Rules
 
-1. [Code Principles](Docs/rules/code-principles.md)
-2. [Coding Style](Docs/rules/coding-style.md)
-3. [Architectural Patterns](Docs/rules/architectural-patterns.md)
-4. [Project Structure & Naming](Docs/rules/project-structure-and-naming.md)
-5. [Testing Standards](Docs/rules/testing-standards.md)
+1. [Experience and Craft](Docs/rules/experience-and-craft.md)
+2. [Code Principles](Docs/rules/code-principles.md)
+3. [Coding Style](Docs/rules/coding-style.md)
+4. [Architectural Patterns](Docs/rules/architectural-patterns.md)
+5. [Project Structure & Naming](Docs/rules/project-structure-and-naming.md)
+6. [Testing Standards](Docs/rules/testing-standards.md)
 
 Cursor also loads the same rules from `.cursor/rules/`.
 
