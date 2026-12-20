@@ -91,8 +91,8 @@ An **Encounter** where **Combat** can occur. A **Combat Encounter** is a **Skirm
 _Avoid_: Combat, fight, battle
 
 **Skirmish**:
-A **Combat Encounter** that is not an **Elite** or a **Boss**.
-_Avoid_: Standard, normal combat, regular combat
+A **Combat Encounter** that is not an **Elite** or a **Boss**. Players see **Skirmish**.
+_Avoid_: Standard, normal combat, regular combat, combat
 
 **Elite**:
 A harder **Combat Encounter** than a **Skirmish**.
