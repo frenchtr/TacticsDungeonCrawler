@@ -1,11 +1,13 @@
+using Tactics.Runtime.Domain.Items;
+
 namespace Tactics.Runtime.Domain.Abilities
 {
     /// <summary>
-    /// Authored ability grant with optional support ids.
+    /// Authored ability grant with optional support item templates.
     /// </summary>
     public interface IAbilityLoadout
     {
-        string AbilityId { get; }
-        string[] SupportIds { get; }
+        IAbilityTemplate Ability { get; }
+        IItemTemplate[] Supports { get; }
     }
 }

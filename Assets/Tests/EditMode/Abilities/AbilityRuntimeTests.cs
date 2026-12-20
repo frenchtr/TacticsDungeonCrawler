@@ -16,7 +16,7 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var catalog = new GameCatalog();
-            IAbilityTemplate template = catalog.AbilityTemplates["s3_fireball"];
+            IAbilityTemplate template = CatalogFind.Ability(catalog, "s3_fireball");
 
             // When
             Ability ability = AbilityComposition.Create(template);
@@ -37,7 +37,7 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var catalog = new GameCatalog();
-            IAbilityTemplate template = catalog.AbilityTemplates["s3_fireball"];
+            IAbilityTemplate template = CatalogFind.Ability(catalog, "s3_fireball");
             int templateAp = template.ActionPoints;
             int templateRange = template.Range;
             int templateArea = template.AreaRadius;
@@ -64,7 +64,7 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var catalog = new GameCatalog();
-            Ability original = AbilityComposition.Create(catalog.AbilityTemplates["attack"]);
+            Ability original = AbilityComposition.Create(CatalogFind.Ability(catalog, "attack"));
             Ability clone = AbilityComposition.Clone(original);
 
             // When
@@ -84,9 +84,9 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var catalog = new GameCatalog();
-            IAbilityTemplate template = catalog.AbilityTemplates["fireball"];
+            IAbilityTemplate template = CatalogFind.Ability(catalog, "fireball");
             Ability ability = AbilityComposition.Create(template);
-            IAbilityModifierTemplate amplify = catalog.ModifierTemplates["amplify"];
+            IAbilityModifierTemplate amplify = CatalogFind.Modifier(catalog, "amplify");
             int originalArea = ability.AreaRadius;
             int originalAp = ability.ActionPoints;
 
@@ -100,7 +100,7 @@ namespace Tactics.Tests.EditMode.Abilities
             Assert.AreEqual("Amplify", ability.LinkedModifiers[0].Name);
             Assert.AreEqual(originalArea, template.AreaRadius);
             Assert.AreEqual(originalAp, template.ActionPoints);
-            Assert.AreEqual(originalArea, catalog.AbilityTemplates["fireball"].AreaRadius);
+            Assert.AreEqual(originalArea, CatalogFind.Ability(catalog, "fireball").AreaRadius);
         }
 
         [Test]
@@ -108,7 +108,7 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var catalog = new GameCatalog();
-            Ability ability = AbilityComposition.Create(catalog.AbilityTemplates["fireball"]);
+            Ability ability = AbilityComposition.Create(CatalogFind.Ability(catalog, "fireball"));
             ability.StartCooldown();
 
             // When
@@ -124,20 +124,20 @@ namespace Tactics.Tests.EditMode.Abilities
             // Given
             var catalog = new GameCatalog();
             var composer = new AbilityComposer();
-            IAbilityTemplate definition = catalog.AbilityTemplates["s3_fireball"];
+            IAbilityTemplate definition = CatalogFind.Ability(catalog, "s3_fireball");
             int definitionArea = definition.AreaRadius;
 
             // When
-            var compatible = SupportCompatibility.Evaluate(definition, catalog.ItemTemplates["support_increased_area"]);
+            var compatible = SupportCompatibility.Evaluate(definition, CatalogFind.Item(catalog, "support_increased_area"));
             ModifiedAbility modified = composer.Compose(
                 definition,
-                new[] { catalog.ItemTemplates["support_increased_area"], catalog.ItemTemplates["support_burning"] });
+                new[] { CatalogFind.Item(catalog, "support_increased_area"), CatalogFind.Item(catalog, "support_burning") });
             Ability runtime = AbilityComposition.Clone(modified.Runtime);
 
             // Then
             Assert.IsTrue(compatible.IsCompatible, compatible.Reason);
             Assert.AreEqual(definitionArea + 1, modified.Runtime.AreaRadius);
-            Assert.AreEqual(definitionArea, catalog.AbilityTemplates["s3_fireball"].AreaRadius);
+            Assert.AreEqual(definitionArea, CatalogFind.Ability(catalog, "s3_fireball").AreaRadius);
             Assert.AreEqual(2, runtime.Effects.Count);
             Assert.AreEqual(EffectKind.Status, runtime.Effects[1].Kind);
             Assert.AreEqual(2, runtime.LinkedModifiers.Count);
@@ -149,7 +149,7 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var catalog = new GameCatalog();
-            int templateRange = catalog.AbilityTemplates["attack"].Range;
+            int templateRange = CatalogFind.Ability(catalog, "attack").Range;
 
             // When
             Ability melee = InnateAbilities.CreateAttackAbility(catalog, 1);
@@ -163,7 +163,7 @@ namespace Tactics.Tests.EditMode.Abilities
             Assert.AreEqual(5, ranged.Range);
             Assert.IsTrue(ranged.HasTag("ranged"));
             Assert.AreEqual(StatKind.Dex, ranged.Effects[0].Stat);
-            Assert.AreEqual(templateRange, catalog.AbilityTemplates["attack"].Range);
+            Assert.AreEqual(templateRange, CatalogFind.Ability(catalog, "attack").Range);
             Assert.AreEqual("defend", defend.TemplateId);
             Assert.AreEqual(EffectKind.Status, defend.Effects[0].Kind);
         }
@@ -212,7 +212,7 @@ namespace Tactics.Tests.EditMode.Abilities
             Assert.AreEqual(1, warrior.Abilities[0].Range);
             Assert.AreEqual(2, mage.Abilities[0].Range);
             Assert.Greater(world.AbilityIndex(warrior, "s2_challenge"), 1);
-            Assert.Greater(loadout.BuildAbilities("brakka_s4").Count, 2);
+            Assert.Greater(loadout.BuildAbilities(CatalogFind.Actor(catalog, "brakka_s4")).Count, 2);
         }
 
         [Test]
@@ -220,12 +220,12 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var catalog = new GameCatalog();
-            IAbilityTemplate original = catalog.AbilityTemplates["firebolt"];
+            IAbilityTemplate original = CatalogFind.Ability(catalog, "firebolt");
             int originalProjectiles = original.Projectiles;
             Ability clone = AbilityComposition.Clone(original.Create());
 
             // When
-            AbilityComposition.ApplyModifier(clone, catalog.ModifierTemplates["multishot"]);
+            AbilityComposition.ApplyModifier(clone, CatalogFind.Modifier(catalog, "multishot"));
 
             // Then
             Assert.AreEqual(originalProjectiles, original.Projectiles);

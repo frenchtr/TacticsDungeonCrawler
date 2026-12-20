@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Items;
 
 namespace Tactics.Runtime.Domain.Orbs
 {
@@ -10,20 +11,20 @@ namespace Tactics.Runtime.Domain.Orbs
     {
         public IAbilityTemplate BaseTemplate { get; }
         public Ability Runtime { get; }
-        public IReadOnlyList<string> LinkedSupportIds { get; }
+        public IReadOnlyList<IItemTemplate> LinkedSupports { get; }
         public IReadOnlyList<string> LinkedSupportNames { get; }
         public IReadOnlyList<CompatibilityResult> Compatibility { get; }
 
         public ModifiedAbility(
             IAbilityTemplate baseTemplate,
             Ability runtime,
-            IReadOnlyList<string> linkedSupportIds,
+            IReadOnlyList<IItemTemplate> linkedSupports,
             IReadOnlyList<string> linkedSupportNames,
             IReadOnlyList<CompatibilityResult> compatibility)
         {
             this.BaseTemplate = baseTemplate;
             this.Runtime = runtime;
-            this.LinkedSupportIds = linkedSupportIds;
+            this.LinkedSupports = linkedSupports;
             this.LinkedSupportNames = linkedSupportNames;
             this.Compatibility = compatibility;
         }

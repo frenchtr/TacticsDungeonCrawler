@@ -286,9 +286,9 @@ namespace Tactics.Runtime.Domain.Builds
                 sb.Append("\n").Append(orb.Description);
             }
 
-            if (catalog != null && catalog.AbilityTemplates.TryGetValue(orb.GrantedAbilityId, out var ability))
+            if (orb.GrantedAbility != null)
             {
-                sb.Append("\n\n").Append(DescribeAbility(ability));
+                sb.Append("\n\n").Append(DescribeAbility(orb.GrantedAbility));
             }
 
             sb.Append("\nSupport sockets: ").Append(orb.MaxSupportSockets);

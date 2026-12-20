@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Passives;
 
 namespace Tactics.Runtime.Domain.Items
 {
@@ -15,7 +16,8 @@ namespace Tactics.Runtime.Domain.Items
         private readonly List<Item> linkedSupports = new List<Item>();
         private readonly IEffectTemplate[] useEffects;
 
-        public string TemplateId { get; }
+        public IItemTemplate Template { get; }
+        public string TemplateId => this.Template != null ? this.Template.Id : string.Empty;
         public string Name { get; }
         public string Slot { get; }
         public string Description { get; }
@@ -36,9 +38,9 @@ namespace Tactics.Runtime.Domain.Items
         public EquipmentPerkKind PerkKind { get; }
         public ItemStatModifiers Stats { get; }
         public ItemPerk Perk { get; }
-        public string GrantedAbilityId { get; }
+        public IAbilityTemplate GrantedAbility { get; }
         public int MaxSupportSockets { get; }
-        public string PassiveId { get; }
+        public IPassiveTemplate Passive { get; }
         public int StackCount { get; private set; }
         public IReadOnlyList<Item> LinkedSupports => this.linkedSupports;
         public IReadOnlyList<IEffectTemplate> UseEffects => this.useEffects;
@@ -47,7 +49,7 @@ namespace Tactics.Runtime.Domain.Items
 
         private Item(IItemTemplate definition)
         {
-            this.TemplateId = definition.Id;
+            this.Template = definition;
             this.Name = definition.Name;
             this.Slot = definition.Slot;
             this.Description = definition.Description;
@@ -68,9 +70,9 @@ namespace Tactics.Runtime.Domain.Items
             this.PerkKind = definition.PerkKind;
             this.Stats = ItemStatModifiers.FromTemplate(definition);
             this.Perk = ItemPerk.FromTemplate(definition);
-            this.GrantedAbilityId = definition.GrantedAbilityId;
+            this.GrantedAbility = definition.GrantedAbility;
             this.MaxSupportSockets = definition.MaxSupportSockets;
-            this.PassiveId = definition.PassiveId;
+            this.Passive = definition.Passive;
             this.useEffects = CopyEffects(definition.UseEffects);
             this.StackCount = 1;
         }
@@ -151,7 +153,7 @@ namespace Tactics.Runtime.Domain.Items
 
             for (int i = 0; i < this.linkedSupports.Count; i++)
             {
-                if (string.Equals(this.linkedSupports[i].TemplateId, supportItem.TemplateId, StringComparison.Ordinal))
+                if (SameTemplate(this.linkedSupports[i].Template, supportItem.Template))
                 {
                     return CompatibilityResult.Incompatible(supportItem.Name + " is already linked.");
                 }
@@ -161,12 +163,12 @@ namespace Tactics.Runtime.Domain.Items
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryUnlinkSupport(string supportItemId, out Item removed)
+        public CompatibilityResult TryUnlinkSupport(IItemTemplate supportItem, out Item removed)
         {
             removed = null;
             for (int i = 0; i < this.linkedSupports.Count; i++)
             {
-                if (string.Equals(this.linkedSupports[i].TemplateId, supportItemId, StringComparison.Ordinal))
+                if (SameTemplate(this.linkedSupports[i].Template, supportItem))
                 {
                     removed = this.linkedSupports[i];
                     this.linkedSupports.RemoveAt(i);
@@ -180,7 +182,7 @@ namespace Tactics.Runtime.Domain.Items
         public ItemSnapshot CreateSnapshot()
         {
             return new ItemSnapshot(
-                this.TemplateId,
+                this.Template,
                 this.Name,
                 this.Slot,
                 this.Description,
@@ -197,8 +199,13 @@ namespace Tactics.Runtime.Domain.Items
                 this.StackCount,
                 this.Kind,
                 this.ItemSlot,
-                this.GrantedAbilityId,
+                this.GrantedAbility,
                 this.linkedSupports.Count);
+        }
+
+        private static bool SameTemplate(IItemTemplate left, IItemTemplate right)
+        {
+            return ReferenceEquals(left, right) || (left != null && left.Equals(right));
         }
 
         private static IEffectTemplate[] CopyEffects(IReadOnlyList<IEffectTemplate> source)

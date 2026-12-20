@@ -48,9 +48,9 @@ MonoBehaviour:
   perkEffect: {fileID: 0}
   perkEffects: []
   useEffects: []
-  grantedAbilityId: charge
+  grantedAbility: {fileID: 11400000, guid: 24ab321915012753b981520457378131, type: 2}
   maxSupportSockets: 4
-  passiveId: 
+  passive: {fileID: 0}
   supportRequiresAnyTags: []
   supportRequiresAllTags: []
   supportForbidsTags: []

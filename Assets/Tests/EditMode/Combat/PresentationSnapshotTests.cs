@@ -38,13 +38,18 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            var ids = EncounterPickerCatalog.OrderedIds(catalog);
+            var encounters = EncounterPickerCatalog.Ordered(catalog);
+            var ids = new string[encounters.Count];
+            for (int i = 0; i < encounters.Count; i++)
+            {
+                ids[i] = encounters[i].Id;
+            }
 
             // Then
             CollectionAssert.AreEqual(
                 new[] { "slice1", "slice2a", "slice2b", "slice3", "slice4", "prototype" },
                 ids);
-            Assert.AreEqual("slice1: Goblin Scouts", EncounterPickerCatalog.ButtonLabel(catalog, "slice1"));
+            Assert.AreEqual("slice1: Goblin Scouts", EncounterPickerCatalog.ButtonLabel(CatalogFind.Encounter(catalog, "slice1")));
         }
     }
 }

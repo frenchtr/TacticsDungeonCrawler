@@ -36,7 +36,7 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
             var world = new CombatTestWorld("prototype", catalog, null);
             var cleric = world.Hero("iona");
-            int expectedCon = catalog.ActorTemplates["iona"].Con + catalog.ItemTemplates["chain_vest"].Con;
+            int expectedCon = CatalogFind.Actor(catalog, "iona").Con + CatalogFind.Item(catalog, "chain_vest").Con;
             int expectedHp = CombatRules.RoundHalfUp((12 + expectedCon * 4) * new CombatRules().heroHealthScale);
 
             // Then

@@ -48,9 +48,9 @@ MonoBehaviour:
   perkEffect: {fileID: 0}
   perkEffects: []
   useEffects: []
-  grantedAbilityId: s3_heavy_strike
+  grantedAbility: {fileID: 11400000, guid: 36e9d96997f924375953d6368392802e, type: 2}
   maxSupportSockets: 4
-  passiveId: 
+  passive: {fileID: 0}
   supportRequiresAnyTags: []
   supportRequiresAllTags: []
   supportForbidsTags: []

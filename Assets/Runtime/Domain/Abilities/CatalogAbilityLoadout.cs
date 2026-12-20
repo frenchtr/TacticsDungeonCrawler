@@ -1,5 +1,5 @@
-using System;
 using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Items;
 
 namespace Tactics.Runtime.Domain.Abilities
 {
@@ -8,13 +8,13 @@ namespace Tactics.Runtime.Domain.Abilities
     /// </summary>
     public sealed class CatalogAbilityLoadout : IAbilityLoadout
     {
-        public string AbilityId { get; }
-        public string[] SupportIds { get; }
+        public IAbilityTemplate Ability { get; }
+        public IItemTemplate[] Supports { get; }
 
-        public CatalogAbilityLoadout(string abilityId, string[] supportIds)
+        public CatalogAbilityLoadout(IAbilityTemplate ability, IItemTemplate[] supports)
         {
-            this.AbilityId = abilityId ?? string.Empty;
-            this.SupportIds = TemplateLists.Copy(supportIds);
+            this.Ability = ability;
+            this.Supports = TemplateLists.Copy(supports);
         }
     }
 }

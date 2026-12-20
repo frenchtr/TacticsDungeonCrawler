@@ -5,6 +5,7 @@ using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Orbs;
 using Tactics.Runtime.Presentation.Cameras;
 using Tactics.Runtime.Presentation.Content;
@@ -31,13 +32,13 @@ namespace Tactics.Runtime.Presentation.Combat
         [SerializeField] private GameCatalogAsset catalogAsset;
 
         [Header("Encounter")]
-        [SerializeField] private string encounterId = "slice1";
+        [SerializeField] private EncounterTemplate encounter;
         [SerializeField] private bool showEncounterSelect = true;
         [SerializeField] private CombatRules rules = new CombatRules();
         [SerializeField] private float enemyStepDelay = 0.35f;
 
         private static string pendingScreen;
-        private static string replayEncounterId;
+        private static IEncounterTemplate replayEncounter;
         private static bool replayPending;
         private static PartyOrbLoadout replayOrbLoadout;
         private static PartyLoadout partyLoadout;
@@ -71,11 +72,11 @@ namespace Tactics.Runtime.Presentation.Combat
             this.cam.clearFlags = CameraClearFlags.SolidColor;
             this.cam.backgroundColor = ColorUtil.Hex("23201C");
 
-            if (replayPending && !string.IsNullOrEmpty(replayEncounterId))
+            if (replayPending && replayEncounter != null)
             {
                 replayPending = false;
                 this.pendingOrbLoadout = replayOrbLoadout;
-                this.StartCombat(replayEncounterId);
+                this.StartCombat(replayEncounter);
                 return;
             }
 
@@ -197,17 +198,17 @@ namespace Tactics.Runtime.Presentation.Combat
 
         private void StartSlice4Fight()
         {
-            this.BeginEncounter("slice4");
+            this.BeginEncounter(CatalogFind.Encounter(this.catalog, "slice4"));
         }
 
-        private void BeginEncounter(string selectedEncounterId)
+        private void BeginEncounter(IEncounterTemplate selectedEncounter)
         {
             this.hud.HideEncounterSelect();
             this.hud.HidePartyBuild();
             this.hud.HidePrepare();
-            replayEncounterId = selectedEncounterId;
-            this.encounterId = selectedEncounterId;
-            if (this.catalog.EncounterTemplates.TryGetValue(selectedEncounterId, out var encounter) && encounter.Builds)
+            replayEncounter = selectedEncounter;
+            this.encounter = selectedEncounter as EncounterTemplate;
+            if (selectedEncounter != null && selectedEncounter.Builds)
             {
                 if (partyLoadout == null)
                 {
@@ -216,43 +217,43 @@ namespace Tactics.Runtime.Presentation.Combat
                 }
 
                 this.pendingOrbLoadout = partyLoadout.Orbs;
-                this.StartCombat(selectedEncounterId);
+                this.StartCombat(selectedEncounter);
                 return;
             }
 
-            if (this.catalog.EncounterTemplates.TryGetValue(selectedEncounterId, out encounter) && encounter.Orbs)
+            if (selectedEncounter != null && selectedEncounter.Orbs)
             {
                 this.pendingOrbLoadout = partyLoadout != null ? partyLoadout.Orbs : PartyOrbLoadout.CreateSandbox(this.catalog);
-                this.StartCombat(selectedEncounterId);
+                this.StartCombat(selectedEncounter);
                 return;
             }
 
             this.pendingOrbLoadout = null;
-            this.StartCombat(selectedEncounterId);
+            this.StartCombat(selectedEncounter);
         }
 
         private void StartPendingCombat()
         {
             this.hud.HideOrbWorkshop();
             replayOrbLoadout = this.pendingOrbLoadout;
-            this.StartCombat(this.encounterId);
+            this.StartCombat(this.encounter);
         }
 
-        private void StartCombat(string selectedEncounterId)
+        private void StartCombat(IEncounterTemplate selectedEncounter)
         {
-            replayEncounterId = selectedEncounterId;
-            this.encounterId = selectedEncounterId;
+            replayEncounter = selectedEncounter;
+            this.encounter = selectedEncounter as EncounterTemplate;
             this.rewardsGranted = false;
             this.pendingReward = null;
             this.hud.HideAllShellScreens();
             PartyLoadout builds = null;
-            if (this.catalog.EncounterTemplates.TryGetValue(selectedEncounterId, out var encounter) && encounter.Builds)
+            if (selectedEncounter != null && selectedEncounter.Builds)
             {
                 builds = partyLoadout ?? PartyLoadout.CreateSandbox(this.catalog);
                 partyLoadout = builds;
             }
 
-            this.session = new CombatSession(selectedEncounterId, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout, builds);
+            this.session = new CombatSession(selectedEncounter, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout, builds);
             this.session.Build();
             this.session.Moved += this.OnMoved;
             this.session.AbilityUsed += this.OnAbilityUsed;
@@ -314,7 +315,7 @@ namespace Tactics.Runtime.Presentation.Combat
         private void ReturnToTitle()
         {
             pendingScreen = null;
-            replayEncounterId = null;
+            replayEncounter = null;
             replayOrbLoadout = null;
             replayPending = false;
             Time.timeScale = 1f;

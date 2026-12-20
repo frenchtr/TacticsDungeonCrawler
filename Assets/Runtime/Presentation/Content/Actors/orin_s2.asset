@@ -36,13 +36,13 @@ MonoBehaviour:
   moveRange: 4
   initiative: 4
   attackRange: 1
-  equipmentIds: []
-  passiveIds: []
-  startingAbilityOrbIds: []
+  equipment: []
+  passives: []
+  startingAbilityOrbs: []
   abilities:
-  - abilityId: s2_bolt
-    supportIds: []
-  - abilityId: s2_burst
-    supportIds: []
-  - abilityId: s2_snare
-    supportIds: []
+  - ability: {fileID: 11400000, guid: 26bc677d3d28af2a6bb7258cd1c10ae7, type: 2}
+    supports: []
+  - ability: {fileID: 11400000, guid: 9a5b874cd337db34ea3247c7b6e92471, type: 2}
+    supports: []
+  - ability: {fileID: 11400000, guid: d0b73f97d841fd6da8e873e6555a755e, type: 2}
+    supports: []

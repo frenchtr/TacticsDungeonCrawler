@@ -36,11 +36,11 @@ MonoBehaviour:
   moveRange: 4
   initiative: 4
   attackRange: 1
-  equipmentIds:
-  - emberwood_staff
-  - silk_robe
-  passiveIds: []
-  startingAbilityOrbIds:
-  - orb_fireball
-  - orb_frost_nova
+  equipment:
+  - {fileID: 11400000, guid: 74e893cc7aa686928802cdd2a8268b56, type: 2}
+  - {fileID: 11400000, guid: 0981d455ae888e8b6be51f722a25c054, type: 2}
+  passives: []
+  startingAbilityOrbs:
+  - {fileID: 11400000, guid: aa30232c83ff67750a28e0b1969d21e8, type: 2}
+  - {fileID: 11400000, guid: 8fac57724c15ad2ed9bd1bdb05a08dd1, type: 2}
   abilities: []

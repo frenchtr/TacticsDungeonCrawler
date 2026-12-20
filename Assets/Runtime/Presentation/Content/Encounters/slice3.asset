@@ -32,25 +32,25 @@ MonoBehaviour:
   orbs: 1
   builds: 0
   heroes:
-  - actorId: brakka_s3
+  - actor: {fileID: 11400000, guid: 90eab701ea2038177b2ccdbc8391f082, type: 2}
     x: -4
     z: 1
-  - actorId: iona_s3
+  - actor: {fileID: 11400000, guid: 32e0ff0a18a435377bd6169264ea4541, type: 2}
     x: -4
     z: 2
-  - actorId: vex_s3
+  - actor: {fileID: 11400000, guid: 805f243c2d50fae7da662964e94e9336, type: 2}
     x: -3
     z: 0
-  - actorId: orin_s3
+  - actor: {fileID: 11400000, guid: 5169fdc3d9c67e80392a540678cb4e1b, type: 2}
     x: -3
     z: 3
   enemies:
-  - actorId: bruiser
+  - actor: {fileID: 11400000, guid: 79e0c3df4fe3edf6589ba85aecb27742, type: 2}
     x: 3
     z: 0
-  - actorId: skirmisher
+  - actor: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
     x: 4
     z: -2
-  - actorId: skirmisher
+  - actor: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
     x: 3
     z: 2

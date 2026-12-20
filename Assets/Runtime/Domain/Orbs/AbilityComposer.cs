@@ -45,7 +45,7 @@ namespace Tactics.Runtime.Domain.Orbs
             int extraCasts = 0;
             float damageMult = 1f;
             var addedEffects = new List<IEffectTemplate>();
-            var supportIds = new List<string>();
+            var supportTemplates = new List<IItemTemplate>();
             var supportNames = new List<string>();
             var modifiers = new List<AbilityModifier>();
 
@@ -67,7 +67,7 @@ namespace Tactics.Runtime.Domain.Orbs
                     addedEffects.Add(support.PerkEffect);
                 }
 
-                supportIds.Add(support.Id);
+                supportTemplates.Add(support);
                 supportNames.Add(support.Name);
                 modifiers.Add(new AbilityModifier(support.Id, support.Name, "support"));
             }
@@ -83,7 +83,7 @@ namespace Tactics.Runtime.Domain.Orbs
                 modifiers,
                 supportNames);
 
-            return new ModifiedAbility(definition, runtime, supportIds, supportNames, compatibility);
+            return new ModifiedAbility(definition, runtime, supportTemplates, supportNames, compatibility);
         }
     }
 }

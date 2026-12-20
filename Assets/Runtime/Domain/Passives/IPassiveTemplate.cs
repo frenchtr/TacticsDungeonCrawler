@@ -1,3 +1,5 @@
+using Tactics.Runtime.Domain.Statuses;
+
 namespace Tactics.Runtime.Domain.Passives
 {
     /// <summary>
@@ -16,7 +18,7 @@ namespace Tactics.Runtime.Domain.Passives
         int OnKillActionPoints { get; }
         int TurnStartHeal { get; }
         int FirstSpellDiscount { get; }
-        string[] BonusVsStatusIds { get; }
+        IStatusTemplate[] BonusVsStatuses { get; }
         float BonusMultiplier { get; }
     }
 }

@@ -17,9 +17,9 @@ namespace Tactics.Tests.EditMode.Statuses
         {
             // Given
             var catalog = new GameCatalog();
-            IStatusTemplate bleed = catalog.StatusTemplates["bleed"];
+            IStatusTemplate bleed = CatalogFind.Status(catalog, "bleed");
             var runtime = new StatusRuntime();
-            var statuses = new Dictionary<string, Status>();
+            var statuses = new Dictionary<IStatusTemplate, Status>(TemplateIdentity<IStatusTemplate>.Instance);
 
             // When
             Status first = runtime.Apply(statuses, bleed, 3, 0, 4);
@@ -39,7 +39,7 @@ namespace Tactics.Tests.EditMode.Statuses
         {
             // Given
             var catalog = new GameCatalog();
-            IStatusTemplate bleed = catalog.StatusTemplates["bleed"];
+            IStatusTemplate bleed = CatalogFind.Status(catalog, "bleed");
             var runtime = new StatusRuntime();
             var statuses = new List<Status>();
             runtime.Apply(statuses, bleed, 3, 0, 1);
@@ -59,7 +59,7 @@ namespace Tactics.Tests.EditMode.Statuses
         {
             // Given
             var catalog = new GameCatalog();
-            IStatusTemplate burn = catalog.StatusTemplates["burn"];
+            IStatusTemplate burn = CatalogFind.Status(catalog, "burn");
             var runtime = new StatusRuntime();
             var statuses = new List<Status> { burn.Create(2, 0, 9) };
             int damageTaken = 0;
@@ -79,9 +79,9 @@ namespace Tactics.Tests.EditMode.Statuses
         {
             // Given
             var catalog = new GameCatalog();
-            IStatusTemplate burn = catalog.StatusTemplates["burn"];
+            IStatusTemplate burn = CatalogFind.Status(catalog, "burn");
             var runtime = new StatusRuntime();
-            var statuses = new Dictionary<string, Status>();
+            var statuses = new Dictionary<IStatusTemplate, Status>(TemplateIdentity<IStatusTemplate>.Instance);
             runtime.Apply(statuses, burn, 1, 0, 2);
 
             // When
@@ -101,9 +101,9 @@ namespace Tactics.Tests.EditMode.Statuses
             var runtime = new StatusRuntime();
             var statuses = new List<Status>
             {
-                catalog.StatusTemplates["stun"].Create(1, 0, 0),
-                catalog.StatusTemplates["root"].Create(1, 0, 0),
-                catalog.StatusTemplates["taunt"].Create(1, 0, 17)
+                CatalogFind.Status(catalog, "stun").Create(1, 0, 0),
+                CatalogFind.Status(catalog, "root").Create(1, 0, 0),
+                CatalogFind.Status(catalog, "taunt").Create(1, 0, 17)
             };
 
             // When
@@ -125,10 +125,10 @@ namespace Tactics.Tests.EditMode.Statuses
             var runtime = new StatusRuntime();
             var statuses = new List<Status>
             {
-                catalog.StatusTemplates["guard"].Create(1, 0, 1),
-                catalog.StatusTemplates["weaken"].Create(2, 0, 1),
-                catalog.StatusTemplates["shield"].Create(2, 12, 1),
-                catalog.StatusTemplates["stealth"].Create(2, 0, 1)
+                CatalogFind.Status(catalog, "guard").Create(1, 0, 1),
+                CatalogFind.Status(catalog, "weaken").Create(2, 0, 1),
+                CatalogFind.Status(catalog, "shield").Create(2, 12, 1),
+                CatalogFind.Status(catalog, "stealth").Create(2, 0, 1)
             };
 
             // When
@@ -154,11 +154,11 @@ namespace Tactics.Tests.EditMode.Statuses
             // Given
             var catalog = new GameCatalog();
             Actor actor = CreateActor(catalog, 3);
-            Status burn = catalog.StatusTemplates["burn"].Create(2, 0, 1);
+            Status burn = CatalogFind.Status(catalog, "burn").Create(2, 0, 1);
             var recorder = new RecordingEffect();
             burn.BindTickEffects(new IEffect[] { recorder });
             actor.AddStatus(burn);
-            var encounter = catalog.EncounterTemplates["slice1"];
+            var encounter = CatalogFind.Encounter(catalog, "slice1");
             var resolver = new EffectResolver(encounter, catalog, new CombatRandom((min, max) => min));
             var turns = new TurnFlow(encounter, new Dictionary<int, Actor>());
 
@@ -179,9 +179,9 @@ namespace Tactics.Tests.EditMode.Statuses
             // Given
             var catalog = new GameCatalog();
             Actor actor = CreateActor(catalog, 4);
-            IStatusTemplate shield = catalog.StatusTemplates["shield"];
+            IStatusTemplate shield = CatalogFind.Status(catalog, "shield");
             var recorder = new RecordingEffect();
-            var resolver = new EffectResolver(catalog.EncounterTemplates["slice1"], catalog, new CombatRandom((min, max) => min));
+            var resolver = new EffectResolver(CatalogFind.Encounter(catalog, "slice1"), catalog, new CombatRandom((min, max) => min));
             var runtime = new StatusRuntime();
 
             // When
@@ -193,16 +193,17 @@ namespace Tactics.Tests.EditMode.Statuses
             Assert.AreEqual(1, recorder.ApplyCount);
             Assert.AreEqual(EffectTrigger.OnStatusApply, recorder.LastTrigger);
             Assert.AreEqual(8, applied.Amount);
-            Assert.IsTrue(actor.HasStatus("shield"));
+            Assert.IsTrue(actor.HasStatus(CatalogFind.Status(catalog, "shield")));
         }
 
         [Test]
         public void GivenUnitWithBurn_WhenTurnBegins_ThenPlayPathStillAppliesDotThroughStatusEntities()
         {
             // Given
-            Actor bruiser = CreateEnemy();
+            var catalog = new GameCatalog();
+            Actor bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
             int hpBefore = bruiser.Hp;
-            bruiser.AddStatus("burn", 2, 0, 1);
+            bruiser.AddStatus(CatalogFind.Status(catalog, "burn"), 2, 0, 1);
 
             // When
             bool began = bruiser.BeginTurn(true);
@@ -210,7 +211,7 @@ namespace Tactics.Tests.EditMode.Statuses
             // Then
             Assert.IsTrue(began);
             Assert.AreEqual(hpBefore - 3, bruiser.Hp);
-            Assert.IsTrue(bruiser.HasStatus("burn"));
+            Assert.IsTrue(bruiser.HasStatus(CatalogFind.Status(catalog, "burn")));
             Assert.AreEqual(1, FindStatus(bruiser, "burn").Duration);
         }
 
@@ -218,9 +219,10 @@ namespace Tactics.Tests.EditMode.Statuses
         public void GivenUnitWithStunAndRoot_WhenTurnBegins_ThenControlFlagsAreSetFromStatusEntities()
         {
             // Given
-            Actor bruiser = CreateEnemy();
-            bruiser.AddStatus("stun", 1, 0, 2);
-            bruiser.AddStatus("root", 1, 0, 2);
+            var catalog = new GameCatalog();
+            Actor bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
+            bruiser.AddStatus(CatalogFind.Status(catalog, "stun"), 1, 0, 2);
+            bruiser.AddStatus(CatalogFind.Status(catalog, "root"), 1, 0, 2);
 
             // When
             bruiser.BeginTurn(true);
@@ -228,16 +230,17 @@ namespace Tactics.Tests.EditMode.Statuses
             // Then
             Assert.IsTrue(bruiser.IsStunnedNow);
             Assert.IsTrue(bruiser.IsRootedNow);
-            Assert.IsFalse(bruiser.HasStatus("stun"));
-            Assert.IsFalse(bruiser.HasStatus("root"));
+            Assert.IsFalse(bruiser.HasStatus(CatalogFind.Status(catalog, "stun")));
+            Assert.IsFalse(bruiser.HasStatus(CatalogFind.Status(catalog, "root")));
         }
 
         [Test]
         public void GivenStealthedUnit_WhenStealthIsRemoved_ThenDefinitionStealthFlagClears()
         {
             // Given
-            Actor rogue = CreateEnemy();
-            rogue.AddStatus("stealth", 2, 0, rogue.Uid);
+            var catalog = new GameCatalog();
+            Actor rogue = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
+            rogue.AddStatus(CatalogFind.Status(catalog, "stealth"), 2, 0, rogue.Uid);
 
             // When
             bool hadStealth = rogue.HasStealth();
@@ -246,16 +249,17 @@ namespace Tactics.Tests.EditMode.Statuses
             // Then
             Assert.IsTrue(hadStealth);
             Assert.IsFalse(rogue.HasStealth());
-            Assert.IsFalse(rogue.HasStatus("stealth"));
+            Assert.IsFalse(rogue.HasStatus(CatalogFind.Status(catalog, "stealth")));
         }
 
         [Test]
         public void GivenBurnWithBoundDamage_WhenUnitTurnBegins_ThenDotAppliesOnceThroughTheDamageStrategy()
         {
             // Given
-            Actor bruiser = CreateEnemy();
+            var catalog = new GameCatalog();
+            Actor bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
             int hpBefore = bruiser.Hp;
-            bruiser.AddStatus("burn", 2, 0, 1);
+            bruiser.AddStatus(CatalogFind.Status(catalog, "burn"), 2, 0, 1);
 
             // When
             bool began = bruiser.BeginTurn(true);
@@ -272,10 +276,11 @@ namespace Tactics.Tests.EditMode.Statuses
         public void GivenStackedBleed_WhenUnitTurnBegins_ThenDamageStrategyUsesStackCountOnce()
         {
             // Given
-            Actor bruiser = CreateEnemy();
+            var catalog = new GameCatalog();
+            Actor bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
             int hpBefore = bruiser.Hp;
-            bruiser.AddStatus("bleed", 3, 0, 1);
-            bruiser.AddStatus("bleed", 3, 0, 1);
+            bruiser.AddStatus(CatalogFind.Status(catalog, "bleed"), 3, 0, 1);
+            bruiser.AddStatus(CatalogFind.Status(catalog, "bleed"), 3, 0, 1);
 
             // When
             bruiser.BeginTurn(true);
@@ -290,10 +295,10 @@ namespace Tactics.Tests.EditMode.Statuses
         {
             // Given
             var catalog = new GameCatalog();
-            IEncounterTemplate encounter = catalog.EncounterTemplates["slice2a"];
+            IEncounterTemplate encounter = CatalogFind.Encounter(catalog, "slice2a");
             Actor bruiser = CreateEnemy(catalog, encounter);
             int hpBefore = bruiser.Hp;
-            bruiser.AddStatus("burn", 2, 0, 1);
+            bruiser.AddStatus(CatalogFind.Status(catalog, "burn"), 2, 0, 1);
             var units = new Dictionary<int, Actor> { [bruiser.Uid] = bruiser };
             var turns = new TurnFlow(encounter, units);
             turns.Register(bruiser);
@@ -311,12 +316,12 @@ namespace Tactics.Tests.EditMode.Statuses
         private static Actor CreateEnemy()
         {
             var catalog = new GameCatalog();
-            return CreateEnemy(catalog, catalog.EncounterTemplates["slice2a"]);
+            return CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
         }
 
         private static Actor CreateEnemy(GameCatalog catalog, IEncounterTemplate encounter)
         {
-            return catalog.ActorTemplates["bruiser"].Create(new ActorSpawn(
+            return CatalogFind.Actor(catalog, "bruiser").Create(new ActorSpawn(
                 11,
                 "enemy",
                 new HexCoord(0, 0),
@@ -328,13 +333,13 @@ namespace Tactics.Tests.EditMode.Statuses
 
         private static Actor CreateActor(GameCatalog catalog, int uid)
         {
-            IActorTemplate template = catalog.ActorTemplates["grunt"];
+            IActorTemplate template = CatalogFind.Actor(catalog, "grunt");
             var spawn = new ActorSpawn(
                 uid,
                 "enemy",
                 new HexCoord(0, 0),
                 new CombatRules(),
-                catalog.EncounterTemplates["slice1"],
+                CatalogFind.Encounter(catalog, "slice1"),
                 new CombatRandom((min, max) => min),
                 catalog);
             return template.Create(spawn);

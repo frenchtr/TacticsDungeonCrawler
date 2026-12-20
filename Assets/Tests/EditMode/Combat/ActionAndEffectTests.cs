@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Catalog;
 
 namespace Tactics.Tests.EditMode.Combat
 {
@@ -83,7 +84,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.IsTrue(warrior.HasStatus("guard"));
+            Assert.IsTrue(warrior.HasStatus(CatalogFind.Status(world.Session.Catalog, "guard")));
             Assert.Greater(warrior.ArmorValue(), armorBefore);
         }
 
@@ -104,7 +105,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.IsTrue(skirmisher.HasStatus("root"));
+            Assert.IsTrue(skirmisher.HasStatus(CatalogFind.Status(world.Session.Catalog, "root")));
         }
 
         [Test]

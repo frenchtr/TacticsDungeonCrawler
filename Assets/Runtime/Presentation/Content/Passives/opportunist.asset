@@ -24,9 +24,9 @@ MonoBehaviour:
   onKillActionPoints: 0
   turnStartHeal: 0
   firstSpellDiscount: 0
-  bonusVsStatusIds:
-  - stun
-  - root
-  - taunt
+  bonusVsStatuses:
+  - {fileID: 11400000, guid: 4445cca2fd6957159a8322cb41edf9c6, type: 2}
+  - {fileID: 11400000, guid: 0c4d25a5ed2af953db53b18ff800e92f, type: 2}
+  - {fileID: 11400000, guid: 44fdd383dc485144985d72ee17c5cda9, type: 2}
   bonusMultiplier: 1.5
   effects: []

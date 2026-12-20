@@ -36,11 +36,11 @@ MonoBehaviour:
   moveRange: 4
   initiative: 3
   attackRange: 1
-  equipmentIds:
-  - serrated_blade
-  - bulwark_plate
-  passiveIds: []
-  startingAbilityOrbIds:
-  - orb_taunt
-  - orb_heavy_strike
+  equipment:
+  - {fileID: 11400000, guid: 13105358bbffdc392b6b1dfbfedc5944, type: 2}
+  - {fileID: 11400000, guid: 46cc5f76b3a7a2b8499afe0e010d7631, type: 2}
+  passives: []
+  startingAbilityOrbs:
+  - {fileID: 11400000, guid: 4ec0c784f8657d6e6bac8c860f134bb9, type: 2}
+  - {fileID: 11400000, guid: 3c2e1aa30743d89018fa5639c3ed1c85, type: 2}
   abilities: []

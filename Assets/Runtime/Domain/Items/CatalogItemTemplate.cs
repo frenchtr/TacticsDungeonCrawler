@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
+using Tactics.Runtime.Domain.Passives;
 
 namespace Tactics.Runtime.Domain.Items
 {
@@ -46,9 +47,9 @@ namespace Tactics.Runtime.Domain.Items
         public IEffectTemplate PerkEffect { get; }
         public IReadOnlyList<IEffectTemplate> PerkEffects { get; }
         public IReadOnlyList<IEffectTemplate> UseEffects { get; }
-        public string GrantedAbilityId { get; }
+        public IAbilityTemplate GrantedAbility { get; }
         public int MaxSupportSockets { get; }
-        public string PassiveId { get; }
+        public IPassiveTemplate Passive { get; }
         public string[] SupportRequiresAnyTags { get; }
         public string[] SupportRequiresAllTags { get; }
         public string[] SupportForbidsTags { get; }
@@ -101,9 +102,9 @@ namespace Tactics.Runtime.Domain.Items
             float perkDamageMultiplier = 1f,
             IReadOnlyList<IEffectTemplate> perkEffects = null,
             IReadOnlyList<IEffectTemplate> useEffects = null,
-            string grantedAbilityId = "",
+            IAbilityTemplate grantedAbility = null,
             int maxSupportSockets = 0,
-            string passiveId = "",
+            IPassiveTemplate passive = null,
             string[] supportRequiresAnyTags = null,
             string[] supportRequiresAllTags = null,
             string[] supportForbidsTags = null,
@@ -155,9 +156,9 @@ namespace Tactics.Runtime.Domain.Items
             this.PerkEffect = perkEffect;
             this.PerkEffects = CopyEffects(perkEffects, perkEffect);
             this.UseEffects = CopyEffects(useEffects, null);
-            this.GrantedAbilityId = grantedAbilityId ?? string.Empty;
+            this.GrantedAbility = grantedAbility;
             this.MaxSupportSockets = maxSupportSockets < 0 ? 0 : maxSupportSockets;
-            this.PassiveId = passiveId ?? string.Empty;
+            this.Passive = passive;
             this.SupportRequiresAnyTags = TemplateLists.Copy(supportRequiresAnyTags);
             this.SupportRequiresAllTags = TemplateLists.Copy(supportRequiresAllTags);
             this.SupportForbidsTags = TemplateLists.Copy(supportForbidsTags);

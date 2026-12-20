@@ -1,3 +1,5 @@
+using Tactics.Runtime.Domain.Items;
+
 namespace Tactics.Runtime.Presentation.Hud
 {
     /// <summary>
@@ -6,13 +8,14 @@ namespace Tactics.Runtime.Presentation.Hud
     public sealed class OrbDropTarget
     {
         public string Kind { get; }
-        public string AbilityOrbId { get; }
+        public IItemTemplate AbilityOrb { get; }
+        public string AbilityOrbId => this.AbilityOrb != null ? this.AbilityOrb.Id : string.Empty;
         public bool IsEmpty { get; }
 
-        public OrbDropTarget(string kind, string abilityOrbId, bool isEmpty)
+        public OrbDropTarget(string kind, IItemTemplate abilityOrb, bool isEmpty)
         {
             this.Kind = kind;
-            this.AbilityOrbId = abilityOrbId;
+            this.AbilityOrb = abilityOrb;
             this.IsEmpty = isEmpty;
         }
     }

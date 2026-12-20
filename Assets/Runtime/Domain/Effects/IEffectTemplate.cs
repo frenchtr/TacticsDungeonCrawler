@@ -1,4 +1,5 @@
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Statuses;
 
 namespace Tactics.Runtime.Domain.Effects
 {
@@ -14,6 +15,6 @@ namespace Tactics.Runtime.Domain.Effects
         int Duration { get; }
         int Amount { get; }
         StatKind Stat { get; }
-        string StatusId { get; }
+        IStatusTemplate Status { get; }
     }
 }

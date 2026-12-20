@@ -15,7 +15,7 @@ namespace Tactics.Tests.EditMode.Items
         {
             // Given
             var catalog = new GameCatalog();
-            IItemTemplate template = catalog.ItemTemplates["iron_sword"];
+            IItemTemplate template = CatalogFind.Item(catalog, "iron_sword");
 
             // When
             Item item = template.Create();
@@ -38,7 +38,7 @@ namespace Tactics.Tests.EditMode.Items
             var catalog = new GameCatalog();
 
             // When
-            Item bow = catalog.ItemTemplates["oak_bow"].Create();
+            Item bow = CatalogFind.Item(catalog, "oak_bow").Create();
 
             // Then
             Assert.AreEqual(5, bow.Range);
@@ -53,7 +53,7 @@ namespace Tactics.Tests.EditMode.Items
             var catalog = new GameCatalog();
 
             // When
-            Item potion = catalog.ItemTemplates["health_potion"].Create();
+            Item potion = CatalogFind.Item(catalog, "health_potion").Create();
 
             // Then
             Assert.AreEqual(ItemKind.Consumable, potion.Kind);
@@ -67,7 +67,7 @@ namespace Tactics.Tests.EditMode.Items
         {
             // Given
             var catalog = new GameCatalog();
-            Item potion = catalog.ItemTemplates["health_potion"].Create();
+            Item potion = CatalogFind.Item(catalog, "health_potion").Create();
             potion.SetStackCount(2);
 
             // When
@@ -81,14 +81,14 @@ namespace Tactics.Tests.EditMode.Items
             Assert.IsFalse(thirdUse.IsCompatible);
             Assert.AreEqual(0, potion.StackCount);
             Assert.IsTrue(potion.IsSpent);
-            Assert.AreEqual(1, catalog.ItemTemplates["health_potion"].Create().StackCount);
+            Assert.AreEqual(1, CatalogFind.Item(catalog, "health_potion").Create().StackCount);
         }
 
         [Test]
         public void GivenIronSword_WhenConsumed_ThenUseIsRejected()
         {
             // Given
-            Item sword = new GameCatalog().ItemTemplates["iron_sword"].Create();
+            Item sword = CatalogFind.Item(new GameCatalog(), "iron_sword").Create();
 
             // When
             var result = sword.TryConsume();
@@ -105,8 +105,8 @@ namespace Tactics.Tests.EditMode.Items
             var catalog = new GameCatalog();
 
             // When
-            Item blade = catalog.ItemTemplates["serrated_blade"].Create();
-            IItemTemplate template = catalog.ItemTemplates["serrated_blade"];
+            Item blade = CatalogFind.Item(catalog, "serrated_blade").Create();
+            IItemTemplate template = CatalogFind.Item(catalog, "serrated_blade");
 
             // Then
             Assert.AreEqual(EquipmentPerkKind.AbilityMod, blade.PerkKind);
@@ -114,10 +114,10 @@ namespace Tactics.Tests.EditMode.Items
             Assert.AreEqual(1, blade.Perk.Effects.Count);
             Assert.AreSame(template.PerkEffect, blade.Perk.Effects[0]);
             Assert.AreEqual(EffectKind.Status, blade.Perk.Effects[0].Kind);
-            Assert.AreEqual("bleed", blade.Perk.Effects[0].StatusId);
+            Assert.AreEqual("bleed", blade.Perk.Effects[0].Status.Id);
             Assert.AreEqual(3, blade.Perk.Effects[0].Duration);
-            Assert.IsTrue(catalog.EffectTemplates.ContainsKey("serrated_blade:perk"));
-            Assert.AreSame(catalog.EffectTemplates["serrated_blade:perk"], template.PerkEffect);
+            Assert.IsTrue(CatalogFind.Effect(catalog, "serrated_blade:perk") != null);
+            Assert.AreSame(CatalogFind.Effect(catalog, "serrated_blade:perk"), template.PerkEffect);
             Assert.AreEqual(1, blade.GetTriggeredEffects(EffectTrigger.OnAbilityHit).Count);
             Assert.AreEqual(0, blade.GetTriggeredEffects(EffectTrigger.OnItemUse).Count);
         }
@@ -127,9 +127,9 @@ namespace Tactics.Tests.EditMode.Items
         {
             // Given
             var catalog = new GameCatalog();
-            Item blade = catalog.ItemTemplates["serrated_blade"].Create();
-            Ability melee = catalog.AbilityTemplates["cleave"].Create();
-            Ability heal = catalog.AbilityTemplates["s3_healing_light"].Create();
+            Item blade = CatalogFind.Item(catalog, "serrated_blade").Create();
+            Ability melee = CatalogFind.Ability(catalog, "cleave").Create();
+            Ability heal = CatalogFind.Ability(catalog, "s3_healing_light").Create();
 
             // When
             bool meleeMatch = blade.MatchesAbility(melee);
@@ -147,12 +147,12 @@ namespace Tactics.Tests.EditMode.Items
             var catalog = new GameCatalog();
 
             // When
-            Item pendant = catalog.ItemTemplates["pendant_mercy"].Create();
+            Item pendant = CatalogFind.Item(catalog, "pendant_mercy").Create();
 
             // Then
             Assert.AreEqual(EquipmentPerkKind.AbilityMod, pendant.PerkKind);
             Assert.AreEqual("Mercy", pendant.Perk.Name);
-            Assert.AreEqual("shield", pendant.Perk.Effects[0].StatusId);
+            Assert.AreEqual("shield", pendant.Perk.Effects[0].Status.Id);
             Assert.AreEqual(4, pendant.Perk.Effects[0].Amount);
             Assert.IsTrue(pendant.Perk.MatchesTags(new[] { "heal" }));
             Assert.IsFalse(pendant.Perk.MatchesTags(new[] { "melee" }));
@@ -165,8 +165,8 @@ namespace Tactics.Tests.EditMode.Items
             var catalog = new GameCatalog();
 
             // When
-            Item plate = catalog.ItemTemplates["bulwark_plate"].Create();
-            IItemTemplate authored = catalog.ItemTemplates["bulwark_plate"];
+            Item plate = CatalogFind.Item(catalog, "bulwark_plate").Create();
+            IItemTemplate authored = CatalogFind.Item(catalog, "bulwark_plate");
 
             // Then
             Assert.AreEqual(EquipmentPerkKind.AbilityMod, plate.PerkKind);
@@ -185,7 +185,7 @@ namespace Tactics.Tests.EditMode.Items
             var catalog = new GameCatalog();
 
             // When
-            Item edge = catalog.ItemTemplates["hunter_edge"].Create();
+            Item edge = CatalogFind.Item(catalog, "hunter_edge").Create();
 
             // Then
             Assert.AreEqual(EquipmentPerkKind.BonusVsControlled, edge.PerkKind);
@@ -200,7 +200,7 @@ namespace Tactics.Tests.EditMode.Items
             var catalog = new GameCatalog();
 
             // When
-            Item axe = catalog.ItemTemplates["executioner_axe"].Create();
+            Item axe = CatalogFind.Item(catalog, "executioner_axe").Create();
 
             // Then
             Assert.AreEqual(EquipmentPerkKind.BonusVsLowHealth, axe.PerkKind);
@@ -214,7 +214,7 @@ namespace Tactics.Tests.EditMode.Items
             var catalog = new GameCatalog();
 
             // When
-            Item mail = catalog.ItemTemplates["aegis_mail"].Create();
+            Item mail = CatalogFind.Item(catalog, "aegis_mail").Create();
 
             // Then
             Assert.AreEqual(EquipmentPerkKind.DefensiveAbilityBonus, mail.PerkKind);
@@ -228,7 +228,7 @@ namespace Tactics.Tests.EditMode.Items
             var catalog = new GameCatalog();
 
             // When
-            Item band = catalog.ItemTemplates["focus_band"].Create();
+            Item band = CatalogFind.Item(catalog, "focus_band").Create();
             var afterHeal = band.GetTriggeredEffects(EffectTrigger.OnAfterHeal);
 
             // Then
@@ -241,8 +241,8 @@ namespace Tactics.Tests.EditMode.Items
             Assert.AreEqual(3, afterHeal[0].Max);
             Assert.AreEqual(EffectKind.GainAP, afterHeal[1].Kind);
             Assert.AreEqual(1, afterHeal[1].Amount);
-            Assert.IsTrue(catalog.EffectTemplates.ContainsKey("focus_band:after-heal"));
-            Assert.IsTrue(catalog.EffectTemplates.ContainsKey("focus_band:after-heal-ap"));
+            Assert.IsTrue(CatalogFind.Effect(catalog, "focus_band:after-heal") != null);
+            Assert.IsTrue(CatalogFind.Effect(catalog, "focus_band:after-heal-ap") != null);
             Assert.AreEqual(0, band.GetTriggeredEffects(EffectTrigger.OnAbilityHit).Count);
         }
 
@@ -251,7 +251,7 @@ namespace Tactics.Tests.EditMode.Items
         {
             // Given
             var catalog = new GameCatalog();
-            IItemTemplate template = catalog.ItemTemplates["iron_sword"];
+            IItemTemplate template = CatalogFind.Item(catalog, "iron_sword");
             int templateStr = template.Str;
             Item item = template.Create();
 
@@ -270,9 +270,9 @@ namespace Tactics.Tests.EditMode.Items
             // Given
             var catalog = new GameCatalog();
             var slots = new ItemSlots();
-            Item sword = catalog.ItemTemplates["iron_sword"].Create();
-            Item vest = catalog.ItemTemplates["chain_vest"].Create();
-            Item bow = catalog.ItemTemplates["oak_bow"].Create();
+            Item sword = CatalogFind.Item(catalog, "iron_sword").Create();
+            Item vest = CatalogFind.Item(catalog, "chain_vest").Create();
+            Item bow = CatalogFind.Item(catalog, "oak_bow").Create();
 
             // When
             var swordEquip = slots.TryEquip(sword, out var firstPrevious);
@@ -301,7 +301,7 @@ namespace Tactics.Tests.EditMode.Items
         {
             // Given
             var slots = new ItemSlots();
-            Item potion = new GameCatalog().ItemTemplates["health_potion"].Create();
+            Item potion = CatalogFind.Item(new GameCatalog(), "health_potion").Create();
 
             // When
             var result = slots.TryEquip(potion, out var previous);
@@ -317,7 +317,7 @@ namespace Tactics.Tests.EditMode.Items
         {
             // Given
             var catalog = new GameCatalog();
-            IItemTemplate orb = catalog.ItemTemplates["orb_fireball"];
+            IItemTemplate orb = CatalogFind.Item(catalog, "orb_fireball");
 
             // When
             Item item = orb.Create();
@@ -325,10 +325,10 @@ namespace Tactics.Tests.EditMode.Items
             // Then
             Assert.AreEqual(ItemKind.AbilityGrant, item.Kind);
             Assert.AreEqual(ItemSlot.Ability, item.ItemSlot);
-            Assert.AreEqual("s3_fireball", item.GrantedAbilityId);
+            Assert.AreEqual("s3_fireball", item.GrantedAbility.Id);
             Assert.AreEqual(4, item.MaxSupportSockets);
             Assert.IsFalse(item.CanEquipToEquipmentSlot);
-            Assert.AreEqual(ItemKind.AbilityGrant, catalog.ItemTemplates["orb_fireball"].Kind);
+            Assert.AreEqual(ItemKind.AbilityGrant, CatalogFind.Item(catalog, "orb_fireball").Kind);
         }
 
         [Test]
@@ -336,7 +336,7 @@ namespace Tactics.Tests.EditMode.Items
         {
             // Given
             var catalog = new GameCatalog();
-            IItemTemplate support = catalog.ItemTemplates["support_burning"];
+            IItemTemplate support = CatalogFind.Item(catalog, "support_burning");
 
             // When
             Item item = support.Create();
@@ -345,8 +345,8 @@ namespace Tactics.Tests.EditMode.Items
             Assert.AreEqual(ItemKind.SupportSocket, item.Kind);
             Assert.AreEqual(ItemSlot.Support, item.ItemSlot);
             Assert.AreEqual(1, item.Perk.Effects.Count);
-            Assert.AreEqual("burn", item.Perk.Effects[0].StatusId);
-            Assert.AreEqual(ItemKind.SupportSocket, catalog.ItemTemplates["support_burning"].Kind);
+            Assert.AreEqual("burn", item.Perk.Effects[0].Status.Id);
+            Assert.AreEqual(ItemKind.SupportSocket, CatalogFind.Item(catalog, "support_burning").Kind);
         }
 
         [Test]
@@ -355,12 +355,12 @@ namespace Tactics.Tests.EditMode.Items
             // Given
             var catalog = new GameCatalog();
             var loadout = new AbilityGrantLoadout();
-            Item fireball = catalog.ItemTemplates["orb_fireball"].Create();
-            Item burning = catalog.ItemTemplates["support_burning"].Create();
+            Item fireball = CatalogFind.Item(catalog, "orb_fireball").Create();
+            Item burning = CatalogFind.Item(catalog, "support_burning").Create();
 
             // When
             var granted = loadout.TryGrant(fireball);
-            var linked = loadout.TryLinkSupport("orb_fireball", burning);
+            var linked = loadout.TryLinkSupport(CatalogFind.Item(catalog, "orb_fireball"), burning);
 
             // Then
             Assert.IsTrue(granted.IsCompatible, granted.Reason);
@@ -376,11 +376,11 @@ namespace Tactics.Tests.EditMode.Items
             // Given
             var catalog = new GameCatalog();
             var loadout = new AbilityGrantLoadout();
-            loadout.TryGrant(catalog.ItemTemplates["orb_fireball"].Create());
-            loadout.TryGrant(catalog.ItemTemplates["orb_frost_nova"].Create());
-            loadout.TryGrant(catalog.ItemTemplates["orb_heavy_strike"].Create());
-            loadout.TryGrant(catalog.ItemTemplates["orb_challenge"].Create());
-            Item extra = catalog.ItemTemplates["orb_healing_light"].Create();
+            loadout.TryGrant(CatalogFind.Item(catalog, "orb_fireball").Create());
+            loadout.TryGrant(CatalogFind.Item(catalog, "orb_frost_nova").Create());
+            loadout.TryGrant(CatalogFind.Item(catalog, "orb_heavy_strike").Create());
+            loadout.TryGrant(CatalogFind.Item(catalog, "orb_challenge").Create());
+            Item extra = CatalogFind.Item(catalog, "orb_healing_light").Create();
 
             // When
             var result = loadout.TryGrant(extra);
@@ -398,17 +398,17 @@ namespace Tactics.Tests.EditMode.Items
             var loadout = new PassiveItemLoadout();
 
             // When
-            Item item = catalog.ItemTemplates["passive_vitality"].Create();
+            Item item = CatalogFind.Item(catalog, "passive_vitality").Create();
             var assigned = loadout.TryAssign(item);
 
             // Then
             Assert.AreEqual(ItemKind.PassiveOrb, item.Kind);
             Assert.AreEqual(ItemSlot.Passive, item.ItemSlot);
-            Assert.AreEqual("passive_vitality", item.PassiveId);
+            Assert.AreEqual("passive_vitality", item.Passive.Id);
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
             Assert.AreEqual(1, loadout.PassiveItems.Count);
-            Assert.IsTrue(catalog.PassiveTemplates.ContainsKey("passive_vitality"));
-            Assert.AreEqual(ItemKind.PassiveOrb, catalog.ItemTemplates["passive_vitality"].Kind);
+            Assert.IsTrue(CatalogFind.Passive(catalog, "passive_vitality") != null);
+            Assert.AreEqual(ItemKind.PassiveOrb, CatalogFind.Item(catalog, "passive_vitality").Kind);
         }
 
         [Test]
@@ -419,16 +419,16 @@ namespace Tactics.Tests.EditMode.Items
 
             // When
             var loadout = PartyLoadout.CreateSandbox(catalog);
-            var build = loadout.Evaluate("brakka_s4");
+            var build = loadout.Evaluate(CatalogFind.Actor(catalog, "brakka_s4"));
 
             // Then
-            Assert.AreEqual("iron_sword", loadout.EquippedItemId("brakka_s4", EquipmentSlot.Weapon));
-            Assert.AreEqual("chain_vest", loadout.EquippedItemId("brakka_s4", EquipmentSlot.Armor));
-            Assert.GreaterOrEqual(loadout.EquipmentCount("health_potion"), 1);
-            Assert.IsTrue(build.PassiveOrbIds.Contains("passive_vitality"));
-            Assert.IsTrue(catalog.ItemTemplates.ContainsKey("orb_heavy_strike"));
-            Assert.Greater(loadout.Orbs.Character("brakka_s4").AbilityOrbs.Count, 0);
-            Assert.IsNotNull(catalog.ItemTemplates["serrated_blade"].PerkEffect);
+            Assert.AreEqual("iron_sword", loadout.EquippedItem(CatalogFind.Actor(catalog, "brakka_s4"), EquipmentSlot.Weapon)?.Id);
+            Assert.AreEqual("chain_vest", loadout.EquippedItem(CatalogFind.Actor(catalog, "brakka_s4"), EquipmentSlot.Armor)?.Id);
+            Assert.GreaterOrEqual(loadout.EquipmentCount(CatalogFind.Item(catalog, "health_potion")), 1);
+            Assert.IsTrue(build.PassiveOrbs.Contains(CatalogFind.Passive(catalog, "passive_vitality")));
+            Assert.IsTrue(CatalogFind.Item(catalog, "orb_heavy_strike") != null);
+            Assert.Greater(loadout.Orbs.Character(CatalogFind.Actor(catalog, "brakka_s4")).AbilityOrbs.Count, 0);
+            Assert.IsNotNull(CatalogFind.Item(catalog, "serrated_blade").PerkEffect);
         }
 
         [Test]
@@ -439,13 +439,13 @@ namespace Tactics.Tests.EditMode.Items
 
             // When
             GameCatalog catalog = GameCatalog.FromTemplates(source.CreateTemplateSet());
-            Item plate = catalog.ItemTemplates["bulwark_plate"].Create();
-            Item blade = catalog.ItemTemplates["serrated_blade"].Create();
+            Item plate = CatalogFind.Item(catalog, "bulwark_plate").Create();
+            Item blade = CatalogFind.Item(catalog, "serrated_blade").Create();
 
             // Then
             Assert.AreEqual(1, plate.Perk.Duration);
-            Assert.AreEqual("bleed", blade.Perk.Effects[0].StatusId);
-            Assert.AreEqual(5, catalog.ItemTemplates["oak_bow"].Range);
+            Assert.AreEqual("bleed", blade.Perk.Effects[0].Status.Id);
+            Assert.AreEqual(5, CatalogFind.Item(catalog, "oak_bow").Range);
         }
     }
 }

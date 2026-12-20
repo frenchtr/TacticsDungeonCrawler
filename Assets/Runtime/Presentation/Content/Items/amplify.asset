@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0271082a9e4ab05e99007042923041a6, type: 3}
+  m_Name: amplify
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
+  id: amplify
+  displayName: Amplify
+  slot: support
+  description: +1 area radius, +1 AP cost
+  icon: {fileID: 0}
+  str: 0
+  dex: 0
+  intel: 0
+  con: 0
+  wis: 0
+  armor: 0
+  maxHp: 0
+  damage: 0
+  critChance: 0
+  range: 0
+  isUsable: 0
+  isConsumable: 0
+  slotKind: 2
+  kind: 3
+  itemSlot: 5
+  perkKind: 0
+  perkAmount: 0
+  perkActionPoints: 0
+  perkMultiplier: 1
+  perkName: Amplify
+  perkDescription: +1 area radius, +1 AP cost
+  perkRequires:
+  - aoe
+  perkAbilityActionPoints: 1
+  perkRange: 0
+  perkAreaRadius: 1
+  perkProjectiles: 0
+  perkDuration: 0
+  perkDamageMultiplier: 1
+  perkEffect: {fileID: 0}
+  perkEffects: []
+  useEffects: []
+  grantedAbility: {fileID: 0}
+  maxSupportSockets: 0
+  passive: {fileID: 0}
+  supportRequiresAnyTags:
+  - aoe
+  supportRequiresAllTags: []
+  supportForbidsTags: []
+  supportRequiresArea: 0
+  supportRequiresDamage: 0
+  supportRequiresHeal: 0
+  supportRequiresPositiveRange: 0
+  supportRequiresRepeatableEffects: 0
+  supportUniquePerAbility: 0
+  supportActionPoints: 1
+  supportRange: 0
+  supportAreaRadius: 1
+  supportExtraCasts: 0
+  supportDuration: 0
+  supportDamageMultiplier: 1

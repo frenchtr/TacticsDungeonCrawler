@@ -29,7 +29,7 @@ namespace Tactics.Runtime.Domain.Orbs
                 sb.Append("\nSupports: ").Append(string.Join(", ", modified.LinkedSupportNames));
             }
 
-            for (int i = 0; i < modified.LinkedSupportIds.Count; i++)
+            for (int i = 0; i < modified.LinkedSupports.Count; i++)
             {
                 var result = i < modified.Compatibility.Count ? modified.Compatibility[i] : CompatibilityResult.Compatible();
                 sb.Append("\n- ").Append(modified.LinkedSupportNames[i]).Append(": ");
@@ -55,11 +55,7 @@ namespace Tactics.Runtime.Domain.Orbs
                 }
                 else if (effect.Kind == EffectKind.Status)
                 {
-                    string statusName = effect.StatusId;
-                    if (catalog != null && catalog.StatusTemplates.TryGetValue(effect.StatusId, out var status))
-                    {
-                        statusName = status.Name;
-                    }
+                    string statusName = effect.Status != null ? effect.Status.Name : "status";
 
                     sb.Append(" ").Append(statusName).Append(" (").Append(effect.Duration + ability.DurationBonus).Append(")");
                 }

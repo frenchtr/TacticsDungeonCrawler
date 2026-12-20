@@ -36,7 +36,7 @@ MonoBehaviour:
   moveRange: 3
   initiative: 5
   attackRange: 6
-  equipmentIds: []
-  passiveIds: []
-  startingAbilityOrbIds: []
+  equipment: []
+  passives: []
+  startingAbilityOrbs: []
   abilities: []

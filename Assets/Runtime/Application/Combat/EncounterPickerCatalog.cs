@@ -19,46 +19,56 @@ namespace Tactics.Runtime.Application.Combat
             "prototype"
         };
 
-        public static List<string> OrderedIds(GameCatalog catalog)
+        public static List<IEncounterTemplate> Ordered(GameCatalog catalog)
         {
-            var ids = new List<string>();
+            var encounters = new List<IEncounterTemplate>();
             if (catalog == null)
             {
-                return ids;
+                return encounters;
             }
 
             for (int i = 0; i < PreferredOrder.Length; i++)
             {
-                if (catalog.EncounterTemplates.ContainsKey(PreferredOrder[i]))
+                IEncounterTemplate preferred = CatalogFind.Encounter(catalog, PreferredOrder[i]);
+                if (preferred != null)
                 {
-                    ids.Add(PreferredOrder[i]);
+                    encounters.Add(preferred);
                 }
             }
 
-            foreach (var pair in catalog.EncounterTemplates)
+            for (int i = 0; i < catalog.EncounterTemplates.Count; i++)
             {
-                if (!ids.Contains(pair.Key))
+                IEncounterTemplate encounter = catalog.EncounterTemplates[i];
+                if (encounter != null && !Contains(encounters, encounter))
                 {
-                    ids.Add(pair.Key);
+                    encounters.Add(encounter);
                 }
             }
 
-            return ids;
+            return encounters;
         }
 
-        public static string ButtonLabel(GameCatalog catalog, string encounterId)
+        public static string ButtonLabel(IEncounterTemplate encounter)
         {
-            if (catalog == null || string.IsNullOrEmpty(encounterId))
+            if (encounter == null)
             {
-                return encounterId ?? string.Empty;
+                return string.Empty;
             }
 
-            if (catalog.EncounterTemplates.TryGetValue(encounterId, out IEncounterTemplate template))
+            return encounter.Id + ": " + encounter.Name;
+        }
+
+        private static bool Contains(List<IEncounterTemplate> encounters, IEncounterTemplate encounter)
+        {
+            for (int i = 0; i < encounters.Count; i++)
             {
-                return encounterId + ": " + template.Name;
+                if (TemplateIdentity<IEncounterTemplate>.Same(encounters[i], encounter))
+                {
+                    return true;
+                }
             }
 
-            return encounterId;
+            return false;
         }
     }
 }

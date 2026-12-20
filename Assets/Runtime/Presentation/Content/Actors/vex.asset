@@ -36,18 +36,18 @@ MonoBehaviour:
   moveRange: 6
   initiative: 7
   attackRange: 1
-  equipmentIds:
-  - viper_fang
-  - leather_coat
-  passiveIds:
-  - opportunist
-  startingAbilityOrbIds: []
+  equipment:
+  - {fileID: 11400000, guid: b6b6c98a87ffd7ed095168ce010f9043, type: 2}
+  - {fileID: 11400000, guid: 7bb98f077bcad9f0bb14495d600d9897, type: 2}
+  passives:
+  - {fileID: 11400000, guid: ff98dca298c50193385c161293bf3973, type: 2}
+  startingAbilityOrbs: []
   abilities:
-  - abilityId: knives
-    supportIds:
-    - reach
-    - enfeeble
-  - abilityId: shadowstep
-    supportIds: []
-  - abilityId: kidney_shot
-    supportIds: []
+  - ability: {fileID: 11400000, guid: 1b4a042952497f2f19a4ef59698528b1, type: 2}
+    supports:
+    - {fileID: 11400000, guid: f070ea63d5c51917b9f991bef3557983, type: 2}
+    - {fileID: 11400000, guid: c596a51617ef8a3ab9bb447d4f0cfbc4, type: 2}
+  - ability: {fileID: 11400000, guid: 470b8ecbb0e1113d68ced3520fb5c154, type: 2}
+    supports: []
+  - ability: {fileID: 11400000, guid: 5e93ce9e13f60cca78d5f4511518e7c0, type: 2}
+    supports: []

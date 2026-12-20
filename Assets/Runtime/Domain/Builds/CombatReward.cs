@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Passives;
 
 namespace Tactics.Runtime.Domain.Builds
 {
@@ -9,87 +11,98 @@ namespace Tactics.Runtime.Domain.Builds
     /// </summary>
     public sealed class CombatReward
     {
-        private static readonly string[] VictoryEquipment =
-        {
-            "hunter_edge", "aegis_mail", "focus_band", "serrated_blade", "executioner_axe",
-            "oak_bow", "war_hammer", "bulwark_plate", "scout_cloak", "luck_charm", "silk_robe"
-        };
-
-        private static readonly string[] VictoryPassives =
-        {
-            "passive_executioner", "passive_opportunist", "passive_momentum", "passive_retaliation",
-            "passive_ironhide", "passive_focus", "passive_precision"
-        };
-
-        private static readonly string[] DefeatEquipment =
-        {
-            "leather_coat", "scout_cloak", "iron_ring", "luck_charm"
-        };
-
-        private static readonly string[] DefeatPassives =
-        {
-            "passive_renewal", "passive_vitality", "passive_ironhide"
-        };
-
         public string Title { get; }
-        public List<string> EquipmentIds { get; }
-        public List<string> PassiveOrbIds { get; }
+        public List<IItemTemplate> Equipment { get; }
+        public List<IPassiveTemplate> PassiveOrbs { get; }
 
-        public CombatReward(string title, List<string> equipmentIds, List<string> passiveOrbIds)
+        public CombatReward(string title, List<IItemTemplate> equipment, List<IPassiveTemplate> passiveOrbs)
         {
             this.Title = title;
-            this.EquipmentIds = equipmentIds ?? new List<string>();
-            this.PassiveOrbIds = passiveOrbIds ?? new List<string>();
+            this.Equipment = equipment ?? new List<IItemTemplate>();
+            this.PassiveOrbs = passiveOrbs ?? new List<IPassiveTemplate>();
         }
 
-        public static CombatReward VictoryGrant()
+        public static CombatReward VictoryGrant(GameCatalog catalog)
         {
-            return Roll(null, true, new CombatRandom((min, max) => min));
+            return Roll(catalog, true, new CombatRandom((min, max) => min));
         }
 
-        public static CombatReward DefeatGrant()
+        public static CombatReward DefeatGrant(GameCatalog catalog)
         {
-            return Roll(null, false, new CombatRandom((min, max) => min));
+            return Roll(catalog, false, new CombatRandom((min, max) => min));
         }
 
         public static CombatReward Roll(GameCatalog catalog, bool victory, CombatRandom random)
         {
             var rng = random ?? new CombatRandom((min, max) => min);
+            IReadOnlyList<IItemTemplate> victoryEquipment = catalog != null ? catalog.VictoryEquipment : System.Array.Empty<IItemTemplate>();
+            IReadOnlyList<IPassiveTemplate> victoryPassives = catalog != null ? catalog.VictoryPassives : System.Array.Empty<IPassiveTemplate>();
+            IReadOnlyList<IItemTemplate> defeatEquipment = catalog != null ? catalog.DefeatEquipment : System.Array.Empty<IItemTemplate>();
+            IReadOnlyList<IPassiveTemplate> defeatPassives = catalog != null ? catalog.DefeatPassives : System.Array.Empty<IPassiveTemplate>();
+
             if (victory)
             {
-                var equipment = new List<string>();
+                var equipment = new List<IItemTemplate>();
                 int equipmentCount = 2 + (rng.Range(0, 100) < 40 ? 1 : 0);
                 for (int i = 0; i < equipmentCount; i++)
                 {
-                    equipment.Add(Pick(VictoryEquipment, rng));
+                    IItemTemplate picked = Pick(victoryEquipment, rng);
+                    if (picked != null)
+                    {
+                        equipment.Add(picked);
+                    }
                 }
 
-                var passives = new List<string> { Pick(VictoryPassives, rng) };
+                var passives = new List<IPassiveTemplate>();
+                IPassiveTemplate firstPassive = Pick(victoryPassives, rng);
+                if (firstPassive != null)
+                {
+                    passives.Add(firstPassive);
+                }
+
                 if (rng.Range(0, 100) < 35)
                 {
-                    passives.Add(Pick(VictoryPassives, rng));
+                    IPassiveTemplate extraPassive = Pick(victoryPassives, rng);
+                    if (extraPassive != null)
+                    {
+                        passives.Add(extraPassive);
+                    }
                 }
 
                 return new CombatReward("Spoils of battle", equipment, passives);
             }
 
-            var consolation = new List<string>();
-            var consolationPassives = new List<string>();
+            var consolation = new List<IItemTemplate>();
+            var consolationPassives = new List<IPassiveTemplate>();
             if (rng.Range(0, 2) == 0)
             {
-                consolation.Add(Pick(DefeatEquipment, rng));
+                IItemTemplate picked = Pick(defeatEquipment, rng);
+                if (picked != null)
+                {
+                    consolation.Add(picked);
+                }
             }
             else
             {
-                consolationPassives.Add(Pick(DefeatPassives, rng));
+                IPassiveTemplate picked = Pick(defeatPassives, rng);
+                if (picked != null)
+                {
+                    consolationPassives.Add(picked);
+                }
             }
 
             return new CombatReward("Recovered gear", consolation, consolationPassives);
         }
 
-        private static string Pick(string[] table, CombatRandom random)
+        private static TTemplate Pick<TTemplate>(IReadOnlyList<TTemplate> table, CombatRandom random)
+            where TTemplate : class
         {
-            return table[random.Range(0, table.Length)];
+            if (table == null || table.Count == 0)
+            {
+                return null;
+            }
+
+            return table[random.Range(0, table.Count)];
         }
     }
 }

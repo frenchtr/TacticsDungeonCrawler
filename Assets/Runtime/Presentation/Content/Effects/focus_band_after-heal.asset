@@ -17,6 +17,6 @@ MonoBehaviour:
   min: 3
   max: 3
   duration: 0
-  amount: 3
+  amount: 0
   stat: 0
-  statusId: 
+  status: {fileID: 0}

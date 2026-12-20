@@ -1,4 +1,5 @@
 using System;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Encounters;
 using UnityEngine;
 
@@ -10,11 +11,11 @@ namespace Tactics.Runtime.Presentation.Content
     [Serializable]
     public sealed class EncounterSpawnData : IEncounterSpawn
     {
-        [SerializeField] private string actorId;
+        [SerializeField] private ActorTemplate actor;
         [SerializeField] private int x;
         [SerializeField] private int z;
 
-        public string ActorId => this.actorId;
+        public IActorTemplate Actor => this.actor;
         public int X => this.x;
         public int Z => this.z;
 
@@ -22,9 +23,9 @@ namespace Tactics.Runtime.Presentation.Content
         {
         }
 
-        public EncounterSpawnData(string actorId, int x, int z)
+        public EncounterSpawnData(ActorTemplate actor, int x, int z)
         {
-            this.actorId = actorId ?? string.Empty;
+            this.actor = actor;
             this.x = x;
             this.z = z;
         }

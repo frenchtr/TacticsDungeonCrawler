@@ -62,8 +62,12 @@ namespace Tactics.Runtime.Presentation.Content
             this.orbs = template.Orbs;
             this.builds = template.Builds;
             this.rocks = CopyRocks(template.Rocks);
-            this.heroes = CopySpawns(template.Heroes);
-            this.enemies = CopySpawns(template.Enemies);
+        }
+
+        public void SetSpawns(EncounterSpawnData[] heroSpawns, EncounterSpawnData[] enemySpawns)
+        {
+            this.heroes = heroSpawns ?? Array.Empty<EncounterSpawnData>();
+            this.enemies = enemySpawns ?? Array.Empty<EncounterSpawnData>();
         }
 
         private static HexCoord[] CopyRocks(HexCoordData[] source)
@@ -108,29 +112,11 @@ namespace Tactics.Runtime.Presentation.Content
             var copy = new IEncounterSpawn[source.Length];
             for (int i = 0; i < source.Length; i++)
             {
-                copy[i] = source[i] ?? new EncounterSpawnData(string.Empty, 0, 0);
+                copy[i] = source[i] ?? new EncounterSpawnData(null, 0, 0);
             }
 
             return copy;
         }
 
-        private static EncounterSpawnData[] CopySpawns(IEncounterSpawn[] source)
-        {
-            if (source == null || source.Length == 0)
-            {
-                return Array.Empty<EncounterSpawnData>();
-            }
-
-            var copy = new EncounterSpawnData[source.Length];
-            for (int i = 0; i < source.Length; i++)
-            {
-                IEncounterSpawn spawn = source[i];
-                copy[i] = spawn == null
-                    ? new EncounterSpawnData(string.Empty, 0, 0)
-                    : new EncounterSpawnData(spawn.ActorId, spawn.X, spawn.Z);
-            }
-
-            return copy;
-        }
     }
 }

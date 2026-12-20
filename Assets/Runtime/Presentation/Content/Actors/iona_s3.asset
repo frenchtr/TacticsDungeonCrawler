@@ -36,11 +36,11 @@ MonoBehaviour:
   moveRange: 4
   initiative: 2
   attackRange: 1
-  equipmentIds:
-  - blessed_mace
-  - chain_vest
-  passiveIds: []
-  startingAbilityOrbIds:
-  - orb_healing_light
-  - orb_blessing
+  equipment:
+  - {fileID: 11400000, guid: 71f2d9f5dd2f945d3a81335ef8b2ddaa, type: 2}
+  - {fileID: 11400000, guid: c879332f3e79309f892f959675b70712, type: 2}
+  passives: []
+  startingAbilityOrbs:
+  - {fileID: 11400000, guid: 894d4fc50bf204e38ab8546ae4b930e9, type: 2}
+  - {fileID: 11400000, guid: f17b1559636a90efdadbd93ee1b1f851, type: 2}
   abilities: []

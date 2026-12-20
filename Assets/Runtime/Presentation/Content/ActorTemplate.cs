@@ -2,6 +2,8 @@ using System;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Passives;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content
@@ -36,9 +38,9 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private int attackRange;
 
         [Header("Loadout")]
-        [SerializeField] private string[] equipmentIds;
-        [SerializeField] private string[] passiveIds;
-        [SerializeField] private string[] startingAbilityOrbIds;
+        [SerializeField] private ItemTemplate[] equipment;
+        [SerializeField] private PassiveTemplate[] passives;
+        [SerializeField] private ItemTemplate[] startingAbilityOrbs;
         [SerializeField] private AbilityLoadoutData[] abilities;
 
         public string Id => this.id;
@@ -59,9 +61,9 @@ namespace Tactics.Runtime.Presentation.Content
         public int MoveRange => this.moveRange;
         public int Initiative => this.initiative;
         public int AttackRange => this.attackRange;
-        public string[] EquipmentIds => this.equipmentIds ?? Array.Empty<string>();
-        public string[] PassiveIds => this.passiveIds ?? Array.Empty<string>();
-        public string[] StartingAbilityOrbIds => this.startingAbilityOrbIds ?? Array.Empty<string>();
+        public IItemTemplate[] Equipment => this.CopyItems(this.equipment);
+        public IPassiveTemplate[] Passives => this.CopyPassives();
+        public IItemTemplate[] StartingAbilityOrbs => this.CopyItems(this.startingAbilityOrbs);
         public IAbilityLoadout[] Abilities => this.CopyLoadouts();
         public Texture2D Portrait => this.portrait;
         public GameObject Prefab => this.prefab;
@@ -91,20 +93,20 @@ namespace Tactics.Runtime.Presentation.Content
             this.moveRange = template.MoveRange;
             this.initiative = template.Initiative;
             this.attackRange = template.AttackRange;
-            this.equipmentIds = Copy(template.EquipmentIds);
-            this.passiveIds = Copy(template.PassiveIds);
-            this.startingAbilityOrbIds = Copy(template.StartingAbilityOrbIds);
-            this.abilities = new AbilityLoadoutData[template.Abilities.Length];
-            for (int i = 0; i < template.Abilities.Length; i++)
-            {
-                IAbilityLoadout loadout = template.Abilities[i];
-                this.abilities[i] = loadout == null
-                    ? new AbilityLoadoutData(string.Empty, Array.Empty<string>())
-                    : new AbilityLoadoutData(loadout.AbilityId, Copy(loadout.SupportIds));
-            }
-
             this.portrait = portraitTexture;
             this.prefab = unitPrefab;
+        }
+
+        public void SetLoadout(
+            ItemTemplate[] equipmentAssets,
+            PassiveTemplate[] passiveAssets,
+            ItemTemplate[] startingAbilityOrbAssets,
+            AbilityLoadoutData[] abilityLoadouts)
+        {
+            this.equipment = equipmentAssets ?? Array.Empty<ItemTemplate>();
+            this.passives = passiveAssets ?? Array.Empty<PassiveTemplate>();
+            this.startingAbilityOrbs = startingAbilityOrbAssets ?? Array.Empty<ItemTemplate>();
+            this.abilities = abilityLoadouts ?? Array.Empty<AbilityLoadoutData>();
         }
 
         private IAbilityLoadout[] CopyLoadouts()
@@ -117,21 +119,41 @@ namespace Tactics.Runtime.Presentation.Content
             var copy = new IAbilityLoadout[this.abilities.Length];
             for (int i = 0; i < this.abilities.Length; i++)
             {
-                copy[i] = this.abilities[i] ?? new AbilityLoadoutData(string.Empty, Array.Empty<string>());
+                copy[i] = this.abilities[i] ?? new AbilityLoadoutData(null, Array.Empty<ItemTemplate>());
             }
 
             return copy;
         }
 
-        private static string[] Copy(string[] source)
+        private IItemTemplate[] CopyItems(ItemTemplate[] source)
         {
             if (source == null || source.Length == 0)
             {
-                return Array.Empty<string>();
+                return Array.Empty<IItemTemplate>();
             }
 
-            var copy = new string[source.Length];
-            Array.Copy(source, copy, source.Length);
+            var copy = new IItemTemplate[source.Length];
+            for (int i = 0; i < source.Length; i++)
+            {
+                copy[i] = source[i];
+            }
+
+            return copy;
+        }
+
+        private IPassiveTemplate[] CopyPassives()
+        {
+            if (this.passives == null || this.passives.Length == 0)
+            {
+                return Array.Empty<IPassiveTemplate>();
+            }
+
+            var copy = new IPassiveTemplate[this.passives.Length];
+            for (int i = 0; i < this.passives.Length; i++)
+            {
+                copy[i] = this.passives[i];
+            }
+
             return copy;
         }
     }

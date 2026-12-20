@@ -36,15 +36,15 @@ MonoBehaviour:
   moveRange: 6
   initiative: 3
   attackRange: 1
-  equipmentIds:
-  - serrated_blade
-  - bulwark_plate
-  - iron_ring
-  passiveIds:
-  - bloodlust
-  startingAbilityOrbIds: []
+  equipment:
+  - {fileID: 11400000, guid: 13105358bbffdc392b6b1dfbfedc5944, type: 2}
+  - {fileID: 11400000, guid: 46cc5f76b3a7a2b8499afe0e010d7631, type: 2}
+  - {fileID: 11400000, guid: 4ba7c29bdeb94ff05bb134c3659e505e, type: 2}
+  passives:
+  - {fileID: 11400000, guid: c1795db41fbbf84bab7e99e5896a70eb, type: 2}
+  startingAbilityOrbs: []
   abilities:
-  - abilityId: heavy_strike
-    supportIds: []
-  - abilityId: taunt
-    supportIds: []
+  - ability: {fileID: 11400000, guid: e850fcb5aa7427f40b3e72ff38933865, type: 2}
+    supports: []
+  - ability: {fileID: 11400000, guid: 40caaa392663ed9ec940ac42557fdb8a, type: 2}
+    supports: []

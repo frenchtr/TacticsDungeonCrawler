@@ -19,4 +19,4 @@ MonoBehaviour:
   duration: 3
   amount: 0
   stat: 0
-  statusId: bleed
+  status: {fileID: 11400000, guid: e980f7735be5ad3a19f348c022596170, type: 2}

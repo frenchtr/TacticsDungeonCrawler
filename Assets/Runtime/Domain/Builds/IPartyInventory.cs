@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Passives;
 
 namespace Tactics.Runtime.Domain.Builds
 {
@@ -10,8 +12,8 @@ namespace Tactics.Runtime.Domain.Builds
     public interface IPartyInventory
     {
         PartyOrbLoadout Orbs { get; }
-        IReadOnlyList<string> EquipmentPool { get; }
-        IReadOnlyList<string> PassivePool { get; }
-        IReadOnlyList<string> ActionBarItems { get; }
+        IReadOnlyList<IItemTemplate> EquipmentPool { get; }
+        IReadOnlyList<IPassiveTemplate> PassivePool { get; }
+        IReadOnlyList<IItemTemplate> ActionBarItems { get; }
     }
 }

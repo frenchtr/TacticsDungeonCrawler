@@ -1,23 +1,26 @@
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Items;
 
 namespace Tactics.Runtime.Domain.Orbs
 {
     public sealed class CharacterOrbLoadout
     {
-        public string HeroDefId { get; }
+        public IActorTemplate Hero { get; }
         public List<EquippedAbilityOrb> AbilityOrbs { get; }
 
-        public CharacterOrbLoadout(string heroDefId)
+        public CharacterOrbLoadout(IActorTemplate hero)
         {
-            this.HeroDefId = heroDefId;
+            this.Hero = hero;
             this.AbilityOrbs = new List<EquippedAbilityOrb>();
         }
 
-        public EquippedAbilityOrb FindAbility(string abilityOrbId)
+        public EquippedAbilityOrb FindAbility(IItemTemplate abilityOrb)
         {
-            foreach (var equipped in this.AbilityOrbs)
+            foreach (EquippedAbilityOrb equipped in this.AbilityOrbs)
             {
-                if (equipped.AbilityOrbId == abilityOrbId)
+                if (TemplateIdentity<IItemTemplate>.Same(equipped.AbilityOrb, abilityOrb))
                 {
                     return equipped;
                 }
