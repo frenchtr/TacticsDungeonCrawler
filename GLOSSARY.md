@@ -120,7 +120,7 @@ _Avoid_: HP, hit points
 
 **Armor**:
 A **Resource** for mitigating damage. Current **Armor** and maximum **Armor** together make the pool. Maximum **Armor** is a **Stat** and comes from **Equipment**. **Armor** returns to full at the beginning of each **Combat**. Incoming damage reduces current **Armor** first. While **Armor** remains, it mitigates that much damage. At 0 **Armor**, the full damage amount is taken.
-_Avoid_: Stat, damage reduction, Toughness
+_Avoid_: damage reduction, Toughness
 
 **Killed**:
 The state of a **Character** at 0 **Health**.
@@ -152,7 +152,7 @@ _Avoid_: Cycle, wave
 
 **Initiative**:
 The value that orders **Turns** in a **Round**.
-_Avoid_: Speed, priority
+_Avoid_: priority
 
 **Side**:
 The fighting group a **Character** belongs to in **Combat**. A **Combat Encounter** may have more than two **Sides**.
