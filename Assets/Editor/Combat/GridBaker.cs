@@ -8,7 +8,7 @@ namespace Tactics.Editor.Combat
     {
         private const string DefaultBakePath = "Assets/Runtime/Presentation/Combat/SampleCombatGrid.asset";
 
-        [MenuItem("Tactics/Bake Ground Grid")]
+        [MenuItem("Tactics/Bake Grid")]
         public static void BakeSelected()
         {
             GridVolume volume = Object.FindAnyObjectByType<GridVolume>();
@@ -48,7 +48,7 @@ namespace Tactics.Editor.Combat
 
             Physics.SyncTransforms();
             GridBakeResult bake = GridBakeSampler.Bake(volume);
-            Undo.RecordObject(bakedGrid, "Bake Ground Grid");
+            Undo.RecordObject(bakedGrid, "Bake Grid");
             bakedGrid.SetBake(volume.Origin, volume.Yaw, bake.Cells, bake.Obstacles, bake.DifficultTerrainCells);
             EditorUtility.SetDirty(bakedGrid);
 
@@ -72,7 +72,7 @@ namespace Tactics.Editor.Combat
             }
 
             AssetDatabase.SaveAssets();
-            Debug.Log($"Baked {bake.Cells.Length} ground Cells, {bake.Obstacles.Length} Obstacle spaces, and {bake.DifficultTerrainCells.Length} Difficult Terrain Cells into {AssetDatabase.GetAssetPath(bakedGrid)}.");
+            Debug.Log($"Baked {bake.Cells.Length} Cells, {bake.Obstacles.Length} Obstacle spaces, and {bake.DifficultTerrainCells.Length} Difficult Terrain Cells into {AssetDatabase.GetAssetPath(bakedGrid)}.");
             return bakedGrid;
         }
 

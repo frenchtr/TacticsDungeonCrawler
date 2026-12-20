@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Tactics.Runtime.Presentation.Combat
 {
     /// <summary>
-    /// Authored ground-layer Cells, Obstacle occupancy, and Difficult Terrain produced by an editor Grid bake.
+    /// Authored stacked Cells, Obstacle occupancy, and Difficult Terrain produced by an editor Grid bake.
     /// </summary>
     [CreateAssetMenu(menuName = "Tactics/Baked Grid")]
     public sealed class BakedGrid : ScriptableObject
@@ -76,7 +76,7 @@ namespace Tactics.Runtime.Presentation.Combat
             var copy = new CellCoordData[source.Length];
             for (int i = 0; i < source.Length; i++)
             {
-                copy[i] = new CellCoordData(source[i].q, source[i].r);
+                copy[i] = new CellCoordData(source[i].q, source[i].r, source[i].layer);
             }
 
             return copy;

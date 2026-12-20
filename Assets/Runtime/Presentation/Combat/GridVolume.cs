@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Tactics.Runtime.Presentation.Combat
 {
     /// <summary>
-    /// Poseable bake volume for a ground Combat Grid. Transform position is the
+    /// Poseable bake volume for a Combat Grid. Transform position is the
     /// ground-layer origin at the volume plan center. Local +Y is up from that origin.
     /// </summary>
     public sealed class GridVolume : MonoBehaviour
@@ -81,7 +81,7 @@ namespace Tactics.Runtime.Presentation.Combat
                     {
                         var corner = new Vector3(
                             localCellCenter.x + x * half,
-                            y * GridWorld.LayerHeight,
+                            localCellCenter.y + y * GridWorld.LayerHeight,
                             localCellCenter.z + z * half);
                         if (!this.ContainsLocalPoint(corner))
                         {
@@ -103,8 +103,8 @@ namespace Tactics.Runtime.Presentation.Combat
             float cellMaxX = localCellCenter.x + half;
             float cellMinZ = localCellCenter.z - half;
             float cellMaxZ = localCellCenter.z + half;
-            float cellMinY = 0f;
-            float cellMaxY = GridWorld.LayerHeight;
+            float cellMinY = localCellCenter.y;
+            float cellMaxY = localCellCenter.y + GridWorld.LayerHeight;
             return cellMaxX >= -halfWidth && cellMinX <= halfWidth
                 && cellMaxZ >= -halfLength && cellMinZ <= halfLength
                 && cellMaxY >= 0f && cellMinY <= this.height;

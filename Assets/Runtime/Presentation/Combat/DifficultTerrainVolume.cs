@@ -43,7 +43,7 @@ namespace Tactics.Runtime.Presentation.Combat
             float halfLength = this.length * 0.5f;
             return local.x >= -halfWidth && local.x <= halfWidth
                 && local.z >= -halfLength && local.z <= halfLength
-                && local.y >= 0f && local.y <= this.height;
+                && local.y >= 0f && local.y < this.height;
         }
 
         private void OnDrawGizmos()

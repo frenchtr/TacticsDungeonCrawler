@@ -53,6 +53,7 @@ namespace Tactics.Editor.Combat
             EnsureObstacles(spaceObject.transform, wallMaterial, obstacleLayer);
             EnsureDecorativePillar(spaceObject.transform, wallMaterial);
             EnsureDifficultTerrain(spaceObject.transform, difficultTerrainMaterial);
+            EnsureStackedSurfaces(spaceObject.transform, floorMaterial, groundLayer);
 
             GridVolume volume = Object.FindAnyObjectByType<GridVolume>();
             if (volume == null)
@@ -63,7 +64,7 @@ namespace Tactics.Editor.Combat
 
             volume.transform.SetParent(spaceObject.transform, true);
             volume.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            volume.SetSize(GridVolume.DefaultLength, GridVolume.DefaultWidth, GridVolume.DefaultHeight);
+            volume.SetSize(GridVolume.DefaultLength, GridVolume.DefaultWidth, 6f);
             volume.SetGroundLayers(1 << groundLayer);
             volume.SetObstacleLayers(1 << obstacleLayer);
 
@@ -81,7 +82,7 @@ namespace Tactics.Editor.Combat
             bakedGrid = GridBaker.Bake(volume);
             if (!bakedGrid.HasCells)
             {
-                throw new System.InvalidOperationException("SampleScene bake produced no standable ground Cells.");
+                throw new System.InvalidOperationException("SampleScene bake produced no standable Cells.");
             }
 
             if (bakedGrid.CopyDifficultTerrainCells().Length == 0)
@@ -92,6 +93,21 @@ namespace Tactics.Editor.Combat
             if (bakedGrid.CopyObstacles().Length == 0)
             {
                 throw new System.InvalidOperationException("SampleScene bake produced no Obstacle spaces.");
+            }
+
+            bool hasRaisedCell = false;
+            foreach (CellCoord cell in bakedGrid.CopyCells())
+            {
+                if (cell.layer > 0)
+                {
+                    hasRaisedCell = true;
+                    break;
+                }
+            }
+
+            if (!hasRaisedCell)
+            {
+                throw new System.InvalidOperationException("SampleScene bake produced no stacked Cells on a higher layer.");
             }
 
             space.SetBakedGrid(bakedGrid);
@@ -159,6 +175,28 @@ namespace Tactics.Editor.Combat
             floor.transform.localRotation = Quaternion.identity;
             floor.transform.localScale = new Vector3(GridVolume.DefaultWidth, 0.1f, GridVolume.DefaultLength);
             floor.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        private static void EnsureStackedSurfaces(Transform parent, Material material, int groundLayer)
+        {
+            EnsureGroundPad(parent, "StairTread", HexWorld(-6, 1), 2f, material, groundLayer);
+            EnsureGroundPad(parent, "RaisedPlatformWest", HexWorld(-5, 2), 2f, material, groundLayer);
+            EnsureGroundPad(parent, "RaisedPlatformNorth", HexWorld(-6, 2), 2f, material, groundLayer);
+            EnsureGroundPad(parent, "RaisedPlatformFar", HexWorld(-5, 1), 2f, material, groundLayer);
+            EnsureGroundPad(parent, "UpperLanding", HexWorld(-6, 0), 4f, material, groundLayer);
+        }
+
+        private static void EnsureGroundPad(Transform parent, string name, Vector3 cellWorld, float surfaceY, Material material, int groundLayer)
+        {
+            Transform existing = parent.Find(name);
+            GameObject pad = existing != null ? existing.gameObject : GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pad.name = name;
+            pad.layer = groundLayer;
+            pad.transform.SetParent(parent, false);
+            pad.transform.localPosition = new Vector3(cellWorld.x, surfaceY - 0.05f, cellWorld.z);
+            pad.transform.localRotation = Quaternion.identity;
+            pad.transform.localScale = new Vector3(1.2f, 0.1f, 1.2f);
+            pad.GetComponent<Renderer>().sharedMaterial = material;
         }
 
         private static void EnsureDifficultTerrain(Transform parent, Material material)

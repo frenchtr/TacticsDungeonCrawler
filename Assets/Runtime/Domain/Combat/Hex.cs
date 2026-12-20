@@ -85,7 +85,8 @@ namespace Tactics.Runtime.Domain.Combat
             for (int i = 0; i <= n; i++)
             {
                 float t = (float)i / n;
-                line.Add(Round(Lerp(aq, bq, t), Lerp(ar, br, t), Lerp(as_, bs, t)));
+                CellCoord planar = Round(Lerp(aq, bq, t), Lerp(ar, br, t), Lerp(as_, bs, t));
+                line.Add(new CellCoord(planar.q, planar.r, a.layer));
             }
 
             return line;
@@ -99,7 +100,7 @@ namespace Tactics.Runtime.Domain.Combat
                 int rMax = CombatMath.Min(radius, -dq + radius);
                 for (int dr = rMin; dr <= rMax; dr++)
                 {
-                    into.Add(new CellCoord(center.q + dq, center.r + dr));
+                    into.Add(new CellCoord(center.q + dq, center.r + dr, center.layer));
                 }
             }
         }

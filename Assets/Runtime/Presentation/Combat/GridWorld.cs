@@ -29,7 +29,7 @@ namespace Tactics.Runtime.Presentation.Combat
         {
             float x = Hex.Size * Hex.Sqrt3 * (c.q + c.r * 0.5f);
             float z = Hex.Size * 1.5f * c.r;
-            return new Vector3(x, y, z);
+            return new Vector3(x, c.layer * LayerHeight + y, z);
         }
 
         public static Vector3 ToWorld(CellCoord c, float y = 0f)

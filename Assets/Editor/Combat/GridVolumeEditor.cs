@@ -13,7 +13,7 @@ namespace Tactics.Editor.Combat
             this.serializedObject.Update();
 
             EditorGUILayout.HelpBox(
-                "Position and yaw come from this Transform. (0, 0, 0) is the ground-layer origin at the volume plan center. Bake samples Ground colliders for standable Cells and Obstacle colliders for occupancy.",
+                "Position and yaw come from this Transform. (0, 0, 0) is the ground-layer origin at the volume plan center. Bake samples Ground colliders for standable Cells on every layer that fits in the volume, and Obstacle colliders for occupancy.",
                 MessageType.Info);
 
             EditorGUI.BeginChangeCheck();
@@ -38,7 +38,7 @@ namespace Tactics.Editor.Combat
             this.serializedObject.ApplyModifiedProperties();
 
             EditorGUILayout.Space();
-            if (GUILayout.Button("Bake Ground Grid"))
+            if (GUILayout.Button("Bake Grid"))
             {
                 GridBaker.Bake(volume);
             }

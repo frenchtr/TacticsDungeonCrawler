@@ -67,7 +67,7 @@ namespace Tactics.Editor.Combat
             EditorGUILayout.Space();
             using (new EditorGUI.DisabledScope(space.Volume == null))
             {
-                if (GUILayout.Button("Bake Ground Grid"))
+                if (GUILayout.Button("Bake Grid"))
                 {
                     BakedGrid bakedGrid = GridBaker.Bake(space.Volume);
                     if (bakedGrid != null)
@@ -132,7 +132,9 @@ namespace Tactics.Editor.Combat
                     continue;
                 }
 
-                var cell = new CellCoord(entry.FindPropertyRelative("q").intValue, entry.FindPropertyRelative("r").intValue);
+                SerializedProperty layerProperty = entry.FindPropertyRelative("layer");
+                int layer = layerProperty != null ? layerProperty.intValue : 0;
+                var cell = new CellCoord(entry.FindPropertyRelative("q").intValue, entry.FindPropertyRelative("r").intValue, layer);
                 this.DrawCell(cell, color);
             }
         }

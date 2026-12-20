@@ -54,7 +54,7 @@ namespace Tactics.Runtime.Presentation.Combat
             foreach (var cell in session.Grid.AllCells)
             {
                 var tile = Object.Instantiate(this.cellPrefab, root);
-                tile.name = $"Cell {cell.q},{cell.r}";
+                tile.name = $"Cell {cell.q},{cell.r},{cell.layer}";
                 tile.transform.SetPositionAndRotation(GridWorld.ToWorld(cell, 0.03f), GridWorld.YawRotation);
                 var rend = tile.GetComponent<Renderer>();
                 if (rend == null)

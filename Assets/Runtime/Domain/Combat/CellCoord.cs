@@ -7,23 +7,30 @@ namespace Tactics.Runtime.Domain.Combat
     {
         public int q;
         public int r;
+        public int layer;
 
         public CellCoord(int q, int r)
+            : this(q, r, 0)
+        {
+        }
+
+        public CellCoord(int q, int r, int layer)
         {
             this.q = q;
             this.r = r;
+            this.layer = layer;
         }
 
         public static CellCoord None => new CellCoord(-1, -1);
 
         public static CellCoord operator +(CellCoord a, CellCoord b)
         {
-            return new CellCoord(a.q + b.q, a.r + b.r);
+            return new CellCoord(a.q + b.q, a.r + b.r, a.layer + b.layer);
         }
 
         public static bool operator ==(CellCoord a, CellCoord b)
         {
-            return a.q == b.q && a.r == b.r;
+            return a.q == b.q && a.r == b.r && a.layer == b.layer;
         }
 
         public static bool operator !=(CellCoord a, CellCoord b)
@@ -45,13 +52,14 @@ namespace Tactics.Runtime.Domain.Combat
         {
             unchecked
             {
-                return (this.q * 397) ^ this.r;
+                int hash = (this.q * 397) ^ this.r;
+                return (hash * 397) ^ this.layer;
             }
         }
 
         public override string ToString()
         {
-            return this.q + "," + this.r;
+            return this.q + "," + this.r + "," + this.layer;
         }
     }
 }

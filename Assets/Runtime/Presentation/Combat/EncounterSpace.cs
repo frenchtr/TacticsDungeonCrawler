@@ -365,7 +365,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 next[i] = overrides[i];
             }
 
-            next[length] = new CellCoordData(cell.q, cell.r);
+            next[length] = new CellCoordData(cell.q, cell.r, cell.layer);
             overrides = next;
         }
 

@@ -188,7 +188,7 @@ namespace Tactics.Runtime.Domain.Combat
 
                 foreach (var dir in Hex.Neighbors)
                 {
-                    var n = cur + dir;
+                    var n = new CellCoord(cur.q + dir.q, cur.r + dir.r, cur.layer);
                     if (!this.IsFree(n))
                     {
                         continue;
