@@ -1,4 +1,5 @@
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Items;
 
 namespace Tactics.Runtime.Domain.Snapshots
 {
@@ -22,6 +23,10 @@ namespace Tactics.Runtime.Domain.Snapshots
         public EquipmentSlot SlotKind { get; }
         public EquipmentPerkKind PerkKind { get; }
         public int StackCount { get; }
+        public ItemKind Kind { get; }
+        public ItemSlot ItemSlot { get; }
+        public string GrantedAbilityId { get; }
+        public int LinkedSupportCount { get; }
 
         public ItemSnapshot(
             string templateId,
@@ -38,7 +43,11 @@ namespace Tactics.Runtime.Domain.Snapshots
             bool isConsumable,
             EquipmentSlot slotKind,
             EquipmentPerkKind perkKind,
-            int stackCount)
+            int stackCount,
+            ItemKind kind = ItemKind.Equipment,
+            ItemSlot itemSlot = ItemSlot.Weapon,
+            string grantedAbilityId = "",
+            int linkedSupportCount = 0)
         {
             this.TemplateId = templateId;
             this.Name = name;
@@ -55,6 +64,10 @@ namespace Tactics.Runtime.Domain.Snapshots
             this.SlotKind = slotKind;
             this.PerkKind = perkKind;
             this.StackCount = stackCount;
+            this.Kind = kind;
+            this.ItemSlot = itemSlot;
+            this.GrantedAbilityId = grantedAbilityId ?? string.Empty;
+            this.LinkedSupportCount = linkedSupportCount;
         }
     }
 }
