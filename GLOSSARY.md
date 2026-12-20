@@ -103,8 +103,16 @@ A climactic **Combat Encounter**.
 _Avoid_: Elite, finale
 
 **Puzzle**:
-An **Encounter** that must be cleared by solving a problem rather than by **Combat**.
+An **Encounter** that must be cleared by solving a problem rather than by **Combat**. A **Puzzle** ends in **Cleared** or **Failed**.
 _Avoid_: Riddle, challenge
+
+**Cleared**:
+A successful outcome of a **Puzzle**.
+_Avoid_: Victory, solved, success
+
+**Failed**:
+A failed outcome of a **Puzzle**.
+_Avoid_: Defeat, loss
 
 **Victory**:
 A successful outcome of a **Combat Encounter**.
