@@ -15,11 +15,11 @@ All recruited allied **Characters**. The whole **Party** travels on an **Adventu
 _Avoid_: Team, squad, company
 
 **Active**:
-A **Party** member who participates in Combat.
+A **Party** member who participates in **Combat**. A member can switch between Active and **Reserve** at any time outside an **Encounter**.
 _Avoid_: Deployed, fielded
 
 **Reserve**:
-A **Party** member who travels on the **Adventure** without participating in Combat. A Reserve member may still provide benefits, skills, or utility.
+A **Party** member who travels on the **Adventure** without participating in **Combat**. A Reserve member may still provide benefits, skills, or utility outside **Combat**.
 _Avoid_: Bench, inactive, standby
 
 **Inventory**:
