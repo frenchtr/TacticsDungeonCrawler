@@ -15,12 +15,16 @@ The recruited **Characters** on an **Adventure**. Every **Party** member takes p
 _Avoid_: Team, squad, company, active, deployed
 
 **Reserve**:
-A recruited **Character** who stays in **Town** instead of going on an **Adventure**.
+A recruited **Character** who stays in **Town** instead of going on an **Adventure**. A **Reserve** **Character** keeps their equipped **Items** when the **Party** suffers a **Defeat**.
 _Avoid_: Bench, inactive, standby
 
 **Inventory**:
 All **Items** held by the **Party**, including equipped **Items**.
-_Avoid_: Stash, bag, loot pool
+_Avoid_: Bag, loot pool
+
+**Stash**:
+The **Items** and other holdings kept in **Town** rather than taken on an **Adventure**. The **Stash** is not lost on **Defeat**.
+_Avoid_: Inventory, storage, vault, bank
 
 ### Items
 
@@ -153,7 +157,7 @@ _Avoid_: Phase, side turn, simultaneous turn
 ### Adventure
 
 **Town**:
-The place the **Party** returns to outside an **Adventure**.
+The place where **Reserve** **Characters** and the **Stash** stay, and where the **Party** returns after an **Adventure**.
 _Avoid_: Hub, base
 
 **Adventure**:
