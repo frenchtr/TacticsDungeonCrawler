@@ -118,20 +118,73 @@ runs:
       id: license
       shell: bash
       env:
+        EDITOR_VERSION: ${{ steps.editor.outputs.version }}
         UNITY_LICENSE: ${{ inputs.license-file-base64 }}
         UNITY_LICENSE_SERIAL: ${{ inputs.license-serial }}
       run: |
-        if [[ -n "$UNITY_LICENSE" ]]; then
+        mask_secret() {
+          if [[ -n "${1:-}" ]]; then
+            echo "::add-mask::$1"
+          fi
+        }
+
+        mask_secret "${UNITY_LICENSE:-}"
+        mask_secret "${UNITY_LICENSE_SERIAL:-}"
+        mask_secret "${UNITY_EMAIL:-}"
+        mask_secret "${UNITY_PASSWORD:-}"
+        if [[ "${UNITY_PASSWORD:-}" == @* ]]; then
+          mask_secret "${UNITY_PASSWORD#@}"
+        fi
+
+        if [[ -n "${UNITY_EMAIL:-}" || -n "${UNITY_PASSWORD:-}" ]]; then
+          if [[ -z "${UNITY_EMAIL:-}" || -z "${UNITY_PASSWORD:-}" ]]; then
+            echo "Set both UNITY_EMAIL and UNITY_PASSWORD before activating with a Unity account." >&2
+            exit 1
+          fi
+
+          editor_location="$(
+            unity editors --installed --format json --no-banner \
+              | python3 -c 'import json,os,sys; version=os.environ["EDITOR_VERSION"]; payload=json.load(sys.stdin); matches=[item["location"] for item in payload["data"]["items"] if item.get("version")==version]; print(matches[0] if matches else "")'
+          )"
+          if [[ -z "$editor_location" ]]; then
+            echo "Editor $EDITOR_VERSION is not installed." >&2
+            exit 1
+          fi
+          licensing_client="$(dirname "$editor_location")/Data/Resources/Licensing/Client/Unity.Licensing.Client"
+          if [[ ! -f "$licensing_client" ]]; then
+            echo "Could not find Unity.Licensing.Client next to the installed Editor." >&2
+            exit 1
+          fi
+          chmod +x "$licensing_client" || true
+
+          echo "Activating Unity Personal with the Unity account on this runner."
+          if ! "$licensing_client" --activate-all --include-personal --username="$UNITY_EMAIL" --password="$UNITY_PASSWORD"; then
+            echo "Unity account activation failed. Confirm UNITY_EMAIL and UNITY_PASSWORD, turn off two-factor authentication on the CI account, and avoid a password that starts with @." >&2
+            exit 1
+          fi
+
+          if ! unity license status --no-banner; then
+            license_path="$HOME/.local/share/unity3d/Unity/Unity_lic.ulf"
+            if [[ -f "$license_path" ]]; then
+              unity license activate --file "$license_path"
+            else
+              echo "Unity account activation finished, but no active license is available on this runner." >&2
+              exit 1
+            fi
+          fi
+
+          echo "return=false" >> "$GITHUB_OUTPUT"
+        elif [[ -n "${UNITY_LICENSE:-}" ]]; then
           license_path="$RUNNER_TEMP/UnityLicense.ulf"
           printf '%s' "$UNITY_LICENSE" | base64 --decode > "$license_path"
           unity license activate --file "$license_path"
           rm -f "$license_path"
           echo "return=false" >> "$GITHUB_OUTPUT"
-        elif [[ -n "$UNITY_LICENSE_SERIAL" ]]; then
+        elif [[ -n "${UNITY_LICENSE_SERIAL:-}" ]]; then
           unity license activate
           echo "return=true" >> "$GITHUB_OUTPUT"
         else
-          echo "Set UNITY_LICENSE or UNITY_LICENSE_SERIAL before running Unity jobs." >&2
+          echo "Set UNITY_EMAIL and UNITY_PASSWORD, UNITY_LICENSE, or UNITY_LICENSE_SERIAL before running Unity jobs." >&2
           exit 1
         fi
 
