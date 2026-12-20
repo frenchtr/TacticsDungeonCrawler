@@ -14,6 +14,7 @@ namespace Tactics.Runtime.Presentation.Combat
         [SerializeField] private Vector3 origin;
         [SerializeField] private float yaw;
         [SerializeField] private CellCoordData[] cells;
+        [SerializeField] private CellCoordData[] difficultTerrainCells;
 
         public Vector3 Origin => this.origin;
         public float Yaw => this.yaw;
@@ -21,35 +22,57 @@ namespace Tactics.Runtime.Presentation.Combat
 
         public CellCoord[] CopyCells()
         {
-            if (this.cells == null || this.cells.Length == 0)
+            return CopyCoords(this.cells);
+        }
+
+        public CellCoord[] CopyDifficultTerrainCells()
+        {
+            return CopyCoords(this.difficultTerrainCells);
+        }
+
+        public void SetBake(Vector3 gridOrigin, float gridYaw, CellCoord[] bakedCells)
+        {
+            this.SetBake(gridOrigin, gridYaw, bakedCells, Array.Empty<CellCoord>());
+        }
+
+        public void SetBake(Vector3 gridOrigin, float gridYaw, CellCoord[] bakedCells, CellCoord[] bakedDifficultTerrainCells)
+        {
+            this.origin = gridOrigin;
+            this.yaw = gridYaw;
+            this.cells = ToCoordData(bakedCells);
+            this.difficultTerrainCells = ToCoordData(bakedDifficultTerrainCells);
+        }
+
+        private static CellCoord[] CopyCoords(CellCoordData[] source)
+        {
+            if (source == null || source.Length == 0)
             {
                 return Array.Empty<CellCoord>();
             }
 
-            var copy = new CellCoord[this.cells.Length];
-            for (int i = 0; i < this.cells.Length; i++)
+            var copy = new CellCoord[source.Length];
+            for (int i = 0; i < source.Length; i++)
             {
-                copy[i] = this.cells[i] == null ? CellCoord.None : this.cells[i].ToCellCoord();
+                copy[i] = source[i] == null ? CellCoord.None : source[i].ToCellCoord();
             }
 
             return copy;
         }
 
-        public void SetBake(Vector3 gridOrigin, float gridYaw, CellCoord[] bakedCells)
+        private static CellCoordData[] ToCoordData(CellCoord[] source)
         {
-            this.origin = gridOrigin;
-            this.yaw = gridYaw;
-            if (bakedCells == null || bakedCells.Length == 0)
+            if (source == null || source.Length == 0)
             {
-                this.cells = Array.Empty<CellCoordData>();
-                return;
+                return Array.Empty<CellCoordData>();
             }
 
-            this.cells = new CellCoordData[bakedCells.Length];
-            for (int i = 0; i < bakedCells.Length; i++)
+            var copy = new CellCoordData[source.Length];
+            for (int i = 0; i < source.Length; i++)
             {
-                this.cells[i] = new CellCoordData(bakedCells[i].q, bakedCells[i].r);
+                copy[i] = new CellCoordData(source[i].q, source[i].r);
             }
+
+            return copy;
         }
     }
 }

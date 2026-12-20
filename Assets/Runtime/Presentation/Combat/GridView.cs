@@ -27,6 +27,10 @@ namespace Tactics.Runtime.Presentation.Combat
         private static readonly Color Telegraph = Overlay(ColorUtil.Hex("A8222A"));
         private static readonly Color Active = Overlay(ColorUtil.Hex("D4B06A"), 0.62f);
         private static readonly Color Hover = Overlay(ColorUtil.Hex("B0AAA0"));
+        private static readonly Color Difficult = Overlay(ColorUtil.Hex("7A6238"));
+        private static readonly Color DifficultAlt = Overlay(ColorUtil.Hex("6E582F"));
+        private static readonly Color DifficultReach = Overlay(ColorUtil.Hex("6A8A4A"));
+        private static readonly Color DifficultPath = Overlay(ColorUtil.Hex("C4D46A"));
 
         public GridView(GameObject cellPrefab, GameObject rockPrefab)
         {
@@ -139,7 +143,10 @@ namespace Tactics.Runtime.Presentation.Combat
             foreach (var kv in this.tiles)
             {
                 var k = kv.Key;
-                Color col = (k.q + k.r) % 2 == 0 ? CheckA : CheckB;
+                bool isDifficultTerrain = session.Grid.IsDifficultTerrain(k);
+                Color col = isDifficultTerrain
+                    ? ((k.q + k.r) % 2 == 0 ? Difficult : DifficultAlt)
+                    : ((k.q + k.r) % 2 == 0 ? CheckA : CheckB);
                 if (isAbility)
                 {
                     if (range.Contains(k))
@@ -161,7 +168,14 @@ namespace Tactics.Runtime.Presentation.Combat
                 {
                     if (reach.TryGetValue(k, out int st) && st > 0)
                     {
-                        col = path.Contains(k) ? Path : Reach;
+                        if (path.Contains(k))
+                        {
+                            col = isDifficultTerrain ? DifficultPath : Path;
+                        }
+                        else
+                        {
+                            col = isDifficultTerrain ? DifficultReach : Reach;
+                        }
                     }
                     else if (k == session.Hover)
                     {

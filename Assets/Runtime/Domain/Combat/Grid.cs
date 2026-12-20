@@ -10,27 +10,45 @@ namespace Tactics.Runtime.Domain.Combat
     {
         public readonly int radius;
         public readonly int moveCost;
+        public readonly int difficultTerrainMoveCost;
         private readonly HashSet<CellCoord> cells = new HashSet<CellCoord>();
         private readonly HashSet<CellCoord> rocks = new HashSet<CellCoord>();
+        private readonly HashSet<CellCoord> difficultTerrain = new HashSet<CellCoord>();
         private readonly Dictionary<CellCoord, int> occ = new Dictionary<CellCoord, int>();
         private readonly Dictionary<int, Character> characters;
         private readonly CombatRules rules;
 
         public Grid(int radius, CombatRules rules, Dictionary<int, Character> characters)
-            : this(Hex.MapCells(radius), radius, rules, characters)
+            : this(Hex.MapCells(radius), radius, rules, characters, null)
         {
         }
 
         public Grid(IEnumerable<CellCoord> authoredCells, int radius, CombatRules rules, Dictionary<int, Character> characters)
+            : this(authoredCells, radius, rules, characters, null)
+        {
+        }
+
+        public Grid(IEnumerable<CellCoord> authoredCells, int radius, CombatRules rules, Dictionary<int, Character> characters, IEnumerable<CellCoord> difficultTerrainCells)
         {
             if (authoredCells == null)
             {
                 throw new ArgumentNullException(nameof(authoredCells));
             }
 
+            if (rules == null)
+            {
+                throw new ArgumentNullException(nameof(rules));
+            }
+
             this.radius = radius;
             this.rules = rules;
             this.moveCost = CombatMath.Max(1, rules.moveApPerCell);
+            this.difficultTerrainMoveCost = rules.difficultTerrainMoveCost;
+            if (this.difficultTerrainMoveCost <= 1)
+            {
+                throw new ArgumentException("Difficult Terrain move cost must be greater than a normal Cell.");
+            }
+
             this.characters = characters;
             foreach (var cell in authoredCells)
             {
@@ -40,6 +58,16 @@ namespace Tactics.Runtime.Domain.Combat
             if (this.cells.Count == 0)
             {
                 throw new ArgumentException("Grid requires at least one authored Cell.");
+            }
+
+            if (difficultTerrainCells == null)
+            {
+                return;
+            }
+
+            foreach (var cell in difficultTerrainCells)
+            {
+                this.MarkDifficultTerrain(cell);
             }
         }
 
@@ -73,6 +101,42 @@ namespace Tactics.Runtime.Domain.Combat
             return this.rocks.Contains(c);
         }
 
+        public void MarkDifficultTerrain(CellCoord c)
+        {
+            if (!this.InBounds(c))
+            {
+                return;
+            }
+
+            this.difficultTerrain.Add(c);
+        }
+
+        public bool IsDifficultTerrain(CellCoord c)
+        {
+            return this.difficultTerrain.Contains(c);
+        }
+
+        public int EnterCost(CellCoord c)
+        {
+            return this.IsDifficultTerrain(c) ? this.difficultTerrainMoveCost : 1;
+        }
+
+        public int PathCost(IReadOnlyList<CellCoord> path)
+        {
+            if (path == null || path.Count == 0)
+            {
+                return 0;
+            }
+
+            int cost = 0;
+            for (int i = 0; i < path.Count; i++)
+            {
+                cost += this.EnterCost(path[i]);
+            }
+
+            return cost;
+        }
+
         public int Occupant(CellCoord c)
         {
             return this.occ.TryGetValue(c, out var u) ? u : 0;
@@ -93,15 +157,27 @@ namespace Tactics.Runtime.Domain.Combat
             return CombatMath.Max(0, CombatMath.Min(c.Ap / this.moveCost, c.MoveRange - c.MovedThisTurn));
         }
 
-        private Dictionary<CellCoord, int> Bfs(CellCoord s, int steps, out Dictionary<CellCoord, CellCoord> prev)
+        private Dictionary<CellCoord, int> Search(CellCoord s, int steps, out Dictionary<CellCoord, CellCoord> prev)
         {
             var dist = new Dictionary<CellCoord, int> { [s] = 0 };
             prev = new Dictionary<CellCoord, CellCoord>();
-            var q = new Queue<CellCoord>();
-            q.Enqueue(s);
-            while (q.Count > 0)
+            var open = new List<CellCoord> { s };
+            while (open.Count > 0)
             {
-                var cur = q.Dequeue();
+                int bestIndex = 0;
+                int bestCost = dist[open[0]];
+                for (int i = 1; i < open.Count; i++)
+                {
+                    int candidateCost = dist[open[i]];
+                    if (candidateCost < bestCost)
+                    {
+                        bestCost = candidateCost;
+                        bestIndex = i;
+                    }
+                }
+
+                var cur = open[bestIndex];
+                open.RemoveAt(bestIndex);
                 int d = dist[cur];
                 if (d >= steps)
                 {
@@ -111,12 +187,25 @@ namespace Tactics.Runtime.Domain.Combat
                 foreach (var dir in Hex.Neighbors)
                 {
                     var n = cur + dir;
-                    if (!dist.ContainsKey(n) && this.IsFree(n))
+                    if (!this.IsFree(n))
                     {
-                        dist[n] = d + 1;
-                        prev[n] = cur;
-                        q.Enqueue(n);
+                        continue;
                     }
+
+                    int nextCost = d + this.EnterCost(n);
+                    if (nextCost > steps)
+                    {
+                        continue;
+                    }
+
+                    if (dist.TryGetValue(n, out int knownCost) && knownCost <= nextCost)
+                    {
+                        continue;
+                    }
+
+                    dist[n] = nextCost;
+                    prev[n] = cur;
+                    open.Add(n);
                 }
             }
 
@@ -135,7 +224,7 @@ namespace Tactics.Runtime.Domain.Combat
                 steps = this.MaxSteps(uid);
             }
 
-            return this.Bfs(c.Cell, steps, out _);
+            return this.Search(c.Cell, steps, out _);
         }
 
         public int PathLength(int uid, CellCoord t)
@@ -145,7 +234,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return -1;
             }
 
-            var d = this.Bfs(c.Cell, this.MaxSteps(uid), out _);
+            var d = this.Search(c.Cell, this.MaxSteps(uid), out _);
             return d.TryGetValue(t, out var v) ? v : -1;
         }
 
@@ -157,7 +246,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return path;
             }
 
-            var d = this.Bfs(this.characters[uid].Cell, this.MaxSteps(uid), out var prev);
+            var d = this.Search(this.characters[uid].Cell, this.MaxSteps(uid), out var prev);
             if (!d.ContainsKey(t))
             {
                 return path;

@@ -60,6 +60,7 @@ namespace Tactics.Runtime.Application.Combat
         private bool isPlayerPhaseOpen;
         private readonly CombatRandom random;
         private readonly CellCoord[] bakedCells;
+        private readonly CellCoord[] bakedDifficultTerrainCells;
 
         public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random)
             : this(encounter, rules, enemyStepDelay, catalog, random, null)
@@ -77,6 +78,11 @@ namespace Tactics.Runtime.Application.Combat
         }
 
         public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout, Party partyLoadout, CellCoord[] bakedCells)
+            : this(encounter, rules, enemyStepDelay, catalog, random, orbLoadout, partyLoadout, bakedCells, null)
+        {
+        }
+
+        public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout, Party partyLoadout, CellCoord[] bakedCells, CellCoord[] bakedDifficultTerrainCells)
         {
             this.Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
@@ -91,6 +97,7 @@ namespace Tactics.Runtime.Application.Combat
             this.EnemyStepDelay = enemyStepDelay;
             this.Party = partyLoadout;
             this.bakedCells = bakedCells;
+            this.bakedDifficultTerrainCells = bakedDifficultTerrainCells;
             if (enc.Loadouts)
             {
                 this.Party = partyLoadout ?? Party.CreateSandbox(this.Catalog);
@@ -106,7 +113,7 @@ namespace Tactics.Runtime.Application.Combat
         {
             if (this.bakedCells != null && this.bakedCells.Length > 0)
             {
-                this.Grid = new Grid(this.bakedCells, this.Encounter.Radius, this.Rules, this.Characters);
+                this.Grid = new Grid(this.bakedCells, this.Encounter.Radius, this.Rules, this.Characters, this.bakedDifficultTerrainCells);
             }
             else
             {

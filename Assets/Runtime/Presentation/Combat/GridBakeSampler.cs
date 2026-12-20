@@ -13,7 +13,9 @@ namespace Tactics.Runtime.Presentation.Combat
         public const float Headroom = 2f;
         private const float SampleEpsilon = 0.01f;
 
-        public static CellCoord[] Bake(GridVolume volume)
+        public const string DifficultTerrainTag = "DifficultTerrain";
+
+        public static GridBakeResult Bake(GridVolume volume)
         {
             if (volume == null)
             {
@@ -31,6 +33,8 @@ namespace Tactics.Runtime.Presentation.Combat
             try
             {
                 var standable = new List<CellCoord>();
+                var difficultTerrain = new List<CellCoord>();
+                DifficultTerrainVolume[] volumes = Object.FindObjectsByType<DifficultTerrainVolume>(FindObjectsInactive.Exclude);
                 int range = CandidateRange(volume);
                 for (int q = -range; q <= range; q++)
                 {
@@ -49,15 +53,50 @@ namespace Tactics.Runtime.Presentation.Combat
                         }
 
                         standable.Add(cell);
+                        if (IsDifficultTerrain(cell, volumes))
+                        {
+                            difficultTerrain.Add(cell);
+                        }
                     }
                 }
 
-                return standable.ToArray();
+                return new GridBakeResult(standable.ToArray(), difficultTerrain.ToArray());
             }
             finally
             {
                 GridWorld.Configure(previousOrigin, previousYaw);
             }
+        }
+
+        public static bool IsDifficultTerrain(CellCoord cell, DifficultTerrainVolume[] volumes)
+        {
+            Vector3 world = GridWorld.ToWorld(cell, 0.25f);
+            Collider[] hits = Physics.OverlapSphere(world, 0.75f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider hit = hits[i];
+                if (hit != null && hit.CompareTag(DifficultTerrainTag))
+                {
+                    return true;
+                }
+            }
+
+            if (volumes == null)
+            {
+                return false;
+            }
+
+            Vector3 sample = GridWorld.ToWorld(cell);
+            for (int i = 0; i < volumes.Length; i++)
+            {
+                DifficultTerrainVolume volume = volumes[i];
+                if (volume != null && volume.ContainsWorldPoint(sample))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public static bool IsStandable(GridVolume volume, CellCoord cell)

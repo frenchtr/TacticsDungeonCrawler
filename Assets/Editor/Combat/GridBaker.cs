@@ -28,6 +28,7 @@ namespace Tactics.Editor.Combat
                 throw new System.ArgumentNullException(nameof(volume));
             }
 
+            EnsureDifficultTerrainTag();
             BakedGrid bakedGrid = volume.BakedGrid;
             if (bakedGrid == null)
             {
@@ -41,9 +42,9 @@ namespace Tactics.Editor.Combat
             }
 
             Physics.SyncTransforms();
-            CellCoord[] cells = GridBakeSampler.Bake(volume);
+            GridBakeResult bake = GridBakeSampler.Bake(volume);
             Undo.RecordObject(bakedGrid, "Bake Ground Grid");
-            bakedGrid.SetBake(volume.Origin, volume.Yaw, cells);
+            bakedGrid.SetBake(volume.Origin, volume.Yaw, bake.Cells, bake.DifficultTerrainCells);
             EditorUtility.SetDirty(bakedGrid);
 
             if (volume.BakedGrid != bakedGrid)
@@ -54,8 +55,25 @@ namespace Tactics.Editor.Combat
             }
 
             AssetDatabase.SaveAssets();
-            Debug.Log($"Baked {cells.Length} ground Cells into {AssetDatabase.GetAssetPath(bakedGrid)}.");
+            Debug.Log($"Baked {bake.Cells.Length} ground Cells ({bake.DifficultTerrainCells.Length} Difficult Terrain) into {AssetDatabase.GetAssetPath(bakedGrid)}.");
             return bakedGrid;
+        }
+
+        private static void EnsureDifficultTerrainTag()
+        {
+            var tagManager = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            SerializedProperty tags = tagManager.FindProperty("tags");
+            for (int i = 0; i < tags.arraySize; i++)
+            {
+                if (tags.GetArrayElementAtIndex(i).stringValue == GridBakeSampler.DifficultTerrainTag)
+                {
+                    return;
+                }
+            }
+
+            tags.InsertArrayElementAtIndex(tags.arraySize);
+            tags.GetArrayElementAtIndex(tags.arraySize - 1).stringValue = GridBakeSampler.DifficultTerrainTag;
+            tagManager.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }
