@@ -29,7 +29,7 @@ _Avoid_: Stash, bag, loot pool
 ### Items
 
 **Item**:
-Anything the **Party** can hold, equip, or use. **Equipment**, **Consumable**, **Supply**, and **Orb** are kinds of **Item**.
+Anything the **Party** can hold, equip, or use. **Equipment**, **Consumable**, **Ration**, and **Orb** are kinds of **Item**.
 _Avoid_: Loot, gear, pickup
 
 **Equipment**:
@@ -40,9 +40,9 @@ _Avoid_: Gear, wearable
 An **Item** that is spent when used, in or out of **Combat**. A **Consumable** is not **Equipment**.
 _Avoid_: Potion, usable item
 
-**Supply**:
-An **Item** consumed during an **Adventure**. A **Supply** cannot be actively used by the player.
-_Avoid_: Ration, resource, provision
+**Ration**:
+An **Item** consumed during an **Adventure**. A **Ration** cannot be actively used by the player.
+_Avoid_: Supply, resource, provision
 
 **Orb**:
 An **Item** that a **Character** can equip but that is not **Equipment**. **Ability Orb**, **Support Orb**, and **Passive Orb** are kinds of **Orb**.
@@ -161,7 +161,7 @@ An outing that contains a series of **Encounters** and other stops, including **
 _Avoid_: Run, expedition, delve, dungeon
 
 **Prepare**:
-The stage immediately before **Embark**, used to choose Active and Reserve **Party** members, stock **Supply** Items, and outfit **Characters**.
+The stage immediately before **Embark**, used to choose Active and Reserve **Party** members, stock **Rations**, and outfit **Characters**.
 _Avoid_: Loadout screen, setup
 
 **Loadout**:
