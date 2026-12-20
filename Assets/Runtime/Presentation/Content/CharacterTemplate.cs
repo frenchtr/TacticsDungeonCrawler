@@ -15,7 +15,8 @@ namespace Tactics.Runtime.Presentation.Content
         [Header("Identity")]
         [SerializeField] private string id;
         [SerializeField] private string displayName;
-        [SerializeField] private string className;
+        [FormerlySerializedAs("className")]
+        [SerializeField] private string presetName;
         [SerializeField] private string roles;
         [SerializeField] private string ai;
         [FormerlySerializedAs("isHero")]
@@ -28,12 +29,11 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private GameObject prefab;
 
         [Header("Stats")]
-        [SerializeField] private int baseHp;
-        [SerializeField] private int str;
-        [SerializeField] private int dex;
-        [SerializeField] private int intel;
-        [SerializeField] private int con;
-        [SerializeField] private int wis;
+        [FormerlySerializedAs("baseHp")]
+        [SerializeField] private int baseHealth;
+        [SerializeField] private int power;
+        [SerializeField] private int toughness;
+        [SerializeField] private int speed;
         [SerializeField] private int armor;
         [SerializeField] private int moveRange;
         [SerializeField] private int initiative;
@@ -47,18 +47,16 @@ namespace Tactics.Runtime.Presentation.Content
 
         public string Id => this.id;
         public string DisplayName => this.displayName;
-        public string ClassName => this.className;
+        public string PresetName => this.presetName;
         public string Roles => this.roles;
         public string Ai => this.ai;
         public bool IsPartyMember => this.isPartyMember;
         public ColorRgba Color => this.color;
         public float BodyScale => this.bodyScale;
-        public int BaseHp => this.baseHp;
-        public int Str => this.str;
-        public int Dex => this.dex;
-        public int Int => this.intel;
-        public int Con => this.con;
-        public int Wis => this.wis;
+        public int BaseHealth => this.baseHealth;
+        public int Power => this.power;
+        public int Toughness => this.toughness;
+        public int Speed => this.speed;
         public int Armor => this.armor;
         public int MoveRange => this.moveRange;
         public int Initiative => this.initiative;
@@ -79,18 +77,16 @@ namespace Tactics.Runtime.Presentation.Content
         {
             this.id = template.Id;
             this.displayName = template.DisplayName;
-            this.className = template.ClassName;
+            this.presetName = template.PresetName;
             this.roles = template.Roles;
             this.ai = template.Ai;
             this.isPartyMember = template.IsPartyMember;
             this.color = template.Color;
             this.bodyScale = template.BodyScale;
-            this.baseHp = template.BaseHp;
-            this.str = template.Str;
-            this.dex = template.Dex;
-            this.intel = template.Int;
-            this.con = template.Con;
-            this.wis = template.Wis;
+            this.baseHealth = template.BaseHealth;
+            this.power = template.Power;
+            this.toughness = template.Toughness;
+            this.speed = template.Speed;
             this.armor = template.Armor;
             this.moveRange = template.MoveRange;
             this.initiative = template.Initiative;

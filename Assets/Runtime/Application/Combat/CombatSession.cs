@@ -161,14 +161,14 @@ namespace Tactics.Runtime.Application.Combat
             }
         }
 
-        private Character Spawn(string team, ICharacterTemplate template, CellCoord cell, int uid)
+        private Character Spawn(string side, ICharacterTemplate template, CellCoord cell, int uid)
         {
             if (template == null)
             {
                 throw new ArgumentException("Encounter spawn is missing a Character template.");
             }
 
-            return template.Create(new CharacterSpawn(uid, team, cell, this.Rules, this.Encounter, this.random, this.Catalog));
+            return template.Create(new CharacterSpawn(uid, side, cell, this.Rules, this.Encounter, this.random, this.Catalog));
         }
 
         public CharacterSnapshot Snapshot(int uid)
@@ -673,7 +673,7 @@ namespace Tactics.Runtime.Application.Combat
             }
             else if (!this.Characters[uid].IsAlive)
             {
-                this.Flash($"{this.Characters[uid].DisplayName} has fallen");
+                this.Flash($"{this.Characters[uid].DisplayName} is killed");
             }
             else
             {
@@ -753,7 +753,7 @@ namespace Tactics.Runtime.Application.Combat
                 {
                     this.Select(o);
                 }
-                else if (this.Characters.TryGetValue(uid, out var sel) && this.Characters[o].Team != sel.Team)
+                else if (this.Characters.TryGetValue(uid, out var sel) && this.Characters[o].Side != sel.Side)
                 {
                     this.Flash($"Choose an attack first (1-{this.Actions.Count(uid)})");
                 }

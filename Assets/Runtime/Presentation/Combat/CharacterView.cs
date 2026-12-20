@@ -32,7 +32,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.bodyScale = scale > 0f ? scale : 1f;
             this.readSnapshot = snapshotReader;
             CharacterSnapshot snapshot = this.Snapshot;
-            this.lastHp = snapshot != null ? snapshot.Hp : 0;
+            this.lastHp = snapshot != null ? snapshot.Health : 0;
             this.ApplyColors();
             this.baseScale = Vector3.one * this.bodyScale;
             this.transform.localScale = this.baseScale;
@@ -76,12 +76,12 @@ namespace Tactics.Runtime.Presentation.Combat
                 return;
             }
 
-            if (!this.isDying && snapshot.Hp < this.lastHp)
+            if (!this.isDying && snapshot.Health < this.lastHp)
             {
                 this.StartCoroutine(this.Punch());
             }
 
-            this.lastHp = snapshot.Hp;
+            this.lastHp = snapshot.Health;
             if (!snapshot.IsAlive && !this.isDying)
             {
                 this.isDying = true;

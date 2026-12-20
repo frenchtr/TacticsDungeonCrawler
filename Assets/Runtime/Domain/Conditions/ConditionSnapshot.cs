@@ -17,7 +17,7 @@ namespace Tactics.Runtime.Domain.Conditions
         public bool PreventsMovement { get; }
         public bool ForcesTarget { get; }
         public bool AbsorbsDamage { get; }
-        public bool GrantsStealth { get; }
+        public bool GrantsHide { get; }
         public ColorRgba Color { get; }
 
         public ConditionSnapshot(
@@ -31,7 +31,7 @@ namespace Tactics.Runtime.Domain.Conditions
             bool preventsMovement,
             bool forcesTarget,
             bool absorbsDamage,
-            bool grantsStealth,
+            bool grantsHide,
             ColorRgba color)
         {
             this.TemplateId = templateId;
@@ -44,7 +44,7 @@ namespace Tactics.Runtime.Domain.Conditions
             this.PreventsMovement = preventsMovement;
             this.ForcesTarget = forcesTarget;
             this.AbsorbsDamage = absorbsDamage;
-            this.GrantsStealth = grantsStealth;
+            this.GrantsHide = grantsHide;
             this.Color = color;
         }
     }

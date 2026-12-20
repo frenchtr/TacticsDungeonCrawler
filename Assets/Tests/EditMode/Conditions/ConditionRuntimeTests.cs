@@ -118,7 +118,7 @@ namespace Tactics.Tests.EditMode.Conditions
         }
 
         [Test]
-        public void GivenGuardWeakenShieldAndStealth_WhenQueried_ThenDefinitionFieldsDriveTheRules()
+        public void GivenGuardWeakenShieldAndHide_WhenQueried_ThenDefinitionFieldsDriveTheRules()
         {
             // Given
             var catalog = new GameCatalog();
@@ -128,7 +128,7 @@ namespace Tactics.Tests.EditMode.Conditions
                 CatalogFind.Condition(catalog, "guard").Create(1, 0, 1),
                 CatalogFind.Condition(catalog, "weaken").Create(2, 0, 1),
                 CatalogFind.Condition(catalog, "shield").Create(2, 12, 1),
-                CatalogFind.Condition(catalog, "stealth").Create(2, 0, 1)
+                CatalogFind.Condition(catalog, "hide").Create(2, 0, 1)
             };
 
             // When
@@ -145,7 +145,7 @@ namespace Tactics.Tests.EditMode.Conditions
             Assert.AreEqual(0.75f, outgoing);
             Assert.AreEqual(5, absorbed);
             Assert.AreEqual(7, absorbing.Amount);
-            Assert.IsTrue(flags.GrantsStealth);
+            Assert.IsTrue(flags.GrantsHide);
         }
 
         [Test]
@@ -202,7 +202,7 @@ namespace Tactics.Tests.EditMode.Conditions
             // Given
             var catalog = new GameCatalog();
             Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
-            int hpBefore = bruiser.Hp;
+            int hpBefore = bruiser.Health;
             bruiser.AddCondition(CatalogFind.Condition(catalog, "burn"), 2, 0, 1);
 
             // When
@@ -210,7 +210,7 @@ namespace Tactics.Tests.EditMode.Conditions
 
             // Then
             Assert.IsTrue(began);
-            Assert.AreEqual(hpBefore - 3, bruiser.Hp);
+            Assert.AreEqual(hpBefore - 3, bruiser.Health);
             Assert.IsTrue(bruiser.HasCondition(CatalogFind.Condition(catalog, "burn")));
             Assert.AreEqual(1, FindCondition(bruiser, "burn").Duration);
         }
@@ -235,21 +235,21 @@ namespace Tactics.Tests.EditMode.Conditions
         }
 
         [Test]
-        public void GivenStealthedCharacter_WhenStealthIsRemoved_ThenDefinitionStealthFlagClears()
+        public void GivenHiddenCharacter_WhenHideIsRemoved_ThenDefinitionHideFlagClears()
         {
             // Given
             var catalog = new GameCatalog();
             Character rogue = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
-            rogue.AddCondition(CatalogFind.Condition(catalog, "stealth"), 2, 0, rogue.Uid);
+            rogue.AddCondition(CatalogFind.Condition(catalog, "hide"), 2, 0, rogue.Uid);
 
             // When
-            bool hadStealth = rogue.HasStealth();
-            rogue.RemoveStealth();
+            bool hadStealth = rogue.HasHide();
+            rogue.RemoveHide();
 
             // Then
             Assert.IsTrue(hadStealth);
-            Assert.IsFalse(rogue.HasStealth());
-            Assert.IsFalse(rogue.HasCondition(CatalogFind.Condition(catalog, "stealth")));
+            Assert.IsFalse(rogue.HasHide());
+            Assert.IsFalse(rogue.HasCondition(CatalogFind.Condition(catalog, "hide")));
         }
 
         [Test]
@@ -258,7 +258,7 @@ namespace Tactics.Tests.EditMode.Conditions
             // Given
             var catalog = new GameCatalog();
             Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
-            int hpBefore = bruiser.Hp;
+            int hpBefore = bruiser.Health;
             bruiser.AddCondition(CatalogFind.Condition(catalog, "burn"), 2, 0, 1);
 
             // When
@@ -266,7 +266,7 @@ namespace Tactics.Tests.EditMode.Conditions
 
             // Then
             Assert.IsTrue(began);
-            Assert.AreEqual(hpBefore - 3, bruiser.Hp);
+            Assert.AreEqual(hpBefore - 3, bruiser.Health);
             Assert.AreEqual(1, FindCondition(bruiser, "burn").TickEffects.Count);
             Assert.IsInstanceOf<DamageEffect>(FindCondition(bruiser, "burn").TickEffects[0]);
             Assert.AreEqual(1, FindCondition(bruiser, "burn").Duration);
@@ -278,7 +278,7 @@ namespace Tactics.Tests.EditMode.Conditions
             // Given
             var catalog = new GameCatalog();
             Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
-            int hpBefore = bruiser.Hp;
+            int hpBefore = bruiser.Health;
             bruiser.AddCondition(CatalogFind.Condition(catalog, "bleed"), 3, 0, 1);
             bruiser.AddCondition(CatalogFind.Condition(catalog, "bleed"), 3, 0, 1);
 
@@ -287,7 +287,7 @@ namespace Tactics.Tests.EditMode.Conditions
 
             // Then
             Assert.AreEqual(2, FindCondition(bruiser, "bleed").Stacks);
-            Assert.AreEqual(hpBefore - 4, bruiser.Hp);
+            Assert.AreEqual(hpBefore - 4, bruiser.Health);
         }
 
         [Test]
@@ -297,7 +297,7 @@ namespace Tactics.Tests.EditMode.Conditions
             var catalog = new GameCatalog();
             IEncounterTemplate encounter = CatalogFind.Encounter(catalog, "slice2a");
             Character bruiser = CreateEnemy(catalog, encounter);
-            int hpBefore = bruiser.Hp;
+            int hpBefore = bruiser.Health;
             bruiser.AddCondition(CatalogFind.Condition(catalog, "burn"), 2, 0, 1);
             var characters = new Dictionary<int, Character> { [bruiser.Uid] = bruiser };
             var turns = new TurnFlow(encounter, characters);
@@ -309,7 +309,7 @@ namespace Tactics.Tests.EditMode.Conditions
 
             // Then
             Assert.IsTrue(began);
-            Assert.AreEqual(hpBefore - 3, bruiser.Hp);
+            Assert.AreEqual(hpBefore - 3, bruiser.Health);
             Assert.AreEqual(1, FindCondition(bruiser, "burn").Duration);
         }
 

@@ -36,7 +36,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(warrior, new CellCoord(0, 0));
             world.Place(bruiser, new CellCoord(1, 0));
             world.Ready(warrior);
-            int hpBefore = bruiser.Hp;
+            int hpBefore = bruiser.Health;
             int strike = world.AbilityIndex(warrior, "attack");
 
             // When
@@ -44,7 +44,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Less(bruiser.Hp, hpBefore);
+            Assert.Less(bruiser.Health, hpBefore);
             Assert.AreEqual(warrior.MaxAp - 2, warrior.Ap);
         }
 
@@ -58,7 +58,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(cleric, new CellCoord(0, 0));
             world.Place(warrior, new CellCoord(1, 0));
             world.Ready(cleric);
-            warrior.SetHp(10);
+            warrior.SetHealth(10);
             int heal = world.AbilityIndex(cleric, "s2_heal");
 
             // When
@@ -66,7 +66,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Greater(warrior.Hp, 10);
+            Assert.Greater(warrior.Health, 10);
         }
 
         [Test]
@@ -120,8 +120,8 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(first, new CellCoord(1, 0));
             world.Place(second, new CellCoord(1, 1));
             world.Ready(mage);
-            int firstHp = first.Hp;
-            int secondHp = second.Hp;
+            int firstHp = first.Health;
+            int secondHp = second.Health;
             int burst = world.AbilityIndex(mage, "s2_burst");
 
             // When
@@ -129,8 +129,8 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Less(first.Hp, firstHp);
-            Assert.Less(second.Hp, secondHp);
+            Assert.Less(first.Health, firstHp);
+            Assert.Less(second.Health, secondHp);
         }
 
         [Test]

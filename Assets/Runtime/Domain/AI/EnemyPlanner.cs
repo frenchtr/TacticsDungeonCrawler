@@ -26,8 +26,8 @@ namespace Tactics.Runtime.Domain.AI
                 return new List<Character> { t };
             }
 
-            var foes = this.characters.Values.Where(o => o.IsAlive && o.Team != c.Team).ToList();
-            var visible = foes.Where(o => !o.HasStealth()).ToList();
+            var foes = this.characters.Values.Where(o => o.IsAlive && o.Side != c.Side).ToList();
+            var visible = foes.Where(o => !o.HasHide()).ToList();
             return visible.Count > 0 ? visible : foes;
         }
 
@@ -108,12 +108,12 @@ namespace Tactics.Runtime.Domain.AI
                 List<Character> targets;
                 if (sp.Target == TargetKind.Ally)
                 {
-                    targets = this.characters.Values.Where(o => o.IsAlive && o.Team == c.Team && o.Hp < o.MaxHp * 0.7f)
-                        .OrderBy(o => (float)o.Hp / o.MaxHp).ToList();
+                    targets = this.characters.Values.Where(o => o.IsAlive && o.Side == c.Side && o.Health < o.MaxHealth * 0.7f)
+                        .OrderBy(o => (float)o.Health / o.MaxHealth).ToList();
                 }
                 else if (c.Ai == "ranged")
                 {
-                    targets = this.Foes(c).OrderBy(o => o.Hp).ToList();
+                    targets = this.Foes(c).OrderBy(o => o.Health).ToList();
                 }
                 else
                 {
@@ -270,7 +270,7 @@ namespace Tactics.Runtime.Domain.AI
             int score = 0;
             foreach (var hit in hits)
             {
-                if (hit.Team == character.Team)
+                if (hit.Side == character.Side)
                 {
                     continue;
                 }
@@ -291,14 +291,14 @@ namespace Tactics.Runtime.Domain.AI
             int score = 0;
             foreach (var hit in hits)
             {
-                if (hit.Team == character.Team)
+                if (hit.Side == character.Side)
                 {
                     continue;
                 }
 
                 score += 30;
-                score += (hit.MaxHp - hit.Hp) * 3;
-                score += CombatMath.Max(0, 12 - hit.Hp);
+                score += (hit.MaxHealth - hit.Health) * 3;
+                score += CombatMath.Max(0, 12 - hit.Health);
                 score += CombatMath.Max(0, 3 - hit.ArmorValue()) * 4;
                 if (hit.HasMovementPrevention() || hit.HasForcedTarget())
                 {
@@ -311,7 +311,7 @@ namespace Tactics.Runtime.Domain.AI
 
         private int ScoreCaster(Character character, Ability ability, List<Character> hits, CellCoord origin)
         {
-            int hostileHits = hits.Count(h => h.Team != character.Team);
+            int hostileHits = hits.Count(h => h.Side != character.Side);
             int score = hostileHits * 28;
             if (ability.AreaRadius > 0)
             {
@@ -322,9 +322,9 @@ namespace Tactics.Runtime.Domain.AI
             score += CombatMath.Min(nearest, 5) * 3;
             foreach (var hit in hits)
             {
-                if (hit.Team != character.Team)
+                if (hit.Side != character.Side)
                 {
-                    score += CombatMath.Max(0, 10 - hit.Hp);
+                    score += CombatMath.Max(0, 10 - hit.Health);
                 }
             }
 
@@ -335,12 +335,12 @@ namespace Tactics.Runtime.Domain.AI
         {
             var hits = new List<Character>();
             var visibleFoes = this.Foes(character);
-            bool hasVisibleFoe = visibleFoes.Count > 0 && visibleFoes.Exists(f => !f.HasStealth());
+            bool hasVisibleFoe = visibleFoes.Count > 0 && visibleFoes.Exists(f => !f.HasHide());
             foreach (int uid in this.grid.AffectedFrom(character, ability, origin, targetCell))
             {
                 if (this.characters.TryGetValue(uid, out var hit) && hit.IsAlive)
                 {
-                    if (hasVisibleFoe && hit.Team != character.Team && hit.HasStealth())
+                    if (hasVisibleFoe && hit.Side != character.Side && hit.HasHide())
                     {
                         continue;
                     }
@@ -357,12 +357,12 @@ namespace Tactics.Runtime.Domain.AI
             var foes = this.Foes(c);
             if (c.Ai == "skirmisher")
             {
-                return foes.OrderBy(o => o.Hp).ThenBy(o => o.ArmorValue()).ToList();
+                return foes.OrderBy(o => o.Health).ThenBy(o => o.ArmorValue()).ToList();
             }
 
             if (c.Ai == "caster")
             {
-                return foes.OrderBy(o => o.Hp).ToList();
+                return foes.OrderBy(o => o.Health).ToList();
             }
 
             return foes.OrderBy(o => Hex.Distance(o.Cell, c.Cell)).ToList();

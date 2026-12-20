@@ -24,13 +24,13 @@ namespace Tactics.Tests.EditMode.Templates
             // When
             Character first = template.Create(firstSpawn);
             Character second = template.Create(secondSpawn);
-            first.SetHp(1);
+            first.SetHealth(1);
 
             // Then
             Assert.AreNotSame(first, second);
-            Assert.AreEqual(1, first.Hp);
-            Assert.AreEqual(second.MaxHp, second.Hp);
-            Assert.AreEqual(template.Con, second.Con);
+            Assert.AreEqual(1, first.Health);
+            Assert.AreEqual(second.MaxHealth, second.Health);
+            Assert.AreEqual(template.Toughness, second.Toughness);
         }
 
         [Test]
@@ -39,18 +39,18 @@ namespace Tactics.Tests.EditMode.Templates
             // Given
             var catalog = new GameCatalog();
             ICharacterTemplate template = CatalogFind.Character(catalog, "grunt");
-            int templateHp = template.BaseHp;
-            int templateStr = template.Str;
+            int templateHp = template.BaseHealth;
+            int templatePower = template.Power;
             Character character = template.Create(CreateSpawn(7, "enemy", catalog));
 
             // When
-            character.SetHp(0);
+            character.SetHealth(0);
             character.SetCell(new CellCoord(2, -1));
 
             // Then
-            Assert.AreEqual(templateHp, template.BaseHp);
-            Assert.AreEqual(templateStr, template.Str);
-            Assert.AreEqual(0, character.Hp);
+            Assert.AreEqual(templateHp, template.BaseHealth);
+            Assert.AreEqual(templatePower, template.Power);
+            Assert.AreEqual(0, character.Health);
             Assert.IsFalse(character.IsAlive);
             Assert.AreEqual(2, character.Cell.q);
         }
@@ -139,7 +139,7 @@ namespace Tactics.Tests.EditMode.Templates
             IConditionTemplate shield = CatalogFind.Condition(catalog, "shield");
             IConditionTemplate burn = CatalogFind.Condition(catalog, "burn");
             IConditionTemplate bleed = CatalogFind.Condition(catalog, "bleed");
-            IConditionTemplate stealth = CatalogFind.Condition(catalog, "stealth");
+            IConditionTemplate stealth = CatalogFind.Condition(catalog, "hide");
 
             // Then
             Assert.IsTrue(stun.PreventsActions);
@@ -151,7 +151,7 @@ namespace Tactics.Tests.EditMode.Templates
             Assert.IsTrue(shield.AbsorbsDamage);
             Assert.AreEqual(3, burn.TickDamage);
             Assert.IsTrue(bleed.CanStack);
-            Assert.IsTrue(stealth.GrantsStealth);
+            Assert.IsTrue(stealth.GrantsHide);
         }
 
         [Test]

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
@@ -56,16 +57,114 @@ namespace Tactics.Tests.EditMode.Combat
             world.Session.Turns.Begin();
 
             // When
-            TurnEntry first = world.Session.Turns.Advance();
-            TurnEntry second = world.Session.Turns.Advance();
+            var entries = new List<TurnEntry>();
+            int remaining = world.Session.Characters.Count;
+            while (remaining > 0)
+            {
+                TurnEntry entry = world.Session.Turns.Advance();
+                Assert.IsNotNull(entry);
+                entries.Add(entry);
+                remaining -= entry.characters.Count;
+            }
 
             // Then
-            Assert.IsNotNull(first);
-            Assert.IsNotNull(second);
-            Assert.AreNotEqual(first.side, second.side);
-            Assert.AreEqual(1, first.characters.Count);
-            Assert.AreEqual(1, second.characters.Count);
-            Assert.Less(first.characters.Count, world.Session.PartyMemberUids.Count);
+            Assert.Greater(entries.Count, 1);
+            bool foundOppositeAdjacent = false;
+            for (int i = 0; i < entries.Count - 1; i++)
+            {
+                Assert.AreNotEqual(entries[i].side, entries[i + 1].side);
+                Character lastInGroup = world.Session.Characters[entries[i].characters[entries[i].characters.Count - 1]];
+                Character firstInNextGroup = world.Session.Characters[entries[i + 1].characters[0]];
+                Assert.AreNotEqual(lastInGroup.Side, firstInNextGroup.Side);
+                foundOppositeAdjacent = true;
+            }
+
+            Assert.IsTrue(foundOppositeAdjacent);
+        }
+
+        [Test]
+        public void GivenACharacterWithArmor_WhenCombatStarts_ThenCurrentArmorEqualsMaximumArmor()
+        {
+            // Given
+            var world = new CombatTestWorld("slice1");
+            Character warrior = world.PartyMember("brakka_s1");
+
+            // Then
+            Assert.Greater(warrior.MaxArmor, 0);
+            Assert.AreEqual(warrior.MaxArmor, warrior.Armor);
+        }
+
+        [Test]
+        public void GivenCurrentArmor_WhenIncomingDamageIsLessThanArmor_ThenArmorFallsAndHealthStays()
+        {
+            // Given
+            var world = new CombatTestWorld("slice1");
+            Character warrior = world.PartyMember("brakka_s1");
+            int healthBefore = warrior.Health;
+            int armorBefore = warrior.Armor;
+            Assert.Greater(armorBefore, 0);
+
+            // When
+            int healthLost = warrior.TakeDamage(armorBefore);
+
+            // Then
+            Assert.AreEqual(0, healthLost);
+            Assert.AreEqual(healthBefore, warrior.Health);
+            Assert.AreEqual(0, warrior.Armor);
+        }
+
+        [Test]
+        public void GivenCurrentArmor_WhenIncomingDamageExceedsArmor_ThenLeftoverDamageReducesHealth()
+        {
+            // Given
+            var world = new CombatTestWorld("slice1");
+            Character warrior = world.PartyMember("brakka_s1");
+            int healthBefore = warrior.Health;
+            int armorBefore = warrior.Armor;
+            int incoming = armorBefore + 3;
+
+            // When
+            int healthLost = warrior.TakeDamage(incoming);
+
+            // Then
+            Assert.AreEqual(0, warrior.Armor);
+            Assert.AreEqual(3, healthLost);
+            Assert.AreEqual(healthBefore - 3, warrior.Health);
+        }
+
+        [Test]
+        public void GivenZeroArmor_WhenDamaged_ThenTheFullDamageAmountIsTaken()
+        {
+            // Given
+            var world = new CombatTestWorld("slice1");
+            Character warrior = world.PartyMember("brakka_s1");
+            warrior.TakeDamage(warrior.Armor);
+            Assert.AreEqual(0, warrior.Armor);
+            int healthBefore = warrior.Health;
+
+            // When
+            int healthLost = warrior.TakeDamage(4);
+
+            // Then
+            Assert.AreEqual(4, healthLost);
+            Assert.AreEqual(healthBefore - 4, warrior.Health);
+            Assert.AreEqual(0, warrior.Armor);
+        }
+
+        [Test]
+        public void GivenDepletedArmor_WhenArmorIsRefilled_ThenCurrentArmorReturnsToMaximum()
+        {
+            // Given
+            var world = new CombatTestWorld("slice1");
+            Character warrior = world.PartyMember("brakka_s1");
+            warrior.TakeDamage(warrior.Armor);
+            Assert.AreEqual(0, warrior.Armor);
+
+            // When
+            warrior.RefillArmor();
+
+            // Then
+            Assert.AreEqual(warrior.MaxArmor, warrior.Armor);
         }
 
         [Test]
@@ -113,8 +212,8 @@ namespace Tactics.Tests.EditMode.Combat
             var party = Party.CreateSandbox(catalog);
             var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
             Character character = this.BeginPartyTurn(world);
-            character.SetHp(character.MaxHp - 8);
-            int hpBefore = character.Hp;
+            character.SetHealth(character.MaxHealth - 8);
+            int hpBefore = character.Health;
             int apBefore = character.Ap;
             IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
             int potionsBefore = party.InventoryCount(potion);
@@ -125,7 +224,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.AreEqual(apBefore - potion.UseActionPoints, character.Ap);
-            Assert.Greater(character.Hp, hpBefore);
+            Assert.Greater(character.Health, hpBefore);
             Assert.AreEqual(potionsBefore - 1, party.InventoryCount(potion));
         }
 
@@ -167,7 +266,7 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenEveryPartyMemberFallen_WhenTheCombatEncounterEnds_ThenDefeatClearsInventoryAndGrantsNoReward()
+        public void GivenEveryPartyMemberKilled_WhenTheCombatEncounterEnds_ThenDefeatClearsInventoryAndGrantsNoReward()
         {
             // Given
             var catalog = new GameCatalog();
@@ -175,7 +274,7 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
             for (int i = 0; i < world.Session.PartyMemberUids.Count; i++)
             {
-                world.Session.Characters[world.Session.PartyMemberUids[i]].SetHp(0);
+                world.Session.Characters[world.Session.PartyMemberUids[i]].SetHealth(0);
             }
 
             // When
@@ -196,7 +295,7 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenEveryEnemyFallen_WhenTheCombatEncounterEnds_ThenVictoryGrantsAReward()
+        public void GivenEveryEnemyKilled_WhenTheCombatEncounterEnds_ThenVictoryGrantsAReward()
         {
             // Given
             var catalog = new GameCatalog();
@@ -204,7 +303,7 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
             for (int i = 0; i < world.Session.EnemyUids.Count; i++)
             {
-                world.Session.Characters[world.Session.EnemyUids[i]].SetHp(0);
+                world.Session.Characters[world.Session.EnemyUids[i]].SetHealth(0);
             }
 
             // When

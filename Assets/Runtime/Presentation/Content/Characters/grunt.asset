@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.CharacterTemplate
   id: grunt
   displayName: Grunt
-  className: Goblin Grunt
+  presetName: Goblin Grunt
   roles: melee
   ai: melee
   isPartyMember: 0
@@ -26,12 +26,10 @@ MonoBehaviour:
   bodyScale: 0.85
   portrait: {fileID: 0}
   prefab: {fileID: 985535980651592532, guid: 99d92340a4fac48fa8934e752e3ebde1, type: 3}
-  baseHp: 18
-  str: 4
-  dex: 3
-  intel: 1
-  con: 3
-  wis: 1
+  baseHealth: 18
+  power: 4
+  toughness: 3
+  speed: 3
   armor: 1
   moveRange: 4
   initiative: 3

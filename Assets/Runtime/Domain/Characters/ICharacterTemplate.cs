@@ -12,18 +12,16 @@ namespace Tactics.Runtime.Domain.Characters
     {
         string Id { get; }
         string DisplayName { get; }
-        string ClassName { get; }
+        string PresetName { get; }
         string Roles { get; }
         string Ai { get; }
         bool IsPartyMember { get; }
         ColorRgba Color { get; }
         float BodyScale { get; }
-        int BaseHp { get; }
-        int Str { get; }
-        int Dex { get; }
-        int Int { get; }
-        int Con { get; }
-        int Wis { get; }
+        int BaseHealth { get; }
+        int Power { get; }
+        int Toughness { get; }
+        int Speed { get; }
         int Armor { get; }
         int MoveRange { get; }
         int Initiative { get; }

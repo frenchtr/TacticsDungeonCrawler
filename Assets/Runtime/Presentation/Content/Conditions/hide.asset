@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cbe2ff712b44188b49b5825febe89e84, type: 3}
-  m_Name: stealth
+  m_Name: hide
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ConditionTemplate
-  id: stealth
-  displayName: Stealth
+  id: hide
+  displayName: Hide
   color:
     r: 0.5411765
     g: 0.56078434
@@ -27,7 +27,7 @@ MonoBehaviour:
   preventsMovement: 0
   forcesTarget: 0
   absorbsDamage: 0
-  grantsStealth: 1
+  grantsHide: 1
   modifiesOutgoingDamage: 0
   appliesDefensiveArmorBonus: 0
   tickEffect: {fileID: 0}

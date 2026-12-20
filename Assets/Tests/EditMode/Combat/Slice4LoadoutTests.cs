@@ -11,7 +11,7 @@ namespace Tactics.Tests.EditMode.Combat
     public class Slice4LoadoutTests
     {
         [Test]
-        public void GivenSlice4Catalog_WhenLoaded_ThenEquipmentPassivesAndWisdomAreAuthored()
+        public void GivenSlice4Catalog_WhenLoaded_ThenEquipmentPassivesAndPowerAreAuthored()
         {
             // Given
             var catalog = new GameCatalog();
@@ -26,8 +26,8 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.GreaterOrEqual(catalog.ItemTemplates.Count, 12);
             Assert.IsTrue(CatalogFind.Passive(catalog, "passive_vitality") != null);
             Assert.IsTrue(CatalogFind.Passive(catalog, "passive_renewal") != null);
-            Assert.AreEqual(2, CatalogFind.Character(catalog, "brakka_s4").Wis);
-            Assert.AreEqual(StatKind.Wis, CatalogFind.Ability(catalog, "s3_healing_light").Effects[0].Stat);
+            Assert.AreEqual(6, CatalogFind.Character(catalog, "brakka_s4").Power);
+            Assert.AreEqual(StatKind.Power, CatalogFind.Ability(catalog, "s3_healing_light").Effects[0].Stat);
         }
 
         [Test]
@@ -41,11 +41,11 @@ namespace Tactics.Tests.EditMode.Combat
             var build = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
 
             // Then
-            Assert.AreEqual(6, build.BaseStr);
-            Assert.Greater(build.Str, build.BaseStr);
-            Assert.Greater(build.MaxHp, 12 + build.BaseCon * 4);
-            Assert.IsTrue(build.Contributions.Exists(c => c.Source == "Vitality" && c.Stat == "Max HP"));
-            Assert.IsTrue(build.Contributions.Exists(c => c.Source == "Iron Sword" && c.Stat == "STR"));
+            Assert.AreEqual(6, build.BasePower);
+            Assert.Greater(build.Power, build.BasePower);
+            Assert.Greater(build.MaxHealth, 12 + build.BaseToughness * 4);
+            Assert.IsTrue(build.Contributions.Exists(c => c.Source == "Vitality" && c.Stat == "Max Health"));
+            Assert.IsTrue(build.Contributions.Exists(c => c.Source == "Iron Sword" && c.Stat == "Power"));
         }
 
         [Test]
@@ -99,7 +99,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
             CollectionAssert.Contains(build.PassiveOrbs, CatalogFind.Passive(catalog, "passive_ironhide"));
-            Assert.Greater(build.MaxHp, 12 + build.Con * 4);
+            Assert.Greater(build.MaxHealth, 12 + build.Toughness * 4);
         }
 
         [Test]
@@ -131,8 +131,8 @@ namespace Tactics.Tests.EditMode.Combat
             var warrior = world.PartyMember("brakka_s4");
 
             // Then
-            Assert.AreEqual(expected.Str, warrior.Str);
-            Assert.AreEqual(expected.MaxHp, warrior.MaxHp);
+            Assert.AreEqual(expected.Power, warrior.Power);
+            Assert.AreEqual(expected.MaxHealth, warrior.MaxHealth);
             Assert.AreEqual(expected.LowHealthDamageMult, warrior.LowHealthDamageMultiplier, 0.001f);
             Assert.Greater(warrior.Abilities.Count, 0);
         }
@@ -152,7 +152,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(cleric, new CellCoord(0, 0));
             world.Place(skirmisher, new CellCoord(1, 0));
             world.Ready(skirmisher);
-            int attackerHp = skirmisher.Hp;
+            int attackerHp = skirmisher.Health;
             int lunge = world.AbilityIndex(skirmisher, "attack");
 
             // When
@@ -161,7 +161,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.IsTrue(result.isOk, result.fail);
             Assert.IsTrue(cleric.IsAlive);
-            Assert.Less(skirmisher.Hp, attackerHp);
+            Assert.Less(skirmisher.Health, attackerHp);
             Assert.IsTrue(result.logs.Exists(line => line.Contains("Retaliation")));
         }
 
@@ -202,8 +202,8 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
             var world = new CombatTestWorld("slice4", catalog, loadout.Orbs, loadout);
             var warrior = world.PartyMember("brakka_s4");
-            warrior.SetHp(warrior.MaxHp - 10);
-            int before = warrior.Hp;
+            warrior.SetHealth(warrior.MaxHealth - 10);
+            int before = warrior.Health;
 
             // When
             foreach (int uid in world.Session.EnemyUids)
@@ -215,7 +215,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(world.Session.isOver);
-            Assert.Greater(warrior.Hp, before);
+            Assert.Greater(warrior.Health, before);
         }
 
         [Test]
@@ -355,7 +355,7 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenWarriorLoadout_WhenStrengthIsInspected_ThenItemContributionsAreListed()
+        public void GivenWarriorLoadout_WhenPowerIsInspected_ThenItemContributionsAreListed()
         {
             // Given
             var catalog = new GameCatalog();
@@ -363,10 +363,10 @@ namespace Tactics.Tests.EditMode.Combat
             var build = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
 
             // When
-            string inspection = LoadoutInspector.DescribeStat(build, "STR");
+            string inspection = LoadoutInspector.DescribeStat(build, "Power");
 
             // Then
-            StringAssert.Contains("STR", inspection);
+            StringAssert.Contains("Power", inspection);
             StringAssert.Contains("Iron Sword", inspection);
         }
 
@@ -400,7 +400,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             StringAssert.Contains("Iron Sword", tooltip);
-            StringAssert.Contains("STR +1", tooltip);
+            StringAssert.Contains("Power +1", tooltip);
             StringAssert.Contains("Damage +1", tooltip);
             StringAssert.Contains("Range 1", tooltip);
             Assert.IsFalse(tooltip.Contains("Compared with"));

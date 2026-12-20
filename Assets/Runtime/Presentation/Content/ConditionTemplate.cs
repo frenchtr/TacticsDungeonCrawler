@@ -1,6 +1,7 @@
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Conditions;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Tactics.Runtime.Presentation.Content
 {
@@ -21,7 +22,8 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private bool preventsMovement;
         [SerializeField] private bool forcesTarget;
         [SerializeField] private bool absorbsDamage;
-        [SerializeField] private bool grantsStealth;
+        [FormerlySerializedAs("grantsStealth")]
+        [SerializeField] private bool grantsHide;
         [SerializeField] private bool modifiesOutgoingDamage;
         [SerializeField] private bool appliesDefensiveArmorBonus;
 
@@ -39,7 +41,7 @@ namespace Tactics.Runtime.Presentation.Content
         public bool PreventsMovement => this.preventsMovement;
         public bool ForcesTarget => this.forcesTarget;
         public bool AbsorbsDamage => this.absorbsDamage;
-        public bool GrantsStealth => this.grantsStealth;
+        public bool GrantsHide => this.grantsHide;
         public bool ModifiesOutgoingDamage => this.modifiesOutgoingDamage;
         public bool AppliesDefensiveArmorBonus => this.appliesDefensiveArmorBonus;
 
@@ -66,7 +68,7 @@ namespace Tactics.Runtime.Presentation.Content
             this.preventsMovement = template.PreventsMovement;
             this.forcesTarget = template.ForcesTarget;
             this.absorbsDamage = template.AbsorbsDamage;
-            this.grantsStealth = template.GrantsStealth;
+            this.grantsHide = template.GrantsHide;
             this.modifiesOutgoingDamage = template.ModifiesOutgoingDamage;
             this.appliesDefensiveArmorBonus = template.AppliesDefensiveArmorBonus;
             this.tickEffect = tickEffectAsset;

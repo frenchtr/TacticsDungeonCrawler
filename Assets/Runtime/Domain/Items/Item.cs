@@ -21,13 +21,11 @@ namespace Tactics.Runtime.Domain.Items
         public string Name { get; }
         public string Slot { get; }
         public string Description { get; }
-        public int Str { get; }
-        public int Dex { get; }
-        public int Int { get; }
-        public int Con { get; }
-        public int Wis { get; }
+        public int Power { get; }
+        public int Toughness { get; }
+        public int Speed { get; }
         public int Armor { get; }
-        public int MaxHp { get; }
+        public int MaxHealth { get; }
         public int Damage { get; }
         public int CritChance { get; }
         public int Range { get; }
@@ -53,13 +51,11 @@ namespace Tactics.Runtime.Domain.Items
             this.Name = definition.Name;
             this.Slot = definition.Slot;
             this.Description = definition.Description;
-            this.Str = definition.Str;
-            this.Dex = definition.Dex;
-            this.Int = definition.Int;
-            this.Con = definition.Con;
-            this.Wis = definition.Wis;
+            this.Power = definition.Power;
+            this.Toughness = definition.Toughness;
+            this.Speed = definition.Speed;
             this.Armor = definition.Armor;
-            this.MaxHp = definition.MaxHp;
+            this.MaxHealth = definition.MaxHealth;
             this.Damage = definition.Damage;
             this.CritChance = definition.CritChance;
             this.Range = definition.Range;
@@ -186,11 +182,9 @@ namespace Tactics.Runtime.Domain.Items
                 this.Name,
                 this.Slot,
                 this.Description,
-                this.Str,
-                this.Dex,
-                this.Int,
-                this.Con,
-                this.Wis,
+                this.Power,
+                this.Toughness,
+                this.Speed,
                 this.Armor,
                 this.Range,
                 this.IsConsumable,

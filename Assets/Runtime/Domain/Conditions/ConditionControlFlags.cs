@@ -9,7 +9,7 @@ namespace Tactics.Runtime.Domain.Conditions
         public bool PreventsMovement { get; }
         public bool ForcesTarget { get; }
         public int ForcedTargetSourceUid { get; }
-        public bool GrantsStealth { get; }
+        public bool GrantsHide { get; }
         public bool IsControlled { get; }
 
         public ConditionControlFlags(
@@ -17,13 +17,13 @@ namespace Tactics.Runtime.Domain.Conditions
             bool preventsMovement,
             bool forcesTarget,
             int forcedTargetSourceUid,
-            bool grantsStealth)
+            bool grantsHide)
         {
             this.PreventsActions = preventsActions;
             this.PreventsMovement = preventsMovement;
             this.ForcesTarget = forcesTarget;
             this.ForcedTargetSourceUid = forcedTargetSourceUid;
-            this.GrantsStealth = grantsStealth;
+            this.GrantsHide = grantsHide;
             this.IsControlled = preventsActions || preventsMovement || forcesTarget;
         }
 

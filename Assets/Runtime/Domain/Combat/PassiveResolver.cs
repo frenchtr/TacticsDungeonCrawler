@@ -46,7 +46,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return amount;
             }
 
-            if (target.BulwarkMultiplier < 1f && target.MaxHp > 0 && (float)target.Hp / target.MaxHp >= target.BulwarkThreshold)
+            if (target.BulwarkMultiplier < 1f && target.MaxHealth > 0 && (float)target.Health / target.MaxHealth >= target.BulwarkThreshold)
             {
                 return CombatMath.Max(1, CombatRules.RoundHalfUp(amount * target.BulwarkMultiplier));
             }
@@ -135,7 +135,7 @@ namespace Tactics.Runtime.Domain.Combat
 
             if (source.AfterHealSelf > 0)
             {
-                int before = source.Hp;
+                int before = source.Health;
                 if (effects != null)
                 {
                     var heal = new CatalogEffectTemplate(
@@ -167,7 +167,7 @@ namespace Tactics.Runtime.Domain.Combat
                     source.HealBy(source.AfterHealSelf);
                 }
 
-                int restored = source.Hp - before;
+                int restored = source.Health - before;
                 if (result != null)
                 {
                     result.logs.Add($"{source.Tag} Focus Band restores {restored} health.");
@@ -277,7 +277,7 @@ namespace Tactics.Runtime.Domain.Combat
 
         private bool IsLowHealth(Character target)
         {
-            return target.MaxHp > 0 && (float)target.Hp / target.MaxHp < 0.4f;
+            return target.MaxHealth > 0 && (float)target.Health / target.MaxHealth < 0.4f;
         }
     }
 }

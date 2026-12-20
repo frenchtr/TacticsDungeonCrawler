@@ -100,7 +100,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
             if (this.heroClass != null)
             {
-                this.heroClass.text = build.ClassName;
+                this.heroClass.text = build.PresetName;
             }
 
             this.RebuildRoles(build.Roles);
@@ -595,8 +595,10 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 this.resourceBars.Clear();
                 int maxAp = new CombatRules().maxAp;
-                this.AddResourceBar(this.resourceBars, "Health", build.MaxHp, build.MaxHp, "health", () => LoadoutInspector.DescribeStat(build, "HP"));
-                this.AddResourceBar(this.resourceBars, "AP", maxAp, maxAp, "ap", () => "AP " + maxAp + "\nAction points available each turn.");
+                this.AddResourceBar(this.resourceBars, "Health", build.MaxHealth, build.MaxHealth, "health", () => LoadoutInspector.DescribeStat(build, "Health"));
+                this.AddResourceBar(this.resourceBars, "Armor", build.Armor, build.Armor, "armor", () => LoadoutInspector.DescribeStat(build, "Armor"));
+                int shownAp = maxAp + build.Speed;
+                this.AddResourceBar(this.resourceBars, "AP", shownAp, shownAp, "ap", () => "AP " + shownAp + "\nAction points available each turn.");
             }
 
             if (this.statRow == null)
@@ -608,11 +610,9 @@ namespace Tactics.Runtime.Presentation.Hud
 
             var attributes = new VisualElement();
             attributes.AddToClassList("build-stat-attributes");
-            this.AddStat(attributes, "STR", build.Str.ToString(), build, false);
-            this.AddStat(attributes, "DEX", build.Dex.ToString(), build, false);
-            this.AddStat(attributes, "INT", build.Int.ToString(), build, false);
-            this.AddStat(attributes, "CON", build.Con.ToString(), build, false);
-            this.AddStat(attributes, "WIS", build.Wis.ToString(), build, false);
+            this.AddStat(attributes, "Power", build.Power.ToString(), build, false);
+            this.AddStat(attributes, "Toughness", build.Toughness.ToString(), build, false);
+            this.AddStat(attributes, "Speed", build.Speed.ToString(), build, false);
             this.statRow.Add(attributes);
 
             var secondary = new VisualElement();

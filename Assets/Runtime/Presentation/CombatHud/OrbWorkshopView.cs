@@ -153,7 +153,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 var button = new Button { text = "" };
                 button.AddToClassList("orb-partyMember-button");
                 button.EnableInClassList("selected", selected);
-                button.tooltip = partyMember.DisplayName + " — " + partyMember.ClassName;
+                button.tooltip = partyMember.DisplayName + " — " + partyMember.PresetName;
 
                 var portrait = new VisualElement();
                 portrait.AddToClassList("orb-partyMember-portrait");
@@ -166,7 +166,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 var name = new Label(partyMember.DisplayName);
                 name.AddToClassList("orb-partyMember-name");
                 name.pickingMode = PickingMode.Ignore;
-                var cls = new Label(partyMember.ClassName);
+                var cls = new Label(partyMember.PresetName);
                 cls.AddToClassList("orb-partyMember-class");
                 cls.pickingMode = PickingMode.Ignore;
                 copy.Add(name);

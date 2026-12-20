@@ -14,7 +14,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("slice1");
             var warrior = world.PartyMember("brakka_s1");
-            warrior.SetHp(7);
+            warrior.SetHealth(7);
 
             // When
             CharacterSnapshot snapshot = world.Session.Snapshot(warrior.Uid);
@@ -23,8 +23,8 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsNotNull(snapshot);
             Assert.AreEqual(warrior.Uid, snapshot.Uid);
             Assert.AreEqual("brakka_s1", snapshot.TemplateId);
-            Assert.AreEqual(7, snapshot.Hp);
-            Assert.AreEqual(warrior.MaxHp, snapshot.MaxHp);
+            Assert.AreEqual(7, snapshot.Health);
+            Assert.AreEqual(warrior.MaxHealth, snapshot.MaxHealth);
             Assert.AreEqual(warrior.Cell, snapshot.Cell);
             Assert.IsTrue(snapshot.IsPartyMember);
             Assert.Greater(snapshot.Abilities.Count, 0);

@@ -23,8 +23,8 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(world.Enemy("bruiser"), new CellCoord(3, 2));
             world.Place(world.Enemies("skirmisher")[1], new CellCoord(3, -2));
             world.Ready(skirmisher);
-            warrior.SetHp(warrior.MaxHp);
-            mage.SetHp(4);
+            warrior.SetHealth(warrior.MaxHealth);
+            mage.SetHealth(4);
             var planner = new EnemyPlanner(world.Session.Grid, world.Session.Actions, world.Session.Characters);
 
             // When
@@ -99,7 +99,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(world.Enemies("skirmisher")[0], new CellCoord(3, 2));
             world.Place(world.Enemies("skirmisher")[1], new CellCoord(3, -2));
             world.Ready(bruiser);
-            mage.SetHp(3);
+            mage.SetHealth(3);
             bruiser.AddCondition(CatalogFind.Condition(world.Session.Catalog, "taunt"), 1, 0, warrior.Uid);
             bruiser.BeginTurn(true);
             world.Ready(bruiser);

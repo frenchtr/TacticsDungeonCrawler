@@ -10,9 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 772fbe45f7eb865a1abe5570d4613c35, type: 3}
-  m_Name: stealth_0
+  m_Name: hide_0
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.EffectTemplate
-  id: stealth:0
+  id: hide:0
   kind: 2
   min: 0
   max: 0

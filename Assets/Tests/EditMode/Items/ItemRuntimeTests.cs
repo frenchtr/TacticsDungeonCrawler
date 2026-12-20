@@ -24,7 +24,7 @@ namespace Tactics.Tests.EditMode.Items
             Assert.AreEqual(ItemKind.Equipment, item.Kind);
             Assert.AreEqual(ItemSlot.Weapon, item.ItemSlot);
             Assert.AreEqual(EquipmentSlot.Weapon, item.SlotKind);
-            Assert.AreEqual(1, item.Stats.Str);
+            Assert.AreEqual(1, item.Stats.Power);
             Assert.AreEqual(1, item.Stats.Damage);
             Assert.AreEqual(1, item.Stats.Range);
             Assert.IsTrue(item.CanEquipToEquipmentSlot);
@@ -174,7 +174,7 @@ namespace Tactics.Tests.EditMode.Items
             Assert.AreEqual(1, plate.Perk.Duration);
             Assert.AreEqual(0, plate.Perk.Effects.Count);
             Assert.IsNull(authored.PerkEffect);
-            Assert.AreEqual(4, plate.Stats.MaxHp);
+            Assert.AreEqual(4, plate.Stats.MaxHealth);
             Assert.AreEqual(2, plate.Stats.Armor);
         }
 
@@ -252,7 +252,7 @@ namespace Tactics.Tests.EditMode.Items
             // Given
             var catalog = new GameCatalog();
             IItemTemplate template = CatalogFind.Item(catalog, "iron_sword");
-            int templateStr = template.Str;
+            int templatePower = template.Power;
             Item item = template.Create();
 
             // When
@@ -260,8 +260,8 @@ namespace Tactics.Tests.EditMode.Items
 
             // Then
             Assert.AreEqual(0, item.StackCount);
-            Assert.AreEqual(templateStr, template.Str);
-            Assert.AreEqual(1, template.Create().Stats.Str);
+            Assert.AreEqual(templatePower, template.Power);
+            Assert.AreEqual(1, template.Create().Stats.Power);
         }
 
         [Test]
@@ -289,9 +289,9 @@ namespace Tactics.Tests.EditMode.Items
             Assert.AreSame(sword, replacedWeapon);
             Assert.AreSame(bow, slots.Weapon);
             Assert.AreSame(vest, slots.Armor);
-            Assert.AreEqual(0, stats.Str);
-            Assert.AreEqual(1, stats.Dex);
-            Assert.AreEqual(1, stats.Con);
+            Assert.AreEqual(0, stats.Power);
+            Assert.AreEqual(1, stats.Speed);
+            Assert.AreEqual(1, stats.Toughness);
             Assert.AreEqual(1, stats.Armor);
             Assert.AreEqual(5, slots.ResolveAttackRange(1));
         }

@@ -318,7 +318,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(first, new CellCoord(1, 0));
             world.Place(second, new CellCoord(2, 0));
             world.Ready(orin);
-            int firstHp = first.Hp;
+            int firstHp = first.Health;
             int fireball = world.AbilityIndex(orin, "s3_fireball");
 
             // When
@@ -326,8 +326,8 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Less(first.Hp, firstHp);
-            Assert.Less(second.Hp, second.MaxHp);
+            Assert.Less(first.Health, firstHp);
+            Assert.Less(second.Health, second.MaxHealth);
             Assert.IsFalse(first.HasCondition(CatalogFind.Condition(world.Session.Catalog, "burn")));
             Assert.IsFalse(second.HasCondition(CatalogFind.Condition(world.Session.Catalog, "burn")));
         }
@@ -342,7 +342,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(orin, new CellCoord(0, 0));
             world.Place(bruiser, new CellCoord(1, 0));
             world.Ready(orin);
-            int hpBefore = bruiser.Hp;
+            int hpBefore = bruiser.Health;
             int nova = world.AbilityIndex(orin, "s3_frost_nova");
 
             // When
@@ -351,7 +351,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.IsTrue(result.isOk, result.fail);
             Assert.AreEqual(2, orin.Abilities[nova].AreaRadius);
-            Assert.Less(bruiser.Hp, hpBefore);
+            Assert.Less(bruiser.Health, hpBefore);
             Assert.IsTrue(bruiser.HasCondition(CatalogFind.Condition(world.Session.Catalog, "root")));
         }
 
@@ -370,7 +370,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(orin, new CellCoord(-2, 0));
             world.Place(target, new CellCoord(1, 0));
             world.Ready(orin);
-            int hpBefore = target.Hp;
+            int hpBefore = target.Health;
             int fireball = world.AbilityIndex(orin, "s3_fireball");
 
             // When
@@ -389,7 +389,7 @@ namespace Tactics.Tests.EditMode.Combat
             }
 
             Assert.AreEqual(2, hits);
-            Assert.Less(target.Hp, hpBefore);
+            Assert.Less(target.Health, hpBefore);
         }
 
         [Test]
@@ -418,17 +418,17 @@ namespace Tactics.Tests.EditMode.Combat
                 AreaShape.Line,
                 false,
                 new[] { "ability", "aoe" },
-                new IEffectTemplate[] { CatalogEffectTemplate.Damage("test_line:damage", 3, 3, StatKind.Int) }).Create());
+                new IEffectTemplate[] { CatalogEffectTemplate.Damage("test_line:damage", 3, 3, StatKind.Power) }).Create());
             int line = world.AbilityIndex(mage, "test_line");
-            int offHp = offLine.Hp;
+            int offHp = offLine.Health;
 
             // When
             var result = world.Session.Actions.Perform(mage.Uid, line, onLine.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Less(onLine.Hp, onLine.MaxHp);
-            Assert.AreEqual(offHp, offLine.Hp);
+            Assert.Less(onLine.Health, onLine.MaxHealth);
+            Assert.AreEqual(offHp, offLine.Health);
         }
 
         private static int CountKind(GameCatalog catalog, ItemKind kind)
@@ -468,7 +468,7 @@ namespace Tactics.Tests.EditMode.Combat
                 "Reduced Cost",
                 "support",
                 "Reduces AP cost by 1, to a minimum of 1.",
-                0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0,
                 false,
                 false,
                 EquipmentSlot.Accessory,

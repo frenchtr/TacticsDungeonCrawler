@@ -11,7 +11,7 @@ namespace Tactics.Runtime.Domain.Characters
     public sealed class CharacterSpawn
     {
         public int Uid { get; }
-        public string Team { get; }
+        public string Side { get; }
         public CellCoord Cell { get; }
         public CombatRules Rules { get; }
         public IEncounterTemplate Encounter { get; }
@@ -20,7 +20,7 @@ namespace Tactics.Runtime.Domain.Characters
 
         public CharacterSpawn(
             int uid,
-            string team,
+            string side,
             CellCoord cell,
             CombatRules rules,
             IEncounterTemplate encounter,
@@ -28,7 +28,7 @@ namespace Tactics.Runtime.Domain.Characters
             IGameCatalog catalog)
         {
             this.Uid = uid;
-            this.Team = team ?? string.Empty;
+            this.Side = side ?? string.Empty;
             this.Cell = cell;
             this.Rules = rules ?? throw new ArgumentNullException(nameof(rules));
             this.Encounter = encounter;

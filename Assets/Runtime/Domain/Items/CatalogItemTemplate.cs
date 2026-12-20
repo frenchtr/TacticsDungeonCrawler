@@ -16,13 +16,11 @@ namespace Tactics.Runtime.Domain.Items
         public string Name { get; }
         public string Slot { get; }
         public string Description { get; }
-        public int Str { get; }
-        public int Dex { get; }
-        public int Int { get; }
-        public int Con { get; }
-        public int Wis { get; }
+        public int Power { get; }
+        public int Toughness { get; }
+        public int Speed { get; }
         public int Armor { get; }
-        public int MaxHp { get; }
+        public int MaxHealth { get; }
         public int Damage { get; }
         public int CritChance { get; }
         public int Range { get; }
@@ -72,13 +70,11 @@ namespace Tactics.Runtime.Domain.Items
             string name,
             string slot,
             string description,
-            int str,
-            int dex,
-            int intel,
-            int con,
-            int wis,
+            int power,
+            int toughness,
+            int speed,
             int armor,
-            int maxHp,
+            int maxHealth,
             int damage,
             int critChance,
             int range,
@@ -127,13 +123,11 @@ namespace Tactics.Runtime.Domain.Items
             this.Name = name ?? string.Empty;
             this.Slot = slot ?? string.Empty;
             this.Description = description ?? string.Empty;
-            this.Str = str;
-            this.Dex = dex;
-            this.Int = intel;
-            this.Con = con;
-            this.Wis = wis;
+            this.Power = power;
+            this.Toughness = toughness;
+            this.Speed = speed;
             this.Armor = armor;
-            this.MaxHp = maxHp;
+            this.MaxHealth = maxHealth;
             this.Damage = damage;
             this.CritChance = critChance;
             this.Range = range;

@@ -15,15 +15,13 @@ MonoBehaviour:
   id: iron_sword
   displayName: Iron Sword
   slot: weapon
-  description: +1 STR, +1 damage. Attack range 1.
+  description: +1 Power, +1 damage. Attack range 1.
   icon: {fileID: 21300000, guid: c8a1c475403aa7e46bd3f9b23b7e3508, type: 3}
-  str: 1
-  dex: 0
-  intel: 0
-  con: 0
-  wis: 0
+  power: 1
+  toughness: 0
+  speed: 0
   armor: 0
-  maxHp: 0
+  maxHealth: 0
   damage: 1
   critChance: 0
   range: 1

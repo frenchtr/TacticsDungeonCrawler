@@ -14,13 +14,11 @@ namespace Tactics.Runtime.Domain.Items
         string Name { get; }
         string Slot { get; }
         string Description { get; }
-        int Str { get; }
-        int Dex { get; }
-        int Int { get; }
-        int Con { get; }
-        int Wis { get; }
+        int Power { get; }
+        int Toughness { get; }
+        int Speed { get; }
         int Armor { get; }
-        int MaxHp { get; }
+        int MaxHealth { get; }
         int Damage { get; }
         int CritChance { get; }
         int Range { get; }

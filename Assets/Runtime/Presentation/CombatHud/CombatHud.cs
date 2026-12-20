@@ -1198,8 +1198,8 @@ namespace Tactics.Runtime.Presentation.Hud
                 card.EnableInClassList("ready", ready && !active);
                 card.EnableInClassList("fallen", !snapshot.IsAlive);
                 card.Q<Label>("party-name").text = snapshot.DisplayName;
-                card.Q<Label>("party-class").text = snapshot.IsAlive ? snapshot.ClassName : "Fallen";
-                card.Q<Label>("party-hp").text = snapshot.IsAlive ? $"{snapshot.Hp}/{snapshot.MaxHp}" : "0/" + snapshot.MaxHp;
+                card.Q<Label>("party-class").text = snapshot.IsAlive ? snapshot.PresetName : "Killed";
+                card.Q<Label>("party-hp").text = snapshot.IsAlive ? $"{snapshot.Health}/{snapshot.MaxHealth}" : "0/" + snapshot.MaxHealth;
                 card.Q<Label>("party-condition").text = PartyCondition(c, active, ready);
                 var ap = card.Q<Label>("party-ap");
                 if (ap != null)
@@ -1224,7 +1224,7 @@ namespace Tactics.Runtime.Presentation.Hud
         {
             if (!c.IsAlive)
             {
-                return "Fallen";
+                return "Killed";
             }
 
             if (active)
@@ -1316,7 +1316,7 @@ namespace Tactics.Runtime.Presentation.Hud
             string stamp = rounds + "|" + this.session.Selected + "|" + this.session.Turns.ActingUid;
             foreach (var c in living)
             {
-                stamp += "|" + c.Uid + ":" + c.Hp + ":" + (c.IsDone ? 1 : 0);
+                stamp += "|" + c.Uid + ":" + c.Health + ":" + (c.IsDone ? 1 : 0);
             }
 
             if (stamp != this.lastTimeline)
@@ -1389,7 +1389,7 @@ namespace Tactics.Runtime.Presentation.Hud
                     return b.Initiative.CompareTo(a.Initiative);
                 }
 
-                if (a.Team != b.Team)
+                if (a.Side != b.Side)
                 {
                     return a.IsPartyMember ? -1 : 1;
                 }
@@ -1531,7 +1531,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.inspect.style.display = DisplayStyle.Flex;
             this.inspect.EnableInClassList("ally", snapshot.IsPartyMember);
             this.inspectName.text = snapshot.DisplayName;
-            string body = $"{snapshot.ClassName}  ·  {snapshot.Roles}\nHP {snapshot.Hp}/{snapshot.MaxHp}   AP {snapshot.Ap}/{snapshot.MaxAp}   Armor {snapshot.ArmorValue}   Crit {snapshot.CritChance}%\nSTR {snapshot.Str}  DEX {snapshot.Dex}  INT {snapshot.Int}  CON {snapshot.Con}  WIS {snapshot.Wis}";
+            string body = $"{snapshot.PresetName}  ·  {snapshot.Roles}\nHealth {snapshot.Health}/{snapshot.MaxHealth}   AP {snapshot.Ap}/{snapshot.MaxAp}   Armor {snapshot.Armor}/{snapshot.MaxArmor}   Crit {snapshot.CritChance}%\nPower {snapshot.Power}  Toughness {snapshot.Toughness}  Speed {snapshot.Speed}";
             if (snapshot.Items.Count > 0)
             {
                 var equipmentNames = new string[snapshot.Items.Count];
@@ -1598,7 +1598,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private static string LogClass(string line)
         {
             string s = line.ToLowerInvariant();
-            if (s.Contains("falls") || s.Contains("defeated") || s.Contains("damage") || s.Contains("hits"))
+            if (s.Contains("killed") || s.Contains("defeated") || s.Contains("damage") || s.Contains("hits"))
             {
                 return "log-harm";
             }
@@ -2108,7 +2108,7 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             var t = this.session.Characters[targetUid];
-            return Mathf.Min(heal, t.MaxHp - t.Hp);
+            return Mathf.Min(heal, t.MaxHealth - t.Health);
         }
 
         private Vector2 ScreenToHud(Vector2 screenBottomLeft)
@@ -2146,22 +2146,22 @@ namespace Tactics.Runtime.Presentation.Hud
 
         private static void SetHpBar(VisualElement fill, VisualElement preview, Tactics.Runtime.Domain.Characters.Character c, int damage, int heal, float maxWidth)
         {
-            SetHpBar(fill, preview, c.Hp, c.MaxHp, damage, heal, maxWidth);
+            SetHpBar(fill, preview, c.Health, c.MaxHealth, damage, heal, maxWidth);
         }
 
         private static void SetHpBar(VisualElement fill, VisualElement preview, CharacterSnapshot snapshot, int damage, int heal, float maxWidth)
         {
-            SetHpBar(fill, preview, snapshot.Hp, snapshot.MaxHp, damage, heal, maxWidth);
+            SetHpBar(fill, preview, snapshot.Health, snapshot.MaxHealth, damage, heal, maxWidth);
         }
 
-        private static void SetHpBar(VisualElement fill, VisualElement preview, int hp, int maxHp, int damage, int heal, float maxWidth)
+        private static void SetHpBar(VisualElement fill, VisualElement preview, int hp, int maxHealth, int damage, int heal, float maxWidth)
         {
-            if (fill == null || maxHp <= 0)
+            if (fill == null || maxHealth <= 0)
             {
                 return;
             }
 
-            float current = Mathf.Clamp01((float)hp / maxHp);
+            float current = Mathf.Clamp01((float)hp / maxHealth);
             float shown = current;
             float previewAmt = current;
             if (preview != null)
@@ -2170,13 +2170,13 @@ namespace Tactics.Runtime.Presentation.Hud
                 preview.EnableInClassList("heal", heal > 0 && damage <= 0);
                 if (damage > 0)
                 {
-                    shown = Mathf.Clamp01((float)Mathf.Max(0, hp - damage) / maxHp);
+                    shown = Mathf.Clamp01((float)Mathf.Max(0, hp - damage) / maxHealth);
                     previewAmt = current;
                 }
                 else if (heal > 0)
                 {
                     shown = current;
-                    previewAmt = Mathf.Clamp01((float)Mathf.Min(maxHp, hp + heal) / maxHp);
+                    previewAmt = Mathf.Clamp01((float)Mathf.Min(maxHealth, hp + heal) / maxHealth);
                 }
                 else
                 {

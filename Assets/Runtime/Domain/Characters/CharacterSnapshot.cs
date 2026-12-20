@@ -15,25 +15,24 @@ namespace Tactics.Runtime.Domain.Characters
         public int Uid { get; }
         public string TemplateId { get; }
         public string DisplayName { get; }
-        public string Team { get; }
-        public string ClassName { get; }
+        public string Side { get; }
+        public string PresetName { get; }
         public string Roles { get; }
         public ColorRgba Color { get; }
         public CellCoord Cell { get; }
-        public int Hp { get; }
-        public int MaxHp { get; }
+        public int Health { get; }
+        public int MaxHealth { get; }
         public int Ap { get; }
         public int MaxAp { get; }
         public int Initiative { get; }
         public int MoveRange { get; }
         public int AttackRange { get; }
         public int Armor { get; }
+        public int MaxArmor { get; }
         public int ArmorValue { get; }
-        public int Str { get; }
-        public int Dex { get; }
-        public int Int { get; }
-        public int Con { get; }
-        public int Wis { get; }
+        public int Power { get; }
+        public int Toughness { get; }
+        public int Speed { get; }
         public int CritChance { get; }
         public int DamageBonus { get; }
         public int RetaliationDamage { get; }
@@ -49,6 +48,7 @@ namespace Tactics.Runtime.Domain.Characters
         public float BulwarkThreshold { get; }
         public float BulwarkMultiplier { get; }
         public bool IsAlive { get; }
+        public bool IsKilled => !this.IsAlive;
         public bool IsPartyMember { get; }
         public bool IsDone { get; }
         public string ConditionLine { get; }
@@ -61,25 +61,24 @@ namespace Tactics.Runtime.Domain.Characters
             int uid,
             string templateId,
             string displayName,
-            string team,
-            string className,
+            string side,
+            string presetName,
             string roles,
             ColorRgba color,
             CellCoord cell,
-            int hp,
-            int maxHp,
+            int health,
+            int maxHealth,
             int ap,
             int maxAp,
             int initiative,
             int moveRange,
             int attackRange,
             int armor,
+            int maxArmor,
             int armorValue,
-            int str,
-            int dex,
-            int intel,
-            int con,
-            int wis,
+            int power,
+            int toughness,
+            int speed,
             int critChance,
             int damageBonus,
             int retaliationDamage,
@@ -106,25 +105,24 @@ namespace Tactics.Runtime.Domain.Characters
             this.Uid = uid;
             this.TemplateId = templateId;
             this.DisplayName = displayName;
-            this.Team = team;
-            this.ClassName = className;
+            this.Side = side;
+            this.PresetName = presetName;
             this.Roles = roles;
             this.Color = color;
             this.Cell = cell;
-            this.Hp = hp;
-            this.MaxHp = maxHp;
+            this.Health = health;
+            this.MaxHealth = maxHealth;
             this.Ap = ap;
             this.MaxAp = maxAp;
             this.Initiative = initiative;
             this.MoveRange = moveRange;
             this.AttackRange = attackRange;
             this.Armor = armor;
+            this.MaxArmor = maxArmor;
             this.ArmorValue = armorValue;
-            this.Str = str;
-            this.Dex = dex;
-            this.Int = intel;
-            this.Con = con;
-            this.Wis = wis;
+            this.Power = power;
+            this.Toughness = toughness;
+            this.Speed = speed;
             this.CritChance = critChance;
             this.DamageBonus = damageBonus;
             this.RetaliationDamage = retaliationDamage;

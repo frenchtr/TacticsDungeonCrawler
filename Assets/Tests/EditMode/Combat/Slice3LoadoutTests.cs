@@ -81,7 +81,7 @@ namespace Tactics.Tests.EditMode.Combat
             AssertObtainable(catalog, "orb_throwing_knives", "knives");
             AssertObtainable(catalog, "orb_hamstring", "s2_hamstring");
             AssertObtainable(catalog, "orb_shadowstep", "s3_shadowstep");
-            AssertObtainable(catalog, "orb_stealth", "stealth");
+            AssertObtainable(catalog, "orb_hide", "hide");
             AssertObtainable(catalog, "orb_smoke_bomb", "smoke_bomb");
             AssertObtainable(catalog, "orb_firebolt", "firebolt");
             AssertObtainable(catalog, "orb_frost_snare", "chill");
@@ -131,12 +131,12 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenStealthedRogue_WhenEnemyPlans_ThenVisibleAlliesArePreferredUntilTheRogueAttacks()
+        public void GivenHiddenRogue_WhenEnemyPlans_ThenVisibleAlliesArePreferredUntilTheRogueAttacks()
         {
             // Given
             var catalog = new GameCatalog();
             var loadout = PartyOrbLoadout.CreateSandbox(catalog);
-            var assigned = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "vex_s3"), CatalogFind.Item(catalog, "orb_stealth"));
+            var assigned = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "vex_s3"), CatalogFind.Item(catalog, "orb_hide"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
             var world = new CombatTestWorld("slice3", catalog, loadout);
             var rogue = world.PartyMember("vex_s3");
@@ -151,7 +151,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(world.Enemies("skirmisher")[1], new CellCoord(3, -2));
             world.Ready(rogue);
             world.Ready(skirmisher);
-            int stealth = world.AbilityIndex(rogue, "stealth");
+            int stealth = world.AbilityIndex(rogue, "hide");
             var planner = new EnemyPlanner(world.Session.Grid, world.Session.Actions, world.Session.Characters);
 
             // When
@@ -161,7 +161,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(stealthed.isOk, stealthed.fail);
-            Assert.IsTrue(rogue.HasCondition(CatalogFind.Condition(catalog, "stealth")));
+            Assert.IsTrue(rogue.HasCondition(CatalogFind.Condition(catalog, "hide")));
             CollectionAssert.DoesNotContain(hiddenFoes, rogue);
             Assert.IsNotNull(hiddenPlan);
             Assert.AreNotEqual(rogue.Cell, hiddenPlan.target);
@@ -174,7 +174,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(revealed.isOk, revealed.fail);
-            Assert.IsFalse(rogue.HasCondition(CatalogFind.Condition(catalog, "stealth")));
+            Assert.IsFalse(rogue.HasCondition(CatalogFind.Condition(catalog, "hide")));
             CollectionAssert.Contains(revealedFoes, rogue);
         }
 

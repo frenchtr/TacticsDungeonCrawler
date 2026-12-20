@@ -13,13 +13,11 @@ namespace Tactics.Runtime.Domain.Loadouts
         public static string Describe(GameCatalog catalog, EvaluatedLoadout build)
         {
             var sb = new StringBuilder();
-            sb.Append(build.DisplayName).Append("  ·  ").Append(build.ClassName).Append("  ·  ").Append(build.Roles);
-            sb.Append("\nSTR ").Append(build.Str)
-                .Append("  DEX ").Append(build.Dex)
-                .Append("  INT ").Append(build.Int)
-                .Append("  CON ").Append(build.Con)
-                .Append("  WIS ").Append(build.Wis);
-            sb.Append("\nMax HP ").Append(build.MaxHp)
+            sb.Append(build.DisplayName).Append("  ·  ").Append(build.PresetName).Append("  ·  ").Append(build.Roles);
+            sb.Append("\nPower ").Append(build.Power)
+                .Append("  Toughness ").Append(build.Toughness)
+                .Append("  Speed ").Append(build.Speed);
+            sb.Append("\nMax Health ").Append(build.MaxHealth)
                 .Append("   Armor ").Append(build.Armor)
                 .Append("   Crit ").Append(build.CritChance).Append("%")
                 .Append("   Damage +").Append(build.DamageBonus)
@@ -95,14 +93,14 @@ namespace Tactics.Runtime.Domain.Loadouts
             string key = NormalizeStat(stat);
             var sb = new StringBuilder();
             sb.Append(DisplayStat(key)).Append(" ").Append(StatValue(build, key));
-            if (key == "Max HP")
+            if (key == "Max Health")
             {
                 sb.Append("\nBase 12");
-                sb.Append("\nCON ").Append(build.Con).Append(": +").Append(build.Con * 4);
+                sb.Append("\nToughness ").Append(build.Toughness).Append(": +").Append(build.Toughness * 4);
             }
             else if (key == "Crit")
             {
-                sb.Append("\nDEX ").Append(build.Dex);
+                sb.Append("\nSpeed ").Append(build.Speed);
             }
             else if (key == "Attack Range")
             {
@@ -128,7 +126,7 @@ namespace Tactics.Runtime.Domain.Loadouts
                     .Append(contribution.Amount);
             }
 
-            if (!any && key != "Max HP" && key != "Crit" && key != "Attack Range")
+            if (!any && key != "Max Health" && key != "Crit" && key != "Attack Range")
             {
                 sb.Append("\n\nNo additional contributions.");
             }
@@ -171,13 +169,11 @@ namespace Tactics.Runtime.Domain.Loadouts
             if (equipped != null && item.Kind == ItemKind.Equipment)
             {
                 sb.Append("\n\nCompared with ").Append(equipped.Name);
-                AppendDelta(sb, "STR", item.Str - equipped.Str);
-                AppendDelta(sb, "DEX", item.Dex - equipped.Dex);
-                AppendDelta(sb, "INT", item.Int - equipped.Int);
-                AppendDelta(sb, "CON", item.Con - equipped.Con);
-                AppendDelta(sb, "WIS", item.Wis - equipped.Wis);
+                AppendDelta(sb, "Power", item.Power - equipped.Power);
+                AppendDelta(sb, "Toughness", item.Toughness - equipped.Toughness);
+                AppendDelta(sb, "Speed", item.Speed - equipped.Speed);
                 AppendDelta(sb, "Armor", item.Armor - equipped.Armor);
-                AppendDelta(sb, "Max HP", item.MaxHp - equipped.MaxHp);
+                AppendDelta(sb, "Max Health", item.MaxHealth - equipped.MaxHealth);
                 AppendDelta(sb, "Damage", item.Damage - equipped.Damage);
                 AppendDelta(sb, "Crit", item.CritChance - equipped.CritChance);
                 AppendDelta(sb, "Attack range", item.Range - equipped.Range);
@@ -360,13 +356,11 @@ namespace Tactics.Runtime.Domain.Loadouts
             }
 
             sb.Append("\n\nCompared with ").Append(equipped.Name);
-            AppendDelta(sb, "STR", candidate.Str - equipped.Str);
-            AppendDelta(sb, "DEX", candidate.Dex - equipped.Dex);
-            AppendDelta(sb, "INT", candidate.Int - equipped.Int);
-            AppendDelta(sb, "CON", candidate.Con - equipped.Con);
-            AppendDelta(sb, "WIS", candidate.Wis - equipped.Wis);
+            AppendDelta(sb, "Power", candidate.Power - equipped.Power);
+            AppendDelta(sb, "Toughness", candidate.Toughness - equipped.Toughness);
+            AppendDelta(sb, "Speed", candidate.Speed - equipped.Speed);
             AppendDelta(sb, "Armor", candidate.Armor - equipped.Armor);
-            AppendDelta(sb, "Max HP", candidate.MaxHp - equipped.MaxHp);
+            AppendDelta(sb, "Max Health", candidate.MaxHealth - equipped.MaxHealth);
             AppendDelta(sb, "Damage", candidate.Damage - equipped.Damage);
             AppendDelta(sb, "Crit", candidate.CritChance - equipped.CritChance);
             AppendDelta(sb, "Attack range", candidate.Range - equipped.Range);
@@ -381,24 +375,20 @@ namespace Tactics.Runtime.Domain.Loadouts
         private static void AppendItemStats(StringBuilder sb, string label, IItemTemplate item)
         {
             sb.Append("\n").Append(label)
-                .Append(": STR ").Append(item.Str)
-                .Append(" DEX ").Append(item.Dex)
-                .Append(" INT ").Append(item.Int)
-                .Append(" CON ").Append(item.Con)
-                .Append(" WIS ").Append(item.Wis)
+                .Append(": Power ").Append(item.Power)
+                .Append(" Toughness ").Append(item.Toughness)
+                .Append(" Speed ").Append(item.Speed)
                 .Append(" Armor ").Append(item.Armor);
         }
 
         private static void AppendItemStatLine(StringBuilder sb, IItemTemplate item)
         {
             bool any = false;
-            AppendNamedStat(sb, ref any, "STR", item.Str);
-            AppendNamedStat(sb, ref any, "DEX", item.Dex);
-            AppendNamedStat(sb, ref any, "INT", item.Int);
-            AppendNamedStat(sb, ref any, "CON", item.Con);
-            AppendNamedStat(sb, ref any, "WIS", item.Wis);
+            AppendNamedStat(sb, ref any, "Power", item.Power);
+            AppendNamedStat(sb, ref any, "Toughness", item.Toughness);
+            AppendNamedStat(sb, ref any, "Speed", item.Speed);
             AppendNamedStat(sb, ref any, "Armor", item.Armor);
-            AppendNamedStat(sb, ref any, "Max HP", item.MaxHp);
+            AppendNamedStat(sb, ref any, "Max Health", item.MaxHealth);
             AppendNamedStat(sb, ref any, "Damage", item.Damage);
             AppendNamedStat(sb, ref any, "Crit", item.CritChance);
             if (item.Kind == ItemKind.Equipment && item.SlotKind == EquipmentSlot.Weapon && item.Range > 0)
@@ -449,9 +439,9 @@ namespace Tactics.Runtime.Domain.Loadouts
 
         private static string NormalizeStat(string stat)
         {
-            if (string.Equals(stat, "HP", StringComparison.OrdinalIgnoreCase) || string.Equals(stat, "Max HP", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(stat, "HP", StringComparison.OrdinalIgnoreCase) || string.Equals(stat, "Max HP", StringComparison.OrdinalIgnoreCase) || string.Equals(stat, "Health", StringComparison.OrdinalIgnoreCase) || string.Equals(stat, "Max Health", StringComparison.OrdinalIgnoreCase))
             {
-                return "Max HP";
+                return "Max Health";
             }
 
             if (string.Equals(stat, "Range", StringComparison.OrdinalIgnoreCase) || string.Equals(stat, "Attack Range", StringComparison.OrdinalIgnoreCase))
@@ -464,9 +454,9 @@ namespace Tactics.Runtime.Domain.Loadouts
 
         private static string DisplayStat(string stat)
         {
-            if (stat == "Max HP")
+            if (stat == "Max Health")
             {
-                return "HP";
+                return "Health";
             }
 
             if (stat == "Attack Range")
@@ -484,9 +474,9 @@ namespace Tactics.Runtime.Domain.Loadouts
 
         private static string StatValue(EvaluatedLoadout build, string stat)
         {
-            if (stat == "Max HP")
+            if (stat == "Max Health")
             {
-                return build.MaxHp.ToString();
+                return build.MaxHealth.ToString();
             }
 
             if (stat == "Armor")
@@ -494,29 +484,19 @@ namespace Tactics.Runtime.Domain.Loadouts
                 return build.Armor.ToString();
             }
 
-            if (stat == "STR")
+            if (stat == "Power")
             {
-                return build.Str.ToString();
+                return build.Power.ToString();
             }
 
-            if (stat == "DEX")
+            if (stat == "Toughness")
             {
-                return build.Dex.ToString();
+                return build.Toughness.ToString();
             }
 
-            if (stat == "INT")
+            if (stat == "Speed")
             {
-                return build.Int.ToString();
-            }
-
-            if (stat == "CON")
-            {
-                return build.Con.ToString();
-            }
-
-            if (stat == "WIS")
-            {
-                return build.Wis.ToString();
+                return build.Speed.ToString();
             }
 
             if (stat == "Crit")
@@ -534,9 +514,9 @@ namespace Tactics.Runtime.Domain.Loadouts
 
         private static bool MatchesStat(string contributionStat, string key)
         {
-            if (key == "Max HP")
+            if (key == "Max Health")
             {
-                return contributionStat == "Max HP";
+                return contributionStat == "Max Health";
             }
 
             if (key == "Crit")

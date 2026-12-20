@@ -13,18 +13,16 @@ namespace Tactics.Runtime.Domain.Characters
     {
         public string Id { get; }
         public string DisplayName { get; }
-        public string ClassName { get; }
+        public string PresetName { get; }
         public string Roles { get; }
         public string Ai { get; }
         public bool IsPartyMember { get; }
         public ColorRgba Color { get; }
         public float BodyScale { get; }
-        public int BaseHp { get; }
-        public int Str { get; }
-        public int Dex { get; }
-        public int Int { get; }
-        public int Con { get; }
-        public int Wis { get; }
+        public int BaseHealth { get; }
+        public int Power { get; }
+        public int Toughness { get; }
+        public int Speed { get; }
         public int Armor { get; }
         public int MoveRange { get; }
         public int Initiative { get; }
@@ -37,18 +35,16 @@ namespace Tactics.Runtime.Domain.Characters
         public CatalogCharacterTemplate(
             string id,
             string displayName,
-            string className,
+            string presetName,
             string roles,
             string ai,
             bool isPartyMember,
             ColorRgba color,
             float bodyScale,
-            int baseHp,
-            int str,
-            int dex,
-            int intel,
-            int con,
-            int wis,
+            int baseHealth,
+            int power,
+            int toughness,
+            int speed,
             int armor,
             int moveRange,
             int initiative,
@@ -60,18 +56,16 @@ namespace Tactics.Runtime.Domain.Characters
         {
             this.Id = id ?? string.Empty;
             this.DisplayName = displayName ?? string.Empty;
-            this.ClassName = className ?? string.Empty;
+            this.PresetName = presetName ?? string.Empty;
             this.Roles = roles ?? string.Empty;
             this.Ai = ai ?? string.Empty;
             this.IsPartyMember = isPartyMember;
             this.Color = color;
             this.BodyScale = bodyScale;
-            this.BaseHp = baseHp;
-            this.Str = str;
-            this.Dex = dex;
-            this.Int = intel;
-            this.Con = con;
-            this.Wis = wis;
+            this.BaseHealth = baseHealth;
+            this.Power = power;
+            this.Toughness = toughness;
+            this.Speed = speed;
             this.Armor = armor;
             this.MoveRange = moveRange;
             this.Initiative = initiative;

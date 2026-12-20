@@ -20,13 +20,12 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private Sprite icon;
 
         [Header("Stats")]
-        [SerializeField] private int str;
-        [SerializeField] private int dex;
-        [SerializeField] private int intel;
-        [SerializeField] private int con;
-        [SerializeField] private int wis;
+        [SerializeField] private int power;
+        [SerializeField] private int toughness;
+        [SerializeField] private int speed;
         [SerializeField] private int armor;
-        [SerializeField] private int maxHp;
+        [FormerlySerializedAs("maxHp")]
+        [SerializeField] private int maxHealth;
         [SerializeField] private int damage;
         [SerializeField] private int critChance;
         [SerializeField] private int range;
@@ -80,13 +79,11 @@ namespace Tactics.Runtime.Presentation.Content
         public string Name => this.displayName;
         public string Slot => this.slot;
         public string Description => this.description;
-        public int Str => this.str;
-        public int Dex => this.dex;
-        public int Int => this.intel;
-        public int Con => this.con;
-        public int Wis => this.wis;
+        public int Power => this.power;
+        public int Toughness => this.toughness;
+        public int Speed => this.speed;
         public int Armor => this.armor;
-        public int MaxHp => this.maxHp;
+        public int MaxHealth => this.maxHealth;
         public int Damage => this.damage;
         public int CritChance => this.critChance;
         public int Range => this.range;
@@ -148,13 +145,11 @@ namespace Tactics.Runtime.Presentation.Content
             this.displayName = template.Name;
             this.slot = template.Slot;
             this.description = template.Description;
-            this.str = template.Str;
-            this.dex = template.Dex;
-            this.intel = template.Int;
-            this.con = template.Con;
-            this.wis = template.Wis;
+            this.power = template.Power;
+            this.toughness = template.Toughness;
+            this.speed = template.Speed;
             this.armor = template.Armor;
-            this.maxHp = template.MaxHp;
+            this.maxHealth = template.MaxHealth;
             this.damage = template.Damage;
             this.critChance = template.CritChance;
             this.range = template.Range;

@@ -29,7 +29,7 @@ namespace Tactics.Runtime.Domain.Conditions
         public bool PreventsMovement { get; }
         public bool ForcesTarget { get; }
         public bool AbsorbsDamage { get; }
-        public bool GrantsStealth { get; }
+        public bool GrantsHide { get; }
         public bool ModifiesOutgoingDamage { get; }
         public bool AppliesDefensiveArmorBonus { get; }
         public IReadOnlyList<IEffect> ApplyEffects => this.applyEffects;
@@ -52,7 +52,7 @@ namespace Tactics.Runtime.Domain.Conditions
             this.PreventsMovement = definition.PreventsMovement;
             this.ForcesTarget = definition.ForcesTarget;
             this.AbsorbsDamage = definition.AbsorbsDamage;
-            this.GrantsStealth = definition.GrantsStealth;
+            this.GrantsHide = definition.GrantsHide;
             this.ModifiesOutgoingDamage = definition.ModifiesOutgoingDamage;
             this.AppliesDefensiveArmorBonus = definition.AppliesDefensiveArmorBonus;
         }
@@ -161,7 +161,7 @@ namespace Tactics.Runtime.Domain.Conditions
                 this.PreventsMovement,
                 this.ForcesTarget,
                 this.AbsorbsDamage,
-                this.GrantsStealth,
+                this.GrantsHide,
                 this.Color);
         }
 

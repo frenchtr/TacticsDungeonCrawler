@@ -215,12 +215,12 @@ namespace Tactics.Runtime.Domain.Combat
 
             int o = this.Occupant(t);
             this.characters.TryGetValue(o, out var tc);
-            if (sp.Target == TargetKind.Enemy && (tc == null || !tc.IsAlive || tc.Team == c.Team))
+            if (sp.Target == TargetKind.Enemy && (tc == null || !tc.IsAlive || tc.Side == c.Side))
             {
                 return "Pick an enemy";
             }
 
-            if (sp.Target == TargetKind.Ally && (tc == null || !tc.IsAlive || tc.Team != c.Team))
+            if (sp.Target == TargetKind.Ally && (tc == null || !tc.IsAlive || tc.Side != c.Side))
             {
                 return "Pick an ally";
             }
@@ -305,7 +305,7 @@ namespace Tactics.Runtime.Domain.Combat
                         continue;
                     }
 
-                    bool isHostile = o.Team != c.Team;
+                    bool isHostile = o.Side != c.Side;
                     if ((sp.Affects == AffectsKind.Enemy && isHostile) || (sp.Affects == AffectsKind.Ally && !isHostile) || sp.Affects == AffectsKind.None)
                     {
                         list.Add(o.Uid);
@@ -325,7 +325,7 @@ namespace Tactics.Runtime.Domain.Combat
                         continue;
                     }
 
-                    bool isHostile = o.Team != c.Team;
+                    bool isHostile = o.Side != c.Side;
                     if ((sp.Affects == AffectsKind.Enemy && isHostile) || (sp.Affects == AffectsKind.Ally && !isHostile))
                     {
                         list.Add(o.Uid);
@@ -352,7 +352,7 @@ namespace Tactics.Runtime.Domain.Combat
             if (sp.Projectiles > 1)
             {
                 var others = this.characters.Values
-                    .Where(o => o.IsAlive && o.Uid != first && o.Team == tgt.Team && Hex.Distance(o.Cell, tgt.Cell) <= 3)
+                    .Where(o => o.IsAlive && o.Uid != first && o.Side == tgt.Side && Hex.Distance(o.Cell, tgt.Cell) <= 3)
                     .OrderBy(o => Hex.Distance(o.Cell, tgt.Cell)).Select(o => o.Uid).ToList();
                 for (int n = 0; n < sp.Projectiles - 1; n++)
                 {

@@ -57,10 +57,10 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsFalse(encounterB.Supports);
             Assert.IsFalse(encounterB.Passives);
             Assert.IsFalse(encounterB.Equipment);
-            Assert.AreEqual("Warrior", CatalogFind.Character(catalog, "brakka_s2").ClassName);
-            Assert.AreEqual("Cleric", CatalogFind.Character(catalog, "iona_s2").ClassName);
-            Assert.AreEqual("Rogue", CatalogFind.Character(catalog, "vex_s2").ClassName);
-            Assert.AreEqual("Mage", CatalogFind.Character(catalog, "orin_s2").ClassName);
+            Assert.AreEqual("Warrior", CatalogFind.Character(catalog, "brakka_s2").PresetName);
+            Assert.AreEqual("Cleric", CatalogFind.Character(catalog, "iona_s2").PresetName);
+            Assert.AreEqual("Rogue", CatalogFind.Character(catalog, "vex_s2").PresetName);
+            Assert.AreEqual("Mage", CatalogFind.Character(catalog, "orin_s2").PresetName);
             Assert.AreEqual(1, CatalogFind.Character(catalog, "brakka_s2").Abilities.Length);
             Assert.AreEqual(2, CatalogFind.Character(catalog, "iona_s2").Abilities.Length);
             Assert.AreEqual(2, CatalogFind.Character(catalog, "vex_s2").Abilities.Length);

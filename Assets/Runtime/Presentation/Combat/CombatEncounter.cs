@@ -426,7 +426,7 @@ namespace Tactics.Runtime.Presentation.Combat
             foreach (var character in this.session.Characters.Values)
             {
                 var instance = Instantiate(this.characterPrefab);
-                instance.name = $"{character.Team}_{character.TemplateId}_{character.Uid}";
+                instance.name = $"{character.Side}_{character.TemplateId}_{character.Uid}";
                 var view = instance.GetComponent<CharacterView>();
                 if (view == null)
                 {

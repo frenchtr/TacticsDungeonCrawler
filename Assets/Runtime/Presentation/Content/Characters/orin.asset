@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.CharacterTemplate
   id: orin
   displayName: Orin
-  className: Mage
+  presetName: Mage
   roles: Damage / Controller
   ai: 
   isPartyMember: 1
@@ -26,12 +26,10 @@ MonoBehaviour:
   bodyScale: 1
   portrait: {fileID: 0}
   prefab: {fileID: 985535980651592532, guid: 99d92340a4fac48fa8934e752e3ebde1, type: 3}
-  baseHp: 0
-  str: 1
-  dex: 4
-  intel: 7
-  con: 3
-  wis: 3
+  baseHealth: 0
+  power: 7
+  toughness: 3
+  speed: 4
   armor: 0
   moveRange: 6
   initiative: 4

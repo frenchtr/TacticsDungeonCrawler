@@ -174,7 +174,7 @@ namespace Tactics.Runtime.Domain.Combat
 
         private void OnKilled(Character t, Character src, AbilityResult result)
         {
-            result.logs.Add($"{t.Tag} falls.");
+            result.logs.Add($"{t.Tag} is killed.");
             this.onDefeated?.Invoke(t.Uid);
             if (this.enc.Passives && src != null && src.IsAlive)
             {
@@ -239,9 +239,9 @@ namespace Tactics.Runtime.Domain.Combat
             var sp = this.Spec(uid, i);
             var result = new AbilityResult { isOk = true, uid = uid, index = i, target = t };
             c.SpendAP(this.Cost(uid, i));
-            if (c.HasStealth() && (sp.HasTag("attack") || sp.Effects.Any(e => e.Kind == EffectKind.Damage)))
+            if (c.HasHide() && (sp.HasTag("attack") || sp.Effects.Any(e => e.Kind == EffectKind.Damage)))
             {
-                c.RemoveStealth();
+                c.RemoveHide();
             }
 
             if (sp.HasTag("ability"))

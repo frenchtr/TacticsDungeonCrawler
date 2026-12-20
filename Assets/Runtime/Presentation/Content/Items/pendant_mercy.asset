@@ -15,15 +15,13 @@ MonoBehaviour:
   id: pendant_mercy
   displayName: Pendant of Mercy
   slot: accessory
-  description: +1 WIS. Heals also grant a 4-point Shield.
+  description: +1 Power. Heals also grant a 4-point Shield.
   icon: {fileID: 21300000, guid: b3b976254640dad4abff028d5cca4e92, type: 3}
-  str: 0
-  dex: 0
-  intel: 0
-  con: 0
-  wis: 1
+  power: 1
+  toughness: 0
+  speed: 0
   armor: 0
-  maxHp: 0
+  maxHealth: 0
   damage: 0
   critChance: 0
   range: 1

@@ -159,10 +159,10 @@ namespace Tactics.Tests.EditMode.Abilities
             // Then
             Assert.AreEqual(1, melee.Range);
             Assert.IsTrue(melee.HasTag("melee"));
-            Assert.AreEqual(StatKind.Str, melee.Effects[0].Stat);
+            Assert.AreEqual(StatKind.Power, melee.Effects[0].Stat);
             Assert.AreEqual(5, ranged.Range);
             Assert.IsTrue(ranged.HasTag("ranged"));
-            Assert.AreEqual(StatKind.Dex, ranged.Effects[0].Stat);
+            Assert.AreEqual(StatKind.Power, ranged.Effects[0].Stat);
             Assert.AreEqual(templateRange, CatalogFind.Ability(catalog, "attack").Range);
             Assert.AreEqual("defend", defend.TemplateId);
             Assert.AreEqual(EffectKind.Condition, defend.Effects[0].Kind);
@@ -178,7 +178,7 @@ namespace Tactics.Tests.EditMode.Abilities
             world.Place(warrior, new CellCoord(0, 0));
             world.Place(bruiser, new CellCoord(1, 0));
             world.Ready(warrior);
-            int hpBefore = bruiser.Hp;
+            int hpBefore = bruiser.Health;
             Ability attack = warrior.Abilities[world.AbilityIndex(warrior, "attack")];
             var resolver = new EffectResolver(
                 world.Session.Encounter,
@@ -190,7 +190,7 @@ namespace Tactics.Tests.EditMode.Abilities
             resolver.Apply(warrior, attack, bruiser, result, 1f, null);
 
             // Then
-            Assert.Less(bruiser.Hp, hpBefore);
+            Assert.Less(bruiser.Health, hpBefore);
             Assert.IsTrue(result.logs.Count > 0);
         }
 

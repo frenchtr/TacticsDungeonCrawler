@@ -18,7 +18,7 @@ namespace Tactics.Runtime.Domain.Conditions
         bool PreventsMovement { get; }
         bool ForcesTarget { get; }
         bool AbsorbsDamage { get; }
-        bool GrantsStealth { get; }
+        bool GrantsHide { get; }
         bool ModifiesOutgoingDamage { get; }
         bool AppliesDefensiveArmorBonus { get; }
 

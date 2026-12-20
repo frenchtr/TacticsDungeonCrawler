@@ -222,7 +222,7 @@ namespace Tactics.Runtime.Domain.Conditions
             bool preventsMovement = false;
             bool forcesTarget = false;
             int forcedTargetSourceUid = 0;
-            bool grantsStealth = false;
+            bool grantsHide = false;
             foreach (Condition condition in conditions)
             {
                 if (condition == null)
@@ -249,9 +249,9 @@ namespace Tactics.Runtime.Domain.Conditions
                     }
                 }
 
-                if (condition.GrantsStealth)
+                if (condition.GrantsHide)
                 {
-                    grantsStealth = true;
+                    grantsHide = true;
                 }
             }
 
@@ -260,7 +260,7 @@ namespace Tactics.Runtime.Domain.Conditions
                 preventsMovement,
                 forcesTarget,
                 forcedTargetSourceUid,
-                grantsStealth);
+                grantsHide);
         }
 
         public int ArmorBonus(IEnumerable<Condition> conditions)

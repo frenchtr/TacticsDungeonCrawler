@@ -48,7 +48,7 @@ namespace Tactics.Runtime.Domain.Turns
                 return cb.Initiative.CompareTo(ca.Initiative);
             }
 
-            if (ca.Team != cb.Team)
+            if (ca.Side != cb.Side)
             {
                 return ca.IsPartyMember ? -1 : 1;
             }

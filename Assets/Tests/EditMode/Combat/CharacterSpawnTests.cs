@@ -30,18 +30,18 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenPrototypeCharacter_WhenSpawnedWithEquipment_ThenHealthStillIncludesEquipmentConstitution()
+        public void GivenPrototypeCharacter_WhenSpawnedWithEquipment_ThenHealthStillIncludesEquipmentToughness()
         {
             // Given
             var catalog = new GameCatalog();
             var world = new CombatTestWorld("prototype", catalog, null);
             var cleric = world.PartyMember("iona");
-            int expectedCon = CatalogFind.Character(catalog, "iona").Con + CatalogFind.Item(catalog, "chain_vest").Con;
-            int expectedHp = CombatRules.RoundHalfUp((12 + expectedCon * 4) * new CombatRules().partyMemberHealthScale);
+            int expectedToughness = CatalogFind.Character(catalog, "iona").Toughness + CatalogFind.Item(catalog, "chain_vest").Toughness;
+            int expectedHealth = CombatRules.RoundHalfUp((12 + expectedToughness * 4) * new CombatRules().partyMemberHealthScale);
 
             // Then
-            Assert.AreEqual(expectedCon, cleric.Con);
-            Assert.AreEqual(expectedHp, cleric.MaxHp);
+            Assert.AreEqual(expectedToughness, cleric.Toughness);
+            Assert.AreEqual(expectedHealth, cleric.MaxHealth);
             Assert.AreEqual("iona", cleric.TemplateId);
         }
 
@@ -78,15 +78,15 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("prototype");
             var cleric = world.PartyMember("iona");
-            cleric.SetHp(cleric.MaxHp - 5);
-            int before = cleric.Hp;
+            cleric.SetHealth(cleric.MaxHealth - 5);
+            int before = cleric.Health;
 
             // When
             bool began = cleric.BeginTurn(true);
 
             // Then
             Assert.IsTrue(began);
-            Assert.AreEqual(before + 2, cleric.Hp);
+            Assert.AreEqual(before + 2, cleric.Health);
         }
 
         [Test]
@@ -99,7 +99,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(warrior, new CellCoord(-2, 2));
             world.Place(grunt, new CellCoord(-1, 1));
             world.Ready(warrior);
-            grunt.SetHp(1);
+            grunt.SetHealth(1);
             int attack = world.AbilityIndex(warrior, "attack");
             int apBefore = warrior.Ap;
 

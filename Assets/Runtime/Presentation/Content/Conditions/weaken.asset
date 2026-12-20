@@ -27,7 +27,7 @@ MonoBehaviour:
   preventsMovement: 0
   forcesTarget: 0
   absorbsDamage: 0
-  grantsStealth: 0
+  grantsHide: 0
   modifiesOutgoingDamage: 1
   appliesDefensiveArmorBonus: 0
   tickEffect: {fileID: 0}

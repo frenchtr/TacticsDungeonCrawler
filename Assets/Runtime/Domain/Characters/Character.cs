@@ -30,26 +30,25 @@ namespace Tactics.Runtime.Domain.Characters
         public ICharacterTemplate Template { get; }
         public string TemplateId => this.Template != null ? this.Template.Id : string.Empty;
         public string DisplayName { get; set; }
-        public string Team { get; }
-        public string ClassName { get; }
+        public string Side { get; }
+        public string PresetName { get; }
         public string Roles { get; }
         public string Ai { get; }
         public ColorRgba Color { get; }
         public float BodyScale { get; }
         public CellCoord Cell { get; private set; }
-        public int Hp { get; private set; }
-        public int MaxHp { get; private set; }
+        public int Health { get; private set; }
+        public int MaxHealth { get; private set; }
         public int Ap { get; private set; }
-        public int MaxAp { get; }
+        public int MaxAp { get; private set; }
         public int Initiative { get; }
         public int MoveRange { get; private set; }
         public int AttackRange { get; private set; }
         public int Armor { get; private set; }
-        public int Str { get; private set; }
-        public int Dex { get; private set; }
-        public int Int { get; private set; }
-        public int Con { get; private set; }
-        public int Wis { get; private set; }
+        public int MaxArmor { get; private set; }
+        public int Power { get; private set; }
+        public int Toughness { get; private set; }
+        public int Speed { get; private set; }
         public int CritChance { get; private set; }
         public int DamageBonus { get; private set; }
         public int RetaliationDamage { get; private set; }
@@ -66,6 +65,7 @@ namespace Tactics.Runtime.Domain.Characters
         public float BulwarkThreshold { get; private set; }
         public float BulwarkMultiplier { get; private set; }
         public bool IsAlive { get; private set; }
+        public bool IsKilled => !this.IsAlive;
         public bool IsPartyMember { get; }
         public bool IsDone { get; set; }
         public bool IsStunnedNow { get; private set; }
@@ -95,24 +95,23 @@ namespace Tactics.Runtime.Domain.Characters
             this.Uid = spawn.Uid;
             this.Template = definition;
             this.DisplayName = definition.DisplayName;
-            this.Team = spawn.Team;
-            this.ClassName = definition.ClassName;
+            this.Side = spawn.Side;
+            this.PresetName = definition.PresetName;
             this.Roles = definition.Roles;
             this.Ai = definition.Ai;
             this.Color = definition.Color;
             this.BodyScale = definition.BodyScale;
             this.Cell = spawn.Cell;
             this.IsPartyMember = definition.IsPartyMember;
-            this.Str = definition.Str;
-            this.Dex = definition.Dex;
-            this.Int = definition.Int;
-            this.Con = definition.Con;
-            this.Wis = definition.Wis;
-            this.Armor = definition.Armor;
+            this.Power = definition.Power;
+            this.Toughness = definition.Toughness;
+            this.Speed = definition.Speed;
+            this.MaxArmor = CombatRules.RoundHalfUp(definition.Armor * spawn.Rules.armorScale);
+            this.Armor = this.MaxArmor;
             this.MoveRange = definition.MoveRange;
             this.AttackRange = definition.AttackRange > 0 ? definition.AttackRange : 1;
-            this.MaxAp = CombatMath.Max(1, spawn.Rules.maxAp);
-            this.Ap = CombatMath.Min(this.MaxAp, spawn.Rules.startAp);
+            this.ApplySpeedActionPoints(spawn.Rules);
+            this.Ap = CombatMath.Min(this.MaxAp, spawn.Rules.startAp + this.Speed);
             this.OpportunistMultiplier = 1f;
             this.ControlledDamageMultiplier = 1f;
             this.ExecutionerMultiplier = 1f;
@@ -125,7 +124,7 @@ namespace Tactics.Runtime.Domain.Characters
             this.armorScale = spawn.Rules.armorScale;
             this.damageScale = this.IsPartyMember ? spawn.Rules.partyMemberDamageScale : spawn.Rules.enemyStrength;
 
-            int initiative = definition.Initiative;
+            int initiative = definition.Initiative + this.Speed;
             if (spawn.Random != null)
             {
                 initiative += spawn.Random.Range(1, 5);
@@ -133,8 +132,10 @@ namespace Tactics.Runtime.Domain.Characters
 
             this.Initiative = initiative;
             this.GrantStartingContent(definition, spawn);
-            this.MaxHp = this.ResolveMaxHp(definition, spawn.Rules);
-            this.Hp = this.MaxHp;
+            this.ApplySpeedActionPoints(spawn.Rules);
+            this.Ap = CombatMath.Min(this.MaxAp, spawn.Rules.startAp + this.Speed);
+            this.MaxHealth = this.ResolveMaxHealth(definition, spawn.Rules);
+            this.Health = this.MaxHealth;
             this.IsAlive = true;
             this.EnsureInnateAbilities();
         }
@@ -154,10 +155,10 @@ namespace Tactics.Runtime.Domain.Characters
             return new Character(definition, spawn);
         }
 
-        public void SetHp(int hp)
+        public void SetHealth(int hp)
         {
-            this.Hp = hp < 0 ? 0 : hp;
-            this.IsAlive = this.Hp > 0;
+            this.Health = hp < 0 ? 0 : hp;
+            this.IsAlive = this.Health > 0;
         }
 
         public void SetCell(CellCoord cell)
@@ -172,29 +173,19 @@ namespace Tactics.Runtime.Domain.Characters
 
         public int StatOf(StatKind stat)
         {
-            if (stat == StatKind.Str)
+            if (stat == StatKind.Power)
             {
-                return this.Str;
+                return this.Power;
             }
 
-            if (stat == StatKind.Dex)
+            if (stat == StatKind.Toughness)
             {
-                return this.Dex;
+                return this.Toughness;
             }
 
-            if (stat == StatKind.Int)
+            if (stat == StatKind.Speed)
             {
-                return this.Int;
-            }
-
-            if (stat == StatKind.Con)
-            {
-                return this.Con;
-            }
-
-            if (stat == StatKind.Wis)
-            {
-                return this.Wis;
+                return this.Speed;
             }
 
             return 0;
@@ -291,13 +282,14 @@ namespace Tactics.Runtime.Domain.Characters
             }
 
             this.Loadout = evaluated;
-            this.Str = evaluated.Str;
-            this.Dex = evaluated.Dex;
-            this.Int = evaluated.Int;
-            this.Con = evaluated.Con;
-            this.Wis = evaluated.Wis;
-            this.Armor = evaluated.Armor;
+            this.Power = evaluated.Power;
+            this.Toughness = evaluated.Toughness;
+            this.Speed = evaluated.Speed;
+            this.MaxArmor = CombatRules.RoundHalfUp(evaluated.Armor * this.armorScale);
+            this.Armor = this.MaxArmor;
             this.MoveRange = evaluated.MoveRange;
+            this.ApplySpeedActionPoints(combatRules ?? this.rules);
+            this.Ap = this.MaxAp;
             this.CritChance = evaluated.CritChance;
             this.DamageBonus = evaluated.DamageBonus;
             this.RetaliationDamage = evaluated.RetaliationDamage;
@@ -321,8 +313,9 @@ namespace Tactics.Runtime.Domain.Characters
             this.AttackRange = evaluated.AttackRange > 0 ? evaluated.AttackRange : this.AttackRange;
             this.RefreshAttackAbility();
             float healthScale = combatRules != null ? combatRules.partyMemberHealthScale : 1f;
-            this.MaxHp = CombatMath.Max(1, CombatRules.RoundHalfUp(evaluated.MaxHp * healthScale));
-            this.Hp = this.MaxHp;
+            this.MaxHealth = CombatMath.Max(1, CombatRules.RoundHalfUp(evaluated.MaxHealth * healthScale));
+            this.Health = this.MaxHealth;
+            this.RefillArmor();
         }
 
         public int PassiveValue(Func<IPassiveTemplate, int> selector)
@@ -389,11 +382,11 @@ namespace Tactics.Runtime.Domain.Characters
             if (this.isFirstTurn)
             {
                 this.isFirstTurn = false;
-                this.Ap = CombatMath.Min(this.MaxAp, this.rules.startAp);
+                this.Ap = CombatMath.Min(this.MaxAp, this.rules.startAp + this.Speed);
             }
             else
             {
-                this.Ap = CombatMath.Min(this.MaxAp, this.Ap + this.rules.apPerRound);
+                this.Ap = CombatMath.Min(this.MaxAp, this.Ap + this.rules.apPerRound + this.Speed);
             }
 
             this.MovedThisTurn = 0;
@@ -406,7 +399,7 @@ namespace Tactics.Runtime.Domain.Characters
             }
 
             int regen = this.PassiveValue(passive => passive.TurnStartHeal);
-            if (regen > 0 && this.Hp < this.MaxHp)
+            if (regen > 0 && this.Health < this.MaxHealth)
             {
                 this.ApplyHostHeal(regen, EffectTrigger.OnTurnStart, this.PassiveName(passive => passive.TurnStartHeal));
             }
@@ -463,7 +456,7 @@ namespace Tactics.Runtime.Domain.Characters
 
         public int ArmorValue()
         {
-            int armor = CombatRules.RoundHalfUp(this.Armor * this.armorScale);
+            int armor = this.Armor;
             armor += this.conditionRuntime.ArmorBonus(this.conditions);
             if (this.conditionRuntime.AppliesDefensiveArmorBonus(this.conditions))
             {
@@ -471,6 +464,11 @@ namespace Tactics.Runtime.Domain.Characters
             }
 
             return armor;
+        }
+
+        public void RefillArmor()
+        {
+            this.Armor = this.MaxArmor;
         }
 
         public float DamageMultiplier()
@@ -493,12 +491,17 @@ namespace Tactics.Runtime.Domain.Characters
             }
 
             int incoming = amount;
-            if (!skipRetaliationGuard && this.BulwarkMultiplier < 1f && this.MaxHp > 0 && (float)this.Hp / this.MaxHp >= this.BulwarkThreshold)
+            if (!skipRetaliationGuard && this.BulwarkMultiplier < 1f && this.MaxHealth > 0 && (float)this.Health / this.MaxHealth >= this.BulwarkThreshold)
             {
                 incoming = CombatMath.Max(1, CombatRules.RoundHalfUp(incoming * this.BulwarkMultiplier));
             }
 
-            int damage = CombatMath.Max(1, incoming - this.ArmorValue());
+            int armorAbsorbed = CombatMath.Min(this.Armor, incoming);
+            this.Armor -= armorAbsorbed;
+            int remaining = incoming - armorAbsorbed;
+            int conditionMitigation = this.ArmorValue() - this.Armor;
+            remaining = CombatMath.Max(0, remaining - conditionMitigation);
+            int damage = remaining;
             int absorbed = 0;
             Condition absorbing = this.conditionRuntime.FindAbsorbingCondition(this.conditions);
             if (absorbing != null)
@@ -511,10 +514,10 @@ namespace Tactics.Runtime.Domain.Characters
                 }
             }
 
-            this.Hp -= damage;
+            this.Health -= damage;
             this.Float((damage > 0 ? "-" + damage : "Blocked") + (absorbed > 0 ? $" ({absorbed} absorbed)" : string.Empty),
                 this.IsPartyMember ? GameCatalog.Hex("FF5A5A") : ColorRgba.White);
-            if (this.Hp <= 0)
+            if (this.Health <= 0)
             {
                 this.Die();
             }
@@ -524,9 +527,9 @@ namespace Tactics.Runtime.Domain.Characters
 
         public void TrueDamage(int amount)
         {
-            this.Hp -= amount;
+            this.Health -= amount;
             this.Float("-" + amount, GameCatalog.Hex("FF8A3D"));
-            if (this.Hp <= 0)
+            if (this.Health <= 0)
             {
                 this.Die();
             }
@@ -534,10 +537,10 @@ namespace Tactics.Runtime.Domain.Characters
 
         public int HealBy(int amount)
         {
-            int before = this.Hp;
-            this.Hp = CombatMath.Min(this.MaxHp, this.Hp + amount);
-            this.Float("+" + (this.Hp - before), GameCatalog.Hex("7CFF9A"));
-            return this.Hp - before;
+            int before = this.Health;
+            this.Health = CombatMath.Min(this.MaxHealth, this.Health + amount);
+            this.Float("+" + (this.Health - before), GameCatalog.Hex("7CFF9A"));
+            return this.Health - before;
         }
 
         public void AddAbility(Ability ability)
@@ -611,9 +614,9 @@ namespace Tactics.Runtime.Domain.Characters
             return this.conditionRuntime.Find(this.conditions, template) != null;
         }
 
-        public bool HasStealth()
+        public bool HasHide()
         {
-            return this.conditionRuntime.ReadFlags(this.conditions).GrantsStealth;
+            return this.conditionRuntime.ReadFlags(this.conditions).GrantsHide;
         }
 
         public bool HasMovementPrevention()
@@ -631,9 +634,9 @@ namespace Tactics.Runtime.Domain.Characters
             return this.conditionRuntime.ReadFlags(this.conditions).IsControlled;
         }
 
-        public void RemoveStealth()
+        public void RemoveHide()
         {
-            this.conditionRuntime.RemoveWhere(this.conditions, condition => condition.GrantsStealth);
+            this.conditionRuntime.RemoveWhere(this.conditions, condition => condition.GrantsHide);
         }
 
         public void RemoveCondition(IConditionTemplate template)
@@ -695,9 +698,9 @@ namespace Tactics.Runtime.Domain.Characters
 
         public string Describe()
         {
-            string text = $"<b>{this.Tag}</b>  <color=#B8B0A0>{this.ClassName}</color>\n" +
-                    $"HP {this.Hp}/{this.MaxHp}   AP {this.Ap}/{this.MaxAp}   Armor {this.ArmorValue()}\n" +
-                    $"STR {this.Str}  DEX {this.Dex}  INT {this.Int}  CON {this.Con}  WIS {this.Wis}   Init {this.Initiative}";
+            string text = $"<b>{this.Tag}</b>  <color=#B8B0A0>{this.PresetName}</color>\n" +
+                    $"Health {this.Health}/{this.MaxHealth}   AP {this.Ap}/{this.MaxAp}   Armor {this.Armor}/{this.MaxArmor}\n" +
+                    $"Power {this.Power}  Toughness {this.Toughness}  Speed {this.Speed}   Init {this.Initiative}";
             string statusLine = this.ConditionLine();
             if (statusLine != string.Empty)
             {
@@ -764,25 +767,24 @@ namespace Tactics.Runtime.Domain.Characters
                 this.Uid,
                 this.TemplateId,
                 this.DisplayName,
-                this.Team,
-                this.ClassName,
+                this.Side,
+                this.PresetName,
                 this.Roles,
                 this.Color,
                 this.Cell,
-                this.Hp,
-                this.MaxHp,
+                this.Health,
+                this.MaxHealth,
                 this.Ap,
                 this.MaxAp,
                 this.Initiative,
                 this.MoveRange,
                 this.AttackRange,
                 this.Armor,
+                this.MaxArmor,
                 this.ArmorValue(),
-                this.Str,
-                this.Dex,
-                this.Int,
-                this.Con,
-                this.Wis,
+                this.Power,
+                this.Toughness,
+                this.Speed,
                 this.CritChance,
                 this.DamageBonus,
                 this.RetaliationDamage,
@@ -807,14 +809,14 @@ namespace Tactics.Runtime.Domain.Characters
                 statusSnapshots);
         }
 
-        private int ResolveMaxHp(ICharacterTemplate definition, CombatRules rules)
+        private int ResolveMaxHealth(ICharacterTemplate definition, CombatRules rules)
         {
             if (definition.IsPartyMember)
             {
-                return CombatMath.Max(1, CombatRules.RoundHalfUp((12 + this.Con * 4) * rules.partyMemberHealthScale));
+                return CombatMath.Max(1, CombatRules.RoundHalfUp((12 + this.Toughness * 4) * rules.partyMemberHealthScale));
             }
 
-            return CombatMath.Max(1, CombatRules.RoundHalfUp(definition.BaseHp * rules.enemyStrength));
+            return CombatMath.Max(1, CombatRules.RoundHalfUp(definition.BaseHealth * rules.enemyStrength));
         }
 
         private void GrantStartingContent(ICharacterTemplate definition, CharacterSpawn spawn)
@@ -868,12 +870,11 @@ namespace Tactics.Runtime.Domain.Characters
                     Item item = itemTemplate.Create();
                     this.items.Add(item);
                     this.equipment.Add(itemTemplate);
-                    this.Str += item.Str;
-                    this.Dex += item.Dex;
-                    this.Int += item.Int;
-                    this.Con += item.Con;
-                    this.Wis += item.Wis;
-                    this.Armor += item.Armor;
+                    this.Power += item.Power;
+                    this.Toughness += item.Toughness;
+                    this.Speed += item.Speed;
+                    this.MaxArmor += CombatRules.RoundHalfUp(item.Armor * this.armorScale);
+                    this.Armor = this.MaxArmor;
                     if (item.Perk != null && item.Perk.HasPerk && item.PerkKind == EquipmentPerkKind.AbilityMod)
                     {
                         this.perks.Add(ToModifier(item));
@@ -939,10 +940,17 @@ namespace Tactics.Runtime.Domain.Characters
             }
         }
 
+        private void ApplySpeedActionPoints(CombatRules combatRules)
+        {
+            CombatRules rules = combatRules ?? this.rules;
+            int maxAp = rules != null ? rules.maxAp : 6;
+            this.MaxAp = CombatMath.Max(1, maxAp + this.Speed);
+        }
+
         private void Die()
         {
             this.IsAlive = false;
-            this.Hp = 0;
+            this.Health = 0;
         }
 
         private EffectResolver CreateConditionEffectResolver()

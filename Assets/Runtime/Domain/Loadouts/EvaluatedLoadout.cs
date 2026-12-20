@@ -15,19 +15,15 @@ namespace Tactics.Runtime.Domain.Loadouts
         public ICharacterTemplate PartyMember { get; set; }
         public string PartyMemberDefId => this.PartyMember != null ? this.PartyMember.Id : string.Empty;
         public string DisplayName { get; set; }
-        public string ClassName { get; set; }
+        public string PresetName { get; set; }
         public string Roles { get; set; }
-        public int BaseStr { get; set; }
-        public int BaseDex { get; set; }
-        public int BaseInt { get; set; }
-        public int BaseCon { get; set; }
-        public int BaseWis { get; set; }
-        public int Str { get; set; }
-        public int Dex { get; set; }
-        public int Int { get; set; }
-        public int Con { get; set; }
-        public int Wis { get; set; }
-        public int MaxHp { get; set; }
+        public int BasePower { get; set; }
+        public int BaseToughness { get; set; }
+        public int BaseSpeed { get; set; }
+        public int Power { get; set; }
+        public int Toughness { get; set; }
+        public int Speed { get; set; }
+        public int MaxHealth { get; set; }
         public int Armor { get; set; }
         public int CritChance { get; set; }
         public int DamageBonus { get; set; }

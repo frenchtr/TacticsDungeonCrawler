@@ -33,29 +33,23 @@ namespace Tactics.Runtime.Domain.Loadouts
             {
                 PartyMember = partyMember,
                 DisplayName = partyMember.DisplayName,
-                ClassName = partyMember.ClassName,
+                PresetName = partyMember.PresetName,
                 Roles = partyMember.Roles,
-                BaseStr = partyMember.Str,
-                BaseDex = partyMember.Dex,
-                BaseInt = partyMember.Int,
-                BaseCon = partyMember.Con,
-                BaseWis = partyMember.Wis,
-                Str = partyMember.Str,
-                Dex = partyMember.Dex,
-                Int = partyMember.Int,
-                Con = partyMember.Con,
-                Wis = partyMember.Wis,
+                BasePower = partyMember.Power,
+                BaseToughness = partyMember.Toughness,
+                BaseSpeed = partyMember.Speed,
+                Power = partyMember.Power,
+                Toughness = partyMember.Toughness,
+                Speed = partyMember.Speed,
                 Armor = partyMember.Armor,
                 MoveRange = partyMember.MoveRange,
-                Initiative = partyMember.Initiative,
+                Initiative = partyMember.Initiative + partyMember.Speed,
                 AttackRange = partyMember.AttackRange > 0 ? partyMember.AttackRange : 1
             };
 
-            this.AddContribution(build, partyMember.DisplayName + " base", "STR", partyMember.Str);
-            this.AddContribution(build, partyMember.DisplayName + " base", "DEX", partyMember.Dex);
-            this.AddContribution(build, partyMember.DisplayName + " base", "INT", partyMember.Int);
-            this.AddContribution(build, partyMember.DisplayName + " base", "CON", partyMember.Con);
-            this.AddContribution(build, partyMember.DisplayName + " base", "WIS", partyMember.Wis);
+            this.AddContribution(build, partyMember.DisplayName + " base", "Power", partyMember.Power);
+            this.AddContribution(build, partyMember.DisplayName + " base", "Toughness", partyMember.Toughness);
+            this.AddContribution(build, partyMember.DisplayName + " base", "Speed", partyMember.Speed);
             this.AddContribution(build, partyMember.DisplayName + " base", "Armor", partyMember.Armor);
 
             if (loadout != null)
@@ -69,20 +63,20 @@ namespace Tactics.Runtime.Domain.Loadouts
                 }
             }
 
-            build.MaxHp = CombatMath.Max(1, 12 + build.Con * 4);
+            build.MaxHealth = CombatMath.Max(1, 12 + build.Toughness * 4);
             foreach (StatContribution contribution in build.Contributions)
             {
-                if (contribution.Stat == "Max HP")
+                if (contribution.Stat == "Max Health")
                 {
-                    build.MaxHp += contribution.Amount;
+                    build.MaxHealth += contribution.Amount;
                 }
             }
 
-            build.CritChance = CombatMath.Max(0, build.Dex + this.Sum(build, "Crit"));
-            if (build.Dex >= 6)
+            build.CritChance = CombatMath.Max(0, build.Speed + this.Sum(build, "Crit"));
+            if (build.Speed >= 6)
             {
                 build.MoveRange += 1;
-                this.AddContribution(build, "Dexterity", "Move", 1);
+                this.AddContribution(build, "Speed", "Move", 1);
             }
 
             this.ResolveAttackRange(build);
@@ -133,13 +127,11 @@ namespace Tactics.Runtime.Domain.Loadouts
             }
 
             build.EquippedItems.Add(item);
-            this.AddStat(build, item.Name, "STR", item.Str, refBuild => build.Str += item.Str);
-            this.AddStat(build, item.Name, "DEX", item.Dex, _ => build.Dex += item.Dex);
-            this.AddStat(build, item.Name, "INT", item.Int, _ => build.Int += item.Int);
-            this.AddStat(build, item.Name, "CON", item.Con, _ => build.Con += item.Con);
-            this.AddStat(build, item.Name, "WIS", item.Wis, _ => build.Wis += item.Wis);
+            this.AddStat(build, item.Name, "Power", item.Power, _ => build.Power += item.Power);
+            this.AddStat(build, item.Name, "Toughness", item.Toughness, _ => build.Toughness += item.Toughness);
+            this.AddStat(build, item.Name, "Speed", item.Speed, _ => build.Speed += item.Speed);
             this.AddStat(build, item.Name, "Armor", item.Armor, _ => build.Armor += item.Armor);
-            this.AddStat(build, item.Name, "Max HP", item.MaxHp, _ => { });
+            this.AddStat(build, item.Name, "Max Health", item.MaxHealth, _ => { });
             this.AddStat(build, item.Name, "Damage", item.Damage, _ => build.DamageBonus += item.Damage);
             this.AddStat(build, item.Name, "Crit", item.CritChance, _ => { });
             if (item.SlotKind == EquipmentSlot.Weapon && item.Range > 0)
@@ -182,7 +174,7 @@ namespace Tactics.Runtime.Domain.Loadouts
             build.Passives.Add(passive);
             if (passive.Effect == PassiveEffectKind.MaxHealth)
             {
-                this.AddContribution(build, passive.Name, "Max HP", passive.Amount);
+                this.AddContribution(build, passive.Name, "Max Health", passive.Amount);
             }
             else if (passive.Effect == PassiveEffectKind.CritChance)
             {
@@ -245,7 +237,7 @@ namespace Tactics.Runtime.Domain.Loadouts
 
         private void AddContribution(EvaluatedLoadout build, string source, string stat, int amount)
         {
-            if (amount == 0 && stat != "STR" && stat != "DEX" && stat != "INT" && stat != "CON" && stat != "WIS" && stat != "Armor")
+            if (amount == 0 && stat != "Power" && stat != "Toughness" && stat != "Speed" && stat != "Armor")
             {
                 return;
             }
