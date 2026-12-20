@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Data;
 
 namespace Tactics.Runtime.Domain.Combat
@@ -21,12 +22,30 @@ namespace Tactics.Runtime.Domain.Combat
         public int maxAp;
         public int initiative;
         public int moveRange;
+        public int attackRange = 1;
         public int movedThisTurn;
         public int armor;
         public int str;
         public int dex;
         public int intl;
         public int con;
+        public int wis;
+        public int critChance;
+        public int damageBonus;
+        public int retaliationDamage;
+        public int momentumGain;
+        public int momentumDamage;
+        public int renewalHeal;
+        public int afterHealSelf;
+        public int afterHealAp;
+        public int defensiveArmorBonus;
+        public float opportunistMult = 1f;
+        public float controlledWeaponMult = 1f;
+        public float executionerMult = 1f;
+        public float lowHealthWeaponMult = 1f;
+        public float bulwarkThreshold;
+        public float bulwarkMult = 1f;
+        public CharacterBuild build;
         public HexCoord cell;
         public bool isAlive = true;
         public bool isDone;
@@ -80,11 +99,13 @@ namespace Tactics.Runtime.Domain.Combat
                 this.dex = d.dex;
                 this.intl = d.intl;
                 this.con = d.con;
+                this.wis = d.wis;
                 this.armor = d.armor;
                 this.moveRange = d.moveRange;
+                this.attackRange = d.attackRange > 0 ? d.attackRange : 1;
                 this.initiative = d.initiative + random.Range(1, 5);
                 this.dmgScale = rules.heroDamageScale;
-                if (enc.equipment)
+                if (enc.equipment && !enc.builds)
                 {
                     foreach (var itemId in d.equipment)
                     {
@@ -97,6 +118,7 @@ namespace Tactics.Runtime.Domain.Combat
                         this.dex += it.dex;
                         this.intl += it.intl;
                         this.con += it.con;
+                        this.wis += it.wis;
                         this.armor += it.armor;
                         if (it.perk != null)
                         {
@@ -114,7 +136,7 @@ namespace Tactics.Runtime.Domain.Combat
                     this.cooldowns.Add(0);
                 }
 
-                if (enc.passives)
+                if (enc.passives && !enc.builds)
                 {
                     foreach (var p in d.passives)
                     {
@@ -134,8 +156,10 @@ namespace Tactics.Runtime.Domain.Combat
                 this.dex = d.dex;
                 this.intl = d.intl;
                 this.con = d.con;
+                this.wis = d.wis;
                 this.armor = d.armor;
                 this.moveRange = d.moveRange;
+                this.attackRange = d.attackRange > 0 ? d.attackRange : 1;
                 this.initiative = d.initiative + random.Range(1, 5);
                 this.dmgScale = rules.enemyStrength;
                 this.maxHp = CombatMath.Max(1, CombatRules.RoundHalfUp(d.hp * rules.enemyStrength));
@@ -152,6 +176,7 @@ namespace Tactics.Runtime.Domain.Combat
             this.isAlive = true;
             this.isFirstTurn = true;
             this.ap = CombatMath.Min(this.maxAp, rules.startAp);
+            this.EnsureInnateAbilities();
         }
 
         private AbilityDef CloneAbility(string id, string[] supports, EncounterDef enc)
@@ -184,6 +209,30 @@ namespace Tactics.Runtime.Domain.Combat
             return sp;
         }
 
+        public void ReplaceAbilities(List<AbilityDef> granted)
+        {
+            this.abilities.Clear();
+            this.cooldowns.Clear();
+            if (granted == null)
+            {
+                this.EnsureInnateAbilities();
+                return;
+            }
+
+            foreach (var ability in granted)
+            {
+                if (ability == null || InnateAbilities.IsInnate(ability.id))
+                {
+                    continue;
+                }
+
+                this.abilities.Add(ability);
+                this.cooldowns.Add(0);
+            }
+
+            this.EnsureInnateAbilities();
+        }
+
         public void AppendAbilities(List<AbilityDef> granted)
         {
             if (granted == null)
@@ -193,6 +242,11 @@ namespace Tactics.Runtime.Domain.Combat
 
             foreach (var ability in granted)
             {
+                if (ability == null || InnateAbilities.IsInnate(ability.id))
+                {
+                    continue;
+                }
+
                 var clone = ability.Clone();
                 clone.supportNames = new List<string>(ability.supportNames);
                 foreach (var perk in this.perks)
@@ -207,11 +261,145 @@ namespace Tactics.Runtime.Domain.Combat
                 this.abilities.Add(clone);
                 this.cooldowns.Add(0);
             }
+
+            this.EnsureInnateAbilities();
+        }
+
+        public int CurrentAttackRange()
+        {
+            if (this.build != null)
+            {
+                foreach (var item in this.build.EquippedItems)
+                {
+                    if (item != null && item.SlotKind == EquipmentSlot.Weapon && item.range > 0)
+                    {
+                        return item.range;
+                    }
+                }
+            }
+
+            foreach (var itemId in this.gearIds)
+            {
+                if (this.catalog != null && this.catalog.Items.TryGetValue(itemId, out var item) && item.SlotKind == EquipmentSlot.Weapon && item.range > 0)
+                {
+                    return item.range;
+                }
+            }
+
+            return this.attackRange > 0 ? this.attackRange : 1;
+        }
+
+        public void EnsureInnateAbilities()
+        {
+            if (this.catalog == null || !this.catalog.Abilities.ContainsKey(InnateAbilities.AttackId) || !this.catalog.Abilities.ContainsKey(InnateAbilities.DefendId))
+            {
+                return;
+            }
+
+            this.InsertInnate(InnateAbilities.DefendId, 0, InnateAbilities.CreateDefend(this.catalog));
+            this.InsertInnate(InnateAbilities.AttackId, 0, InnateAbilities.CreateAttack(this.catalog, this.CurrentAttackRange()));
+            this.RefreshAttackAbility();
+        }
+
+        private void InsertInnate(string abilityId, int index, AbilityDef ability)
+        {
+            for (int i = 0; i < this.abilities.Count; i++)
+            {
+                if (this.abilities[i].id == abilityId)
+                {
+                    return;
+                }
+            }
+
+            int insertAt = index < this.abilities.Count ? index : this.abilities.Count;
+            this.abilities.Insert(insertAt, ability);
+            this.cooldowns.Insert(insertAt, 0);
+        }
+
+        private void RefreshAttackAbility()
+        {
+            for (int i = 0; i < this.abilities.Count; i++)
+            {
+                if (this.abilities[i].id != InnateAbilities.AttackId)
+                {
+                    continue;
+                }
+
+                this.abilities[i] = InnateAbilities.CreateAttack(this.catalog, this.CurrentAttackRange());
+                return;
+            }
+        }
+
+        public void ApplyBuild(CharacterBuild evaluated, CombatRules combatRules)
+        {
+            if (evaluated == null)
+            {
+                throw new ArgumentNullException(nameof(evaluated));
+            }
+
+            this.build = evaluated;
+            this.str = evaluated.Str;
+            this.dex = evaluated.Dex;
+            this.intl = evaluated.Int;
+            this.con = evaluated.Con;
+            this.wis = evaluated.Wis;
+            this.armor = evaluated.Armor;
+            this.moveRange = evaluated.MoveRange;
+            this.critChance = evaluated.CritChance;
+            this.damageBonus = evaluated.DamageBonus;
+            this.retaliationDamage = evaluated.RetaliationDamage;
+            this.momentumGain = evaluated.MomentumBonus;
+            this.renewalHeal = evaluated.RenewalHeal;
+            this.afterHealSelf = evaluated.AfterHealSelf;
+            this.afterHealAp = evaluated.AfterHealAp;
+            this.defensiveArmorBonus = evaluated.DefensiveArmorBonus;
+            this.opportunistMult = evaluated.OpportunistMult;
+            this.controlledWeaponMult = evaluated.ControlledDamageMult;
+            this.executionerMult = evaluated.ExecutionerMult;
+            this.lowHealthWeaponMult = evaluated.LowHealthDamageMult;
+            this.bulwarkThreshold = evaluated.BulwarkThreshold;
+            this.bulwarkMult = evaluated.BulwarkMult;
+            this.passives.Clear();
+            this.passives.AddRange(evaluated.Passives);
+            this.perks.Clear();
+            this.perks.AddRange(evaluated.AbilityPerks);
+            this.gearIds.Clear();
+            this.gearIds.AddRange(evaluated.EquipmentIds);
+            this.attackRange = evaluated.AttackRange > 0 ? evaluated.AttackRange : this.attackRange;
+            this.RefreshAttackAbility();
+            float healthScale = combatRules != null ? combatRules.heroHealthScale : 1f;
+            this.maxHp = CombatMath.Max(1, CombatRules.RoundHalfUp(evaluated.MaxHp * healthScale));
+            this.hp = this.maxHp;
         }
 
         public int StatOf(StatKind s)
         {
-            return s == StatKind.Str ? this.str : s == StatKind.Dex ? this.dex : s == StatKind.Int ? this.intl : s == StatKind.Con ? this.con : 0;
+            if (s == StatKind.Str)
+            {
+                return this.str;
+            }
+
+            if (s == StatKind.Dex)
+            {
+                return this.dex;
+            }
+
+            if (s == StatKind.Int)
+            {
+                return this.intl;
+            }
+
+            if (s == StatKind.Con)
+            {
+                return this.con;
+            }
+
+            if (s == StatKind.Wis)
+            {
+                return this.wis;
+            }
+
+            return 0;
         }
 
         public int PassiveValue(Func<PassiveDef, int> f)
@@ -274,6 +462,7 @@ namespace Tactics.Runtime.Domain.Combat
             this.movedThisTurn = 0;
             this.hasUsedSpell = false;
             this.isDone = false;
+            this.momentumDamage = 0;
             for (int i = 0; i < this.cooldowns.Count; i++)
             {
                 if (this.cooldowns[i] > 0)
@@ -354,6 +543,11 @@ namespace Tactics.Runtime.Domain.Combat
                 }
             }
 
+            if (this.statuses.ContainsKey("guard"))
+            {
+                a += this.defensiveArmorBonus;
+            }
+
             return a;
         }
 
@@ -364,12 +558,23 @@ namespace Tactics.Runtime.Domain.Combat
 
         public int TakeDamage(int amount)
         {
+            return this.TakeDamage(amount, false);
+        }
+
+        public int TakeDamage(int amount, bool skipRetaliationGuard)
+        {
             if (!this.isAlive)
             {
                 return 0;
             }
 
-            int dmg = CombatMath.Max(1, amount - this.ArmorValue());
+            int incoming = amount;
+            if (!skipRetaliationGuard && this.bulwarkMult < 1f && this.maxHp > 0 && (float)this.hp / this.maxHp >= this.bulwarkThreshold)
+            {
+                incoming = CombatMath.Max(1, CombatRules.RoundHalfUp(incoming * this.bulwarkMult));
+            }
+
+            int dmg = CombatMath.Max(1, incoming - this.ArmorValue());
             int absorbed = 0;
             if (this.statuses.TryGetValue("shield", out var sh) && sh.amount > 0)
             {
@@ -492,7 +697,7 @@ namespace Tactics.Runtime.Domain.Combat
         {
             var s = $"<b>{this.Tag}</b>  <color=#B8B0A0>{this.className}</color>\n" +
                     $"HP {this.hp}/{this.maxHp}   AP {this.ap}/{this.maxAp}   Armor {this.ArmorValue()}\n" +
-                    $"STR {this.str}  DEX {this.dex}  INT {this.intl}  CON {this.con}   Init {this.initiative}";
+                    $"STR {this.str}  DEX {this.dex}  INT {this.intl}  CON {this.con}  WIS {this.wis}   Init {this.initiative}";
             var st = this.StatusLine();
             if (st != "")
             {

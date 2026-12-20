@@ -1,0 +1,54 @@
+using System.Collections.Generic;
+using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Orbs;
+
+namespace Tactics.Runtime.Domain.Builds
+{
+    /// <summary>
+    /// Inspectable result of evaluating a character from base attributes, equipment, orbs, and passives.
+    /// </summary>
+    public sealed class CharacterBuild
+    {
+        public string HeroDefId { get; set; }
+        public string DisplayName { get; set; }
+        public string ClassName { get; set; }
+        public string Roles { get; set; }
+        public int BaseStr { get; set; }
+        public int BaseDex { get; set; }
+        public int BaseInt { get; set; }
+        public int BaseCon { get; set; }
+        public int BaseWis { get; set; }
+        public int Str { get; set; }
+        public int Dex { get; set; }
+        public int Int { get; set; }
+        public int Con { get; set; }
+        public int Wis { get; set; }
+        public int MaxHp { get; set; }
+        public int Armor { get; set; }
+        public int CritChance { get; set; }
+        public int DamageBonus { get; set; }
+        public int MoveRange { get; set; }
+        public int Initiative { get; set; }
+        public int AttackRange { get; set; } = 1;
+        public List<StatContribution> Contributions { get; } = new List<StatContribution>();
+        public List<string> EquipmentIds { get; } = new List<string>();
+        public List<string> PassiveOrbIds { get; } = new List<string>();
+        public List<PassiveDef> Passives { get; } = new List<PassiveDef>();
+        public List<ModDef> AbilityPerks { get; } = new List<ModDef>();
+        public List<ItemDef> EquippedItems { get; } = new List<ItemDef>();
+        public List<ModifiedAbility> Abilities { get; } = new List<ModifiedAbility>();
+        public float ControlledDamageMult { get; set; } = 1f;
+        public float LowHealthDamageMult { get; set; } = 1f;
+        public int DefensiveArmorBonus { get; set; }
+        public int AfterHealSelf { get; set; }
+        public int AfterHealAp { get; set; }
+        public int RetaliationDamage { get; set; }
+        public float BulwarkThreshold { get; set; }
+        public float BulwarkMult { get; set; } = 1f;
+        public float ExecutionerThreshold { get; set; }
+        public float ExecutionerMult { get; set; } = 1f;
+        public float OpportunistMult { get; set; } = 1f;
+        public int MomentumBonus { get; set; }
+        public int RenewalHeal { get; set; }
+    }
+}

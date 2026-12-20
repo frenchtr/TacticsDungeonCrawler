@@ -12,6 +12,6 @@ namespace Tactics.Runtime.Domain.Data
         public string name;
         public string desc;
         public string abilityId;
-        public int maxSupports = 3;
+        public int maxSupports = 4;
     }
 }

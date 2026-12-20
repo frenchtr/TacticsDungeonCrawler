@@ -21,10 +21,18 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.IsTrue(encounter.equipment);
             Assert.IsFalse(encounter.passives);
-            AssertStartingKit(catalog, loadout, "brakka_s3", "serrated_blade", "bulwark_plate", "attack_warrior", "orb_taunt", "orb_heavy_strike");
-            AssertStartingKit(catalog, loadout, "iona_s3", "blessed_mace", "chain_vest", "attack_cleric", "orb_healing_light", "orb_blessing");
-            AssertStartingKit(catalog, loadout, "vex_s3", "viper_fang", "leather_coat", "attack_rogue", "orb_backstab", "orb_kidney_shot");
-            AssertStartingKit(catalog, loadout, "orin_s3", "emberwood_staff", "silk_robe", "attack_mage", "orb_fireball", "orb_frost_nova");
+            AssertStartingKit(catalog, loadout, "brakka_s3", "serrated_blade", "bulwark_plate", "orb_taunt", "orb_heavy_strike");
+            AssertStartingKit(catalog, loadout, "iona_s3", "blessed_mace", "chain_vest", "orb_healing_light", "orb_blessing");
+            AssertStartingKit(catalog, loadout, "vex_s3", "viper_fang", "leather_coat", "orb_backstab", "orb_kidney_shot");
+            AssertStartingKit(catalog, loadout, "orin_s3", "emberwood_staff", "silk_robe", "orb_fireball", "orb_frost_nova");
+
+            var world = new CombatTestWorld("slice3", catalog, loadout);
+            foreach (var heroId in new[] { "brakka_s3", "iona_s3", "vex_s3", "orin_s3" })
+            {
+                var hero = world.Hero(heroId);
+                Assert.AreEqual("attack", hero.abilities[0].id);
+                Assert.AreEqual("defend", hero.abilities[1].id);
+            }
         }
 
         [Test]
@@ -68,7 +76,7 @@ namespace Tactics.Tests.EditMode.Combat
             AssertObtainable(catalog, "orb_mass_ward", "mass_ward");
             AssertObtainable(catalog, "orb_sanctuary", "sanctuary");
             AssertObtainable(catalog, "orb_throwing_knives", "knives");
-            AssertObtainable(catalog, "orb_hamstring", "hamstring");
+            AssertObtainable(catalog, "orb_hamstring", "s2_hamstring");
             AssertObtainable(catalog, "orb_shadowstep", "s3_shadowstep");
             AssertObtainable(catalog, "orb_stealth", "stealth");
             AssertObtainable(catalog, "orb_smoke_bomb", "smoke_bomb");
@@ -157,7 +165,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // When
             world.Ready(rogue);
-            int attack = world.AbilityIndex(rogue, "attack_rogue");
+            int attack = world.AbilityIndex(rogue, "attack");
             var revealed = world.Session.Actions.Perform(rogue.uid, attack, skirmisher.cell);
             var revealedFoes = planner.Foes(skirmisher);
 
@@ -173,14 +181,12 @@ namespace Tactics.Tests.EditMode.Combat
             string heroId,
             string weaponId,
             string armorId,
-            string attackId,
             string firstOrbId,
             string secondOrbId)
         {
             var hero = catalog.Heroes[heroId];
             CollectionAssert.AreEqual(new[] { weaponId, armorId }, hero.equipment);
-            Assert.AreEqual(attackId, hero.abilities[0].id);
-            Assert.AreEqual("defend", hero.abilities[1].id);
+            Assert.AreEqual(0, hero.abilities.Length);
             CollectionAssert.AreEqual(new[] { firstOrbId, secondOrbId }, hero.startingAbilityOrbs);
             Assert.AreEqual(2, loadout.Character(heroId).AbilityOrbs.Count);
             Assert.AreEqual(firstOrbId, loadout.Character(heroId).AbilityOrbs[0].AbilityOrbId);

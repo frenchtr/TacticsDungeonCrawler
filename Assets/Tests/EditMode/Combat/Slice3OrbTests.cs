@@ -24,9 +24,8 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.GreaterOrEqual(catalog.AbilityOrbs.Count, 24);
             Assert.AreEqual(6, catalog.SupportOrbs.Count);
             Assert.AreEqual("s3_fireball", catalog.AbilityOrbs["orb_fireball"].abilityId);
-            Assert.AreEqual(2, catalog.Heroes["orin_s3"].abilities.Length);
-            Assert.AreEqual("attack_mage", catalog.Heroes["orin_s3"].abilities[0].id);
-            Assert.AreEqual("defend", catalog.Heroes["orin_s3"].abilities[1].id);
+            Assert.AreEqual(0, catalog.Heroes["orin_s3"].abilities.Length);
+            Assert.AreEqual(2, catalog.Heroes["orin_s3"].startingAbilityOrbs.Length);
         }
 
         [Test]
@@ -256,11 +255,11 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.AreEqual(4, orin.abilities.Count);
-            Assert.AreEqual("attack_mage", orin.abilities[0].id);
+            Assert.AreEqual("attack", orin.abilities[0].id);
             Assert.AreEqual("defend", orin.abilities[1].id);
             Assert.AreEqual("s3_fireball", orin.abilities[2].id);
             Assert.AreEqual(1, orin.abilities[2].aoe);
-            Assert.AreEqual("attack_warrior", brakka.abilities[0].id);
+            Assert.AreEqual("attack", brakka.abilities[0].id);
             Assert.AreEqual("defend", brakka.abilities[1].id);
             Assert.AreEqual("taunt", brakka.abilities[2].id);
             Assert.AreEqual("s3_heavy_strike", brakka.abilities[3].id);

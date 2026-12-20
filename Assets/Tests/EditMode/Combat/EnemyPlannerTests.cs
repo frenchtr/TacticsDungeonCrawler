@@ -124,7 +124,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsNotNull(plan);
-            Assert.AreEqual("shoot", world.Session.Actions.Spec(archer.uid, plan.abilityIndex).id);
+            Assert.AreEqual("attack", world.Session.Actions.Spec(archer.uid, plan.abilityIndex).id);
         }
     }
 }

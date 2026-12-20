@@ -125,6 +125,21 @@ namespace Tactics.Runtime.Domain.Data
                     heroes = new[] { S("brakka_s3", -4, 1), S("iona_s3", -4, 2), S("vex_s3", -3, 0), S("orin_s3", -3, 3) },
                     enemies = new[] { S("bruiser", 3, 0), S("skirmisher", 4, -2), S("skirmisher", 3, 2) }
                 },
+                ["slice4"] = new EncounterDef
+                {
+                    name = "Buildcraft Ambush",
+                    type = "Combat",
+                    radius = 5,
+                    blocks = false,
+                    statuses = true,
+                    orbs = true,
+                    builds = true,
+                    passives = true,
+                    equipment = true,
+                    rocks = new[] { V(0, -1), V(0, 1), V(1, -2) },
+                    heroes = new[] { S("brakka_s4", -4, 1), S("iona_s4", -4, 2), S("vex_s4", -3, 0), S("orin_s4", -3, 3) },
+                    enemies = new[] { S("bruiser", 3, 0), S("skirmisher", 4, -2), S("skirmisher", 3, 2) }
+                },
                 ["prototype"] = new EncounterDef
                 {
                     name = "Goblin Warband",
@@ -152,7 +167,7 @@ namespace Tactics.Runtime.Domain.Data
                 ["stun"] = new StatusDef { name = "Stunned", color = Hex("F2D45C") },
                 ["root"] = new StatusDef { name = "Rooted", color = Hex("7FD3F2") },
                 ["taunt"] = new StatusDef { name = "Taunted", color = Hex("F29B52") },
-                ["guard"] = new StatusDef { name = "Guard", armor = 4, color = Hex("9FB8D8") },
+                ["guard"] = new StatusDef { name = "Defending", armor = 4, color = Hex("9FB8D8") },
                 ["bulwark"] = new StatusDef { name = "Shield Wall", armor = 6, color = Hex("7EA0C8") },
                 ["shield"] = new StatusDef { name = "Shield", color = Hex("8FE3FF") },
                 ["weaken"] = new StatusDef { name = "Weakened", mult = 0.75f, color = Hex("B58FD8") },
@@ -164,18 +179,15 @@ namespace Tactics.Runtime.Domain.Data
         {
             return new List<AbilityDef>
             {
-                A("attack_warrior", "Attack", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "Strike an adjacent enemy with your weapon.", EffectDef.Dmg(4, 6, StatKind.Str)),
-                A("attack_cleric", "Attack", "hammer", 2, 1, TargetKind.Enemy, T("attack", "melee"), "Strike an adjacent enemy with a blessed mace.", EffectDef.Dmg(3, 5, StatKind.Str)),
-                A("attack_rogue", "Attack", "knife", 2, 1, TargetKind.Enemy, T("attack", "melee"), "Strike an adjacent enemy with a quick blade.", EffectDef.Dmg(3, 5, StatKind.Dex)),
-                A("attack_mage", "Attack", "fire", 2, 5, TargetKind.Enemy, T("attack", "spell", "ranged", "projectile"), "Hurl a bolt of force at a distant enemy. Rocks block line of sight.", EffectDef.Dmg(3, 5, StatKind.Int)),
-                A("defend", "Defend", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Brace: +4 armor until your next turn.", EffectDef.Status("guard", 1)),
+                A("attack", "Attack", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "Basic attack at weapon range.", EffectDef.Dmg(4, 6, StatKind.Str)),
+                A("defend", "Defend", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Brace and gain Defending until your next turn.", EffectDef.Status("guard", 1)),
                 A("melee_attack", "Melee Attack", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "Strike an adjacent enemy.", EffectDef.Dmg(4, 6, StatKind.Str)),
                 A("ranged_attack", "Ranged Attack", "crosshair", 2, 5, TargetKind.Enemy, T("attack", "ranged"), "Shoot an enemy up to 5 tiles away. Rocks block line of sight.", EffectDef.Dmg(3, 5, StatKind.Dex)),
                 A("heavy_strike", "Heavy Strike", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A brutal melee blow.", EffectDef.Dmg(5, 8, StatKind.Str)),
                 A("taunt", "Taunt", "megaphone", 2, 0, TargetKind.Self, T("control"), "Enemies within 2 tiles must attack you on their next turn.", EffectDef.Status("taunt", 1)).Aoe(2, AffectsKind.Enemy).Cd(2),
                 A("shield_wall", "Shield Wall", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Raise a shield wall: +6 armor until your next turn.", EffectDef.Status("bulwark", 1)),
                 A("smite", "Smite", "hammer", 2, 1, TargetKind.Enemy, T("attack", "melee"), "Strike with a blessed mace.", EffectDef.Dmg(4, 6, StatKind.Str)),
-                A("heal", "Mending Light", "heart", 2, 4, TargetKind.Ally, T("heal", "spell"), "Restore health to an ally.", EffectDef.Heal(6, 9, StatKind.Int)),
+                A("heal", "Mending Light", "heart", 2, 4, TargetKind.Ally, T("heal", "spell"), "Restore health to an ally.", EffectDef.Heal(6, 9, StatKind.Wis)),
                 A("blessing", "Blessing", "shield-plus", 3, 3, TargetKind.Area, T("buff", "spell", "aoe", "defensive"), "Shield allies in an area (absorbs 6 damage).", EffectDef.Status("shield", 2, 6)).Aoe(1, AffectsKind.Ally).Cd(2),
                 A("stab", "Backstab", "knife", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A precise, deadly stab.", EffectDef.Dmg(5, 8, StatKind.Dex)),
                 A("knives", "Throwing Knives", "crosshair", 2, 4, TargetKind.Enemy, T("attack", "ranged", "projectile"), "Hurl a knife at a distant foe.", EffectDef.Dmg(3, 5, StatKind.Dex)),
@@ -186,7 +198,7 @@ namespace Tactics.Runtime.Domain.Data
                 A("chill", "Frost Snare", "snowflake", 2, 5, TargetKind.Enemy, T("spell", "ranged", "control", "frost"), "Freeze an enemy in place: it cannot move next turn.", EffectDef.Dmg(2, 3, StatKind.Int), EffectDef.Status("root", 1)),
                 A("slash", "Slash", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A rusty blade.", EffectDef.Dmg(3, 5, StatKind.Str)),
                 A("shoot", "Shoot", "crosshair", 2, 6, TargetKind.Enemy, T("attack", "ranged"), "A short bow. Needs line of sight.", EffectDef.Dmg(3, 5, StatKind.Dex)),
-                A("mend", "Mend", "first-aid", 3, 4, TargetKind.Ally, T("heal", "spell"), "Heal a wounded ally.", EffectDef.Heal(5, 7, StatKind.Int)),
+                A("mend", "Mend", "first-aid", 3, 4, TargetKind.Ally, T("heal", "spell"), "Heal a wounded ally.", EffectDef.Heal(5, 7, StatKind.Wis)),
                 A("hex", "Hex", "skull", 3, 5, TargetKind.Enemy, T("spell"), "A weakening curse.", EffectDef.Dmg(1, 2, StatKind.Int), EffectDef.Status("weaken", 2)),
                 A("smash", "Smash", "hand-fist", 3, 1, TargetKind.Enemy, T("attack", "melee"), "A crushing blow.", EffectDef.Dmg(5, 8, StatKind.Str)),
                 A("ground_slam", "Ground Slam", "hammer", 4, 3, TargetKind.Area, T("attack", "aoe"), "Telegraphed: marks an area, then smashes it at the start of its next turn.", EffectDef.Dmg(8, 11, StatKind.Str)).Aoe(1, AffectsKind.Enemy).Cd(2).Telegraphed(),
@@ -194,7 +206,7 @@ namespace Tactics.Runtime.Domain.Data
                 A("s2_guard", "Guard", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Brace: gain temporary damage reduction until your next turn.", EffectDef.Status("guard", 1)),
                 A("s2_challenge", "Challenge", "megaphone", 2, 0, TargetKind.Self, T("control"), "Enemies within 2 tiles must attack you on their next turn.", EffectDef.Status("taunt", 1)).Aoe(2, AffectsKind.Enemy).Cd(2),
                 A("s2_smite", "Smite", "hammer", 2, 1, TargetKind.Enemy, T("attack", "melee"), "Strike with a blessed mace.", EffectDef.Dmg(3, 5, StatKind.Str)),
-                A("s2_heal", "Heal", "heart", 2, 4, TargetKind.Ally, T("heal", "spell"), "Restore health to an ally.", EffectDef.Heal(6, 9, StatKind.Int)),
+                A("s2_heal", "Heal", "heart", 2, 4, TargetKind.Ally, T("heal", "spell"), "Restore health to an ally.", EffectDef.Heal(6, 9, StatKind.Wis)),
                 A("s2_ward", "Ward", "shield-plus", 2, 3, TargetKind.Ally, T("buff", "spell", "defensive"), "Protect an ally with temporary damage reduction until their next turn.", EffectDef.Status("guard", 1)),
                 A("s2_stab", "Stab", "knife", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A precise melee stab.", EffectDef.Dmg(4, 7, StatKind.Dex)),
                 A("s2_step", "Shadowstep", "ghost", 1, 4, TargetKind.Tile, T("movement"), "Teleport to an empty tile, ignoring obstacles.", EffectDef.Teleport()),
@@ -208,7 +220,7 @@ namespace Tactics.Runtime.Domain.Data
                 A("s2_cinder", "Cinder Burst", "bomb", 3, 4, TargetKind.Area, T("spell", "aoe"), "Scorch a small area from a distance.", EffectDef.Dmg(3, 5, StatKind.Int)).Aoe(1, AffectsKind.Enemy).Cd(1),
                 A("s3_fireball", "Fireball", "bomb", 4, 5, TargetKind.Area, T("spell", "aoe", "fire"), "Explode a fireball in a target area.", EffectDef.Dmg(4, 6, StatKind.Int)).Aoe(1, AffectsKind.Enemy).Cd(1),
                 A("s3_heavy_strike", "Heavy Strike", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A brutal melee blow.", EffectDef.Dmg(6, 9, StatKind.Str)),
-                A("s3_healing_light", "Healing Light", "heart", 2, 4, TargetKind.Ally, T("heal", "spell"), "Restore health to an ally.", EffectDef.Heal(6, 9, StatKind.Int)),
+                A("s3_healing_light", "Healing Light", "heart", 2, 4, TargetKind.Ally, T("heal", "spell"), "Restore health to an ally.", EffectDef.Heal(6, 9, StatKind.Wis)),
                 A("s3_frost_nova", "Frost Nova", "snowflake", 3, 0, TargetKind.Self, T("spell", "aoe", "control", "frost"), "Burst frost around you, damaging and rooting nearby enemies.", EffectDef.Dmg(3, 5, StatKind.Int), EffectDef.Status("root", 1)).Aoe(2, AffectsKind.Enemy).Cd(2),
                 A("s3_shield_wall", "Shield Wall", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Raise a shield wall: +6 armor until your next turn.", EffectDef.Status("bulwark", 1)),
                 A("s3_shadowstep", "Shadowstep", "ghost", 1, 4, TargetKind.Tile, T("movement"), "Teleport to an empty tile, ignoring obstacles.", EffectDef.Teleport()),
@@ -261,13 +273,15 @@ namespace Tactics.Runtime.Domain.Data
                 ["orb_mass_ward"] = new AbilityOrbDef { id = "orb_mass_ward", name = "Mass Ward Orb", desc = "Grants Mass Ward, protecting nearby allies.", abilityId = "mass_ward" },
                 ["orb_sanctuary"] = new AbilityOrbDef { id = "orb_sanctuary", name = "Sanctuary Orb", desc = "Grants Sanctuary, a holy shield for an ally.", abilityId = "sanctuary" },
                 ["orb_throwing_knives"] = new AbilityOrbDef { id = "orb_throwing_knives", name = "Throwing Knives Orb", desc = "Grants Throwing Knives, a ranged rogue attack.", abilityId = "knives" },
-                ["orb_hamstring"] = new AbilityOrbDef { id = "orb_hamstring", name = "Hamstring Orb", desc = "Grants Hamstring, a melee cut that roots the target.", abilityId = "hamstring" },
+                ["orb_hamstring"] = new AbilityOrbDef { id = "orb_hamstring", name = "Hamstring Orb", desc = "Grants Hamstring, a melee cut that roots the target.", abilityId = "s2_hamstring" },
                 ["orb_stealth"] = new AbilityOrbDef { id = "orb_stealth", name = "Stealth Orb", desc = "Grants Stealth, hiding from enemies until you attack.", abilityId = "stealth" },
                 ["orb_smoke_bomb"] = new AbilityOrbDef { id = "orb_smoke_bomb", name = "Smoke Bomb Orb", desc = "Grants Smoke Bomb, a rogue defensive vanish.", abilityId = "smoke_bomb" },
                 ["orb_firebolt"] = new AbilityOrbDef { id = "orb_firebolt", name = "Firebolt Orb", desc = "Grants Firebolt, a single-target fire spell.", abilityId = "firebolt" },
                 ["orb_frost_snare"] = new AbilityOrbDef { id = "orb_frost_snare", name = "Frost Snare Orb", desc = "Grants Frost Snare, rooting a distant enemy.", abilityId = "chill" },
                 ["orb_blink"] = new AbilityOrbDef { id = "orb_blink", name = "Blink Orb", desc = "Grants Blink, a mage teleport to reposition.", abilityId = "blink" },
                 ["orb_ice_block"] = new AbilityOrbDef { id = "orb_ice_block", name = "Ice Block Orb", desc = "Grants Ice Block, a mage defensive freeze.", abilityId = "ice_block" },
+                ["orb_challenge"] = new AbilityOrbDef { id = "orb_challenge", name = "Challenge Orb", desc = "Grants Challenge, forcing nearby enemies to attack you.", abilityId = "s2_challenge" },
+                ["orb_ward"] = new AbilityOrbDef { id = "orb_ward", name = "Ward Orb", desc = "Grants Ward, protecting an ally with Defending.", abilityId = "s2_ward" },
             };
         }
 
@@ -332,10 +346,20 @@ namespace Tactics.Runtime.Domain.Data
         {
             return new Dictionary<string, PassiveDef>
             {
-                ["bloodlust"] = new PassiveDef { name = "Bloodlust", onKillAP = 2, desc = "Killing an enemy restores 2 AP" },
-                ["regen"] = new PassiveDef { name = "Regeneration", turnStartHeal = 2, desc = "Heal 2 at the start of your turn" },
-                ["opportunist"] = new PassiveDef { name = "Opportunist", bonusVs = T("stun", "root", "taunt"), bonusMult = 1.5f, desc = "+50% damage to stunned, rooted or taunted enemies" },
-                ["arcane_flow"] = new PassiveDef { name = "Arcane Flow", firstSpellDiscount = 1, desc = "Your first spell each turn costs 1 less AP" },
+                ["bloodlust"] = new PassiveDef { id = "bloodlust", name = "Bloodlust", onKillAP = 2, desc = "Killing an enemy restores 2 AP" },
+                ["regen"] = new PassiveDef { id = "regen", name = "Regeneration", turnStartHeal = 2, desc = "Heal 2 at the start of your turn" },
+                ["opportunist"] = new PassiveDef { id = "opportunist", name = "Opportunist", bonusVs = T("stun", "root", "taunt"), bonusMult = 1.5f, desc = "+50% damage to stunned, rooted or taunted enemies" },
+                ["arcane_flow"] = new PassiveDef { id = "arcane_flow", name = "Arcane Flow", firstSpellDiscount = 1, desc = "Your first spell each turn costs 1 less AP" },
+                ["passive_vitality"] = new PassiveDef { id = "passive_vitality", name = "Vitality", trigger = PassiveTrigger.Always, effect = PassiveEffectKind.MaxHealth, amount = 8, desc = "Increases maximum health by 8." },
+                ["passive_precision"] = new PassiveDef { id = "passive_precision", name = "Precision", trigger = PassiveTrigger.Always, effect = PassiveEffectKind.CritChance, amount = 10, desc = "Increases critical hit chance by 10%." },
+                ["passive_retaliation"] = new PassiveDef { id = "passive_retaliation", name = "Retaliation", trigger = PassiveTrigger.DamageReceived, effect = PassiveEffectKind.Retaliate, amount = 3, desc = "Deals 3 damage to an attacker that strikes this character." },
+                ["passive_executioner"] = new PassiveDef { id = "passive_executioner", name = "Executioner", trigger = PassiveTrigger.AttackPerformed, effect = PassiveEffectKind.BonusVsLowHealth, healthThreshold = 0.4f, multiplier = 1.4f, desc = "Deals 40% more damage to enemies below 40% health." },
+                ["passive_momentum"] = new PassiveDef { id = "passive_momentum", name = "Momentum", trigger = PassiveTrigger.EnemyDefeated, effect = PassiveEffectKind.Momentum, amount = 3, desc = "After defeating an enemy, gain +3 damage until the end of the turn." },
+                ["passive_bulwark"] = new PassiveDef { id = "passive_bulwark", name = "Bulwark", trigger = PassiveTrigger.DamageReceived, effect = PassiveEffectKind.DamageReductionAboveThreshold, healthThreshold = 0.6f, multiplier = 0.75f, desc = "Takes 25% less damage while above 60% health." },
+                ["passive_opportunist"] = new PassiveDef { id = "passive_opportunist", name = "Opportunist Orb", trigger = PassiveTrigger.AttackPerformed, effect = PassiveEffectKind.BonusVsControlled, multiplier = 1.35f, desc = "Deals 35% more damage to stunned, rooted, or taunted enemies." },
+                ["passive_renewal"] = new PassiveDef { id = "passive_renewal", name = "Renewal", trigger = PassiveTrigger.EncounterEnd, effect = PassiveEffectKind.RestoreHealth, amount = 6, desc = "Restores 6 health after an encounter." },
+                ["passive_focus"] = new PassiveDef { id = "passive_focus", name = "Focus", trigger = PassiveTrigger.Always, effect = PassiveEffectKind.CritChance, amount = 5, desc = "Increases critical hit chance by 5%." },
+                ["passive_ironhide"] = new PassiveDef { id = "passive_ironhide", name = "Ironhide", trigger = PassiveTrigger.Always, effect = PassiveEffectKind.MaxHealth, amount = 4, desc = "Increases maximum health by 4." },
             };
         }
 
@@ -343,16 +367,26 @@ namespace Tactics.Runtime.Domain.Data
         {
             return new Dictionary<string, ItemDef>
             {
-                ["serrated_blade"] = new ItemDef { name = "Serrated Blade", slot = "weapon", str = 1, perk = new ModDef { name = "Serrated", requires = T("melee"), addEffect = EffectDef.Status("bleed", 3) }, desc = "+1 STR. Melee hits apply Bleed." },
-                ["bulwark_plate"] = new ItemDef { name = "Bulwark Plate", slot = "armor", armor = 2, perk = new ModDef { name = "Bulwark", requires = T("defensive"), duration = 1 }, desc = "+2 armor. Defensive buffs last 1 turn longer." },
-                ["iron_ring"] = new ItemDef { name = "Iron Ring", slot = "accessory", con = 1, desc = "+1 CON" },
-                ["blessed_mace"] = new ItemDef { name = "Blessed Mace", slot = "weapon", str = 1, intl = 1, desc = "+1 STR, +1 INT" },
-                ["chain_vest"] = new ItemDef { name = "Chain Vest", slot = "armor", armor = 1, desc = "+1 armor" },
-                ["pendant_mercy"] = new ItemDef { name = "Pendant of Mercy", slot = "accessory", intl = 1, perk = new ModDef { name = "Mercy", requires = T("heal"), addEffect = EffectDef.Status("shield", 2, 4) }, desc = "+1 INT. Heals also grant a 4-point Shield." },
-                ["viper_fang"] = new ItemDef { name = "Viper Fang", slot = "weapon", dex = 2, desc = "+2 DEX" },
-                ["leather_coat"] = new ItemDef { name = "Leather Coat", slot = "armor", armor = 1, dex = 1, desc = "+1 armor, +1 DEX" },
-                ["emberwood_staff"] = new ItemDef { name = "Emberwood Staff", slot = "weapon", intl = 2, desc = "+2 INT" },
-                ["silk_robe"] = new ItemDef { name = "Silk Robe", slot = "armor", intl = 1, desc = "+1 INT" },
+                ["iron_sword"] = new ItemDef { id = "iron_sword", name = "Iron Sword", slot = "weapon", range = 1, str = 1, damage = 1, desc = "+1 STR, +1 damage. Attack range 1." },
+                ["serrated_blade"] = new ItemDef { id = "serrated_blade", name = "Serrated Blade", slot = "weapon", range = 1, str = 1, perkKind = EquipmentPerkKind.AbilityMod, perk = new ModDef { name = "Serrated", requires = T("melee"), addEffect = EffectDef.Status("bleed", 3) }, desc = "+1 STR. Melee hits apply Bleed. Attack range 1." },
+                ["hunter_edge"] = new ItemDef { id = "hunter_edge", name = "Hunter's Edge", slot = "weapon", range = 1, dex = 1, damage = 1, perkKind = EquipmentPerkKind.BonusVsControlled, perkMult = 1.4f, desc = "+1 DEX, +1 damage. +40% damage to controlled enemies. Attack range 1." },
+                ["blessed_mace"] = new ItemDef { id = "blessed_mace", name = "Blessed Mace", slot = "weapon", range = 1, str = 1, wis = 1, desc = "+1 STR, +1 WIS. Attack range 1." },
+                ["viper_fang"] = new ItemDef { id = "viper_fang", name = "Viper Fang", slot = "weapon", range = 1, dex = 2, critChance = 5, desc = "+2 DEX, +5% crit chance. Attack range 1." },
+                ["emberwood_staff"] = new ItemDef { id = "emberwood_staff", name = "Emberwood Staff", slot = "weapon", range = 2, intl = 2, desc = "+2 INT. Attack range 2." },
+                ["executioner_axe"] = new ItemDef { id = "executioner_axe", name = "Executioner Axe", slot = "weapon", range = 1, str = 2, perkKind = EquipmentPerkKind.BonusVsLowHealth, perkMult = 1.3f, desc = "+2 STR. +30% damage to enemies below 40% health. Attack range 1." },
+                ["oak_bow"] = new ItemDef { id = "oak_bow", name = "Oak Bow", slot = "weapon", range = 5, dex = 1, desc = "+1 DEX. Attack range 5." },
+                ["war_hammer"] = new ItemDef { id = "war_hammer", name = "War Hammer", slot = "weapon", range = 1, str = 2, damage = 1, desc = "+2 STR, +1 damage. Attack range 1." },
+                ["chain_vest"] = new ItemDef { id = "chain_vest", name = "Chain Vest", slot = "armor", armor = 1, con = 1, desc = "+1 armor, +1 CON." },
+                ["bulwark_plate"] = new ItemDef { id = "bulwark_plate", name = "Bulwark Plate", slot = "armor", armor = 2, maxHp = 4, perkKind = EquipmentPerkKind.AbilityMod, perk = new ModDef { name = "Bulwark", requires = T("defensive"), duration = 1 }, desc = "+2 armor, +4 max HP. Defensive buffs last 1 turn longer." },
+                ["aegis_mail"] = new ItemDef { id = "aegis_mail", name = "Aegis Mail", slot = "armor", armor = 2, perkKind = EquipmentPerkKind.DefensiveAbilityBonus, perkAmount = 3, desc = "+2 armor. Defensive abilities grant 3 extra armor." },
+                ["leather_coat"] = new ItemDef { id = "leather_coat", name = "Leather Coat", slot = "armor", armor = 1, dex = 1, desc = "+1 armor, +1 DEX." },
+                ["silk_robe"] = new ItemDef { id = "silk_robe", name = "Silk Robe", slot = "armor", intl = 1, wis = 1, desc = "+1 INT, +1 WIS." },
+                ["scout_cloak"] = new ItemDef { id = "scout_cloak", name = "Scout Cloak", slot = "armor", armor = 1, dex = 1, desc = "+1 armor, +1 DEX." },
+                ["iron_ring"] = new ItemDef { id = "iron_ring", name = "Iron Ring", slot = "accessory", con = 1, desc = "+1 CON." },
+                ["pendant_mercy"] = new ItemDef { id = "pendant_mercy", name = "Pendant of Mercy", slot = "accessory", wis = 1, perkKind = EquipmentPerkKind.AbilityMod, perk = new ModDef { name = "Mercy", requires = T("heal"), addEffect = EffectDef.Status("shield", 2, 4) }, desc = "+1 WIS. Heals also grant a 4-point Shield." },
+                ["focus_band"] = new ItemDef { id = "focus_band", name = "Focus Band", slot = "accessory", wis = 1, perkKind = EquipmentPerkKind.AfterHealBonus, perkAmount = 3, perkAp = 1, desc = "+1 WIS. After using a healing ability, restore 3 health and gain 1 AP." },
+                ["luck_charm"] = new ItemDef { id = "luck_charm", name = "Luck Charm", slot = "accessory", dex = 1, critChance = 5, desc = "+1 DEX, +5% crit chance." },
+                ["health_potion"] = new ItemDef { id = "health_potion", name = "Health Potion", slot = "consumable", usable = true, desc = "Drink to consume. Restores health during an expedition." },
             };
         }
 
@@ -363,98 +397,123 @@ namespace Tactics.Runtime.Domain.Data
                 ["brakka_s1"] = new HeroDef
                 {
                     name = "Brakka", cls = "Fighter", roles = "Melee / Frontline", color = Hex("4A7BD0"),
-                    str = 5, dex = 2, intl = 1, con = 5, armor = 1, moveRange = 4, initiative = 3,
-                    abilities = new[] { L("melee_attack"), L("ranged_attack") }
+                    str = 5, dex = 2, intl = 1, con = 5, wis = 2, armor = 1, moveRange = 4, initiative = 3,
+                    abilities = Array.Empty<AbilityLoadout>()
                 },
                 ["vex_s1"] = new HeroDef
                 {
                     name = "Vex", cls = "Ranger", roles = "Ranged / Skirmisher", color = Hex("4FB477"),
-                    str = 2, dex = 6, intl = 1, con = 3, armor = 0, moveRange = 5, initiative = 6,
-                    abilities = new[] { L("melee_attack"), L("ranged_attack") }
+                    str = 2, dex = 6, intl = 1, con = 3, wis = 2, armor = 0, moveRange = 5, initiative = 6,
+                    attackRange = 5,
+                    abilities = Array.Empty<AbilityLoadout>()
                 },
                 ["brakka"] = new HeroDef
                 {
                     name = "Brakka", cls = "Warrior", roles = "Tank / Damage", color = Hex("4A7BD0"),
-                    str = 6, dex = 3, intl = 1, con = 7, armor = 1, moveRange = 6, initiative = 3,
-                    equipment = T("serrated_blade", "bulwark_plate"), passives = T("bloodlust"),
-                    abilities = new[] { L("heavy_strike"), L("taunt"), L("shield_wall") }
+                    str = 6, dex = 3, intl = 1, con = 7, wis = 2, armor = 1, moveRange = 6, initiative = 3,
+                    equipment = T("serrated_blade", "bulwark_plate", "iron_ring"), passives = T("bloodlust"),
+                    abilities = new[] { L("heavy_strike"), L("taunt") }
                 },
                 ["iona"] = new HeroDef
                 {
                     name = "Iona", cls = "Cleric", roles = "Healer / Support", color = Hex("E8C55A"),
-                    str = 3, dex = 2, intl = 5, con = 5, armor = 1, moveRange = 6, initiative = 2,
-                    equipment = T("blessed_mace", "chain_vest"), passives = T("regen"),
-                    abilities = new[] { L("smite"), L("heal"), L("blessing", "lingering") }
+                    str = 3, dex = 2, intl = 5, con = 5, wis = 5, armor = 1, moveRange = 6, initiative = 2,
+                    equipment = T("blessed_mace", "chain_vest", "pendant_mercy"), passives = T("regen"),
+                    abilities = new[] { L("heal"), L("blessing", "lingering") }
                 },
                 ["vex"] = new HeroDef
                 {
                     name = "Vex", cls = "Rogue", roles = "Damage / Controller", color = Hex("4FB477"),
-                    str = 3, dex = 7, intl = 2, con = 4, armor = 0, moveRange = 6, initiative = 7,
+                    str = 3, dex = 7, intl = 2, con = 4, wis = 3, armor = 0, moveRange = 6, initiative = 7,
                     equipment = T("viper_fang", "leather_coat"), passives = T("opportunist"),
-                    abilities = new[] { L("stab"), L("knives", "reach", "enfeeble"), L("shadowstep"), L("kidney_shot") }
+                    abilities = new[] { L("knives", "reach", "enfeeble"), L("shadowstep"), L("kidney_shot") }
                 },
                 ["orin"] = new HeroDef
                 {
                     name = "Orin", cls = "Mage", roles = "Damage / Controller", color = Hex("9B6BE0"),
-                    str = 1, dex = 4, intl = 7, con = 3, armor = 0, moveRange = 6, initiative = 4,
+                    str = 1, dex = 4, intl = 7, con = 3, wis = 3, armor = 0, moveRange = 6, initiative = 4,
                     equipment = T("emberwood_staff", "silk_robe"), passives = T("arcane_flow"),
                     abilities = new[] { L("firebolt", "multishot", "ignite"), L("fireball", "amplify"), L("chill") }
                 },
                 ["brakka_s2"] = new HeroDef
                 {
                     name = "Brakka", cls = "Warrior", roles = "Tank / Damage", color = Hex("4A7BD0"),
-                    str = 6, dex = 2, intl = 1, con = 7, armor = 2, moveRange = 4, initiative = 3,
-                    abilities = new[] { L("s2_strike"), L("s2_guard"), L("s2_challenge") }
+                    str = 6, dex = 2, intl = 1, con = 7, wis = 2, armor = 2, moveRange = 4, initiative = 3,
+                    abilities = new[] { L("s2_challenge") }
                 },
                 ["iona_s2"] = new HeroDef
                 {
                     name = "Iona", cls = "Cleric", roles = "Healer / Support", color = Hex("E8C55A"),
-                    str = 3, dex = 2, intl = 6, con = 5, armor = 1, moveRange = 4, initiative = 2,
-                    abilities = new[] { L("s2_smite"), L("s2_heal"), L("s2_ward") }
+                    str = 3, dex = 2, intl = 6, con = 5, wis = 6, armor = 1, moveRange = 4, initiative = 2,
+                    abilities = new[] { L("s2_heal"), L("s2_ward") }
                 },
                 ["vex_s2"] = new HeroDef
                 {
                     name = "Vex", cls = "Rogue", roles = "Damage / Controller", color = Hex("4FB477"),
-                    str = 3, dex = 7, intl = 2, con = 4, armor = 0, moveRange = 5, initiative = 7,
-                    abilities = new[] { L("s2_stab"), L("s2_step"), L("s2_hamstring") }
+                    str = 3, dex = 7, intl = 2, con = 4, wis = 3, armor = 0, moveRange = 5, initiative = 7,
+                    abilities = new[] { L("s2_step"), L("s2_hamstring") }
                 },
                 ["orin_s2"] = new HeroDef
                 {
                     name = "Orin", cls = "Mage", roles = "Damage / Controller", color = Hex("9B6BE0"),
-                    str = 1, dex = 3, intl = 7, con = 3, armor = 0, moveRange = 4, initiative = 4,
+                    str = 1, dex = 3, intl = 7, con = 3, wis = 3, armor = 0, moveRange = 4, initiative = 4,
                     abilities = new[] { L("s2_bolt"), L("s2_burst"), L("s2_snare") }
                 },
                 ["brakka_s3"] = new HeroDef
                 {
                     name = "Brakka", cls = "Warrior", roles = "Tank / Damage", color = Hex("4A7BD0"),
-                    str = 6, dex = 2, intl = 1, con = 7, armor = 2, moveRange = 4, initiative = 3,
+                    str = 6, dex = 2, intl = 1, con = 7, wis = 2, armor = 2, moveRange = 4, initiative = 3,
                     equipment = T("serrated_blade", "bulwark_plate"),
-                    abilities = new[] { L("attack_warrior"), L("defend") },
+                    abilities = Array.Empty<AbilityLoadout>(),
                     startingAbilityOrbs = T("orb_taunt", "orb_heavy_strike")
                 },
                 ["iona_s3"] = new HeroDef
                 {
                     name = "Iona", cls = "Cleric", roles = "Healer / Support", color = Hex("E8C55A"),
-                    str = 3, dex = 2, intl = 6, con = 5, armor = 1, moveRange = 4, initiative = 2,
+                    str = 3, dex = 2, intl = 6, con = 5, wis = 6, armor = 1, moveRange = 4, initiative = 2,
                     equipment = T("blessed_mace", "chain_vest"),
-                    abilities = new[] { L("attack_cleric"), L("defend") },
+                    abilities = Array.Empty<AbilityLoadout>(),
                     startingAbilityOrbs = T("orb_healing_light", "orb_blessing")
                 },
                 ["vex_s3"] = new HeroDef
                 {
                     name = "Vex", cls = "Rogue", roles = "Damage / Controller", color = Hex("4FB477"),
-                    str = 3, dex = 7, intl = 2, con = 4, armor = 0, moveRange = 5, initiative = 7,
+                    str = 3, dex = 7, intl = 2, con = 4, wis = 3, armor = 0, moveRange = 5, initiative = 7,
                     equipment = T("viper_fang", "leather_coat"),
-                    abilities = new[] { L("attack_rogue"), L("defend") },
+                    abilities = Array.Empty<AbilityLoadout>(),
                     startingAbilityOrbs = T("orb_backstab", "orb_kidney_shot")
                 },
                 ["orin_s3"] = new HeroDef
                 {
                     name = "Orin", cls = "Mage", roles = "Damage / Controller", color = Hex("9B6BE0"),
-                    str = 1, dex = 3, intl = 7, con = 3, armor = 0, moveRange = 4, initiative = 4,
+                    str = 1, dex = 3, intl = 7, con = 3, wis = 3, armor = 0, moveRange = 4, initiative = 4,
                     equipment = T("emberwood_staff", "silk_robe"),
-                    abilities = new[] { L("attack_mage"), L("defend") },
+                    abilities = Array.Empty<AbilityLoadout>(),
                     startingAbilityOrbs = T("orb_fireball", "orb_frost_nova")
+                },
+                ["brakka_s4"] = new HeroDef
+                {
+                    name = "Brakka", cls = "Warrior", roles = "Tank / Damage", color = Hex("4A7BD0"),
+                    str = 6, dex = 2, intl = 1, con = 7, wis = 2, armor = 2, moveRange = 4, initiative = 3,
+                    abilities = Array.Empty<AbilityLoadout>()
+                },
+                ["iona_s4"] = new HeroDef
+                {
+                    name = "Iona", cls = "Cleric", roles = "Healer / Support", color = Hex("E8C55A"),
+                    str = 3, dex = 2, intl = 6, con = 5, wis = 6, armor = 1, moveRange = 4, initiative = 2,
+                    abilities = Array.Empty<AbilityLoadout>()
+                },
+                ["vex_s4"] = new HeroDef
+                {
+                    name = "Vex", cls = "Rogue", roles = "Damage / Controller", color = Hex("4FB477"),
+                    str = 3, dex = 7, intl = 2, con = 4, wis = 3, armor = 0, moveRange = 5, initiative = 7,
+                    abilities = Array.Empty<AbilityLoadout>()
+                },
+                ["orin_s4"] = new HeroDef
+                {
+                    name = "Orin", cls = "Mage", roles = "Damage / Controller", color = Hex("9B6BE0"),
+                    str = 1, dex = 3, intl = 7, con = 3, wis = 3, armor = 0, moveRange = 4, initiative = 4,
+                    abilities = Array.Empty<AbilityLoadout>()
                 },
             };
         }
@@ -463,13 +522,13 @@ namespace Tactics.Runtime.Domain.Data
         {
             return new Dictionary<string, EnemyDef>
             {
-                ["grunt"] = new EnemyDef { name = "Goblin Grunt", shortName = "Grunt", hp = 18, armor = 1, moveRange = 4, initiative = 3, color = Hex("C8503C"), scale = 0.85f, str = 4, dex = 3, intl = 1, ai = "melee", abilities = T("slash") },
-                ["archer"] = new EnemyDef { name = "Goblin Archer", shortName = "Archer", hp = 12, armor = 0, moveRange = 3, initiative = 5, color = Hex("D9863A"), scale = 0.8f, str = 2, dex = 4, intl = 1, ai = "ranged", abilities = T("shoot") },
-                ["shaman"] = new EnemyDef { name = "Goblin Shaman", shortName = "Shaman", hp = 14, armor = 0, moveRange = 4, initiative = 2, color = Hex("A15CC2"), scale = 0.8f, str = 1, dex = 2, intl = 4, ai = "healer", abilities = T("mend", "hex") },
-                ["brute"] = new EnemyDef { name = "Ogre Brute", shortName = "Brute", hp = 32, armor = 2, moveRange = 3, initiative = 1, color = Hex("8E2B2B"), scale = 1.25f, str = 5, dex = 1, intl = 1, ai = "brute", abilities = T("ground_slam", "smash") },
-                ["bruiser"] = new EnemyDef { name = "Ogre Bruiser", shortName = "Bruiser", hp = 30, armor = 2, moveRange = 3, initiative = 2, color = Hex("8E2B2B"), scale = 1.2f, str = 6, dex = 1, intl = 1, ai = "bruiser", abilities = T("s2_crush") },
-                ["skirmisher"] = new EnemyDef { name = "Goblin Skirmisher", shortName = "Skirmisher", hp = 14, armor = 0, moveRange = 5, initiative = 6, color = Hex("D9863A"), scale = 0.82f, str = 2, dex = 6, intl = 1, ai = "skirmisher", abilities = T("s2_lunge") },
-                ["caster"] = new EnemyDef { name = "Goblin Caster", shortName = "Caster", hp = 16, armor = 0, moveRange = 3, initiative = 4, color = Hex("A15CC2"), scale = 0.85f, str = 1, dex = 3, intl = 5, ai = "caster", abilities = T("s2_hexbolt", "s2_cinder") },
+                ["grunt"] = new EnemyDef { name = "Goblin Grunt", shortName = "Grunt", hp = 18, armor = 1, moveRange = 4, initiative = 3, attackRange = 1, color = Hex("C8503C"), scale = 0.85f, str = 4, dex = 3, intl = 1, con = 3, wis = 1, ai = "melee", abilities = Array.Empty<string>() },
+                ["archer"] = new EnemyDef { name = "Goblin Archer", shortName = "Archer", hp = 12, armor = 0, moveRange = 3, initiative = 5, attackRange = 6, color = Hex("D9863A"), scale = 0.8f, str = 2, dex = 4, intl = 1, con = 2, wis = 1, ai = "ranged", abilities = Array.Empty<string>() },
+                ["shaman"] = new EnemyDef { name = "Goblin Shaman", shortName = "Shaman", hp = 14, armor = 0, moveRange = 4, initiative = 2, attackRange = 1, color = Hex("A15CC2"), scale = 0.8f, str = 1, dex = 2, intl = 4, con = 2, wis = 4, ai = "healer", abilities = T("mend", "hex") },
+                ["brute"] = new EnemyDef { name = "Ogre Brute", shortName = "Brute", hp = 32, armor = 2, moveRange = 3, initiative = 1, attackRange = 1, color = Hex("8E2B2B"), scale = 1.25f, str = 5, dex = 1, intl = 1, con = 5, wis = 1, ai = "brute", abilities = T("ground_slam") },
+                ["bruiser"] = new EnemyDef { name = "Ogre Bruiser", shortName = "Bruiser", hp = 30, armor = 2, moveRange = 3, initiative = 2, attackRange = 1, color = Hex("8E2B2B"), scale = 1.2f, str = 6, dex = 1, intl = 1, con = 5, wis = 1, ai = "bruiser", abilities = Array.Empty<string>() },
+                ["skirmisher"] = new EnemyDef { name = "Goblin Skirmisher", shortName = "Skirmisher", hp = 14, armor = 0, moveRange = 5, initiative = 6, attackRange = 1, color = Hex("D9863A"), scale = 0.82f, str = 2, dex = 6, intl = 1, con = 2, wis = 1, ai = "skirmisher", abilities = Array.Empty<string>() },
+                ["caster"] = new EnemyDef { name = "Goblin Caster", shortName = "Caster", hp = 16, armor = 0, moveRange = 3, initiative = 4, attackRange = 1, color = Hex("A15CC2"), scale = 0.85f, str = 1, dex = 3, intl = 5, con = 2, wis = 2, ai = "caster", abilities = T("s2_hexbolt", "s2_cinder") },
             };
         }
     }

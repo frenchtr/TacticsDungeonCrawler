@@ -6,6 +6,7 @@ namespace Tactics.Runtime.Domain.Data
         Str,
         Dex,
         Int,
-        Con
+        Con,
+        Wis
     }
 }

@@ -16,13 +16,13 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(bruiser, new HexCoord(1, 0));
             world.Ready(warrior);
             warrior.ap = 1;
-            int strike = world.AbilityIndex(warrior, "s2_strike");
+            int strike = world.AbilityIndex(warrior, "attack");
 
             // When
             string reason = world.Session.Actions.Check(warrior.uid, strike);
 
             // Then
-            Assert.AreEqual("Not enough AP for Strike (needs 2)", reason);
+            Assert.AreEqual("Not enough AP for Attack (needs 2)", reason);
         }
 
         [Test]
@@ -36,7 +36,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(bruiser, new HexCoord(1, 0));
             world.Ready(warrior);
             int hpBefore = bruiser.hp;
-            int strike = world.AbilityIndex(warrior, "s2_strike");
+            int strike = world.AbilityIndex(warrior, "attack");
 
             // When
             var result = world.Session.Actions.Perform(warrior.uid, strike, bruiser.cell);
@@ -76,7 +76,7 @@ namespace Tactics.Tests.EditMode.Combat
             var warrior = world.Hero("brakka_s2");
             world.Ready(warrior);
             int armorBefore = warrior.ArmorValue();
-            int guard = world.AbilityIndex(warrior, "s2_guard");
+            int guard = world.AbilityIndex(warrior, "defend");
 
             // When
             var result = world.Session.Actions.Perform(warrior.uid, guard, warrior.cell);

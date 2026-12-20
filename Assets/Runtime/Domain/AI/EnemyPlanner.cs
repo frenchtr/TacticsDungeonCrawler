@@ -98,6 +98,11 @@ namespace Tactics.Runtime.Domain.AI
                 }
 
                 var sp = this.actions.Spec(uid, i);
+                if (sp.id == "defend")
+                {
+                    continue;
+                }
+
                 int cost = this.actions.Cost(uid, i);
                 List<UnitState> targets;
                 if (sp.target == TargetKind.Ally)
@@ -164,6 +169,11 @@ namespace Tactics.Runtime.Domain.AI
                 }
 
                 var ability = this.actions.Spec(c.uid, i);
+                if (ability.id == "defend")
+                {
+                    continue;
+                }
+
                 int cost = this.actions.Cost(c.uid, i);
                 int steps = this.MoveBudget(c, cost);
                 var reach = this.board.Reachable(c.uid, steps);
