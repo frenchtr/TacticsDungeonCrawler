@@ -27,7 +27,7 @@ One of a few named special **Stats**: Power, Toughness, or Speed. Power affects 
 _Avoid_: Strength, Dexterity, Intelligence, Constitution, Wisdom, ability score, primary stat
 
 **Stat**:
-A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Maximum **Health** is a **Stat**. Any **Stat** can potentially drive other **Stats**. Examples include **Initiative**, Crit Chance, and Movement.
+A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Maximum **Health** is a **Stat**. Any **Stat** can potentially drive other **Stats**. The **Stats** are Power, Toughness, Speed, **Initiative**, Crit Chance, Attack Range, Damage, Movement, and maximum **Health**.
 _Avoid_: property, number
 
 **Skill**:
@@ -91,7 +91,7 @@ The activity of fighting.
 _Avoid_: Battle, fight
 
 **Ability**:
-A named **Combat** action a **Character** can take, such as Attack, Defend, or Fireball. A **Character** can have an **Ability** without an **Ability Orb**. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
+A named **Combat** action a **Character** can take, such as Attack, Defend, Hide, or Fireball. A **Character** can have an **Ability** without an **Ability Orb**. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
 _Avoid_: Spell, Skill, power
 
 **Resource**:
@@ -119,7 +119,7 @@ A **Resource** for a **Character**'s life. Current **Health** and maximum **Heal
 _Avoid_: HP, hit points
 
 **Armor**:
-A **Resource** granted by **Equipment**. **Combat** starts with full **Armor**. Incoming damage reduces current **Armor** first. While **Armor** remains, it mitigates that much damage. At 0 **Armor**, the full damage amount is taken.
+A **Resource** granted by **Equipment**. Maximum **Armor** comes from **Equipment**. **Armor** returns to full at the beginning of each **Combat**. Incoming damage reduces current **Armor** first. While **Armor** remains, it mitigates that much damage. At 0 **Armor**, the full damage amount is taken.
 _Avoid_: Stat, damage reduction, Toughness
 
 **Killed**:
@@ -127,7 +127,7 @@ The state of a **Character** at 0 **Health**.
 _Avoid_: Dead, dies, death, falls, Fallen
 
 **Condition**:
-The current state affecting a **Character**, such as Vitality, Guard, Stun, Stealth, or Taunt. A **Condition** may last while its source is present, or for a duration. While active, a **Condition** may change **Stats**, trigger effects, or do both.
+The current state affecting a **Character**, such as Vitality, Guard, Stun, Hide, or Taunt. A **Condition** may last while its source is present, or for a duration. While active, a **Condition** may change **Stats**, trigger effects, or do both.
 _Avoid_: Status, buff, debuff, boon, bane, aura
 
 **Requires**:
