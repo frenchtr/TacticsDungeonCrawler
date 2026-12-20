@@ -169,7 +169,7 @@ The stage immediately before **Embark**, used to choose who joins the **Party**,
 _Avoid_: Loadout screen, setup
 
 **Loadout**:
-The **Items** each **Character** has equipped, and which recruited **Characters** are in the **Party**.
+The **Items** a **Character** has equipped.
 _Avoid_: Build, kit, setup
 
 **Campsite**:
