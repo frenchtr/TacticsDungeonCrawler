@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Tactics.Runtime.Domain.Abilities;
@@ -9,18 +10,40 @@ namespace Tactics.Runtime.Domain.Combat
     {
         public readonly int radius;
         public readonly int moveCost;
+        private readonly HashSet<CellCoord> cells = new HashSet<CellCoord>();
         private readonly HashSet<CellCoord> rocks = new HashSet<CellCoord>();
         private readonly Dictionary<CellCoord, int> occ = new Dictionary<CellCoord, int>();
         private readonly Dictionary<int, Character> characters;
         private readonly CombatRules rules;
 
         public Grid(int radius, CombatRules rules, Dictionary<int, Character> characters)
+            : this(Hex.MapCells(radius), radius, rules, characters)
         {
+        }
+
+        public Grid(IEnumerable<CellCoord> authoredCells, int radius, CombatRules rules, Dictionary<int, Character> characters)
+        {
+            if (authoredCells == null)
+            {
+                throw new ArgumentNullException(nameof(authoredCells));
+            }
+
             this.radius = radius;
             this.rules = rules;
             this.moveCost = CombatMath.Max(1, rules.moveApPerCell);
             this.characters = characters;
+            foreach (var cell in authoredCells)
+            {
+                this.cells.Add(cell);
+            }
+
+            if (this.cells.Count == 0)
+            {
+                throw new ArgumentException("Grid requires at least one authored Cell.");
+            }
         }
+
+        public IEnumerable<CellCoord> AllCells => this.cells;
 
         public void AddRock(CellCoord c)
         {
@@ -42,7 +65,7 @@ namespace Tactics.Runtime.Domain.Combat
 
         public bool InBounds(CellCoord c)
         {
-            return Hex.InRadius(c, this.radius);
+            return this.cells.Contains(c);
         }
 
         public bool IsRock(CellCoord c)
@@ -249,7 +272,7 @@ namespace Tactics.Runtime.Domain.Combat
             {
                 if (sp.AreaRadius > 0)
                 {
-                    foreach (var p in Hex.MapCells(this.radius))
+                    foreach (var p in this.cells)
                     {
                         if (Hex.Distance(c.Cell, p) <= sp.AreaRadius)
                         {
@@ -262,7 +285,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return;
             }
 
-            foreach (var p in Hex.MapCells(this.radius))
+            foreach (var p in this.cells)
             {
                 if (Hex.Distance(c.Cell, p) > sp.Range)
                 {

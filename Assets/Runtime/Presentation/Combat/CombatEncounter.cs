@@ -7,6 +7,7 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Infrastructure.Rendering;
 using Tactics.Runtime.Presentation.Cameras;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Hud;
@@ -33,6 +34,7 @@ namespace Tactics.Runtime.Presentation.Combat
         [SerializeField] private GameObject floatingTextPrefab;
         [SerializeField] private Light sun;
         [SerializeField] private GameCatalogAsset catalogAsset;
+        [SerializeField] private BakedGrid bakedGrid;
 
         [Header("Encounter")]
         [SerializeField] private EncounterTemplate encounter;
@@ -61,6 +63,7 @@ namespace Tactics.Runtime.Presentation.Combat
         private Dictionary<CellCoord, int> reach = new Dictionary<CellCoord, int>();
         private static readonly CellCoord None = CellCoord.None;
         private int pendingAfterUid;
+        private GameObject fallbackGround;
 
         private void Start()
         {
@@ -256,7 +259,8 @@ namespace Tactics.Runtime.Presentation.Combat
                 partyLoadout = loadouts;
             }
 
-            this.session = new CombatSession(selectedEncounter, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout, loadouts);
+            CellCoord[] bakedCells = this.LoadBakedGrid();
+            this.session = new CombatSession(selectedEncounter, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout, loadouts, bakedCells);
             this.session.Build();
             this.session.Moved += this.OnMoved;
             this.session.AbilityUsed += this.OnAbilityUsed;
@@ -269,6 +273,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
             this.gridView = new GridView(this.cellPrefab, this.rockPrefab);
             this.gridView.Build(this.session);
+            this.EnsureFallbackGround();
             this.SpawnViews();
             this.SetupCamera();
             this.hud.SetWorld(this.cam, this.views);
@@ -442,7 +447,7 @@ namespace Tactics.Runtime.Presentation.Combat
         private void SetupCamera()
         {
             var enc = this.session.Encounter;
-            var center = Vector3.zero;
+            var center = GridWorld.Origin;
             var rig = Instantiate(this.cameraRigPrefab);
             rig.name = "CameraRig";
             rig.transform.position = center;
@@ -541,10 +546,46 @@ namespace Tactics.Runtime.Presentation.Combat
             }
         }
 
+        private CellCoord[] LoadBakedGrid()
+        {
+            if (this.bakedGrid != null && this.bakedGrid.HasCells)
+            {
+                GridWorld.Configure(this.bakedGrid.Origin, this.bakedGrid.Yaw);
+                return this.bakedGrid.CopyCells();
+            }
+
+            GridWorld.Reset();
+            return null;
+        }
+
+        private void EnsureFallbackGround()
+        {
+            if (this.bakedGrid != null && this.bakedGrid.HasCells)
+            {
+                return;
+            }
+
+            if (this.fallbackGround != null)
+            {
+                return;
+            }
+
+            this.fallbackGround = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            this.fallbackGround.name = "CombatGround";
+            float extent = 4f + this.session.Encounter.Radius * 3.5f;
+            this.fallbackGround.transform.position = new Vector3(GridWorld.Origin.x, GridWorld.Origin.y - 0.05f, GridWorld.Origin.z);
+            this.fallbackGround.transform.localScale = new Vector3(extent, 0.1f, extent);
+            var renderer = this.fallbackGround.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                renderer.sharedMaterial = UrpMaterials.Make(ColorUtil.Hex("3A3631"));
+            }
+        }
+
         private CellCoord GroundCell(Vector3 mp)
         {
             var ray = this.cam.ScreenPointToRay(mp);
-            if (new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float d))
+            if (new Plane(Vector3.up, GridWorld.Origin).Raycast(ray, out float d))
             {
                 var p = ray.GetPoint(d);
                 var c = GridWorld.FromWorld(p);

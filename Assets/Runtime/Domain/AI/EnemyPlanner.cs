@@ -210,7 +210,7 @@ namespace Tactics.Runtime.Domain.AI
 
             if (ability.Target == TargetKind.Area || ability.Target == TargetKind.Cell)
             {
-                foreach (var cell in Hex.MapCells(this.grid.radius))
+                foreach (var cell in this.grid.AllCells)
                 {
                     if (Hex.Distance(origin, cell) <= ability.Range)
                     {

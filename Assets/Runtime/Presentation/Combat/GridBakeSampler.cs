@@ -1,0 +1,91 @@
+using System.Collections.Generic;
+using Tactics.Runtime.Domain.Combat;
+using UnityEngine;
+
+namespace Tactics.Runtime.Presentation.Combat
+{
+    /// <summary>
+    /// Samples standable ground Cells inside a posed GridVolume.
+    /// </summary>
+    public static class GridBakeSampler
+    {
+        public const float SurfaceTolerance = 0.5f;
+        public const float Headroom = 2f;
+        private const float SampleEpsilon = 0.01f;
+
+        public static CellCoord[] Bake(GridVolume volume)
+        {
+            if (volume == null)
+            {
+                throw new System.ArgumentNullException(nameof(volume));
+            }
+
+            if (volume.GroundLayers.value == 0)
+            {
+                throw new System.InvalidOperationException("GridVolume requires at least one Ground layer before baking.");
+            }
+
+            Vector3 previousOrigin = GridWorld.Origin;
+            float previousYaw = GridWorld.YawDegrees;
+            GridWorld.Configure(volume.Origin, volume.Yaw);
+            try
+            {
+                var standable = new List<CellCoord>();
+                int range = CandidateRange(volume);
+                for (int q = -range; q <= range; q++)
+                {
+                    for (int r = -range; r <= range; r++)
+                    {
+                        var cell = new CellCoord(q, r);
+                        Vector3 local = GridWorld.ToLocal(cell);
+                        if (!volume.ContainsCellBounds(local))
+                        {
+                            continue;
+                        }
+
+                        if (!IsStandable(volume, cell))
+                        {
+                            continue;
+                        }
+
+                        standable.Add(cell);
+                    }
+                }
+
+                return standable.ToArray();
+            }
+            finally
+            {
+                GridWorld.Configure(previousOrigin, previousYaw);
+            }
+        }
+
+        public static bool IsStandable(GridVolume volume, CellCoord cell)
+        {
+            Vector3 world = GridWorld.ToWorld(cell);
+            float layerY = volume.Origin.y;
+            Vector3 rayOrigin = new Vector3(world.x, layerY + SurfaceTolerance + SampleEpsilon, world.z);
+            float rayLength = SurfaceTolerance * 2f + SampleEpsilon * 2f;
+            if (!Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, rayLength, volume.GroundLayers, QueryTriggerInteraction.Ignore))
+            {
+                return false;
+            }
+
+            if (Mathf.Abs(hit.point.y - layerY) > SurfaceTolerance)
+            {
+                return false;
+            }
+
+            Vector3 headStart = hit.point + Vector3.up * SampleEpsilon;
+            float headDistance = Headroom - SampleEpsilon;
+            return !Physics.Raycast(headStart, Vector3.up, headDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        }
+
+        private static int CandidateRange(GridVolume volume)
+        {
+            float halfDiagonal = 0.5f * Mathf.Sqrt(volume.Length * volume.Length + volume.Width * volume.Width);
+            float reach = halfDiagonal + GridWorld.CellBoundSize;
+            return Mathf.CeilToInt(reach / Hex.Size) + 2;
+        }
+    }
+}
