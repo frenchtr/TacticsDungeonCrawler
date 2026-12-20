@@ -82,7 +82,7 @@ namespace Tactics.Runtime.Domain.Data
         }
 
         /// <summary>
-        /// Builds a catalog from template lists. Existing play still constructs the hardcoded C# catalog.
+        /// Builds a catalog from template lists. EditMode tests still construct the C# catalog.
         /// </summary>
         public static GameCatalog FromTemplates(CatalogTemplateSet templates)
         {

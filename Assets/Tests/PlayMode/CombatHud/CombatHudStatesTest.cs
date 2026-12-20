@@ -2,8 +2,10 @@ using System.Collections;
 using System.IO;
 using NUnit.Framework;
 using Tactics.Runtime.Application.Combat;
+using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Turns;
+using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Hud;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -97,7 +99,7 @@ public class CombatHudStatesTest : RuntimeUITestFixture
 
     void ResetState()
     {
-        m_Session = new CombatSession("slice1", new CombatRules(), 0.35f);
+        m_Session = new CombatSession("slice1", new CombatRules(), 0.35f, LoadPlayCatalog(), new CombatRandom(UnityEngine.Random.Range));
         m_Session.Build();
         m_Session.isReady = true;
         m_Session.Turns.Begin();
@@ -177,5 +179,20 @@ public class CombatHudStatesTest : RuntimeUITestFixture
             Object.Destroy(shot);
             Object.Destroy(small);
         }
+    }
+
+    static GameCatalog LoadPlayCatalog()
+    {
+#if UNITY_EDITOR
+        var asset = UnityEditor.AssetDatabase.LoadAssetAtPath<GameCatalogAsset>("Assets/Runtime/Presentation/Content/GameCatalogAsset.asset");
+        if (asset == null)
+        {
+            throw new System.InvalidOperationException("PlayMode HUD tests require the baked GameCatalogAsset.");
+        }
+
+        return asset.Create();
+#else
+        throw new System.InvalidOperationException("PlayMode HUD tests require the baked GameCatalogAsset.");
+#endif
     }
 }

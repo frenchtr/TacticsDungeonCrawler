@@ -59,11 +59,6 @@ namespace Tactics.Runtime.Application.Combat
         private bool isPlayerPhaseOpen;
         private readonly CombatRandom random;
 
-        public CombatSession(string encounterId, CombatRules rules, float enemyStepDelay)
-            : this(encounterId, rules, enemyStepDelay, new GameCatalog(), new CombatRandom(UnityEngine.Random.Range), null)
-        {
-        }
-
         public CombatSession(string encounterId, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random)
             : this(encounterId, rules, enemyStepDelay, catalog, random, null)
         {
