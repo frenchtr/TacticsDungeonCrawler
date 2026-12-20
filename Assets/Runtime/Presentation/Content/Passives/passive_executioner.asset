@@ -23,7 +23,7 @@ MonoBehaviour:
   healthThreshold: 0.4
   onKillActionPoints: 0
   turnStartHeal: 0
-  firstSpellDiscount: 0
-  bonusVsStatuses: []
+  firstAbilityDiscount: 0
+  bonusVsConditions: []
   bonusMultiplier: 1
   effects: []

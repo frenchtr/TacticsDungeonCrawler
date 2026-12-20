@@ -45,8 +45,9 @@ namespace Tactics.Runtime.Domain.Items
         IEffectTemplate PerkEffect { get; }
         IReadOnlyList<IEffectTemplate> PerkEffects { get; }
         IReadOnlyList<IEffectTemplate> UseEffects { get; }
+        int UseActionPoints { get; }
         IAbilityTemplate GrantedAbility { get; }
-        int MaxSupportSockets { get; }
+        int MaxLinkedSupportOrbs { get; }
         IPassiveTemplate Passive { get; }
         string[] SupportRequiresAnyTags { get; }
         string[] SupportRequiresAllTags { get; }

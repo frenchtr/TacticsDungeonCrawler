@@ -22,27 +22,27 @@
                 <ui:VisualElement class="orb-workshop-header">
                     <ui:VisualElement class="orb-workshop-heading">
                         <ui:Label class="orb-workshop-title" text="Orb Workshop" picking-mode="Ignore" />
-                        <ui:Label class="orb-workshop-copy" text="Drag Ability Orbs onto empty sockets, then drag Support Orbs onto the sockets beneath an ability. Drag an orb back to its pool to undo." picking-mode="Ignore" />
+                        <ui:Label class="orb-workshop-copy" text="Drag Ability Orbs onto empty link slots, then drag Support Orbs onto the link slots beneath an Ability. Drag an Orb back to its pool to undo." picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement name="orb-hero-row" class="orb-hero-row" />
+                <ui:VisualElement name="orb-partyMember-row" class="orb-partyMember-row" />
                 <ui:VisualElement class="orb-workshop-body">
                     <ui:VisualElement class="orb-pool-column">
                         <ui:Label class="orb-section-title" text="Ability Orbs" picking-mode="Ignore" />
-                        <ui:Label class="orb-section-hint" text="Drag onto an empty ability socket, or click to assign." picking-mode="Ignore" />
+                        <ui:Label class="orb-section-hint" text="Drag onto an empty Ability Orb slot, or click to assign." picking-mode="Ignore" />
                         <ui:ScrollView name="orb-ability-pool" class="orb-pool" />
                         <ui:Label class="orb-section-title" text="Support Orbs" picking-mode="Ignore" />
-                        <ui:Label name="orb-support-hint" class="orb-section-hint" text="Drag onto a support socket. Incompatible supports stay listed with the reason." picking-mode="Ignore" />
+                        <ui:Label name="orb-support-hint" class="orb-section-hint" text="Drag onto a Support Orb link. Incompatible supports stay listed with the reason." picking-mode="Ignore" />
                         <ui:ScrollView name="orb-support-pool" class="orb-pool orb-support-pool" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="orb-board-column">
-                        <ui:VisualElement class="orb-board-header">
-                            <ui:Label name="orb-board-name" class="orb-board-name" picking-mode="Ignore" />
-                            <ui:Label name="orb-board-meta" class="orb-board-meta" picking-mode="Ignore" />
-                            <ui:Label class="orb-board-hint" text="Drop orbs onto sockets. Use the socket remove control, or drag an orb back to its pool, to undo." picking-mode="Ignore" />
+                    <ui:VisualElement class="orb-grid-column">
+                        <ui:VisualElement class="orb-grid-header">
+                            <ui:Label name="orb-grid-name" class="orb-grid-name" picking-mode="Ignore" />
+                            <ui:Label name="orb-grid-meta" class="orb-grid-meta" picking-mode="Ignore" />
+                            <ui:Label class="orb-grid-hint" text="Drop Orbs onto link slots. Use the remove control, or drag an Orb back to its pool, to undo." picking-mode="Ignore" />
                         </ui:VisualElement>
-                        <ui:VisualElement name="orb-socket-board" class="orb-socket-board" />
-                        <ui:VisualElement class="orb-board-actions">
+                        <ui:VisualElement name="orb-link-grid" class="orb-link-grid" />
+                        <ui:VisualElement class="orb-grid-actions">
                             <ui:Button name="orb-remove-ability" class="orb-secondary-action" text="Remove Ability Orb" />
                             <ui:Button name="orb-unlink-support" class="orb-secondary-action" text="Unlink Support" />
                         </ui:VisualElement>
@@ -104,16 +104,16 @@
         </ui:VisualElement>
 
         <ui:VisualElement name="action-bar" class="action-bar">
-            <ui:VisualElement name="actor" class="actor">
-                <ui:VisualElement name="actor-portrait" class="portrait-frame portrait-lg">
-                    <ui:VisualElement name="actor-portrait-icon" class="portrait-icon" picking-mode="Ignore" />
-                    <ui:Label name="actor-initial" class="portrait-initial" picking-mode="Ignore" />
+            <ui:VisualElement name="character" class="character">
+                <ui:VisualElement name="character-portrait" class="portrait-frame portrait-lg">
+                    <ui:VisualElement name="character-portrait-icon" class="portrait-icon" picking-mode="Ignore" />
+                    <ui:Label name="character-initial" class="portrait-initial" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:VisualElement class="actor-stats">
-                    <ui:Label name="actor-name" class="actor-name" picking-mode="Ignore" />
+                <ui:VisualElement class="character-stats">
+                    <ui:Label name="character-name" class="character-name" picking-mode="Ignore" />
                     <ui:VisualElement class="ap-block">
-                        <ui:Label name="actor-ap-text" class="actor-ap-text" picking-mode="Ignore" />
-                        <ui:VisualElement name="actor-ap" class="ap-row" picking-mode="Ignore" />
+                        <ui:Label name="character-ap-text" class="character-ap-text" picking-mode="Ignore" />
+                        <ui:VisualElement name="character-ap" class="ap-row" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -133,14 +133,14 @@
                 </ui:VisualElement>
                 <ui:VisualElement class="party-build-body">
                     <ui:VisualElement class="party-build-left">
-                        <ui:VisualElement name="build-hero-row" class="build-hero-row" />
+                        <ui:VisualElement name="build-partyMember-row" class="build-partyMember-row" />
                         <ui:VisualElement class="party-build-column party-build-sheet">
                             <ui:VisualElement class="build-identity-row">
                                 <ui:VisualElement class="build-identity">
                                     <ui:VisualElement name="build-portrait" class="build-portrait" picking-mode="Ignore" />
-                                    <ui:Label name="build-hero-name" class="build-hero-title" picking-mode="Ignore" />
-                                    <ui:Label name="build-hero-class" class="build-hero-class" picking-mode="Ignore" />
-                                    <ui:VisualElement name="build-hero-roles" class="build-hero-roles" picking-mode="Ignore" />
+                                    <ui:Label name="build-partyMember-name" class="build-partyMember-title" picking-mode="Ignore" />
+                                    <ui:Label name="build-partyMember-class" class="build-partyMember-class" picking-mode="Ignore" />
+                                    <ui:VisualElement name="build-partyMember-roles" class="build-partyMember-roles" picking-mode="Ignore" />
                                     <ui:VisualElement name="build-resource-bars" class="build-stat-resources" />
                                 </ui:VisualElement>
                                 <ui:VisualElement name="build-stat-row" class="build-stat-row" />
@@ -158,9 +158,9 @@
                     <ui:VisualElement class="party-build-column party-build-side">
                         <ui:Label class="orb-section-title" text="Abilities" picking-mode="Ignore" />
                         <ui:VisualElement name="build-ability-slots" class="build-ability-slots" />
-                        <ui:VisualElement name="build-bags-column" class="party-build-inventory">
+                        <ui:VisualElement name="build-inventory-column" class="party-build-inventory">
                             <ui:Label class="orb-section-title" text="Inventory" picking-mode="Ignore" />
-                            <ui:ScrollView name="build-inventory" class="build-bag-scroll" />
+                            <ui:ScrollView name="build-inventory" class="build-inventory-scroll" />
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
@@ -198,7 +198,7 @@
 
         <ui:VisualElement name="rewards-overlay" class="result-overlay">
             <ui:VisualElement class="result-card rewards-card">
-                <ui:Label name="rewards-title" class="result-title victory" text="Rewards" picking-mode="Ignore" />
+                <ui:Label name="rewards-title" class="result-title victory" text="Reward" picking-mode="Ignore" />
                 <ui:VisualElement name="rewards-icons" class="rewards-icons" />
                 <ui:Label name="rewards-body" class="result-body" picking-mode="Ignore" />
                 <ui:Button name="rewards-inspect" class="play-again" text="Inspect &amp; equip" />
@@ -210,7 +210,7 @@
             <ui:VisualElement class="result-card">
                 <ui:Label name="result-title" class="result-title" picking-mode="Ignore" />
                 <ui:Label name="result-body" class="result-body" picking-mode="Ignore" />
-                <ui:Button name="collect-rewards" class="play-again" text="Collect rewards" />
+                <ui:Button name="collect-rewards" class="play-again" text="Collect Reward" />
                 <ui:Button name="play-again" class="play-again" text="Play again" />
                 <ui:Button name="return-party" class="play-again" text="Return to party" />
                 <ui:Button name="choose-encounter" class="play-again" text="Title" />

@@ -22,13 +22,13 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(encounter.Orbs);
-            Assert.IsTrue(encounter.Statuses);
-            Assert.AreEqual(4, encounter.Heroes.Length);
-            Assert.GreaterOrEqual(CountKind(catalog, ItemKind.AbilityGrant), 24);
+            Assert.IsTrue(encounter.Conditions);
+            Assert.AreEqual(4, encounter.PartyMembers.Length);
+            Assert.GreaterOrEqual(CountKind(catalog, ItemKind.AbilityOrb), 24);
             Assert.AreEqual(6, CountSliceSupportOrbs(catalog));
             Assert.AreEqual("s3_fireball", CatalogFind.Item(catalog, "orb_fireball").GrantedAbility.Id);
-            Assert.AreEqual(0, CatalogFind.Actor(catalog, "orin_s3").Abilities.Length);
-            Assert.AreEqual(2, CatalogFind.Actor(catalog, "orin_s3").StartingAbilityOrbs.Length);
+            Assert.AreEqual(0, CatalogFind.Character(catalog, "orin_s3").Abilities.Length);
+            Assert.AreEqual(2, CatalogFind.Character(catalog, "orin_s3").StartingAbilityOrbs.Length);
         }
 
         [Test]
@@ -106,8 +106,8 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(first.Runtime.Effects.Count, second.Runtime.Effects.Count);
             Assert.AreEqual(2, first.Runtime.AreaRadius);
             Assert.AreEqual(2, first.Runtime.Effects.Count);
-            Assert.AreEqual(EffectKind.Status, first.Runtime.Effects[1].Kind);
-            Assert.AreEqual("burn", first.Runtime.Effects[1].Status.Id);
+            Assert.AreEqual(EffectKind.Condition, first.Runtime.Effects[1].Kind);
+            Assert.AreEqual("burn", first.Runtime.Effects[1].Condition.Id);
             Assert.AreEqual(1, CatalogFind.Ability(catalog, "s3_fireball").AreaRadius);
         }
 
@@ -170,11 +170,11 @@ namespace Tactics.Tests.EditMode.Combat
             var loadout = PartyOrbLoadout.CreateSandbox(catalog);
 
             // When
-            var linkedArea = loadout.TryLinkSupport(CatalogFind.Actor(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_area"));
-            var linkedBurn = loadout.TryLinkSupport(CatalogFind.Actor(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_burning"));
+            var linkedArea = loadout.TryLinkSupport(CatalogFind.Character(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_area"));
+            var linkedBurn = loadout.TryLinkSupport(CatalogFind.Character(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_burning"));
             Assert.IsTrue(linkedArea.IsCompatible, linkedArea.Reason);
             Assert.IsTrue(linkedBurn.IsCompatible, linkedBurn.Reason);
-            var modified = loadout.Compose(CatalogFind.Actor(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"));
+            var modified = loadout.Compose(CatalogFind.Character(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"));
             string inspection = AbilityInspector.Describe(catalog, modified.BaseTemplate, modified);
 
             // Then
@@ -190,8 +190,8 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var loadout = new PartyOrbLoadout(catalog);
-            loadout.EnsureCharacter(CatalogFind.Actor(catalog, "orin_s3"));
-            loadout.EnsureCharacter(CatalogFind.Actor(catalog, "vex_s3"));
+            loadout.EnsureCharacter(CatalogFind.Character(catalog, "orin_s3"));
+            loadout.EnsureCharacter(CatalogFind.Character(catalog, "vex_s3"));
             var composer = new AbilityComposer();
 
             // When
@@ -215,15 +215,15 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var loadout = PartyOrbLoadout.CreateSandbox(catalog);
-            Assert.AreEqual(2, loadout.BuildAbilities(CatalogFind.Actor(catalog, "orin_s3")).Count);
+            Assert.AreEqual(2, loadout.LoadoutAbilities(CatalogFind.Character(catalog, "orin_s3")).Count);
 
             // When
-            var result = loadout.TryUnassignAbility(CatalogFind.Actor(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"));
+            var result = loadout.TryUnequipAbilityOrb(CatalogFind.Character(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"));
 
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
-            Assert.AreEqual(1, loadout.BuildAbilities(CatalogFind.Actor(catalog, "orin_s3")).Count);
-            Assert.AreEqual("s3_frost_nova", loadout.BuildAbilities(CatalogFind.Actor(catalog, "orin_s3"))[0].TemplateId);
+            Assert.AreEqual(1, loadout.LoadoutAbilities(CatalogFind.Character(catalog, "orin_s3")).Count);
+            Assert.AreEqual("s3_frost_nova", loadout.LoadoutAbilities(CatalogFind.Character(catalog, "orin_s3"))[0].TemplateId);
         }
 
         [Test]
@@ -234,15 +234,15 @@ namespace Tactics.Tests.EditMode.Combat
             var loadout = PartyOrbLoadout.CreateSandbox(catalog);
 
             // When
-            Item fireball = loadout.AbilityItems(CatalogFind.Actor(catalog, "orin_s3"))[0];
-            var linked = loadout.TryLinkSupport(CatalogFind.Actor(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_area"));
-            var abilities = loadout.BuildAbilities(CatalogFind.Actor(catalog, "orin_s3"));
+            Item fireball = loadout.AbilityItems(CatalogFind.Character(catalog, "orin_s3"))[0];
+            var linked = loadout.TryLinkSupport(CatalogFind.Character(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_area"));
+            var abilities = loadout.LoadoutAbilities(CatalogFind.Character(catalog, "orin_s3"));
 
             // Then
-            Assert.AreEqual(ItemKind.AbilityGrant, fireball.Kind);
+            Assert.AreEqual(ItemKind.AbilityOrb, fireball.Kind);
             Assert.AreEqual("s3_fireball", fireball.GrantedAbility.Id);
             Assert.IsTrue(linked.IsCompatible, linked.Reason);
-            Assert.AreEqual(ItemKind.SupportSocket, fireball.LinkedSupports[0].Kind);
+            Assert.AreEqual(ItemKind.SupportOrb, fireball.LinkedSupports[0].Kind);
             Assert.AreEqual("support_increased_area", fireball.LinkedSupports[0].TemplateId);
             Assert.AreEqual(2, abilities[0].AreaRadius);
         }
@@ -255,7 +255,7 @@ namespace Tactics.Tests.EditMode.Combat
             var loadout = PartyOrbLoadout.CreateSandbox(catalog);
 
             // When
-            var result = loadout.TryLinkSupport(CatalogFind.Actor(catalog, "iona_s3"), CatalogFind.Item(catalog, "orb_healing_light"), CatalogFind.Item(catalog, "support_burning"));
+            var result = loadout.TryLinkSupport(CatalogFind.Character(catalog, "iona_s3"), CatalogFind.Item(catalog, "orb_healing_light"), CatalogFind.Item(catalog, "support_burning"));
 
             // Then
             Assert.IsFalse(result.IsCompatible);
@@ -269,8 +269,8 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("slice3");
 
             // When
-            var orin = world.Hero("orin_s3");
-            var brakka = world.Hero("brakka_s3");
+            var orin = world.PartyMember("orin_s3");
+            var brakka = world.PartyMember("brakka_s3");
 
             // Then
             Assert.AreEqual(4, orin.Abilities.Count);
@@ -282,7 +282,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual("defend", brakka.Abilities[1].TemplateId);
             Assert.AreEqual("taunt", brakka.Abilities[2].TemplateId);
             Assert.AreEqual("s3_heavy_strike", brakka.Abilities[3].TemplateId);
-            CollectionAssert.AreEqual(new[] { "serrated_blade", "bulwark_plate" }, new[] { brakka.Gear[0].Id, brakka.Gear[1].Id });
+            CollectionAssert.AreEqual(new[] { "serrated_blade", "bulwark_plate" }, new[] { brakka.Equipment[0].Id, brakka.Equipment[1].Id });
             Assert.AreEqual(0, brakka.Passives.Count);
         }
 
@@ -291,19 +291,19 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("slice3");
-            var orin = world.Hero("orin_s3");
-            world.Place(orin, new HexCoord(-2, 0));
+            var orin = world.PartyMember("orin_s3");
+            world.Place(orin, new CellCoord(-2, 0));
             var fireball = orin.Abilities[world.AbilityIndex(orin, "s3_fireball")];
-            var disk = new HashSet<HexCoord>();
+            var disk = new HashSet<CellCoord>();
 
             // When
-            Hex.Disk(new HexCoord(1, 0), fireball.AreaRadius, disk);
+            Hex.Disk(new CellCoord(1, 0), fireball.AreaRadius, disk);
 
             // Then
             Assert.AreEqual(1, fireball.AreaRadius);
-            Assert.IsTrue(disk.Contains(new HexCoord(1, 0)));
-            Assert.IsTrue(disk.Contains(new HexCoord(2, 0)));
-            Assert.IsFalse(disk.Contains(new HexCoord(3, 0)));
+            Assert.IsTrue(disk.Contains(new CellCoord(1, 0)));
+            Assert.IsTrue(disk.Contains(new CellCoord(2, 0)));
+            Assert.IsFalse(disk.Contains(new CellCoord(3, 0)));
         }
 
         [Test]
@@ -311,12 +311,12 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("slice3");
-            var orin = world.Hero("orin_s3");
+            var orin = world.PartyMember("orin_s3");
             var first = world.Enemies("skirmisher")[0];
             var second = world.Enemies("skirmisher")[1];
-            world.Place(orin, new HexCoord(-2, 0));
-            world.Place(first, new HexCoord(1, 0));
-            world.Place(second, new HexCoord(2, 0));
+            world.Place(orin, new CellCoord(-2, 0));
+            world.Place(first, new CellCoord(1, 0));
+            world.Place(second, new CellCoord(2, 0));
             world.Ready(orin);
             int firstHp = first.Hp;
             int fireball = world.AbilityIndex(orin, "s3_fireball");
@@ -328,8 +328,8 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(result.isOk, result.fail);
             Assert.Less(first.Hp, firstHp);
             Assert.Less(second.Hp, second.MaxHp);
-            Assert.IsFalse(first.HasStatus(CatalogFind.Status(world.Session.Catalog, "burn")));
-            Assert.IsFalse(second.HasStatus(CatalogFind.Status(world.Session.Catalog, "burn")));
+            Assert.IsFalse(first.HasCondition(CatalogFind.Condition(world.Session.Catalog, "burn")));
+            Assert.IsFalse(second.HasCondition(CatalogFind.Condition(world.Session.Catalog, "burn")));
         }
 
         [Test]
@@ -337,10 +337,10 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("slice3");
-            var orin = world.Hero("orin_s3");
+            var orin = world.PartyMember("orin_s3");
             var bruiser = world.Enemy("bruiser");
-            world.Place(orin, new HexCoord(0, 0));
-            world.Place(bruiser, new HexCoord(1, 0));
+            world.Place(orin, new CellCoord(0, 0));
+            world.Place(bruiser, new CellCoord(1, 0));
             world.Ready(orin);
             int hpBefore = bruiser.Hp;
             int nova = world.AbilityIndex(orin, "s3_frost_nova");
@@ -352,7 +352,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(result.isOk, result.fail);
             Assert.AreEqual(2, orin.Abilities[nova].AreaRadius);
             Assert.Less(bruiser.Hp, hpBefore);
-            Assert.IsTrue(bruiser.HasStatus(CatalogFind.Status(world.Session.Catalog, "root")));
+            Assert.IsTrue(bruiser.HasCondition(CatalogFind.Condition(world.Session.Catalog, "root")));
         }
 
         [Test]
@@ -361,14 +361,14 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var loadout = PartyOrbLoadout.CreateSandbox(catalog);
-            var linked = loadout.TryLinkSupport(CatalogFind.Actor(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_multicast"));
+            var linked = loadout.TryLinkSupport(CatalogFind.Character(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_multicast"));
             Assert.IsTrue(linked.IsCompatible, linked.Reason);
 
             var world = new CombatTestWorld("slice3", catalog, loadout);
-            var orin = world.Hero("orin_s3");
+            var orin = world.PartyMember("orin_s3");
             var target = world.Enemy("bruiser");
-            world.Place(orin, new HexCoord(-2, 0));
-            world.Place(target, new HexCoord(1, 0));
+            world.Place(orin, new CellCoord(-2, 0));
+            world.Place(target, new CellCoord(1, 0));
             world.Ready(orin);
             int hpBefore = target.Hp;
             int fireball = world.AbilityIndex(orin, "s3_fireball");
@@ -393,16 +393,16 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenLineAbility_WhenResolved_ThenOnlyUnitsOnTheHexLineAreHit()
+        public void GivenLineAbility_WhenResolved_ThenOnlyCharactersOnTheHexLineAreHit()
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var mage = world.Hero("orin_s2");
+            var mage = world.PartyMember("orin_s2");
             var onLine = world.Enemy("bruiser");
             var offLine = world.Enemies("skirmisher")[0];
-            world.Place(mage, new HexCoord(-2, 0));
-            world.Place(onLine, new HexCoord(1, 0));
-            world.Place(offLine, new HexCoord(1, 1));
+            world.Place(mage, new CellCoord(-2, 0));
+            world.Place(onLine, new CellCoord(1, 0));
+            world.Place(offLine, new CellCoord(1, 1));
             world.Ready(mage);
             mage.AddAbility(new CatalogAbilityTemplate(
                 "test_line",
@@ -417,7 +417,7 @@ namespace Tactics.Tests.EditMode.Combat
                 AffectsKind.Enemy,
                 AreaShape.Line,
                 false,
-                new[] { "spell", "aoe" },
+                new[] { "ability", "aoe" },
                 new IEffectTemplate[] { CatalogEffectTemplate.Damage("test_line:damage", 3, 3, StatKind.Int) }).Create());
             int line = world.AbilityIndex(mage, "test_line");
             int offHp = offLine.Hp;
@@ -452,7 +452,7 @@ namespace Tactics.Tests.EditMode.Combat
             for (int i = 0; i < catalog.ItemTemplates.Count; i++)
             {
                 IItemTemplate item = catalog.ItemTemplates[i];
-                if (item != null && item.Kind == ItemKind.SupportSocket && item.Id.StartsWith("support_"))
+                if (item != null && item.Kind == ItemKind.SupportOrb && item.Id.StartsWith("support_"))
                 {
                     count++;
                 }
@@ -479,7 +479,7 @@ namespace Tactics.Tests.EditMode.Combat
                 "Reduced Cost",
                 null,
                 null,
-                ItemKind.SupportSocket,
+                ItemKind.SupportOrb,
                 ItemSlot.Support,
                 "Reduces AP cost by 1, to a minimum of 1.",
                 -1,

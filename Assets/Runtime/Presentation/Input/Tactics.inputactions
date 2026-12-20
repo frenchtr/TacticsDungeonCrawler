@@ -96,7 +96,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "NextHero",
+                    "name": "NextPartyMember",
                     "type": "Button",
                     "id": "5c1b083d-f8a2-44e5-27c3-73d4b095cc7c",
                     "expectedControlType": "Button",
@@ -117,7 +117,7 @@
                 { "name": "", "id": "11111111-0001-4000-8000-000000000009", "path": "<Keyboard>/5", "interactions": "", "processors": "", "groups": "", "action": "Ability5", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "11111111-0001-4000-8000-00000000000a", "path": "<Keyboard>/6", "interactions": "", "processors": "", "groups": "", "action": "Ability6", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "11111111-0001-4000-8000-00000000000b", "path": "<Keyboard>/space", "interactions": "", "processors": "", "groups": "", "action": "EndTurn", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "11111111-0001-4000-8000-00000000000c", "path": "<Keyboard>/tab", "interactions": "", "processors": "", "groups": "", "action": "NextHero", "isComposite": false, "isPartOfComposite": false }
+                { "name": "", "id": "11111111-0001-4000-8000-00000000000c", "path": "<Keyboard>/tab", "interactions": "", "processors": "", "groups": "", "action": "NextPartyMember", "isComposite": false, "isPartOfComposite": false }
             ]
         },
         {

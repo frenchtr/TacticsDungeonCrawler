@@ -39,7 +39,7 @@ MonoBehaviour:
   perkName: Ignite
   perkDescription: Hits apply Burn
   perkRequires:
-  - spell
+  - ability
   - attack
   perkAbilityActionPoints: 0
   perkRange: 0
@@ -52,10 +52,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 048a098319d3476f5ade1d546e16a6fc, type: 2}
   useEffects: []
   grantedAbility: {fileID: 0}
-  maxSupportSockets: 0
+  maxLinkedSupportOrbs: 0
   passive: {fileID: 0}
   supportRequiresAnyTags:
-  - spell
+  - ability
   - attack
   supportRequiresAllTags: []
   supportForbidsTags: []

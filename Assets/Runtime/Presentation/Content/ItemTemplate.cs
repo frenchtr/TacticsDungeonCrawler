@@ -5,6 +5,7 @@ using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Passives;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Tactics.Runtime.Presentation.Content
 {
@@ -52,10 +53,12 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private EffectTemplate perkEffect;
         [SerializeField] private EffectTemplate[] perkEffects;
         [SerializeField] private EffectTemplate[] useEffects;
+        [SerializeField] private int useActionPoints;
 
         [Header("Orb Fields")]
         [SerializeField] private AbilityTemplate grantedAbility;
-        [SerializeField] private int maxSupportSockets;
+        [FormerlySerializedAs("maxSupportSockets")]
+        [SerializeField] private int maxLinkedSupportOrbs;
         [SerializeField] private PassiveTemplate passive;
         [SerializeField] private string[] supportRequiresAnyTags;
         [SerializeField] private string[] supportRequiresAllTags;
@@ -108,8 +111,9 @@ namespace Tactics.Runtime.Presentation.Content
         public IEffectTemplate PerkEffect => this.perkEffect;
         public IReadOnlyList<IEffectTemplate> PerkEffects => CopyEffects(this.perkEffects, this.perkEffect);
         public IReadOnlyList<IEffectTemplate> UseEffects => CopyEffects(this.useEffects, null);
+        public int UseActionPoints => this.useActionPoints;
         public IAbilityTemplate GrantedAbility => this.grantedAbility;
-        public int MaxSupportSockets => this.maxSupportSockets;
+        public int MaxLinkedSupportOrbs => this.maxLinkedSupportOrbs;
         public IPassiveTemplate Passive => this.passive;
         public string[] SupportRequiresAnyTags => this.supportRequiresAnyTags ?? Array.Empty<string>();
         public string[] SupportRequiresAllTags => this.supportRequiresAllTags ?? Array.Empty<string>();
@@ -175,7 +179,8 @@ namespace Tactics.Runtime.Presentation.Content
             this.perkEffect = perkEffectAsset;
             this.perkEffects = perkEffectAssets ?? Array.Empty<EffectTemplate>();
             this.useEffects = useEffectAssets ?? Array.Empty<EffectTemplate>();
-            this.maxSupportSockets = template.MaxSupportSockets;
+            this.useActionPoints = template.UseActionPoints;
+            this.maxLinkedSupportOrbs = template.MaxLinkedSupportOrbs;
             this.supportRequiresAnyTags = Copy(template.SupportRequiresAnyTags);
             this.supportRequiresAllTags = Copy(template.SupportRequiresAllTags);
             this.supportForbidsTags = Copy(template.SupportForbidsTags);

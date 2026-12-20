@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Items;
 
@@ -7,12 +7,12 @@ namespace Tactics.Runtime.Domain.Orbs
 {
     public sealed class CharacterOrbLoadout
     {
-        public IActorTemplate Hero { get; }
+        public ICharacterTemplate PartyMember { get; }
         public List<EquippedAbilityOrb> AbilityOrbs { get; }
 
-        public CharacterOrbLoadout(IActorTemplate hero)
+        public CharacterOrbLoadout(ICharacterTemplate partyMember)
         {
-            this.Hero = hero;
+            this.PartyMember = partyMember;
             this.AbilityOrbs = new List<EquippedAbilityOrb>();
         }
 

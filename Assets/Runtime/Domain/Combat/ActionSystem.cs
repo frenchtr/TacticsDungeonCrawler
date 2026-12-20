@@ -3,20 +3,20 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Combat
 {
     public class ActionSystem
     {
-        private readonly GridBoard board;
+        private readonly Grid grid;
         private readonly CombatRules rules;
         private readonly IEncounterTemplate enc;
-        private readonly Dictionary<int, Actor> units;
+        private readonly Dictionary<int, Character> characters;
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
         private readonly EffectResolver effects;
@@ -26,43 +26,43 @@ namespace Tactics.Runtime.Domain.Combat
         public Action<int> onDefeated;
         public Action<string> log;
 
-        public ActionSystem(GridBoard board, CombatRules rules, IEncounterTemplate enc, Dictionary<int, Actor> units, GameCatalog catalog, CombatRandom random)
+        public ActionSystem(Grid grid, CombatRules rules, IEncounterTemplate enc, Dictionary<int, Character> characters, GameCatalog catalog, CombatRandom random)
         {
-            this.board = board;
+            this.grid = grid;
             this.rules = rules;
             this.enc = enc;
-            this.units = units;
+            this.characters = characters;
             this.catalog = catalog;
             this.random = random;
             this.passives = new PassiveResolver();
-            this.effects = new EffectResolver(enc, catalog, random, this.passives, board);
+            this.effects = new EffectResolver(enc, catalog, random, this.passives, grid);
         }
 
         private bool IsBusy => this.busyCheck != null && this.busyCheck();
 
         public int Count(int uid)
         {
-            return this.units.TryGetValue(uid, out var c) ? c.Abilities.Count : 0;
+            return this.characters.TryGetValue(uid, out var c) ? c.Abilities.Count : 0;
         }
 
         public Ability Spec(int uid, int i)
         {
-            return this.units.TryGetValue(uid, out var c) && i >= 0 && i < c.Abilities.Count ? c.Abilities[i] : null;
+            return this.characters.TryGetValue(uid, out var c) && i >= 0 && i < c.Abilities.Count ? c.Abilities[i] : null;
         }
 
         public int Cost(int uid, int i)
         {
             var sp = this.Spec(uid, i);
-            var c = this.units[uid];
+            var c = this.characters[uid];
             int n = sp.ActionPoints;
             if (n > 0)
             {
                 n = CombatMath.Max(1, CombatRules.RoundHalfUp(n * this.rules.abilityCostScale));
             }
 
-            if (this.enc.Passives && sp.HasTag("spell") && !c.HasUsedSpell)
+            if (this.enc.Passives && sp.HasTag("ability") && !c.HasUsedAbility)
             {
-                int d = c.PassiveValue(p => p.FirstSpellDiscount);
+                int d = c.PassiveValue(p => p.FirstAbilityDiscount);
                 if (d > 0)
                 {
                     n = CombatMath.Max(1, n - d);
@@ -74,7 +74,7 @@ namespace Tactics.Runtime.Domain.Combat
 
         public string Check(int uid, int i)
         {
-            this.units.TryGetValue(uid, out var c);
+            this.characters.TryGetValue(uid, out var c);
             var sp = this.Spec(uid, i);
             if (c == null || sp == null)
             {
@@ -105,21 +105,21 @@ namespace Tactics.Runtime.Domain.Combat
             return "";
         }
 
-        public string CheckTarget(int uid, int i, HexCoord t)
+        public string CheckTarget(int uid, int i, CellCoord t)
         {
             var r = this.Check(uid, i);
-            return r != "" ? r : this.board.ReasonFrom(this.units[uid], this.Spec(uid, i), this.units[uid].Cell, t);
+            return r != "" ? r : this.grid.ReasonFrom(this.characters[uid], this.Spec(uid, i), this.characters[uid].Cell, t);
         }
 
-        public int MoveCost(int uid, HexCoord t)
+        public int MoveCost(int uid, CellCoord t)
         {
-            int s = this.board.PathLength(uid, t);
-            return s <= 0 ? -1 : s * this.board.moveCost;
+            int s = this.grid.PathLength(uid, t);
+            return s <= 0 ? -1 : s * this.grid.moveCost;
         }
 
-        public string CanMove(int uid, HexCoord t)
+        public string CanMove(int uid, CellCoord t)
         {
-            if (!this.units.TryGetValue(uid, out var c) || !c.IsAlive)
+            if (!this.characters.TryGetValue(uid, out var c) || !c.IsAlive)
             {
                 return "Defeated";
             }
@@ -134,14 +134,14 @@ namespace Tactics.Runtime.Domain.Combat
                 return $"{c.DisplayName} is rooted";
             }
 
-            if (!this.board.IsFree(t))
+            if (!this.grid.IsFree(t))
             {
-                return "That tile is blocked";
+                return "That Cell is blocked";
             }
 
             if (c.MovedThisTurn >= c.MoveRange)
             {
-                return $"{c.DisplayName} has moved its full {c.MoveRange} tiles this turn";
+                return $"{c.DisplayName} has moved its full {c.MoveRange} Cells this Turn";
             }
 
             if (this.MoveCost(uid, t) < 0)
@@ -152,7 +152,7 @@ namespace Tactics.Runtime.Domain.Combat
             return "";
         }
 
-        public MoveResult PerformMove(int uid, HexCoord t)
+        public MoveResult PerformMove(int uid, CellCoord t)
         {
             var fail = this.CanMove(uid, t);
             if (fail != "")
@@ -160,19 +160,19 @@ namespace Tactics.Runtime.Domain.Combat
                 return new MoveResult { isOk = false, fail = fail, uid = uid };
             }
 
-            var c = this.units[uid];
-            var path = this.board.Relocate(uid, t);
+            var c = this.characters[uid];
+            var path = this.grid.Relocate(uid, t);
             if (path.Count == 0)
             {
                 return new MoveResult { isOk = false, fail = "Out of reach (AP or move range)", uid = uid };
             }
 
-            c.SpendAP(path.Count * this.board.moveCost);
+            c.SpendAP(path.Count * this.grid.moveCost);
             c.MovedThisTurn += path.Count;
             return new MoveResult { isOk = true, uid = uid, path = path };
         }
 
-        private void OnKilled(Actor t, Actor src, AbilityResult result)
+        private void OnKilled(Character t, Character src, AbilityResult result)
         {
             result.logs.Add($"{t.Tag} falls.");
             this.onDefeated?.Invoke(t.Uid);
@@ -190,16 +190,16 @@ namespace Tactics.Runtime.Domain.Combat
                         n,
                         StatKind.None,
                         null);
-                    EffectContext context = EffectContext.ForActor(
+                    EffectContext context = EffectContext.ForCharacter(
                         src,
                         src,
                         src.PassiveName(p => p.OnKillActionPoints),
                         EffectTrigger.OnEnemyDefeated,
                         1f,
                         null,
-                        HexCoord.None,
+                        CellCoord.None,
                         false,
-                        this.board,
+                        this.grid,
                         0,
                         src.PassiveName(p => p.OnKillActionPoints),
                         null);
@@ -211,7 +211,7 @@ namespace Tactics.Runtime.Domain.Combat
             this.passives.AfterKill(src, t, result);
         }
 
-        private float DamageMult(Actor src, Actor t, Ability sp)
+        private float DamageMult(Character src, Character t, Ability sp)
         {
             float m = sp.DamageMultiplier * src.DamageMultiplier();
             if (this.enc.Passives)
@@ -222,12 +222,12 @@ namespace Tactics.Runtime.Domain.Combat
             return m;
         }
 
-        private void ApplyEffects(Actor src, Ability sp, Actor t, AbilityResult result)
+        private void ApplyEffects(Character src, Ability sp, Character t, AbilityResult result)
         {
             this.effects.Apply(src, sp, t, result, this.DamageMult(src, t, sp), this.OnKilled);
         }
 
-        public AbilityResult Perform(int uid, int i, HexCoord t)
+        public AbilityResult Perform(int uid, int i, CellCoord t)
         {
             var fail = this.CheckTarget(uid, i, t);
             if (fail != "")
@@ -235,7 +235,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return new AbilityResult { isOk = false, fail = fail, uid = uid, index = i, target = t };
             }
 
-            var c = this.units[uid];
+            var c = this.characters[uid];
             var sp = this.Spec(uid, i);
             var result = new AbilityResult { isOk = true, uid = uid, index = i, target = t };
             c.SpendAP(this.Cost(uid, i));
@@ -244,9 +244,9 @@ namespace Tactics.Runtime.Domain.Combat
                 c.RemoveStealth();
             }
 
-            if (sp.HasTag("spell"))
+            if (sp.HasTag("ability"))
             {
-                c.HasUsedSpell = true;
+                c.HasUsedAbility = true;
             }
 
             sp.StartCooldown();
@@ -257,8 +257,8 @@ namespace Tactics.Runtime.Domain.Combat
                 c.IsTelegraphPending = true;
                 c.SpendAP(c.Ap);
                 result.isTelegraph = true;
-                result.logs.Add($"{c.Tag} raises its club. <color=#FF5050>Red tiles will be smashed on its next turn!</color>");
-                result.banner = $"<color=#FF5050>{c.DisplayName} winds up {sp.Name} - get out of the red tiles!</color>";
+                result.logs.Add($"{c.Tag} raises its club. <color=#FF5050>Red Cells will be smashed on its next turn!</color>");
+                result.banner = $"<color=#FF5050>{c.DisplayName} winds up {sp.Name} - get out of the red Cells!</color>";
                 return result;
             }
 
@@ -275,7 +275,7 @@ namespace Tactics.Runtime.Domain.Combat
         public void ClearTelegraphs(int uid)
         {
             this.telegraphs.RemoveAll(t => t.owner == uid);
-            if (this.units.TryGetValue(uid, out var c))
+            if (this.characters.TryGetValue(uid, out var c))
             {
                 c.IsTelegraphPending = false;
             }
@@ -290,7 +290,7 @@ namespace Tactics.Runtime.Domain.Combat
             }
 
             this.telegraphs.Remove(t);
-            var c = this.units[uid];
+            var c = this.characters[uid];
             var sp = this.Spec(uid, t.index);
             c.IsTelegraphPending = false;
             var result = new AbilityResult
@@ -305,17 +305,17 @@ namespace Tactics.Runtime.Domain.Combat
             return result;
         }
 
-        private void ResolveCasts(Actor source, Ability ability, HexCoord target, AbilityResult result)
+        private void ResolveCasts(Character source, Ability ability, CellCoord target, AbilityResult result)
         {
             int casts = ability.Casts < 1 ? 1 : ability.Casts;
             var allHits = new List<int>();
             for (int cast = 0; cast < casts; cast++)
             {
-                var hit = this.board.Affected(source, ability, target);
+                var hit = this.grid.Affected(source, ability, target);
                 if (cast == 0)
                 {
                     result.hits = hit;
-                    if (hit.Count == 0 && ability.Target != TargetKind.Tile)
+                    if (hit.Count == 0 && ability.Target != TargetKind.Cell)
                     {
                         result.logs.Add($"{source.Tag} {ability.Name} hits nothing.");
                     }
@@ -333,7 +333,7 @@ namespace Tactics.Runtime.Domain.Combat
                         allHits.Add(uid);
                     }
 
-                    this.ApplyEffects(source, ability, this.units[uid], result);
+                    this.ApplyEffects(source, ability, this.characters[uid], result);
                 }
             }
 
@@ -342,12 +342,12 @@ namespace Tactics.Runtime.Domain.Combat
 
         public (int min, int max) Predict(int uid, int i, int targetUid)
         {
-            if (!this.units.TryGetValue(targetUid, out var t))
+            if (!this.characters.TryGetValue(targetUid, out var t))
             {
                 return (0, 0);
             }
 
-            var c = this.units[uid];
+            var c = this.characters[uid];
             var sp = this.Spec(uid, i);
             int lo = 0;
             int hi = 0;
@@ -371,7 +371,7 @@ namespace Tactics.Runtime.Domain.Combat
         public string Describe(int uid, int i)
         {
             var sp = this.Spec(uid, i);
-            var c = this.units[uid];
+            var c = this.characters[uid];
             var sb = new StringBuilder();
             sb.Append($"<b>{sp.Name}</b>   {this.Cost(uid, i)} AP");
             if (sp.Range > 0)
@@ -401,9 +401,9 @@ namespace Tactics.Runtime.Domain.Combat
                 {
                     sb.Append($"\nHeal {e.Min + b}-{e.Max + b}");
                 }
-                else if (e.Kind == EffectKind.Status && this.enc.Statuses)
+                else if (e.Kind == EffectKind.Condition && this.enc.Conditions)
                 {
-                    sb.Append($"\nApplies {(e.Status != null ? e.Status.Name : "status")} ({e.Duration + sp.DurationBonus} turns)");
+                    sb.Append($"\nApplies {(e.Condition != null ? e.Condition.Name : "condition")} ({e.Duration + sp.DurationBonus} turns)");
                 }
             }
 
@@ -424,7 +424,7 @@ namespace Tactics.Runtime.Domain.Combat
 
             if (sp.PerkNames.Count > 0)
             {
-                sb.Append("\n<color=#FFD54A>Gear: " + string.Join(", ", sp.PerkNames) + "</color>");
+                sb.Append("\n<color=#FFD54A>Equipment: " + string.Join(", ", sp.PerkNames) + "</color>");
             }
 
             var r = this.Check(uid, i);

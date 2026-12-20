@@ -27,7 +27,7 @@ MonoBehaviour:
   isTelegraphed: 0
   tags:
   - heal
-  - spell
+  - ability
   projectiles: 1
   casts: 1
   durationBonus: 0

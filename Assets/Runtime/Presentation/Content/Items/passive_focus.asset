@@ -49,7 +49,7 @@ MonoBehaviour:
   perkEffects: []
   useEffects: []
   grantedAbility: {fileID: 0}
-  maxSupportSockets: 0
+  maxLinkedSupportOrbs: 0
   passive: {fileID: 11400000, guid: 0c9e65d35276c7c73b1db26542dcb326, type: 2}
   supportRequiresAnyTags: []
   supportRequiresAllTags: []

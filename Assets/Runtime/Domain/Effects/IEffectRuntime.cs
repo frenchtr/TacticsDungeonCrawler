@@ -13,11 +13,11 @@ namespace Tactics.Runtime.Domain.Effects
         GameCatalog Catalog { get; }
         CombatRandom Random { get; }
         PassiveResolver Passives { get; }
-        GridBoard Board { get; }
+        Grid Grid { get; }
 
         void ApplyDamage(IEffectTemplate definition, EffectContext context);
         void ApplyHeal(IEffectTemplate definition, EffectContext context);
-        void ApplyStatus(IEffectTemplate definition, EffectContext context);
+        void ApplyCondition(IEffectTemplate definition, EffectContext context);
         void ApplyTeleport(IEffectTemplate definition, EffectContext context);
         void ApplyGainAP(IEffectTemplate definition, EffectContext context);
     }

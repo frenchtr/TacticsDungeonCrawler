@@ -53,9 +53,9 @@ namespace Tactics.Runtime.Domain.Orbs
                 {
                     sb.Append(" ").Append(effect.Min).Append("-").Append(effect.Max);
                 }
-                else if (effect.Kind == EffectKind.Status)
+                else if (effect.Kind == EffectKind.Condition)
                 {
-                    string statusName = effect.Status != null ? effect.Status.Name : "status";
+                    string statusName = effect.Condition != null ? effect.Condition.Name : "condition";
 
                     sb.Append(" ").Append(statusName).Append(" (").Append(effect.Duration + ability.DurationBonus).Append(")");
                 }

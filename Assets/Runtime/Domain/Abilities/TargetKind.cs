@@ -5,7 +5,7 @@ namespace Tactics.Runtime.Domain.Abilities
         Enemy,
         Ally,
         Self,
-        Tile,
+        Cell,
         Area
     }
 }

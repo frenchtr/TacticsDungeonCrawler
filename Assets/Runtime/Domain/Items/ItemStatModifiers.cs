@@ -1,7 +1,7 @@
 namespace Tactics.Runtime.Domain.Items
 {
     /// <summary>
-    /// Stat bonuses granted by one item. Values add; they do not replace actor bases.
+    /// Stat bonuses granted by one item. Values add; they do not replace character bases.
     /// </summary>
     public sealed class ItemStatModifiers
     {

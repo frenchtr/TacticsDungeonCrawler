@@ -1,6 +1,6 @@
 using NUnit.Framework;
 using Tactics.Runtime.Application.Combat;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 
@@ -9,15 +9,15 @@ namespace Tactics.Tests.EditMode.Combat
     public class PresentationSnapshotTests
     {
         [Test]
-        public void GivenSpawnedHero_WhenSnapshotIsRead_ThenLiveHealthAndTemplateMatch()
+        public void GivenSpawnedCharacter_WhenSnapshotIsRead_ThenLiveHealthAndTemplateMatch()
         {
             // Given
             var world = new CombatTestWorld("slice1");
-            var warrior = world.Hero("brakka_s1");
+            var warrior = world.PartyMember("brakka_s1");
             warrior.SetHp(7);
 
             // When
-            ActorSnapshot snapshot = world.Session.Snapshot(warrior.Uid);
+            CharacterSnapshot snapshot = world.Session.Snapshot(warrior.Uid);
 
             // Then
             Assert.IsNotNull(snapshot);
@@ -26,7 +26,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(7, snapshot.Hp);
             Assert.AreEqual(warrior.MaxHp, snapshot.MaxHp);
             Assert.AreEqual(warrior.Cell, snapshot.Cell);
-            Assert.IsTrue(snapshot.IsHero);
+            Assert.IsTrue(snapshot.IsPartyMember);
             Assert.Greater(snapshot.Abilities.Count, 0);
             Assert.AreEqual("attack", snapshot.Abilities[0].TemplateId);
         }

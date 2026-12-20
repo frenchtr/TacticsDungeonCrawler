@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.EncounterTemplate
   id: slice1
   displayName: Goblin Scouts
-  type: Combat
+  type: Skirmish
   radius: 4
   rocks:
   - q: 0
@@ -27,25 +27,24 @@ MonoBehaviour:
     r: 2
   - q: 1
     r: -2
-  blocks: 0
-  statuses: 0
+  conditions: 0
   supports: 0
   passives: 0
   equipment: 0
   telegraphs: 0
   orbs: 0
-  builds: 0
-  heroes:
-  - actor: {fileID: 11400000, guid: 30ae1d5f558b9eb3fba30019d00a4307, type: 2}
+  loadouts: 0
+  partyMembers:
+  - character: {fileID: 11400000, guid: 30ae1d5f558b9eb3fba30019d00a4307, type: 2}
     x: -3
     z: 1
-  - actor: {fileID: 11400000, guid: ec3e7766beef11862b2b4f6e963914ec, type: 2}
+  - character: {fileID: 11400000, guid: ec3e7766beef11862b2b4f6e963914ec, type: 2}
     x: -3
     z: 2
   enemies:
-  - actor: {fileID: 11400000, guid: 05cac5b0a28b8972e95c97eb9cb51057, type: 2}
+  - character: {fileID: 11400000, guid: 05cac5b0a28b8972e95c97eb9cb51057, type: 2}
     x: 3
     z: -1
-  - actor: {fileID: 11400000, guid: 275789f626fecd1bfa3634c7ccd3801f, type: 2}
+  - character: {fileID: 11400000, guid: 275789f626fecd1bfa3634c7ccd3801f, type: 2}
     x: 3
     z: 1

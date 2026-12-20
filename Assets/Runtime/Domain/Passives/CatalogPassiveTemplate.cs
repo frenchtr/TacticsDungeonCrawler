@@ -1,5 +1,5 @@
 using Tactics.Runtime.Domain.Catalog;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Passives
 {
@@ -18,8 +18,8 @@ namespace Tactics.Runtime.Domain.Passives
         public float HealthThreshold { get; }
         public int OnKillActionPoints { get; }
         public int TurnStartHeal { get; }
-        public int FirstSpellDiscount { get; }
-        public IStatusTemplate[] BonusVsStatuses { get; }
+        public int FirstAbilityDiscount { get; }
+        public IConditionTemplate[] BonusVsConditions { get; }
         public float BonusMultiplier { get; }
 
         public CatalogPassiveTemplate(
@@ -33,8 +33,8 @@ namespace Tactics.Runtime.Domain.Passives
             float healthThreshold,
             int onKillActionPoints,
             int turnStartHeal,
-            int firstSpellDiscount,
-            IStatusTemplate[] bonusVsStatuses,
+            int firstAbilityDiscount,
+            IConditionTemplate[] bonusVsConditions,
             float bonusMultiplier)
         {
             this.Id = id ?? string.Empty;
@@ -47,8 +47,8 @@ namespace Tactics.Runtime.Domain.Passives
             this.HealthThreshold = healthThreshold;
             this.OnKillActionPoints = onKillActionPoints;
             this.TurnStartHeal = turnStartHeal;
-            this.FirstSpellDiscount = firstSpellDiscount;
-            this.BonusVsStatuses = TemplateLists.Copy(bonusVsStatuses);
+            this.FirstAbilityDiscount = firstAbilityDiscount;
+            this.BonusVsConditions = TemplateLists.Copy(bonusVsConditions);
             this.BonusMultiplier = bonusMultiplier;
         }
     }

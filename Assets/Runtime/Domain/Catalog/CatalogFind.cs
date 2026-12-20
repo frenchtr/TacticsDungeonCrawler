@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Passives;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Catalog
 {
@@ -14,9 +14,9 @@ namespace Tactics.Runtime.Domain.Catalog
     /// </summary>
     public static class CatalogFind
     {
-        public static IActorTemplate Actor(IGameCatalog catalog, string id)
+        public static ICharacterTemplate Character(IGameCatalog catalog, string id)
         {
-            return Find(catalog != null ? catalog.ActorTemplates : null, id, template => template.Id);
+            return Find(catalog != null ? catalog.CharacterTemplates : null, id, template => template.Id);
         }
 
         public static IAbilityTemplate Ability(IGameCatalog catalog, string id)
@@ -29,9 +29,9 @@ namespace Tactics.Runtime.Domain.Catalog
             return Find(catalog != null ? catalog.ItemTemplates : null, id, template => template.Id);
         }
 
-        public static IStatusTemplate Status(IGameCatalog catalog, string id)
+        public static IConditionTemplate Condition(IGameCatalog catalog, string id)
         {
-            return Find(catalog != null ? catalog.StatusTemplates : null, id, template => template.Id);
+            return Find(catalog != null ? catalog.ConditionTemplates : null, id, template => template.Id);
         }
 
         public static IEncounterTemplate Encounter(IGameCatalog catalog, string id)

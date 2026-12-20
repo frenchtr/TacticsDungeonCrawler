@@ -5,7 +5,7 @@ using Tactics.Runtime.Domain.Orbs;
 namespace Tactics.Runtime.Domain.Items
 {
     /// <summary>
-    /// Prepared Passive Orb item slots. PartyLoadout assigns Passive Orb templates.
+    /// Prepared Passive Orb item slots. Party equips Passive Orb templates.
     /// </summary>
     public sealed class PassiveItemLoadout
     {
@@ -15,7 +15,7 @@ namespace Tactics.Runtime.Domain.Items
 
         public IReadOnlyList<Item> PassiveItems => this.passiveItems;
 
-        public CompatibilityResult TryAssign(Item passiveItem)
+        public CompatibilityResult TryEquip(Item passiveItem)
         {
             if (passiveItem == null)
             {
@@ -36,7 +36,7 @@ namespace Tactics.Runtime.Domain.Items
             {
                 if (TemplateIdentity<IItemTemplate>.Same(this.passiveItems[i].Template, passiveItem.Template))
                 {
-                    return CompatibilityResult.Incompatible(passiveItem.Name + " is already assigned.");
+                    return CompatibilityResult.Incompatible(passiveItem.Name + " is already equipped.");
                 }
             }
 
@@ -44,7 +44,7 @@ namespace Tactics.Runtime.Domain.Items
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryUnassign(IItemTemplate passiveItem, out Item removed)
+        public CompatibilityResult TryUnequip(IItemTemplate passiveItem, out Item removed)
         {
             removed = null;
             for (int i = 0; i < this.passiveItems.Count; i++)

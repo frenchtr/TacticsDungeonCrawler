@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7a22892a995ed779907c447a335824f, type: 3}
   m_Name: GameCatalogAsset
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.GameCatalogAsset
-  actors:
+  characters:
   - {fileID: 11400000, guid: 30ae1d5f558b9eb3fba30019d00a4307, type: 2}
   - {fileID: 11400000, guid: ec3e7766beef11862b2b4f6e963914ec, type: 2}
   - {fileID: 11400000, guid: b03765f401ab97c77a88bdfe4ec75205, type: 2}
@@ -165,7 +165,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7039eca24f6710d86b49b3dd803611c9, type: 2}
   - {fileID: 11400000, guid: 5aca93eefc879bde686a81f6c5061ac8, type: 2}
   - {fileID: 11400000, guid: 93bdfdcdb89a83d64bd252f92ef0fab6, type: 2}
-  statuses:
+  conditions:
   - {fileID: 11400000, guid: 4697abd6b64a091098e57a00a3f153ef, type: 2}
   - {fileID: 11400000, guid: e980f7735be5ad3a19f348c022596170, type: 2}
   - {fileID: 11400000, guid: 4445cca2fd6957159a8322cb41edf9c6, type: 2}
@@ -270,3 +270,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a247b5a86640487949a3e405de193dfa, type: 2}
   - {fileID: 11400000, guid: 099073b1fe18fe574a87575eea57ffe8, type: 2}
   - {fileID: 11400000, guid: 5aed8a603bb336c9c9d5c2c616d46be9, type: 2}
+  - {fileID: 11400000, guid: 3f8a1c6d9e2b47a0b5c8d1e4f7a0b3c6, type: 2}

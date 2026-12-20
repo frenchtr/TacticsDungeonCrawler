@@ -1,7 +1,8 @@
 using System;
 using Tactics.Runtime.Domain.Passives;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Conditions;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Tactics.Runtime.Presentation.Content
 {
@@ -22,8 +23,10 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private float healthThreshold;
         [SerializeField] private int onKillActionPoints;
         [SerializeField] private int turnStartHeal;
-        [SerializeField] private int firstSpellDiscount;
-        [SerializeField] private StatusTemplate[] bonusVsStatuses;
+        [FormerlySerializedAs("firstSpellDiscount")]
+        [SerializeField] private int firstAbilityDiscount;
+        [FormerlySerializedAs("bonusVsStatuses")]
+        [SerializeField] private ConditionTemplate[] bonusVsConditions;
         [SerializeField] private float bonusMultiplier = 1f;
 
         [Header("Effects")]
@@ -39,8 +42,8 @@ namespace Tactics.Runtime.Presentation.Content
         public float HealthThreshold => this.healthThreshold;
         public int OnKillActionPoints => this.onKillActionPoints;
         public int TurnStartHeal => this.turnStartHeal;
-        public int FirstSpellDiscount => this.firstSpellDiscount;
-        public IStatusTemplate[] BonusVsStatuses => this.CopyStatuses();
+        public int FirstAbilityDiscount => this.firstAbilityDiscount;
+        public IConditionTemplate[] BonusVsConditions => this.CopyConditions();
         public float BonusMultiplier => this.bonusMultiplier;
         public Sprite Icon => this.icon;
 
@@ -56,28 +59,28 @@ namespace Tactics.Runtime.Presentation.Content
             this.healthThreshold = template.HealthThreshold;
             this.onKillActionPoints = template.OnKillActionPoints;
             this.turnStartHeal = template.TurnStartHeal;
-            this.firstSpellDiscount = template.FirstSpellDiscount;
+            this.firstAbilityDiscount = template.FirstAbilityDiscount;
             this.bonusMultiplier = template.BonusMultiplier;
             this.effects = effectAssets ?? Array.Empty<EffectTemplate>();
             this.icon = iconSprite;
         }
 
-        public void SetBonusVsStatuses(StatusTemplate[] statuses)
+        public void SetBonusVsConditions(ConditionTemplate[] conditions)
         {
-            this.bonusVsStatuses = statuses ?? Array.Empty<StatusTemplate>();
+            this.bonusVsConditions = conditions ?? Array.Empty<ConditionTemplate>();
         }
 
-        private IStatusTemplate[] CopyStatuses()
+        private IConditionTemplate[] CopyConditions()
         {
-            if (this.bonusVsStatuses == null || this.bonusVsStatuses.Length == 0)
+            if (this.bonusVsConditions == null || this.bonusVsConditions.Length == 0)
             {
-                return Array.Empty<IStatusTemplate>();
+                return Array.Empty<IConditionTemplate>();
             }
 
-            var copy = new IStatusTemplate[this.bonusVsStatuses.Length];
-            for (int i = 0; i < this.bonusVsStatuses.Length; i++)
+            var copy = new IConditionTemplate[this.bonusVsConditions.Length];
+            for (int i = 0; i < this.bonusVsConditions.Length; i++)
             {
-                copy[i] = this.bonusVsStatuses[i];
+                copy[i] = this.bonusVsConditions[i];
             }
 
             return copy;

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Application.Combat;
-using Tactics.Runtime.Domain.Actors;
-using Tactics.Runtime.Domain.Builds;
+using Tactics.Runtime.Domain.Characters;
+using Tactics.Runtime.Domain.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Orbs;
@@ -22,7 +22,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
         }
 
-        public CombatTestWorld(string encounterId, GameCatalog catalog, PartyOrbLoadout orbLoadout, PartyLoadout partyLoadout)
+        public CombatTestWorld(string encounterId, GameCatalog catalog, PartyOrbLoadout orbLoadout, Party partyLoadout)
         {
             this.Session = new CombatSession(
                 CatalogFind.Encounter(catalog, encounterId),
@@ -35,72 +35,72 @@ namespace Tactics.Tests.EditMode.Combat
             this.Session.Build();
         }
 
-        public Actor Hero(string defId)
+        public Character PartyMember(string defId)
         {
-            foreach (int uid in this.Session.HeroUids)
+            foreach (int uid in this.Session.PartyMemberUids)
             {
-                Actor unit = this.Session.Units[uid];
-                if (unit.TemplateId == defId)
+                Character character = this.Session.Characters[uid];
+                if (character.TemplateId == defId)
                 {
-                    return unit;
+                    return character;
                 }
             }
 
             return null;
         }
 
-        public Actor Enemy(string defId)
+        public Character Enemy(string defId)
         {
             foreach (int uid in this.Session.EnemyUids)
             {
-                Actor unit = this.Session.Units[uid];
-                if (unit.TemplateId == defId)
+                Character character = this.Session.Characters[uid];
+                if (character.TemplateId == defId)
                 {
-                    return unit;
+                    return character;
                 }
             }
 
             return null;
         }
 
-        public List<Actor> Enemies(string defId)
+        public List<Character> Enemies(string defId)
         {
-            var list = new List<Actor>();
+            var list = new List<Character>();
             foreach (int uid in this.Session.EnemyUids)
             {
-                Actor unit = this.Session.Units[uid];
-                if (unit.TemplateId == defId)
+                Character character = this.Session.Characters[uid];
+                if (character.TemplateId == defId)
                 {
-                    list.Add(unit);
+                    list.Add(character);
                 }
             }
 
             return list;
         }
 
-        public void Place(Actor unit, HexCoord cell)
+        public void Place(Character character, CellCoord cell)
         {
-            this.Session.Board.Remove(unit.Uid);
-            unit.SetCell(cell);
-            this.Session.Board.Register(unit);
+            this.Session.Grid.Remove(character.Uid);
+            character.SetCell(cell);
+            this.Session.Grid.Register(character);
         }
 
-        public void Ready(Actor unit)
+        public void Ready(Character character)
         {
-            unit.SetActionPoints(unit.MaxAp);
-            unit.MovedThisTurn = 0;
-            unit.IsDone = false;
-            for (int i = 0; i < unit.Abilities.Count; i++)
+            character.SetActionPoints(character.MaxAp);
+            character.MovedThisTurn = 0;
+            character.IsDone = false;
+            for (int i = 0; i < character.Abilities.Count; i++)
             {
-                unit.Abilities[i].SetRemainingCooldown(0);
+                character.Abilities[i].SetRemainingCooldown(0);
             }
         }
 
-        public int AbilityIndex(Actor unit, string abilityId)
+        public int AbilityIndex(Character character, string abilityId)
         {
-            for (int i = 0; i < unit.Abilities.Count; i++)
+            for (int i = 0; i < character.Abilities.Count; i++)
             {
-                if (unit.Abilities[i].TemplateId == abilityId)
+                if (character.Abilities[i].TemplateId == abilityId)
                 {
                     return i;
                 }

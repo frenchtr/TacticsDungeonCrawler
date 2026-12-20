@@ -74,7 +74,7 @@ namespace Tactics.Runtime.Domain.Orbs
 
             if (support.SupportRequiresRepeatableEffects && !HasRepeatableEffects(ability))
             {
-                return CompatibilityResult.Incompatible($"{support.Name} can only modify abilities that apply damage, healing, or statuses.");
+                return CompatibilityResult.Incompatible($"{support.Name} can only modify abilities that apply damage, healing, or conditions.");
             }
 
             return CompatibilityResult.Compatible();
@@ -103,7 +103,7 @@ namespace Tactics.Runtime.Domain.Orbs
         {
             return HasEffect(ability, EffectKind.Damage)
                 || HasEffect(ability, EffectKind.Heal)
-                || HasEffect(ability, EffectKind.Status);
+                || HasEffect(ability, EffectKind.Condition);
         }
     }
 }

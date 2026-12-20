@@ -4,7 +4,7 @@ namespace Tactics.Runtime.Domain.Effects
     {
         Damage,
         Heal,
-        Status,
+        Condition,
         Teleport,
         GainAP
     }

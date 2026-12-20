@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Tactics.Runtime.Presentation.Content
 {
     /// <summary>
-    /// Serializable ability grant stored on an actor template.
+    /// Serializable ability grant stored on an character template.
     /// </summary>
     [Serializable]
     public sealed class AbilityLoadoutData : IAbilityLoadout

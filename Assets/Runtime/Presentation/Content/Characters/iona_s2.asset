@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2b148fe1ac37984da6b827e977f97b9, type: 3}
+  m_Name: iona_s2
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.CharacterTemplate
+  id: iona_s2
+  displayName: Iona
+  className: Cleric
+  roles: Healer / Support
+  ai: 
+  isPartyMember: 1
+  color:
+    r: 0.9098039
+    g: 0.77254903
+    b: 0.3529412
+    a: 1
+  bodyScale: 1
+  portrait: {fileID: 2800000, guid: 675e3048d7b8a1a46acf1fa92354afa2, type: 3}
+  prefab: {fileID: 985535980651592532, guid: 99d92340a4fac48fa8934e752e3ebde1, type: 3}
+  baseHp: 0
+  str: 3
+  dex: 2
+  intel: 6
+  con: 5
+  wis: 6
+  armor: 1
+  moveRange: 4
+  initiative: 2
+  attackRange: 1
+  equipment: []
+  passives: []
+  startingAbilityOrbs: []
+  abilities:
+  - ability: {fileID: 11400000, guid: d92d7aa74dca47edbb52384bd2928bdd, type: 2}
+    supports: []
+  - ability: {fileID: 11400000, guid: f6b896667512a94859df206f537a5505, type: 2}
+    supports: []

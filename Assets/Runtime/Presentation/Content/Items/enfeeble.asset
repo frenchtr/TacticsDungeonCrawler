@@ -40,7 +40,7 @@ MonoBehaviour:
   perkDescription: Hits apply Weakened
   perkRequires:
   - attack
-  - spell
+  - ability
   perkAbilityActionPoints: 0
   perkRange: 0
   perkAreaRadius: 0
@@ -52,11 +52,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 417d8e54a7992ef8899aa9c47332e58a, type: 2}
   useEffects: []
   grantedAbility: {fileID: 0}
-  maxSupportSockets: 0
+  maxLinkedSupportOrbs: 0
   passive: {fileID: 0}
   supportRequiresAnyTags:
   - attack
-  - spell
+  - ability
   supportRequiresAllTags: []
   supportForbidsTags: []
   supportRequiresArea: 0

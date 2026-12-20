@@ -8,24 +8,24 @@ namespace Tactics.Tests.EditMode.Combat
     public class EnemyPlannerTests
     {
         [Test]
-        public void GivenWoundedAndHealthyHeroes_WhenSkirmisherPlans_ThenItTargetsTheWoundedHero()
+        public void GivenWoundedAndHealthyPartyMembers_WhenSkirmisherPlans_ThenItTargetsTheWoundedPartyMember()
         {
             // Given
             var world = new CombatTestWorld("slice2a");
             var skirmisher = world.Enemy("skirmisher");
-            var warrior = world.Hero("brakka_s2");
-            var mage = world.Hero("orin_s2");
-            world.Place(skirmisher, new HexCoord(0, 0));
-            world.Place(warrior, new HexCoord(1, 0));
-            world.Place(mage, new HexCoord(-1, 0));
-            world.Place(world.Hero("iona_s2"), new HexCoord(-2, 2));
-            world.Place(world.Hero("vex_s2"), new HexCoord(-2, -2));
-            world.Place(world.Enemy("bruiser"), new HexCoord(3, 2));
-            world.Place(world.Enemies("skirmisher")[1], new HexCoord(3, -2));
+            var warrior = world.PartyMember("brakka_s2");
+            var mage = world.PartyMember("orin_s2");
+            world.Place(skirmisher, new CellCoord(0, 0));
+            world.Place(warrior, new CellCoord(1, 0));
+            world.Place(mage, new CellCoord(-1, 0));
+            world.Place(world.PartyMember("iona_s2"), new CellCoord(-2, 2));
+            world.Place(world.PartyMember("vex_s2"), new CellCoord(-2, -2));
+            world.Place(world.Enemy("bruiser"), new CellCoord(3, 2));
+            world.Place(world.Enemies("skirmisher")[1], new CellCoord(3, -2));
             world.Ready(skirmisher);
             warrior.SetHp(warrior.MaxHp);
             mage.SetHp(4);
-            var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
+            var planner = new EnemyPlanner(world.Session.Grid, world.Session.Actions, world.Session.Characters);
 
             // When
             var plan = planner.MakePlan(skirmisher.Uid);
@@ -36,20 +36,20 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenClusteredHeroes_WhenCasterPlans_ThenItPrefersTheAreaBurst()
+        public void GivenClusteredPartyMembers_WhenCasterPlans_ThenItPrefersTheAreaBurst()
         {
             // Given
             var world = new CombatTestWorld("slice2b");
             var caster = world.Enemy("caster");
-            world.Place(caster, new HexCoord(4, -1));
-            world.Place(world.Hero("brakka_s2"), new HexCoord(1, -1));
-            world.Place(world.Hero("iona_s2"), new HexCoord(1, 0));
-            world.Place(world.Hero("vex_s2"), new HexCoord(2, -1));
-            world.Place(world.Hero("orin_s2"), new HexCoord(-3, 2));
-            world.Place(world.Enemy("bruiser"), new HexCoord(4, -3));
-            world.Place(world.Enemy("skirmisher"), new HexCoord(3, 2));
+            world.Place(caster, new CellCoord(4, -1));
+            world.Place(world.PartyMember("brakka_s2"), new CellCoord(1, -1));
+            world.Place(world.PartyMember("iona_s2"), new CellCoord(1, 0));
+            world.Place(world.PartyMember("vex_s2"), new CellCoord(2, -1));
+            world.Place(world.PartyMember("orin_s2"), new CellCoord(-3, 2));
+            world.Place(world.Enemy("bruiser"), new CellCoord(4, -3));
+            world.Place(world.Enemy("skirmisher"), new CellCoord(3, 2));
             world.Ready(caster);
-            var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
+            var planner = new EnemyPlanner(world.Session.Grid, world.Session.Actions, world.Session.Characters);
 
             // When
             var plan = planner.MakePlan(caster.Uid);
@@ -60,20 +60,20 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenSeparatedHeroes_WhenCasterPlans_ThenItPrefersTheSingleTargetBolt()
+        public void GivenSeparatedPartyMembers_WhenCasterPlans_ThenItPrefersTheSingleTargetBolt()
         {
             // Given
             var world = new CombatTestWorld("slice2b");
             var caster = world.Enemy("caster");
-            world.Place(caster, new HexCoord(4, -4));
-            world.Place(world.Hero("brakka_s2"), new HexCoord(0, -4));
-            world.Place(world.Hero("iona_s2"), new HexCoord(-4, 3));
-            world.Place(world.Hero("vex_s2"), new HexCoord(-4, 1));
-            world.Place(world.Hero("orin_s2"), new HexCoord(-2, 4));
-            world.Place(world.Enemy("bruiser"), new HexCoord(3, 2));
-            world.Place(world.Enemy("skirmisher"), new HexCoord(4, 2));
+            world.Place(caster, new CellCoord(4, -4));
+            world.Place(world.PartyMember("brakka_s2"), new CellCoord(0, -4));
+            world.Place(world.PartyMember("iona_s2"), new CellCoord(-4, 3));
+            world.Place(world.PartyMember("vex_s2"), new CellCoord(-4, 1));
+            world.Place(world.PartyMember("orin_s2"), new CellCoord(-2, 4));
+            world.Place(world.Enemy("bruiser"), new CellCoord(3, 2));
+            world.Place(world.Enemy("skirmisher"), new CellCoord(4, 2));
             world.Ready(caster);
-            var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
+            var planner = new EnemyPlanner(world.Session.Grid, world.Session.Actions, world.Session.Characters);
 
             // When
             var plan = planner.MakePlan(caster.Uid);
@@ -84,26 +84,26 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenTauntedBruiser_WhenPlanning_ThenOnlyTheTauntingHeroIsTargeted()
+        public void GivenTauntedBruiser_WhenPlanning_ThenOnlyTheTauntingPartyMemberIsTargeted()
         {
             // Given
             var world = new CombatTestWorld("slice2a");
             var bruiser = world.Enemy("bruiser");
-            var warrior = world.Hero("brakka_s2");
-            var mage = world.Hero("orin_s2");
-            world.Place(bruiser, new HexCoord(0, 0));
-            world.Place(warrior, new HexCoord(1, 0));
-            world.Place(mage, new HexCoord(-1, 0));
-            world.Place(world.Hero("iona_s2"), new HexCoord(-2, 2));
-            world.Place(world.Hero("vex_s2"), new HexCoord(-2, -2));
-            world.Place(world.Enemies("skirmisher")[0], new HexCoord(3, 2));
-            world.Place(world.Enemies("skirmisher")[1], new HexCoord(3, -2));
+            var warrior = world.PartyMember("brakka_s2");
+            var mage = world.PartyMember("orin_s2");
+            world.Place(bruiser, new CellCoord(0, 0));
+            world.Place(warrior, new CellCoord(1, 0));
+            world.Place(mage, new CellCoord(-1, 0));
+            world.Place(world.PartyMember("iona_s2"), new CellCoord(-2, 2));
+            world.Place(world.PartyMember("vex_s2"), new CellCoord(-2, -2));
+            world.Place(world.Enemies("skirmisher")[0], new CellCoord(3, 2));
+            world.Place(world.Enemies("skirmisher")[1], new CellCoord(3, -2));
             world.Ready(bruiser);
             mage.SetHp(3);
-            bruiser.AddStatus(CatalogFind.Status(world.Session.Catalog, "taunt"), 1, 0, warrior.Uid);
+            bruiser.AddCondition(CatalogFind.Condition(world.Session.Catalog, "taunt"), 1, 0, warrior.Uid);
             bruiser.BeginTurn(true);
             world.Ready(bruiser);
-            var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
+            var planner = new EnemyPlanner(world.Session.Grid, world.Session.Actions, world.Session.Characters);
 
             // When
             var plan = planner.MakePlan(bruiser.Uid);
@@ -120,7 +120,7 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("slice1");
             var archer = world.Enemy("archer");
             world.Ready(archer);
-            var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
+            var planner = new EnemyPlanner(world.Session.Grid, world.Session.Actions, world.Session.Characters);
 
             // When
             var plan = planner.MakePlan(archer.Uid);

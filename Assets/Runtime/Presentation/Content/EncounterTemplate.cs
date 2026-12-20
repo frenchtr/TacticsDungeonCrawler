@@ -2,6 +2,7 @@ using System;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Tactics.Runtime.Presentation.Content
 {
@@ -13,38 +14,39 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private string displayName;
         [SerializeField] private string type;
 
-        [Header("Board")]
+        [Header("Grid")]
         [SerializeField] private int radius;
-        [SerializeField] private HexCoordData[] rocks;
+        [SerializeField] private CellCoordData[] rocks;
 
         [Header("Features")]
-        [SerializeField] private bool blocks;
-        [SerializeField] private bool statuses;
+        [FormerlySerializedAs("statuses")]
+        [SerializeField] private bool conditions;
         [SerializeField] private bool supports;
         [SerializeField] private bool passives;
         [SerializeField] private bool equipment;
         [SerializeField] private bool telegraphs;
         [SerializeField] private bool orbs;
-        [SerializeField] private bool builds;
+        [FormerlySerializedAs("builds")]
+        [SerializeField] private bool loadouts;
 
         [Header("Spawns")]
-        [SerializeField] private EncounterSpawnData[] heroes;
+        [FormerlySerializedAs("heroes")]
+        [SerializeField] private EncounterSpawnData[] partyMembers;
         [SerializeField] private EncounterSpawnData[] enemies;
 
         public string Id => this.id;
         public string Name => this.displayName;
         public string Type => this.type;
         public int Radius => this.radius;
-        public bool Blocks => this.blocks;
-        public bool Statuses => this.statuses;
+        public bool Conditions => this.conditions;
         public bool Supports => this.supports;
         public bool Passives => this.passives;
         public bool Equipment => this.equipment;
         public bool Telegraphs => this.telegraphs;
         public bool Orbs => this.orbs;
-        public bool Builds => this.builds;
-        public HexCoord[] Rocks => CopyRocks(this.rocks);
-        public IEncounterSpawn[] Heroes => CopySpawns(this.heroes);
+        public bool Loadouts => this.loadouts;
+        public CellCoord[] Rocks => CopyRocks(this.rocks);
+        public IEncounterSpawn[] PartyMembers => CopySpawns(this.partyMembers);
         public IEncounterSpawn[] Enemies => CopySpawns(this.enemies);
 
         public void SetData(IEncounterTemplate template)
@@ -53,50 +55,49 @@ namespace Tactics.Runtime.Presentation.Content
             this.displayName = template.Name;
             this.type = template.Type;
             this.radius = template.Radius;
-            this.blocks = template.Blocks;
-            this.statuses = template.Statuses;
+            this.conditions = template.Conditions;
             this.supports = template.Supports;
             this.passives = template.Passives;
             this.equipment = template.Equipment;
             this.telegraphs = template.Telegraphs;
             this.orbs = template.Orbs;
-            this.builds = template.Builds;
+            this.loadouts = template.Loadouts;
             this.rocks = CopyRocks(template.Rocks);
         }
 
-        public void SetSpawns(EncounterSpawnData[] heroSpawns, EncounterSpawnData[] enemySpawns)
+        public void SetSpawns(EncounterSpawnData[] partyMemberSpawns, EncounterSpawnData[] enemySpawns)
         {
-            this.heroes = heroSpawns ?? Array.Empty<EncounterSpawnData>();
+            this.partyMembers = partyMemberSpawns ?? Array.Empty<EncounterSpawnData>();
             this.enemies = enemySpawns ?? Array.Empty<EncounterSpawnData>();
         }
 
-        private static HexCoord[] CopyRocks(HexCoordData[] source)
+        private static CellCoord[] CopyRocks(CellCoordData[] source)
         {
             if (source == null || source.Length == 0)
             {
-                return Array.Empty<HexCoord>();
+                return Array.Empty<CellCoord>();
             }
 
-            var copy = new HexCoord[source.Length];
+            var copy = new CellCoord[source.Length];
             for (int i = 0; i < source.Length; i++)
             {
-                copy[i] = source[i] == null ? HexCoord.None : source[i].ToHexCoord();
+                copy[i] = source[i] == null ? CellCoord.None : source[i].ToCellCoord();
             }
 
             return copy;
         }
 
-        private static HexCoordData[] CopyRocks(HexCoord[] source)
+        private static CellCoordData[] CopyRocks(CellCoord[] source)
         {
             if (source == null || source.Length == 0)
             {
-                return Array.Empty<HexCoordData>();
+                return Array.Empty<CellCoordData>();
             }
 
-            var copy = new HexCoordData[source.Length];
+            var copy = new CellCoordData[source.Length];
             for (int i = 0; i < source.Length; i++)
             {
-                copy[i] = new HexCoordData(source[i].q, source[i].r);
+                copy[i] = new CellCoordData(source[i].q, source[i].r);
             }
 
             return copy;

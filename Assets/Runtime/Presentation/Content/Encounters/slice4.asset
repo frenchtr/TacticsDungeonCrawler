@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.EncounterTemplate
   id: slice4
   displayName: Buildcraft Ambush
-  type: Combat
+  type: Skirmish
   radius: 5
   rocks:
   - q: 0
@@ -23,34 +23,33 @@ MonoBehaviour:
     r: 1
   - q: 1
     r: -2
-  blocks: 0
-  statuses: 1
+  conditions: 1
   supports: 0
   passives: 1
   equipment: 1
   telegraphs: 0
   orbs: 1
-  builds: 1
-  heroes:
-  - actor: {fileID: 11400000, guid: 22e96d500e33dd2228c82fa32767e85b, type: 2}
+  loadouts: 1
+  partyMembers:
+  - character: {fileID: 11400000, guid: 22e96d500e33dd2228c82fa32767e85b, type: 2}
     x: -4
     z: 1
-  - actor: {fileID: 11400000, guid: 16b26887a7193be66a3a0d00fe129eb5, type: 2}
+  - character: {fileID: 11400000, guid: 16b26887a7193be66a3a0d00fe129eb5, type: 2}
     x: -4
     z: 2
-  - actor: {fileID: 11400000, guid: 9319aeeb1285b53d5a1ddc96b77f1705, type: 2}
+  - character: {fileID: 11400000, guid: 9319aeeb1285b53d5a1ddc96b77f1705, type: 2}
     x: -3
     z: 0
-  - actor: {fileID: 11400000, guid: e712f1299644b1ff18ec152a16acd2e1, type: 2}
+  - character: {fileID: 11400000, guid: e712f1299644b1ff18ec152a16acd2e1, type: 2}
     x: -3
     z: 3
   enemies:
-  - actor: {fileID: 11400000, guid: 79e0c3df4fe3edf6589ba85aecb27742, type: 2}
+  - character: {fileID: 11400000, guid: 79e0c3df4fe3edf6589ba85aecb27742, type: 2}
     x: 3
     z: 0
-  - actor: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
+  - character: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
     x: 4
     z: -2
-  - actor: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
+  - character: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
     x: 3
     z: 2

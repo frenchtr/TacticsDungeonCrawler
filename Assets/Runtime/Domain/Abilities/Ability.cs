@@ -244,7 +244,7 @@ namespace Tactics.Runtime.Domain.Abilities
                 current.Duration,
                 current.Amount,
                 stat,
-                current.Status);
+                current.Condition);
         }
 
         /// <summary>

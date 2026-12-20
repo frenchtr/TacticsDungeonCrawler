@@ -7,8 +7,8 @@ namespace Tactics.Runtime.Domain.Effects
     {
         OnAbilityHit,
         OnItemUse,
-        OnStatusTick,
-        OnStatusApply,
+        OnConditionTick,
+        OnConditionApply,
         OnTurnStart,
         OnEquip,
         OnDamageReceived,

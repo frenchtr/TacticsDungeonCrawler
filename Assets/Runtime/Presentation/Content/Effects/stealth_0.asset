@@ -19,4 +19,4 @@ MonoBehaviour:
   duration: 2
   amount: 0
   stat: 0
-  status: {fileID: 11400000, guid: f045463bce2cb93408dc9030e0ff4a36, type: 2}
+  condition: {fileID: 11400000, guid: f045463bce2cb93408dc9030e0ff4a36, type: 2}

@@ -1,7 +1,8 @@
 using System;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Encounters;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Tactics.Runtime.Presentation.Content
 {
@@ -11,11 +12,12 @@ namespace Tactics.Runtime.Presentation.Content
     [Serializable]
     public sealed class EncounterSpawnData : IEncounterSpawn
     {
-        [SerializeField] private ActorTemplate actor;
+        [FormerlySerializedAs("actor")]
+        [SerializeField] private CharacterTemplate character;
         [SerializeField] private int x;
         [SerializeField] private int z;
 
-        public IActorTemplate Actor => this.actor;
+        public ICharacterTemplate Character => this.character;
         public int X => this.x;
         public int Z => this.z;
 
@@ -23,9 +25,9 @@ namespace Tactics.Runtime.Presentation.Content
         {
         }
 
-        public EncounterSpawnData(ActorTemplate actor, int x, int z)
+        public EncounterSpawnData(CharacterTemplate character, int x, int z)
         {
-            this.actor = actor;
+            this.character = character;
             this.x = x;
             this.z = z;
         }

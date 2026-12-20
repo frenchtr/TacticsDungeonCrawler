@@ -15,7 +15,7 @@ MonoBehaviour:
   id: lingering
   displayName: Lingering
   slot: support
-  description: Statuses last 1 turn longer
+  description: Conditions last 1 turn longer
   icon: {fileID: 0}
   str: 0
   dex: 0
@@ -37,7 +37,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Lingering
-  perkDescription: Statuses last 1 turn longer
+  perkDescription: Conditions last 1 turn longer
   perkRequires:
   - control
   - buff
@@ -51,7 +51,7 @@ MonoBehaviour:
   perkEffects: []
   useEffects: []
   grantedAbility: {fileID: 0}
-  maxSupportSockets: 0
+  maxLinkedSupportOrbs: 0
   passive: {fileID: 0}
   supportRequiresAnyTags:
   - control

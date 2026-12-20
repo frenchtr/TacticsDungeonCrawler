@@ -15,7 +15,7 @@ MonoBehaviour:
   id: orb_firebolt
   displayName: Firebolt Orb
   slot: ability
-  description: Grants Firebolt, a single-target fire spell.
+  description: Grants Firebolt, a single-target fire Ability.
   icon: {fileID: 0}
   str: 0
   dex: 0
@@ -49,7 +49,7 @@ MonoBehaviour:
   perkEffects: []
   useEffects: []
   grantedAbility: {fileID: 11400000, guid: be38c33e9dd239012ad9465644c10cff, type: 2}
-  maxSupportSockets: 4
+  maxLinkedSupportOrbs: 4
   passive: {fileID: 0}
   supportRequiresAnyTags: []
   supportRequiresAllTags: []

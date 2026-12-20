@@ -7,6 +7,6 @@ namespace Tactics.Runtime.Domain.Combat
         public bool isOk;
         public string fail = "";
         public int uid;
-        public List<HexCoord> path = new List<HexCoord>();
+        public List<CellCoord> path = new List<CellCoord>();
     }
 }
