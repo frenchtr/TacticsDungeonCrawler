@@ -176,6 +176,16 @@ namespace Tactics.Runtime.Domain.Entities
             return dealt;
         }
 
+        public void TrueDamage(int amount)
+        {
+            if (!this.IsAlive || amount <= 0)
+            {
+                return;
+            }
+
+            this.SetHp(this.Hp - amount);
+        }
+
         public int HealBy(int amount)
         {
             int before = this.Hp;
@@ -264,6 +274,7 @@ namespace Tactics.Runtime.Domain.Entities
             EffectResolver resolver,
             System.Action<Status, int> applyCompatibilityTickDamage)
         {
+            this.statusRuntime.BindTickDamage(this.statuses, resolver);
             return this.statusRuntime.Tick(this.statuses, this, source, resolver, applyCompatibilityTickDamage);
         }
 

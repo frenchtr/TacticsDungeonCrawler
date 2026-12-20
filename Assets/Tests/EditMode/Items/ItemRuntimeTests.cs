@@ -235,10 +235,13 @@ namespace Tactics.Tests.EditMode.Items
             Assert.AreEqual(EquipmentPerkKind.AfterHealBonus, band.PerkKind);
             Assert.AreEqual(3, band.Perk.Amount);
             Assert.AreEqual(1, band.Perk.ActionPoints);
-            Assert.AreEqual(1, afterHeal.Count);
+            Assert.AreEqual(2, afterHeal.Count);
             Assert.AreEqual(EffectKind.Heal, afterHeal[0].Kind);
             Assert.AreEqual(3, afterHeal[0].Amount);
+            Assert.AreEqual(EffectKind.GainAP, afterHeal[1].Kind);
+            Assert.AreEqual(1, afterHeal[1].Amount);
             Assert.IsTrue(catalog.EffectTemplates.ContainsKey("focus_band:after-heal"));
+            Assert.IsTrue(catalog.EffectTemplates.ContainsKey("focus_band:after-heal-ap"));
             Assert.AreEqual(0, band.GetTriggeredEffects(EffectTrigger.OnAbilityHit).Count);
         }
 

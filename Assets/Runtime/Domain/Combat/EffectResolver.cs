@@ -242,6 +242,12 @@ namespace Tactics.Runtime.Domain.Combat
                 throw new ArgumentNullException("Damage resolution requires a definition and context.");
             }
 
+            if (context.Trigger == EffectTrigger.OnStatusTick)
+            {
+                this.ApplyStatusTickDamage(definition, context);
+                return;
+            }
+
             if (context.TargetUnit != null)
             {
                 this.ApplyDamageToUnit(definition, context);
@@ -433,6 +439,36 @@ namespace Tactics.Runtime.Domain.Combat
         {
             IEffect effect = EffectFactory.Create(definition, this);
             effect.Apply(context);
+        }
+
+        private void ApplyStatusTickDamage(EffectDefinition definition, EffectContext context)
+        {
+            int amount = definition.Min;
+            Status status = context.Host as Status;
+            if (status != null && status.Stacks > 1)
+            {
+                amount *= status.Stacks;
+            }
+
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            if (context.TargetUnit != null)
+            {
+                if (context.TargetUnit.isAlive)
+                {
+                    context.TargetUnit.TrueDamage(amount);
+                }
+
+                return;
+            }
+
+            if (context.Target != null && context.Target.IsAlive)
+            {
+                context.Target.TrueDamage(amount);
+            }
         }
 
         private void ApplyDamageToUnit(EffectDefinition definition, EffectContext context)

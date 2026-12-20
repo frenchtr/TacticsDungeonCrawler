@@ -251,6 +251,42 @@ namespace Tactics.Tests.EditMode.Statuses
         }
 
         [Test]
+        public void GivenBurnWithBoundDamage_WhenUnitTurnBegins_ThenDotAppliesOnceThroughTheDamageStrategy()
+        {
+            // Given
+            UnitState bruiser = CreateEnemy();
+            int hpBefore = bruiser.hp;
+            bruiser.AddStatus("burn", 2, 0, 1);
+
+            // When
+            bool began = bruiser.BeginTurn(true);
+
+            // Then
+            Assert.IsTrue(began);
+            Assert.AreEqual(hpBefore - 3, bruiser.hp);
+            Assert.AreEqual(1, bruiser.ActiveStatuses()["burn"].TickEffects.Count);
+            Assert.IsInstanceOf<DamageEffect>(bruiser.ActiveStatuses()["burn"].TickEffects[0]);
+            Assert.AreEqual(1, bruiser.statuses["burn"].dur);
+        }
+
+        [Test]
+        public void GivenStackedBleed_WhenUnitTurnBegins_ThenDamageStrategyUsesStackCountOnce()
+        {
+            // Given
+            UnitState bruiser = CreateEnemy();
+            int hpBefore = bruiser.hp;
+            bruiser.AddStatus("bleed", 3, 0, 1);
+            bruiser.AddStatus("bleed", 3, 0, 1);
+
+            // When
+            bruiser.BeginTurn(true);
+
+            // Then
+            Assert.AreEqual(2, bruiser.ActiveStatuses()["bleed"].Stacks);
+            Assert.AreEqual(hpBefore - 4, bruiser.hp);
+        }
+
+        [Test]
         public void GivenTurnFlowUnitWithBurn_WhenTurnStarts_ThenStatusEntitiesTickOnThePlayPath()
         {
             // Given

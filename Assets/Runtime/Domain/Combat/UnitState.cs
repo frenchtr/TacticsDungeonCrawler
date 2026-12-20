@@ -75,6 +75,7 @@ namespace Tactics.Runtime.Domain.Combat
         private GameCatalog catalog;
         private CombatRules rules;
         private CombatRandom random;
+        private EncounterDef encounter;
         private float dmgScale = 1f;
         private float armorScale = 1f;
         private bool isFirstTurn = true;
@@ -89,6 +90,7 @@ namespace Tactics.Runtime.Domain.Combat
             this.rules = rules;
             this.catalog = catalog;
             this.random = random;
+            this.encounter = enc;
             this.maxAp = CombatMath.Max(1, rules.maxAp);
             this.armorScale = rules.armorScale;
             this.bodyScale = 1f;
@@ -474,11 +476,12 @@ namespace Tactics.Runtime.Domain.Combat
             this.tauntSourceUid = 0;
             if (useStatuses)
             {
+                EffectResolver resolver = this.CreateStatusEffectResolver();
+                this.statusRuntime.BindTickDamage(this.runtimeStatuses.Values, resolver);
                 StatusTickResult tick = this.statusRuntime.Tick(
                     this.runtimeStatuses,
-                    null,
-                    null,
-                    null,
+                    this,
+                    resolver,
                     (status, damage) =>
                     {
                         if (this.isAlive)
@@ -726,6 +729,16 @@ namespace Tactics.Runtime.Domain.Combat
             {
                 this.statuses.Remove(expired[i]);
             }
+        }
+
+        private EffectResolver CreateStatusEffectResolver()
+        {
+            if (this.catalog == null || this.encounter == null || this.random == null)
+            {
+                return null;
+            }
+
+            return new EffectResolver(this.encounter, this.catalog, this.random);
         }
 
         private void Float(string text, ColorRgba col)

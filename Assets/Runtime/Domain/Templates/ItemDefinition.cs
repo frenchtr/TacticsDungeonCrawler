@@ -228,6 +228,19 @@ namespace Tactics.Runtime.Domain.Templates
                     string.Empty));
             }
 
+            if (source.perkKind == EquipmentPerkKind.AfterHealBonus && source.perkAp > 0)
+            {
+                perkEffects.Add(new EffectDefinition(
+                    resolvedId + ":after-heal-ap",
+                    EffectKind.GainAP,
+                    0,
+                    0,
+                    0,
+                    source.perkAp,
+                    StatKind.None,
+                    string.Empty));
+            }
+
             bool isConsumable = source.IsConsumable;
             ItemKind kind = isConsumable ? ItemKind.Consumable : ItemKind.Equipment;
             ItemSlot itemSlot = ResolveItemSlot(source, isConsumable);
