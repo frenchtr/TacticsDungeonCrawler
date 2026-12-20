@@ -11,7 +11,7 @@ Any friend or foe who can take part in the game, in combat or out of it. Brakka,
 _Avoid_: Actor, Hero, Unit, NPC, combatant
 
 **Party**:
-All recruited allied **Characters**. The whole **Party** travels on an **Adventure**. Some members are Active and some are Reserve.
+All recruited allied **Characters**. The whole **Party** travels on an **Adventure**, and other allied **Characters**, such as an escort, may travel with it without being members. Some members are Active and some are Reserve.
 _Avoid_: Team, squad, company
 
 **Active**:
