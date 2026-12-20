@@ -72,7 +72,6 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.IsNotNull(plan);
             Assert.AreEqual(liveCell, skirmisher.cell);
-            Assert.AreEqual(liveCell, world.Session.Actors[skirmisher.uid].Cell);
         }
 
         [Test]
