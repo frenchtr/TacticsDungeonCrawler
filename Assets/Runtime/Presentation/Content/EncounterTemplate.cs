@@ -14,10 +14,6 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private string displayName;
         [SerializeField] private string type;
 
-        [Header("Grid")]
-        [SerializeField] private int radius;
-        [SerializeField] private CellCoordData[] rocks;
-
         [Header("Features")]
         [FormerlySerializedAs("statuses")]
         [SerializeField] private bool conditions;
@@ -37,7 +33,7 @@ namespace Tactics.Runtime.Presentation.Content
         public string Id => this.id;
         public string Name => this.displayName;
         public string Type => this.type;
-        public int Radius => this.radius;
+        public int Radius => 0;
         public bool Conditions => this.conditions;
         public bool Supports => this.supports;
         public bool Passives => this.passives;
@@ -45,7 +41,7 @@ namespace Tactics.Runtime.Presentation.Content
         public bool Telegraphs => this.telegraphs;
         public bool Orbs => this.orbs;
         public bool Loadouts => this.loadouts;
-        public CellCoord[] Rocks => CopyRocks(this.rocks);
+        public CellCoord[] Rocks => Array.Empty<CellCoord>();
         public IEncounterSpawn[] PartyMembers => CopySpawns(this.partyMembers);
         public IEncounterSpawn[] Enemies => CopySpawns(this.enemies);
 
@@ -54,7 +50,6 @@ namespace Tactics.Runtime.Presentation.Content
             this.id = template.Id;
             this.displayName = template.Name;
             this.type = template.Type;
-            this.radius = template.Radius;
             this.conditions = template.Conditions;
             this.supports = template.Supports;
             this.passives = template.Passives;
@@ -62,45 +57,12 @@ namespace Tactics.Runtime.Presentation.Content
             this.telegraphs = template.Telegraphs;
             this.orbs = template.Orbs;
             this.loadouts = template.Loadouts;
-            this.rocks = CopyRocks(template.Rocks);
         }
 
         public void SetSpawns(EncounterSpawnData[] partyMemberSpawns, EncounterSpawnData[] enemySpawns)
         {
             this.partyMembers = partyMemberSpawns ?? Array.Empty<EncounterSpawnData>();
             this.enemies = enemySpawns ?? Array.Empty<EncounterSpawnData>();
-        }
-
-        private static CellCoord[] CopyRocks(CellCoordData[] source)
-        {
-            if (source == null || source.Length == 0)
-            {
-                return Array.Empty<CellCoord>();
-            }
-
-            var copy = new CellCoord[source.Length];
-            for (int i = 0; i < source.Length; i++)
-            {
-                copy[i] = source[i] == null ? CellCoord.None : source[i].ToCellCoord();
-            }
-
-            return copy;
-        }
-
-        private static CellCoordData[] CopyRocks(CellCoord[] source)
-        {
-            if (source == null || source.Length == 0)
-            {
-                return Array.Empty<CellCoordData>();
-            }
-
-            var copy = new CellCoordData[source.Length];
-            for (int i = 0; i < source.Length; i++)
-            {
-                copy[i] = new CellCoordData(source[i].q, source[i].r);
-            }
-
-            return copy;
         }
 
         private static IEncounterSpawn[] CopySpawns(EncounterSpawnData[] source)

@@ -504,6 +504,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 809613172}
+  - component: {fileID: 809613173}
   m_Layer: 0
   m_Name: CombatSpace
   m_TagString: Untagged
@@ -537,8 +538,25 @@ Transform:
   - {fileID: 1882945031}
   - {fileID: 1871080257}
   - {fileID: 1014170398}
+  - {fileID: 934642199}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &809613173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 809613171}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83001e4d734143ffb9821d817def6763, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Combat.EncounterSpace
+  volume: {fileID: 934642198}
+  bakedGrid: {fileID: 11400000, guid: d43bceb14e328d640a2caf3b9a71d49d, type: 2}
+  unstandableOverrides: []
+  standableOverrides: []
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0
@@ -644,7 +662,7 @@ MonoBehaviour:
   floatingTextPrefab: {fileID: 349681451676465660, guid: 6a6368672290c445f93084408775b218, type: 3}
   sun: {fileID: 410087040}
   catalogAsset: {fileID: 11400000, guid: 0299ce78da7790a6a95bd2e6c13f4ca9, type: 2}
-  bakedGrid: {fileID: 11400000, guid: d43bceb14e328d640a2caf3b9a71d49d, type: 2}
+  encounterSpace: {fileID: 809613173}
   encounter: {fileID: 11400000, guid: ee4d8f9ef9f50777d8e362fcc799c0db, type: 2}
   showEncounterSelect: 1
   rules:
@@ -652,6 +670,7 @@ MonoBehaviour:
     apPerRound: 6
     maxAp: 6
     moveApPerCell: 1
+    difficultTerrainMoveCost: 2
     abilityCostScale: 1
     enemyStrength: 1
     partyMemberHealthScale: 1
@@ -781,12 +800,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 934642197}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 809613172}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1174791306
 GameObject:
@@ -2134,4 +2153,3 @@ SceneRoots:
   - {fileID: 901000002}
   - {fileID: 1463874795}
   - {fileID: 809613172}
-  - {fileID: 934642199}

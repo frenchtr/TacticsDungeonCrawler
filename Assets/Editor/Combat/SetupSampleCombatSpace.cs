@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Tactics.Editor.Combat
 {
     /// <summary>
-    /// Authors the SampleScene Combat room, Grid volume, Ground and Obstacle layers, and bake.
+    /// Authors the SampleScene Encounter space, Grid volume, Ground and Obstacle layers, Difficult Terrain, and bake.
     /// </summary>
     public static class SetupSampleCombatSpace
     {
@@ -33,20 +33,26 @@ namespace Tactics.Editor.Combat
                 throw new System.InvalidOperationException("SampleScene is missing CombatEncounter.");
             }
 
-            GameObject space = GameObject.Find("CombatSpace");
+            GameObject spaceObject = GameObject.Find("CombatSpace");
+            if (spaceObject == null)
+            {
+                spaceObject = new GameObject("CombatSpace");
+            }
+
+            EncounterSpace space = spaceObject.GetComponent<EncounterSpace>();
             if (space == null)
             {
-                space = new GameObject("CombatSpace");
+                space = spaceObject.AddComponent<EncounterSpace>();
             }
 
             Material floorMaterial = MakeMaterial(FloorMaterialPath, new Color(0.28f, 0.26f, 0.23f));
             Material wallMaterial = MakeMaterial(WallMaterialPath, new Color(0.18f, 0.16f, 0.14f));
             Material difficultTerrainMaterial = MakeMaterial(DifficultTerrainMaterialPath, new Color(0.42f, 0.32f, 0.16f));
-            EnsureFloor(space.transform, floorMaterial, groundLayer);
-            EnsureWalls(space.transform, wallMaterial, obstacleLayer);
-            EnsureObstacles(space.transform, wallMaterial, obstacleLayer);
-            EnsureDecorativePillar(space.transform, wallMaterial);
-            EnsureDifficultTerrain(space.transform, difficultTerrainMaterial);
+            EnsureFloor(spaceObject.transform, floorMaterial, groundLayer);
+            EnsureWalls(spaceObject.transform, wallMaterial, obstacleLayer);
+            EnsureObstacles(spaceObject.transform, wallMaterial, obstacleLayer);
+            EnsureDecorativePillar(spaceObject.transform, wallMaterial);
+            EnsureDifficultTerrain(spaceObject.transform, difficultTerrainMaterial);
 
             GridVolume volume = Object.FindAnyObjectByType<GridVolume>();
             if (volume == null)
@@ -55,6 +61,7 @@ namespace Tactics.Editor.Combat
                 volume = volumeObject.AddComponent<GridVolume>();
             }
 
+            volume.transform.SetParent(spaceObject.transform, true);
             volume.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             volume.SetSize(GridVolume.DefaultLength, GridVolume.DefaultWidth, GridVolume.DefaultHeight);
             volume.SetGroundLayers(1 << groundLayer);
@@ -68,6 +75,8 @@ namespace Tactics.Editor.Combat
             }
 
             volume.SetBakedGrid(bakedGrid);
+            space.SetVolume(volume);
+            space.SetBakedGrid(bakedGrid);
             bakedGrid = GridBaker.Bake(volume);
             if (!bakedGrid.HasCells)
             {
@@ -79,8 +88,16 @@ namespace Tactics.Editor.Combat
                 throw new System.InvalidOperationException("SampleScene bake produced no Difficult Terrain Cells.");
             }
 
+            if (bakedGrid.CopyObstacles().Length == 0)
+            {
+                throw new System.InvalidOperationException("SampleScene bake produced no Obstacle spaces.");
+            }
+
+            space.SetBakedGrid(bakedGrid);
+            EditorUtility.SetDirty(space);
+
             var encounterSo = new SerializedObject(encounter);
-            encounterSo.FindProperty("bakedGrid").objectReferenceValue = bakedGrid;
+            encounterSo.FindProperty("encounterSpace").objectReferenceValue = space;
             encounterSo.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(scene);

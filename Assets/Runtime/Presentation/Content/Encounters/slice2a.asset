@@ -15,14 +15,6 @@ MonoBehaviour:
   id: slice2a
   displayName: Tactical Introduction
   type: Skirmish
-  radius: 5
-  rocks:
-  - q: 0
-    r: -1
-  - q: 0
-    r: 1
-  - q: 1
-    r: -2
   conditions: 1
   supports: 0
   passives: 0

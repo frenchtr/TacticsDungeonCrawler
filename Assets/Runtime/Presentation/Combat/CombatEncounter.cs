@@ -7,7 +7,6 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Orbs;
-using Tactics.Runtime.Infrastructure.Rendering;
 using Tactics.Runtime.Presentation.Cameras;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Hud;
@@ -34,7 +33,7 @@ namespace Tactics.Runtime.Presentation.Combat
         [SerializeField] private GameObject floatingTextPrefab;
         [SerializeField] private Light sun;
         [SerializeField] private GameCatalogAsset catalogAsset;
-        [SerializeField] private BakedGrid bakedGrid;
+        [SerializeField] private EncounterSpace encounterSpace;
 
         [Header("Encounter")]
         [SerializeField] private EncounterTemplate encounter;
@@ -63,7 +62,6 @@ namespace Tactics.Runtime.Presentation.Combat
         private Dictionary<CellCoord, int> reach = new Dictionary<CellCoord, int>();
         private static readonly CellCoord None = CellCoord.None;
         private int pendingAfterUid;
-        private GameObject fallbackGround;
         private CellCoord[] bakedDifficultTerrainCells;
 
         private void Start()
@@ -260,9 +258,9 @@ namespace Tactics.Runtime.Presentation.Combat
                 partyLoadout = loadouts;
             }
 
-            CellCoord[] bakedCells = this.LoadBakedGrid();
-            CellCoord[] bakedObstacles = this.LoadBakedObstacles();
-            this.session = new CombatSession(selectedEncounter, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout, loadouts, bakedCells, bakedObstacles, this.bakedDifficultTerrainCells);
+            CellCoord[] spaceCells = this.LoadSpaceGrid();
+            CellCoord[] spaceObstacles = this.LoadSpaceObstacles();
+            this.session = new CombatSession(selectedEncounter, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout, loadouts, spaceCells, spaceObstacles, this.bakedDifficultTerrainCells);
             this.session.Build();
             this.session.Moved += this.OnMoved;
             this.session.AbilityUsed += this.OnAbilityUsed;
@@ -274,9 +272,8 @@ namespace Tactics.Runtime.Presentation.Combat
             this.hud.SetRunParty(this.catalog, partyLoadout);
 
             this.gridView = new GridView(this.cellPrefab, this.rockPrefab);
-            bool spawnObstacleVisuals = this.bakedGrid == null || !this.bakedGrid.HasCells;
+            bool spawnObstacleVisuals = this.encounterSpace == null || !this.encounterSpace.HasBake;
             this.gridView.Build(this.session, spawnObstacleVisuals);
-            this.EnsureFallbackGround();
             this.SpawnViews();
             this.SetupCamera();
             this.hud.SetWorld(this.cam, this.views);
@@ -402,6 +399,11 @@ namespace Tactics.Runtime.Presentation.Combat
             {
                 throw new System.InvalidOperationException("CombatEncounter requires a GameCatalogAsset.");
             }
+
+            if (this.encounterSpace == null)
+            {
+                throw new System.InvalidOperationException("CombatEncounter requires an EncounterSpace.");
+            }
         }
 
         private void OnDestroy()
@@ -449,7 +451,6 @@ namespace Tactics.Runtime.Presentation.Combat
 
         private void SetupCamera()
         {
-            var enc = this.session.Encounter;
             var center = GridWorld.Origin;
             var rig = Instantiate(this.cameraRigPrefab);
             rig.name = "CameraRig";
@@ -459,7 +460,8 @@ namespace Tactics.Runtime.Presentation.Combat
             this.cam.transform.localPosition = new Vector3(0, 11.47f, -16.38f);
             this.cam.transform.localRotation = Quaternion.Euler(35, 0, 0);
             this.cam.orthographic = true;
-            float ortho = 5f + enc.Radius * 0.9f;
+            float extent = this.GridExtent();
+            float ortho = 5f + extent * 0.9f;
             this.cam.orthographicSize = ortho;
             this.cam.clearFlags = CameraClearFlags.SolidColor;
             this.cam.backgroundColor = ColorUtil.Hex("23201C");
@@ -469,7 +471,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 throw new System.InvalidOperationException("Camera rig prefab is missing TacticsCamera.");
             }
 
-            this.tacticsCamera.Configure(this.cam, this.tacticsInput, center, 4.5f, ortho + 3.5f, 3.5f + enc.Radius * 0.9f, () => this.hud != null && this.hud.IsMouseOverUI);
+            this.tacticsCamera.Configure(this.cam, this.tacticsInput, center, 4.5f, ortho + 3.5f, 3.5f + extent * 0.9f, () => this.hud != null && this.hud.IsMouseOverUI);
         }
 
         private void OnMoved(MoveResult result)
@@ -549,52 +551,37 @@ namespace Tactics.Runtime.Presentation.Combat
             }
         }
 
-        private CellCoord[] LoadBakedGrid()
+        private CellCoord[] LoadSpaceGrid()
         {
-            if (this.bakedGrid != null && this.bakedGrid.HasCells)
+            if (this.encounterSpace == null)
             {
-                GridWorld.Configure(this.bakedGrid.Origin, this.bakedGrid.Yaw);
-                this.bakedDifficultTerrainCells = this.bakedGrid.CopyDifficultTerrainCells();
-                return this.bakedGrid.CopyCells();
+                throw new System.InvalidOperationException("CombatEncounter requires an EncounterSpace.");
             }
 
-            GridWorld.Reset();
-            this.bakedDifficultTerrainCells = null;
-            return null;
+            this.encounterSpace.ConfigureWorld();
+            this.bakedDifficultTerrainCells = this.encounterSpace.LoadDifficultTerrainCells();
+            return this.encounterSpace.LoadCells();
         }
 
-        private CellCoord[] LoadBakedObstacles()
+        private CellCoord[] LoadSpaceObstacles()
         {
-            if (this.bakedGrid != null && this.bakedGrid.HasCells)
+            if (this.encounterSpace == null)
             {
-                return this.bakedGrid.CopyObstacles();
+                throw new System.InvalidOperationException("CombatEncounter requires an EncounterSpace.");
             }
 
-            return null;
+            return this.encounterSpace.LoadObstacles();
         }
 
-        private void EnsureFallbackGround()
+        private float GridExtent()
         {
-            if (this.bakedGrid != null && this.bakedGrid.HasCells)
+            float extent = 0f;
+            foreach (CellCoord cell in this.session.Grid.AllCells)
             {
-                return;
+                extent = Mathf.Max(extent, Hex.Distance(new CellCoord(0, 0), cell));
             }
 
-            if (this.fallbackGround != null)
-            {
-                return;
-            }
-
-            this.fallbackGround = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            this.fallbackGround.name = "CombatGround";
-            float extent = 4f + this.session.Encounter.Radius * 3.5f;
-            this.fallbackGround.transform.position = new Vector3(GridWorld.Origin.x, GridWorld.Origin.y - 0.05f, GridWorld.Origin.z);
-            this.fallbackGround.transform.localScale = new Vector3(extent, 0.1f, extent);
-            var renderer = this.fallbackGround.GetComponent<Renderer>();
-            if (renderer != null)
-            {
-                renderer.sharedMaterial = UrpMaterials.Make(ColorUtil.Hex("3A3631"));
-            }
+            return extent;
         }
 
         private CellCoord GroundCell(Vector3 mp)

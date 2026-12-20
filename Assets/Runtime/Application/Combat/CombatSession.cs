@@ -118,8 +118,8 @@ namespace Tactics.Runtime.Application.Combat
 
         public void Build()
         {
-            bool usesBakedGrid = this.bakedCells != null && this.bakedCells.Length > 0;
-            if (usesBakedGrid)
+            bool loadedSpaceGrid = this.bakedCells != null && this.bakedCells.Length > 0;
+            if (loadedSpaceGrid)
             {
                 this.Grid = new Grid(this.bakedCells, this.Encounter.Radius, this.Rules, this.Characters, this.bakedDifficultTerrainCells);
                 if (this.bakedObstacles != null)
