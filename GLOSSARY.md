@@ -23,11 +23,11 @@ A starting setup for a **Character**, such as Warrior, including **Attributes**,
 _Avoid_: Class, archetype, template
 
 **Attribute**:
-One of a few named special **Stats**: Strength, Dexterity, Intelligence, Constitution, or Wisdom.
-_Avoid_: ability score, primary stat
+One of a few named special **Stats**: Power, Toughness, or Speed. Power affects the magnitude of **Abilities**. Toughness affects maximum **Health** and reduces damage taken. Speed increases Movement, **Initiative**, and **Action Point** recovery each **Turn**.
+_Avoid_: Strength, Dexterity, Intelligence, Constitution, Wisdom, ability score, primary stat
 
 **Stat**:
-A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Any **Stat** can potentially drive other **Stats**. Examples include **Initiative**, Armor, Crit Chance, and Movement.
+A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Maximum **Health** is a **Stat**. Any **Stat** can potentially drive other **Stats**. Examples include **Initiative**, Armor, Crit Chance, and Movement.
 _Avoid_: property, number
 
 **Inventory**:
@@ -83,8 +83,8 @@ A named **Combat** action a **Character** can take, such as Attack, Defend, or F
 _Avoid_: Spell, skill, power
 
 **Resource**:
-A **Character** value with a current amount that can be spent, lost, or restored. **Health**, **Mana**, and **Action Points** are **Resources**.
-_Avoid_: Stat, pool
+A pool with a current amount and a maximum amount. The current amount can be spent, lost, or restored. **Health**, **Mana**, and **Action Points** are **Resources**.
+_Avoid_: Stat
 
 **Action Points**:
 A **Combat** **Resource** spent on actions such as moving, using an **Ability**, or using a **Consumable**. **Action Points** limit how many actions a **Character** takes per **Turn** on average.
@@ -103,7 +103,7 @@ The uses an **Ability** currently has. Using the **Ability** spends one **Charge
 _Avoid_: uses, ammo
 
 **Health**:
-A **Resource** for a **Character**'s current and maximum life. Damage lowers current **Health**; healing restores it. A **Character** is killed at 0 **Health**.
+A **Resource** for a **Character**'s life. Current **Health** and maximum **Health** together make the pool. Maximum **Health** is a **Stat**. Damage lowers current **Health**; healing restores it. A **Character** is killed at 0 **Health**.
 _Avoid_: HP, hit points
 
 **Killed**:

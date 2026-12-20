@@ -1,6 +1,6 @@
 # Classless Characters start from Presets
 
-Tactics Dungeon Crawler is classless. Warrior, Cleric, Rogue, and Mage are **Presets**: starting setups a **Character** can diverge from, not locked classes. We chose that so a **Character**'s identity comes from **Attributes**, **Loadout**, and **Orbs**, while still giving players a readable starting point.
+Tactics Dungeon Crawler is classless. Warrior, Cleric, Rogue, and Mage are **Presets**: starting setups a **Character** can diverge from, not locked classes. We chose that so a **Character**'s identity comes from **Attributes**, **Loadout**, and **Orbs**, while still giving players a readable starting point. The **Attributes** are Power, Toughness, and Speed.
 
 ## Considered Options
 
