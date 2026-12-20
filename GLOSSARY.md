@@ -139,7 +139,7 @@ One space on a **Grid**.
 _Avoid_: Tile, hex, square
 
 **Turn**:
-A single **Character** taking their actions.
+A single **Character** taking their actions in **Combat**. **Turns**, **Rounds**, and **Initiative** apply only in **Combat**.
 _Avoid_: Phase, activation
 
 **Round**:
