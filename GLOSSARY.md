@@ -19,16 +19,28 @@ A recruited **Character** who stays in **Town** instead of going on an **Adventu
 _Avoid_: Bench, inactive, standby
 
 **Preset**:
-A starting setup for a **Character**, such as Warrior, including **Attributes**, **Loadout**, and **Orbs**. A **Character** can diverge from a **Preset**.
+A starting setup for a **Character**, such as Warrior, including **Attributes**, **Loadout**, **Orbs**, and **Skill** starting values. A **Character** can diverge from a **Preset**.
 _Avoid_: Class, archetype, template
 
 **Attribute**:
-One of a few named special **Stats**: Power, Toughness, or Speed. Power affects the magnitude of **Abilities**. Toughness affects maximum **Health** and reduces damage taken. Speed increases Movement, **Initiative**, and **Action Point** recovery each **Turn**.
+One of a few named special **Stats**: Power, Toughness, or Speed. Power affects the magnitude of **Abilities**. Toughness affects maximum **Health**. Speed increases Movement, **Initiative**, and **Action Point** recovery each **Turn**.
 _Avoid_: Strength, Dexterity, Intelligence, Constitution, Wisdom, ability score, primary stat
 
 **Stat**:
-A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Maximum **Health** is a **Stat**. Any **Stat** can potentially drive other **Stats**. Examples include **Initiative**, Armor, Crit Chance, and Movement.
+A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Maximum **Health** is a **Stat**. Any **Stat** can potentially drive other **Stats**. Examples include **Initiative**, Crit Chance, and Movement.
 _Avoid_: property, number
+
+**Skill**:
+A ranked capability such as Stealth or Persuasion that governs **Combat** and non-combat outcomes. Every **Character** has every **Skill**, starting low and then raised or lowered by **Preset**. A **Skill** is not an **Ability** and not a **Condition**.
+_Avoid_: Ability, Condition, talent, proficiency
+
+**Rank**:
+The current level of a **Skill**.
+_Avoid_: Level, tier, grade
+
+**Skill Progress**:
+The fill toward the next **Rank** of a **Skill**.
+_Avoid_: XP, experience, skill points
 
 **Inventory**:
 All **Items** held by the **Party**, including equipped **Items**.
@@ -80,10 +92,10 @@ _Avoid_: Battle, fight
 
 **Ability**:
 A named **Combat** action a **Character** can take, such as Attack, Defend, or Fireball. A **Character** can have an **Ability** without an **Ability Orb**. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
-_Avoid_: Spell, skill, power
+_Avoid_: Spell, Skill, power
 
 **Resource**:
-A pool with a current amount and a maximum amount. The current amount can be spent, lost, or restored. **Health**, **Mana**, and **Action Points** are **Resources**.
+A pool with a current amount and a maximum amount. The current amount can be spent, lost, or restored. **Health**, **Armor**, **Mana**, and **Action Points** are **Resources**.
 _Avoid_: Stat
 
 **Action Points**:
@@ -105,6 +117,10 @@ _Avoid_: uses, ammo
 **Health**:
 A **Resource** for a **Character**'s life. Current **Health** and maximum **Health** together make the pool. Maximum **Health** is a **Stat**. Damage lowers current **Health**; healing restores it. A **Character** is killed at 0 **Health**.
 _Avoid_: HP, hit points
+
+**Armor**:
+A **Resource** granted by **Equipment**. **Combat** starts with full **Armor**. Incoming damage reduces current **Armor** first. While **Armor** remains, it mitigates that much damage. At 0 **Armor**, the full damage amount is taken.
+_Avoid_: Stat, damage reduction, Toughness
 
 **Killed**:
 The state of a **Character** at 0 **Health**.
