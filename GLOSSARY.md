@@ -78,6 +78,10 @@ _Avoid_: Energy, mana
 The **Turns** an **Ability** must wait after use before that **Character** can use it again.
 _Avoid_: Recharge, delay, lockout
 
+**Health**:
+A **Character**'s current and maximum life. Damage lowers current **Health**; healing restores it. A **Character** dies at 0 **Health**.
+_Avoid_: HP, hit points
+
 **Condition**:
 The current state affecting a **Character**, such as Vitality, Guard, Stun, Stealth, or Taunt. A **Condition** may last while its source is present, or for a duration.
 _Avoid_: Status, buff, debuff, boon, bane, aura
