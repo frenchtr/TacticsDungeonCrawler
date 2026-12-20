@@ -7,21 +7,25 @@ Party tactics play, the **Items** and **Abilities** that shape a **Party**, and 
 ### Actors
 
 **Actor**:
-Any friend or foe who can take part in the game, in combat or out of it.
-_Avoid_: Unit, hero, combatant
+Any friend or foe who can take part in the game, in combat or out of it. Player-facing language uses words such as Unit or **Character** instead of **Actor**.
+_Avoid_: Hero, combatant
 
 **Character**:
 A playable **Actor**.
 _Avoid_: Hero, player character, party member
 
 **Party**:
-The group of allied **Actors**.
+The group of allied **Actors**. A **Party** may include **Characters** and allied **Actors** who are not **Characters**.
 _Avoid_: Team, squad, company
+
+**Inventory**:
+The shared bag of **Items** held by the **Party**.
+_Avoid_: Stash, bag, loot pool
 
 ### Items
 
 **Item**:
-Anything the party can hold, assign, equip, or use. **Equipment**, **Consumable**, and Orbs are kinds of **Item**.
+Anything the **Party** can hold, assign, equip, or use. **Equipment**, **Consumable**, and Orbs are kinds of **Item**.
 _Avoid_: Loot, gear, pickup
 
 **Equipment**:
@@ -73,3 +77,7 @@ _Avoid_: Tile, hex, square
 **Turn**:
 A single **Actor** taking their actions.
 _Avoid_: Phase, activation
+
+**Round**:
+One full cycle in which each living **Actor** takes a **Turn**.
+_Avoid_: Cycle, wave
