@@ -79,8 +79,8 @@ A rule that an **Ability** must satisfy before a **Support Orb** can modify it.
 _Avoid_: Condition, prerequisite
 
 **Encounter**:
-A challenge that must be cleared, such as a **Combat Encounter** or a **Puzzle**.
-_Avoid_: Fight, battle, mission, node
+A challenge that must be cleared before the **Adventure** can continue, such as a **Combat Encounter**, a **Puzzle**, or a Help the NPC challenge.
+_Avoid_: Fight, battle, mission, node, event
 
 **Combat**:
 The activity of fighting.
@@ -181,7 +181,7 @@ An **Adventure** stop for recovering.
 _Avoid_: Heal stop, downtime
 
 **Event**:
-An **Adventure** stop built around a situation the **Party** responds to, such as a discovery or a choice.
+An optional **Adventure** stop built around a situation the **Party** can respond to. The **Adventure** can continue whether or not the **Party** engages.
 _Avoid_: Encounter, incident
 
 **Embark**:
