@@ -12,10 +12,10 @@ _Avoid_: Actor, Hero, Unit, NPC, combatant
 
 **Party**:
 The recruited **Characters** on an **Adventure**. Every **Party** member takes part in **Combat**. Other allied **Characters**, such as an escort, may travel with the **Party** without being members.
-_Avoid_: Team, squad, company, active, deployed
+_Avoid_: Team, squad, company, active party, deployed
 
 **Reserve**:
-A recruited **Character** who stays in **Town** instead of going on an **Adventure**. A **Reserve** **Character** keeps their equipped **Items** when the **Party** suffers a **Defeat**.
+A recruited **Character** who stays in **Town** instead of going on an **Adventure**.
 _Avoid_: Bench, inactive, standby
 
 **Inventory**:
@@ -23,7 +23,7 @@ All **Items** held by the **Party**, including equipped **Items**.
 _Avoid_: Bag, loot pool
 
 **Stash**:
-The **Items** and other holdings kept in **Town** rather than taken on an **Adventure**. The **Stash** is not lost on **Defeat**.
+All **Items** and other holdings kept in **Town** rather than taken on an **Adventure**, including **Items** equipped by **Reserve** **Characters**. The **Stash** is not lost on **Defeat**.
 _Avoid_: Inventory, storage, vault, bank
 
 ### Items
