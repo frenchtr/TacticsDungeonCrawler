@@ -152,7 +152,7 @@ namespace Tactics.Runtime.Domain.Combat
 
         private bool IsControlled(UnitState target)
         {
-            return target.HasStatus("stun") || target.HasStatus("root") || target.HasStatus("taunt");
+            return target.IsControlled();
         }
 
         private bool IsLowHealth(UnitState target)

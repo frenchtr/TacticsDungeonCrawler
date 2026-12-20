@@ -1,0 +1,325 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Effects;
+using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Turns;
+
+namespace Tactics.Tests.EditMode.Statuses
+{
+    public class StatusRuntimeTests
+    {
+        [Test]
+        public void GivenFreshBleed_WhenAppliedTwice_ThenStacksIncreaseWithoutChangingTheTemplate()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            StatusDefinition bleed = catalog.StatusTemplates["bleed"].Definition;
+            var runtime = new StatusRuntime();
+            var statuses = new Dictionary<string, Status>();
+
+            // When
+            Status first = runtime.Apply(statuses, bleed, 3, 0, 4);
+            runtime.Apply(statuses, bleed, 2, 0, 5);
+
+            // Then
+            Assert.AreEqual(1, statuses.Count);
+            Assert.AreEqual(2, first.Stacks);
+            Assert.AreEqual(3, first.Duration);
+            Assert.AreEqual(5, first.SourceUid);
+            Assert.IsTrue(bleed.CanStack);
+            Assert.AreEqual(2, bleed.TickDamage);
+        }
+
+        [Test]
+        public void GivenStackedBleed_WhenAppliedPastTheCap_ThenStacksStayAtThree()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            StatusDefinition bleed = catalog.StatusTemplates["bleed"].Definition;
+            var runtime = new StatusRuntime();
+            var statuses = new List<Status>();
+            runtime.Apply(statuses, bleed, 3, 0, 1);
+
+            // When
+            runtime.Apply(statuses, bleed, 3, 0, 1);
+            runtime.Apply(statuses, bleed, 3, 0, 1);
+            runtime.Apply(statuses, bleed, 3, 0, 1);
+
+            // Then
+            Assert.AreEqual(1, statuses.Count);
+            Assert.AreEqual(StatusRuntime.MaxStacks, statuses[0].Stacks);
+        }
+
+        [Test]
+        public void GivenBurn_WhenTicked_ThenCompatibilityDotDamageUsesDefinitionAndDurationFalls()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            StatusDefinition burn = catalog.StatusTemplates["burn"].Definition;
+            var runtime = new StatusRuntime();
+            var statuses = new List<Status> { burn.Create(2, 0, 9) };
+            int damageTaken = 0;
+
+            // When
+            StatusTickResult result = runtime.Tick(statuses, null, null, null, (status, damage) => damageTaken += damage);
+
+            // Then
+            Assert.AreEqual(3, damageTaken);
+            Assert.AreEqual(3, result.TickDamage);
+            Assert.AreEqual(1, statuses.Count);
+            Assert.AreEqual(1, statuses[0].Duration);
+        }
+
+        [Test]
+        public void GivenOneTurnBurn_WhenTicked_ThenTheStatusExpiresAfterTheTick()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            StatusDefinition burn = catalog.StatusTemplates["burn"].Definition;
+            var runtime = new StatusRuntime();
+            var statuses = new Dictionary<string, Status>();
+            runtime.Apply(statuses, burn, 1, 0, 2);
+
+            // When
+            StatusTickResult result = runtime.Tick(statuses, null, null, null, null);
+
+            // Then
+            Assert.AreEqual(0, statuses.Count);
+            Assert.AreEqual(1, result.ExpiredTemplateIds.Count);
+            Assert.AreEqual("burn", result.ExpiredTemplateIds[0]);
+        }
+
+        [Test]
+        public void GivenStunRootAndTaunt_WhenFlagsAreRead_ThenControlComesFromDefinitionFields()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var runtime = new StatusRuntime();
+            var statuses = new List<Status>
+            {
+                catalog.StatusTemplates["stun"].Create(1, 0, 0),
+                catalog.StatusTemplates["root"].Create(1, 0, 0),
+                catalog.StatusTemplates["taunt"].Create(1, 0, 17)
+            };
+
+            // When
+            StatusControlFlags flags = runtime.ReadFlags(statuses);
+
+            // Then
+            Assert.IsTrue(flags.PreventsActions);
+            Assert.IsTrue(flags.PreventsMovement);
+            Assert.IsTrue(flags.ForcesTarget);
+            Assert.AreEqual(17, flags.ForcedTargetSourceUid);
+            Assert.IsTrue(flags.IsControlled);
+        }
+
+        [Test]
+        public void GivenGuardWeakenShieldAndStealth_WhenQueried_ThenDefinitionFieldsDriveTheRules()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var runtime = new StatusRuntime();
+            var statuses = new List<Status>
+            {
+                catalog.StatusTemplates["guard"].Create(1, 0, 1),
+                catalog.StatusTemplates["weaken"].Create(2, 0, 1),
+                catalog.StatusTemplates["shield"].Create(2, 12, 1),
+                catalog.StatusTemplates["stealth"].Create(2, 0, 1)
+            };
+
+            // When
+            int armor = runtime.ArmorBonus(statuses);
+            bool defensive = runtime.AppliesDefensiveArmorBonus(statuses);
+            float outgoing = runtime.OutgoingDamageMultiplier(statuses);
+            Status absorbing = runtime.FindAbsorbingStatus(statuses);
+            int absorbed = runtime.AbsorbDamage(absorbing, 5);
+            StatusControlFlags flags = runtime.ReadFlags(statuses);
+
+            // Then
+            Assert.AreEqual(4, armor);
+            Assert.IsTrue(defensive);
+            Assert.AreEqual(0.75f, outgoing);
+            Assert.AreEqual(5, absorbed);
+            Assert.AreEqual(7, absorbing.Amount);
+            Assert.IsTrue(flags.GrantsStealth);
+        }
+
+        [Test]
+        public void GivenStatusWithTickEffect_WhenActorTicks_ThenEffectResolverRunsTheSharedEffect()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            Actor actor = CreateActor(catalog, 3);
+            Status burn = catalog.StatusTemplates["burn"].Create(2, 0, 1);
+            var recorder = new RecordingEffect();
+            burn.BindTickEffects(new IEffect[] { recorder });
+            actor.AddStatus(burn);
+            var encounter = catalog.Encounters["slice1"];
+            var resolver = new EffectResolver(encounter, catalog, new CombatRandom((min, max) => min));
+            var turns = new TurnFlow(encounter, new Dictionary<int, UnitState>());
+
+            // When
+            StatusTickResult result = turns.BeginActorTurn(actor, actor, resolver, null);
+
+            // Then
+            Assert.AreEqual(1, recorder.ApplyCount);
+            Assert.AreEqual(EffectTrigger.OnStatusTick, recorder.LastTrigger);
+            Assert.AreSame(burn, recorder.LastHost);
+            Assert.AreEqual(0, result.TickDamage);
+            Assert.AreEqual(1, actor.Statuses[0].Duration);
+        }
+
+        [Test]
+        public void GivenStatusWithApplyEffect_WhenActorAppliesIt_ThenEffectResolverRunsOnStatusApply()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            Actor actor = CreateActor(catalog, 4);
+            StatusDefinition shield = catalog.StatusTemplates["shield"].Definition;
+            var recorder = new RecordingEffect();
+            var resolver = new EffectResolver(catalog.Encounters["slice1"], catalog, new CombatRandom((min, max) => min));
+            var runtime = new StatusRuntime();
+
+            // When
+            Status applied = actor.ApplyStatus(shield, 2, 8, 4);
+            applied.BindApplyEffects(new IEffect[] { recorder });
+            runtime.InvokeApplyEffects(applied, actor, actor, resolver);
+
+            // Then
+            Assert.AreEqual(1, recorder.ApplyCount);
+            Assert.AreEqual(EffectTrigger.OnStatusApply, recorder.LastTrigger);
+            Assert.AreEqual(8, applied.Amount);
+            Assert.IsTrue(actor.HasStatus("shield"));
+        }
+
+        [Test]
+        public void GivenUnitWithBurn_WhenTurnBegins_ThenPlayPathStillAppliesDotThroughStatusEntities()
+        {
+            // Given
+            UnitState bruiser = CreateEnemy();
+            int hpBefore = bruiser.hp;
+            bruiser.AddStatus("burn", 2, 0, 1);
+
+            // When
+            bool began = bruiser.BeginTurn(true);
+
+            // Then
+            Assert.IsTrue(began);
+            Assert.AreEqual(hpBefore - 3, bruiser.hp);
+            Assert.IsTrue(bruiser.HasStatus("burn"));
+            Assert.AreEqual(1, bruiser.statuses["burn"].dur);
+            Assert.AreSame(bruiser.ActiveStatuses()["burn"], bruiser.statuses["burn"].Runtime);
+        }
+
+        [Test]
+        public void GivenUnitWithStunAndRoot_WhenTurnBegins_ThenControlFlagsAreSetFromStatusEntities()
+        {
+            // Given
+            UnitState bruiser = CreateEnemy();
+            bruiser.AddStatus("stun", 1, 0, 2);
+            bruiser.AddStatus("root", 1, 0, 2);
+
+            // When
+            bruiser.BeginTurn(true);
+
+            // Then
+            Assert.IsTrue(bruiser.isStunnedNow);
+            Assert.IsTrue(bruiser.isRootedNow);
+            Assert.IsFalse(bruiser.HasStatus("stun"));
+            Assert.IsFalse(bruiser.HasStatus("root"));
+        }
+
+        [Test]
+        public void GivenStealthedUnit_WhenStealthIsRemoved_ThenDefinitionStealthFlagClears()
+        {
+            // Given
+            UnitState rogue = CreateEnemy();
+            rogue.AddStatus("stealth", 2, 0, rogue.uid);
+
+            // When
+            bool hadStealth = rogue.HasStealth();
+            rogue.RemoveStealth();
+
+            // Then
+            Assert.IsTrue(hadStealth);
+            Assert.IsFalse(rogue.HasStealth());
+            Assert.IsFalse(rogue.HasStatus("stealth"));
+        }
+
+        [Test]
+        public void GivenTurnFlowUnitWithBurn_WhenTurnStarts_ThenStatusEntitiesTickOnThePlayPath()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            EncounterDef encounter = catalog.Encounters["slice2a"];
+            UnitState bruiser = CreateEnemy(catalog, encounter);
+            int hpBefore = bruiser.hp;
+            bruiser.AddStatus("burn", 2, 0, 1);
+            var units = new Dictionary<int, UnitState> { [bruiser.uid] = bruiser };
+            var turns = new TurnFlow(encounter, units);
+            turns.Register(bruiser);
+            turns.Begin();
+
+            // When
+            bool began = turns.BeginTurnOf(bruiser.uid);
+
+            // Then
+            Assert.IsTrue(began);
+            Assert.AreEqual(hpBefore - 3, bruiser.hp);
+            Assert.AreEqual(1, bruiser.ActiveStatuses()["burn"].Duration);
+        }
+
+        private static UnitState CreateEnemy()
+        {
+            var catalog = new GameCatalog();
+            return CreateEnemy(catalog, catalog.Encounters["slice2a"]);
+        }
+
+        private static UnitState CreateEnemy(GameCatalog catalog, EncounterDef encounter)
+        {
+            var unit = new UnitState();
+            unit.Init(
+                11,
+                "enemy",
+                "bruiser",
+                new HexCoord(0, 0),
+                new CombatRules(),
+                encounter,
+                catalog,
+                new CombatRandom((min, max) => min));
+            return unit;
+        }
+
+        private static Actor CreateActor(GameCatalog catalog, int uid)
+        {
+            IActorTemplate template = catalog.ActorTemplates["grunt"];
+            var spawn = new ActorSpawn(
+                uid,
+                "enemy",
+                new HexCoord(0, 0),
+                new CombatRules(),
+                catalog.EncounterTemplates["slice1"].Definition,
+                new CombatRandom((min, max) => min),
+                catalog);
+            return template.Create(spawn);
+        }
+
+        private sealed class RecordingEffect : IEffect
+        {
+            public int ApplyCount { get; private set; }
+            public EffectTrigger LastTrigger { get; private set; }
+            public object LastHost { get; private set; }
+
+            public void Apply(EffectContext context)
+            {
+                this.ApplyCount++;
+                this.LastTrigger = context.Trigger;
+                this.LastHost = context.Host;
+            }
+        }
+    }
+}

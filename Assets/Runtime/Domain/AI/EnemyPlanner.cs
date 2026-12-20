@@ -26,7 +26,7 @@ namespace Tactics.Runtime.Domain.AI
             }
 
             var foes = this.units.Values.Where(o => o.isAlive && o.team != c.team).ToList();
-            var visible = foes.Where(o => !o.HasStatus("stealth")).ToList();
+            var visible = foes.Where(o => !o.HasStealth()).ToList();
             return visible.Count > 0 ? visible : foes;
         }
 
@@ -276,7 +276,7 @@ namespace Tactics.Runtime.Domain.AI
 
                 score += 40;
                 score += CombatMath.Max(0, 8 - Hex.Distance(origin, hit.cell));
-                if (hit.HasStatus("root"))
+                if (hit.HasMovementPrevention())
                 {
                     score += 6;
                 }
@@ -299,7 +299,7 @@ namespace Tactics.Runtime.Domain.AI
                 score += (hit.maxHp - hit.hp) * 3;
                 score += CombatMath.Max(0, 12 - hit.hp);
                 score += CombatMath.Max(0, 3 - hit.ArmorValue()) * 4;
-                if (hit.HasStatus("root") || hit.HasStatus("taunt"))
+                if (hit.HasMovementPrevention() || hit.HasForcedTarget())
                 {
                     score += 8;
                 }
@@ -336,12 +336,12 @@ namespace Tactics.Runtime.Domain.AI
             HexCoord previous = actor.cell;
             actor.cell = origin;
             var visibleFoes = this.Foes(actor);
-            bool hasVisibleFoe = visibleFoes.Count > 0 && visibleFoes.Exists(f => !f.HasStatus("stealth"));
+            bool hasVisibleFoe = visibleFoes.Count > 0 && visibleFoes.Exists(f => !f.HasStealth());
             foreach (int uid in this.board.Affected(actor, ability, targetCell))
             {
                 if (this.units.TryGetValue(uid, out var unit) && unit.isAlive)
                 {
-                    if (hasVisibleFoe && unit.team != actor.team && unit.HasStatus("stealth"))
+                    if (hasVisibleFoe && unit.team != actor.team && unit.HasStealth())
                     {
                         continue;
                     }

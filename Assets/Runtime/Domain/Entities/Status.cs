@@ -1,15 +1,21 @@
 using System;
+using System.Collections.Generic;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Snapshots;
+using Tactics.Runtime.Domain.Statuses;
 using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Entities
 {
     /// <summary>
-    /// Runtime status instance. Owns duration, stacks, absorb amount, and source.
+    /// Runtime status instance. Owns duration, stacks, absorb amount, source, and bound effects.
     /// </summary>
     public sealed class Status
     {
+        private readonly List<IEffect> applyEffects = new List<IEffect>();
+        private readonly List<IEffect> tickEffects = new List<IEffect>();
+
         public string TemplateId { get; }
         public string Name { get; }
         public int Duration { get; private set; }
@@ -26,6 +32,10 @@ namespace Tactics.Runtime.Domain.Entities
         public bool ForcesTarget { get; }
         public bool AbsorbsDamage { get; }
         public bool GrantsStealth { get; }
+        public bool ModifiesOutgoingDamage { get; }
+        public bool AppliesDefensiveArmorBonus { get; }
+        public IReadOnlyList<IEffect> ApplyEffects => this.applyEffects;
+        public IReadOnlyList<IEffect> TickEffects => this.tickEffects;
 
         private Status(StatusDefinition definition, int duration, int amount, int sourceUid)
         {
@@ -45,6 +55,8 @@ namespace Tactics.Runtime.Domain.Entities
             this.ForcesTarget = definition.ForcesTarget;
             this.AbsorbsDamage = definition.AbsorbsDamage;
             this.GrantsStealth = definition.GrantsStealth;
+            this.ModifiesOutgoingDamage = definition.ModifiesOutgoingDamage;
+            this.AppliesDefensiveArmorBonus = definition.AppliesDefensiveArmorBonus;
         }
 
         public static Status FromTemplate(StatusDefinition definition, int duration, int amount, int sourceUid)
@@ -72,6 +84,72 @@ namespace Tactics.Runtime.Domain.Entities
             this.Amount = amount < 0 ? 0 : amount;
         }
 
+        public void SetSourceUid(int sourceUid)
+        {
+            this.SourceUid = sourceUid;
+        }
+
+        public void BindApplyEffects(IEnumerable<IEffect> effects)
+        {
+            this.ReplaceEffects(this.applyEffects, effects);
+        }
+
+        public void BindTickEffects(IEnumerable<IEffect> effects)
+        {
+            this.ReplaceEffects(this.tickEffects, effects);
+        }
+
+        public void Refresh(int duration, int amount, int sourceUid)
+        {
+            this.Duration = this.Duration > duration ? this.Duration : duration;
+            if (this.CanStack)
+            {
+                int nextStacks = this.Stacks + 1;
+                this.Stacks = nextStacks > StatusRuntime.MaxStacks ? StatusRuntime.MaxStacks : nextStacks;
+            }
+
+            if (amount > 0)
+            {
+                this.Amount = this.Amount > amount ? this.Amount : amount;
+            }
+
+            if (sourceUid > 0)
+            {
+                this.SourceUid = sourceUid;
+            }
+        }
+
+        public int CompatibilityTickDamage()
+        {
+            if (this.TickDamage <= 0)
+            {
+                return 0;
+            }
+
+            return this.TickDamage * this.Stacks;
+        }
+
+        public int Absorb(int damage)
+        {
+            if (damage <= 0 || this.Amount <= 0)
+            {
+                return 0;
+            }
+
+            int absorbed = this.Amount < damage ? this.Amount : damage;
+            this.Amount -= absorbed;
+            return absorbed;
+        }
+
+        /// <summary>
+        /// Decrements remaining duration. Returns true when the status has expired.
+        /// </summary>
+        public bool TickDuration()
+        {
+            this.Duration--;
+            return this.Duration <= 0;
+        }
+
         public StatusSnapshot CreateSnapshot()
         {
             return new StatusSnapshot(
@@ -87,6 +165,23 @@ namespace Tactics.Runtime.Domain.Entities
                 this.AbsorbsDamage,
                 this.GrantsStealth,
                 this.Color);
+        }
+
+        private void ReplaceEffects(List<IEffect> destination, IEnumerable<IEffect> effects)
+        {
+            destination.Clear();
+            if (effects == null)
+            {
+                return;
+            }
+
+            foreach (IEffect effect in effects)
+            {
+                if (effect != null)
+                {
+                    destination.Add(effect);
+                }
+            }
         }
     }
 }

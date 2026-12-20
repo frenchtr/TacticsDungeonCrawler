@@ -253,7 +253,7 @@ namespace Tactics.Runtime.Domain.Data
                 ["stun"] = new StatusDef { id = "stun", name = "Stunned", preventsActions = true, color = Hex("F2D45C") },
                 ["root"] = new StatusDef { id = "root", name = "Rooted", preventsMovement = true, color = Hex("7FD3F2") },
                 ["taunt"] = new StatusDef { id = "taunt", name = "Taunted", forcesTarget = true, color = Hex("F29B52") },
-                ["guard"] = new StatusDef { id = "guard", name = "Defending", armor = 4, color = Hex("9FB8D8") },
+                ["guard"] = new StatusDef { id = "guard", name = "Defending", armor = 4, appliesDefensiveArmorBonus = true, color = Hex("9FB8D8") },
                 ["bulwark"] = new StatusDef { id = "bulwark", name = "Shield Wall", armor = 6, color = Hex("7EA0C8") },
                 ["shield"] = new StatusDef { id = "shield", name = "Shield", absorbsDamage = true, color = Hex("8FE3FF") },
                 ["weaken"] = new StatusDef { id = "weaken", name = "Weakened", mult = 0.75f, modifiesOutgoingDamage = true, color = Hex("B58FD8") },

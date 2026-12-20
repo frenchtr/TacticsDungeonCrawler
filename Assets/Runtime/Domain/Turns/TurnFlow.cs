@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Statuses;
 
 namespace Tactics.Runtime.Domain.Turns
 {
@@ -10,6 +12,7 @@ namespace Tactics.Runtime.Domain.Turns
         private readonly EncounterDef enc;
         private readonly Dictionary<int, UnitState> units;
         private readonly List<int> uids = new List<int>();
+        private readonly StatusRuntime statusRuntime = new StatusRuntime();
         private List<TurnEntry> order = new List<TurnEntry>();
         private int entryIndex = -1;
         private bool isRunning;
@@ -147,6 +150,33 @@ namespace Tactics.Runtime.Domain.Turns
             }
 
             return isOk && c.isAlive;
+        }
+
+        /// <summary>
+        /// Ticks runtime Status entities at actor turn start. Play still uses UnitState until Phase 3.
+        /// </summary>
+        public StatusTickResult BeginActorTurn(
+            Actor actor,
+            Actor source,
+            EffectResolver resolver,
+            System.Action<Status, int> applyCompatibilityTickDamage)
+        {
+            if (actor == null)
+            {
+                throw new System.ArgumentNullException(nameof(actor));
+            }
+
+            return actor.TickStatuses(source, resolver, applyCompatibilityTickDamage);
+        }
+
+        public StatusControlFlags ReadActorStatusFlags(Actor actor)
+        {
+            if (actor == null)
+            {
+                throw new System.ArgumentNullException(nameof(actor));
+            }
+
+            return this.statusRuntime.ReadFlags(actor.Statuses);
         }
 
         public string CurrentSide =>
