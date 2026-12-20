@@ -37,7 +37,7 @@ A weapon, armor, or accessory **Item**. Being usable does not decide whether an 
 _Avoid_: Gear, wearable
 
 **Consumable**:
-An **Item** that is spent when used. A **Consumable** is not **Equipment**.
+An **Item** that is spent when used, in or out of **Combat**. A **Consumable** is not **Equipment**.
 _Avoid_: Potion, usable item
 
 **Supply**:
@@ -67,7 +67,7 @@ A combat action that can be used by spending **Action Points**. Attack and Defen
 _Avoid_: Spell, skill, power
 
 **Action Points**:
-A resource spent on movement and **Abilities**.
+A **Combat** resource spent on actions such as moving, using an **Ability**, or using a **Consumable**. **Action Points** limit how many actions a **Character** takes per **Turn** on average.
 _Avoid_: Energy, mana
 
 **Condition**:
