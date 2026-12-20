@@ -1,0 +1,19 @@
+using System;
+
+namespace Tactics.Runtime.Domain.Templates
+{
+    /// <summary>
+    /// Immutable ability grant with optional support ids.
+    /// </summary>
+    public sealed class AbilityLoadoutDefinition
+    {
+        public string AbilityId { get; }
+        public string[] SupportIds { get; }
+
+        public AbilityLoadoutDefinition(string abilityId, string[] supportIds)
+        {
+            this.AbilityId = abilityId ?? string.Empty;
+            this.SupportIds = TemplateLists.Copy(supportIds);
+        }
+    }
+}

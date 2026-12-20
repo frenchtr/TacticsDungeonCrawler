@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Data
 {
-    public sealed class GameCatalog
+    public sealed class GameCatalog : IGameCatalog
     {
         private static readonly string[] NoSupports = Array.Empty<string>();
 
@@ -20,18 +22,102 @@ namespace Tactics.Runtime.Domain.Data
         public readonly Dictionary<string, HeroDef> Heroes;
         public readonly Dictionary<string, EnemyDef> Enemies;
 
+        public IReadOnlyDictionary<string, IActorTemplate> ActorTemplates { get; private set; }
+        public IReadOnlyDictionary<string, IAbilityTemplate> AbilityTemplates { get; private set; }
+        public IReadOnlyDictionary<string, IItemTemplate> ItemTemplates { get; private set; }
+        public IReadOnlyDictionary<string, IStatusTemplate> StatusTemplates { get; private set; }
+        public IReadOnlyDictionary<string, IEncounterTemplate> EncounterTemplates { get; private set; }
+        public IReadOnlyDictionary<string, IPassiveTemplate> PassiveTemplates { get; private set; }
+        public IReadOnlyDictionary<string, IEffectTemplate> EffectTemplates { get; private set; }
+
+        IReadOnlyDictionary<string, EncounterDef> IGameCatalog.Encounters => this.Encounters;
+        IReadOnlyDictionary<string, StatusDef> IGameCatalog.Statuses => this.Statuses;
+        IReadOnlyDictionary<string, AbilityDef> IGameCatalog.Abilities => this.Abilities;
+        IReadOnlyDictionary<string, ModDef> IGameCatalog.Supports => this.Supports;
+        IReadOnlyDictionary<string, AbilityOrbDef> IGameCatalog.AbilityOrbs => this.AbilityOrbs;
+        IReadOnlyDictionary<string, SupportOrbDef> IGameCatalog.SupportOrbs => this.SupportOrbs;
+        IReadOnlyDictionary<string, PassiveDef> IGameCatalog.Passives => this.Passives;
+        IReadOnlyDictionary<string, ItemDef> IGameCatalog.Items => this.Items;
+        IReadOnlyDictionary<string, HeroDef> IGameCatalog.Heroes => this.Heroes;
+        IReadOnlyDictionary<string, EnemyDef> IGameCatalog.Enemies => this.Enemies;
+
         public GameCatalog()
+            : this(
+                BuildEncounters(),
+                BuildStatuses(),
+                BuildAbilities(),
+                BuildSupports(),
+                BuildAbilityOrbs(),
+                BuildSupportOrbs(),
+                BuildPassives(),
+                BuildItems(),
+                BuildHeroes(),
+                BuildEnemies())
         {
-            this.Encounters = BuildEncounters();
-            this.Statuses = BuildStatuses();
-            this.Abilities = BuildAbilities();
-            this.Supports = BuildSupports();
-            this.AbilityOrbs = BuildAbilityOrbs();
-            this.SupportOrbs = BuildSupportOrbs();
-            this.Passives = BuildPassives();
-            this.Items = BuildItems();
-            this.Heroes = BuildHeroes();
-            this.Enemies = BuildEnemies();
+        }
+
+        private GameCatalog(
+            Dictionary<string, EncounterDef> encounters,
+            Dictionary<string, StatusDef> statuses,
+            Dictionary<string, AbilityDef> abilities,
+            Dictionary<string, ModDef> supports,
+            Dictionary<string, AbilityOrbDef> abilityOrbs,
+            Dictionary<string, SupportOrbDef> supportOrbs,
+            Dictionary<string, PassiveDef> passives,
+            Dictionary<string, ItemDef> items,
+            Dictionary<string, HeroDef> heroes,
+            Dictionary<string, EnemyDef> enemies)
+        {
+            this.Encounters = encounters;
+            this.Statuses = statuses;
+            this.Abilities = abilities;
+            this.Supports = supports;
+            this.AbilityOrbs = abilityOrbs;
+            this.SupportOrbs = supportOrbs;
+            this.Passives = passives;
+            this.Items = items;
+            this.Heroes = heroes;
+            this.Enemies = enemies;
+            this.BuildTemplateIndexes();
+        }
+
+        /// <summary>
+        /// Builds a catalog from template lists. Existing play still constructs the hardcoded C# catalog.
+        /// </summary>
+        public static GameCatalog FromTemplates(CatalogTemplateSet templates)
+        {
+            if (templates == null)
+            {
+                throw new ArgumentNullException(nameof(templates));
+            }
+
+            CatalogConversions.SplitActors(templates.Actors, out var heroes, out var enemies);
+            return new GameCatalog(
+                CatalogConversions.ToEncounterDefs(templates.Encounters),
+                CatalogConversions.ToStatusDefs(templates.Statuses),
+                CatalogConversions.ToAbilityDefs(templates.Abilities),
+                CatalogConversions.CopyDictionary(templates.Supports),
+                CatalogConversions.CopyDictionary(templates.AbilityOrbs),
+                CatalogConversions.CopyDictionary(templates.SupportOrbs),
+                CatalogConversions.ToPassiveDefs(templates.Passives),
+                CatalogConversions.ToItemDefs(templates.Items),
+                heroes,
+                enemies);
+        }
+
+        public CatalogTemplateSet CreateTemplateSet()
+        {
+            return new CatalogTemplateSet(
+                ToList(this.ActorTemplates),
+                ToList(this.AbilityTemplates),
+                ToList(this.ItemTemplates),
+                ToList(this.StatusTemplates),
+                ToList(this.EncounterTemplates),
+                ToList(this.PassiveTemplates),
+                ToList(this.EffectTemplates),
+                this.Supports,
+                this.AbilityOrbs,
+                this.SupportOrbs);
         }
 
         public static ColorRgba Hex(string h)
@@ -162,16 +248,16 @@ namespace Tactics.Runtime.Domain.Data
         {
             return new Dictionary<string, StatusDef>
             {
-                ["burn"] = new StatusDef { name = "Burn", dot = 3, color = Hex("FF8A3D") },
-                ["bleed"] = new StatusDef { name = "Bleed", dot = 2, stacks = true, color = Hex("E0484A") },
-                ["stun"] = new StatusDef { name = "Stunned", color = Hex("F2D45C") },
-                ["root"] = new StatusDef { name = "Rooted", color = Hex("7FD3F2") },
-                ["taunt"] = new StatusDef { name = "Taunted", color = Hex("F29B52") },
-                ["guard"] = new StatusDef { name = "Defending", armor = 4, color = Hex("9FB8D8") },
-                ["bulwark"] = new StatusDef { name = "Shield Wall", armor = 6, color = Hex("7EA0C8") },
-                ["shield"] = new StatusDef { name = "Shield", color = Hex("8FE3FF") },
-                ["weaken"] = new StatusDef { name = "Weakened", mult = 0.75f, color = Hex("B58FD8") },
-                ["stealth"] = new StatusDef { name = "Stealth", color = Hex("8A8F9A") },
+                ["burn"] = new StatusDef { id = "burn", name = "Burn", dot = 3, color = Hex("FF8A3D") },
+                ["bleed"] = new StatusDef { id = "bleed", name = "Bleed", dot = 2, stacks = true, color = Hex("E0484A") },
+                ["stun"] = new StatusDef { id = "stun", name = "Stunned", preventsActions = true, color = Hex("F2D45C") },
+                ["root"] = new StatusDef { id = "root", name = "Rooted", preventsMovement = true, color = Hex("7FD3F2") },
+                ["taunt"] = new StatusDef { id = "taunt", name = "Taunted", forcesTarget = true, color = Hex("F29B52") },
+                ["guard"] = new StatusDef { id = "guard", name = "Defending", armor = 4, color = Hex("9FB8D8") },
+                ["bulwark"] = new StatusDef { id = "bulwark", name = "Shield Wall", armor = 6, color = Hex("7EA0C8") },
+                ["shield"] = new StatusDef { id = "shield", name = "Shield", absorbsDamage = true, color = Hex("8FE3FF") },
+                ["weaken"] = new StatusDef { id = "weaken", name = "Weakened", mult = 0.75f, modifiesOutgoingDamage = true, color = Hex("B58FD8") },
+                ["stealth"] = new StatusDef { id = "stealth", name = "Stealth", grantsStealth = true, color = Hex("8A8F9A") },
             };
         }
 
@@ -530,6 +616,98 @@ namespace Tactics.Runtime.Domain.Data
                 ["skirmisher"] = new EnemyDef { name = "Goblin Skirmisher", shortName = "Skirmisher", hp = 14, armor = 0, moveRange = 5, initiative = 6, attackRange = 1, color = Hex("D9863A"), scale = 0.82f, str = 2, dex = 6, intl = 1, con = 2, wis = 1, ai = "skirmisher", abilities = Array.Empty<string>() },
                 ["caster"] = new EnemyDef { name = "Goblin Caster", shortName = "Caster", hp = 16, armor = 0, moveRange = 3, initiative = 4, attackRange = 1, color = Hex("A15CC2"), scale = 0.85f, str = 1, dex = 3, intl = 5, con = 2, wis = 2, ai = "caster", abilities = T("s2_hexbolt", "s2_cinder") },
             };
+        }
+
+        private void BuildTemplateIndexes()
+        {
+            var actors = new Dictionary<string, IActorTemplate>();
+            foreach (var pair in this.Heroes)
+            {
+                actors[pair.Key] = ActorDefinition.FromHero(pair.Key, pair.Value);
+            }
+
+            foreach (var pair in this.Enemies)
+            {
+                actors[pair.Key] = ActorDefinition.FromEnemy(pair.Key, pair.Value);
+            }
+
+            var abilities = new Dictionary<string, IAbilityTemplate>();
+            var effects = new Dictionary<string, IEffectTemplate>();
+            foreach (var pair in this.Abilities)
+            {
+                AbilityDefinition ability = AbilityDefinition.FromDef(pair.Value);
+                abilities[pair.Key] = ability;
+                for (int i = 0; i < ability.Effects.Count; i++)
+                {
+                    effects[ability.Effects[i].Id] = ability.Effects[i];
+                }
+            }
+
+            var items = new Dictionary<string, IItemTemplate>();
+            foreach (var pair in this.Items)
+            {
+                ItemDefinition item = ItemDefinition.FromDef(pair.Key, pair.Value);
+                items[pair.Key] = item;
+                if (item.PerkEffect != null)
+                {
+                    effects[item.PerkEffect.Id] = item.PerkEffect;
+                }
+            }
+
+            var statuses = new Dictionary<string, IStatusTemplate>();
+            foreach (var pair in this.Statuses)
+            {
+                statuses[pair.Key] = StatusDefinition.FromDef(pair.Key, pair.Value);
+            }
+
+            var encounters = new Dictionary<string, IEncounterTemplate>();
+            foreach (var pair in this.Encounters)
+            {
+                encounters[pair.Key] = EncounterDefinition.FromDef(pair.Key, pair.Value);
+            }
+
+            var passives = new Dictionary<string, IPassiveTemplate>();
+            foreach (var pair in this.Passives)
+            {
+                passives[pair.Key] = PassiveDefinition.FromDef(pair.Key, pair.Value);
+            }
+
+            foreach (var pair in this.Supports)
+            {
+                if (pair.Value != null && pair.Value.addEffect != null)
+                {
+                    EffectDefinition effect = EffectDefinition.FromDef(pair.Key + ":support", pair.Value.addEffect);
+                    effects[effect.Id] = effect;
+                }
+            }
+
+            foreach (var pair in this.SupportOrbs)
+            {
+                if (pair.Value != null && pair.Value.addEffect != null)
+                {
+                    EffectDefinition effect = EffectDefinition.FromDef(pair.Key + ":orb", pair.Value.addEffect);
+                    effects[effect.Id] = effect;
+                }
+            }
+
+            this.ActorTemplates = actors;
+            this.AbilityTemplates = abilities;
+            this.ItemTemplates = items;
+            this.StatusTemplates = statuses;
+            this.EncounterTemplates = encounters;
+            this.PassiveTemplates = passives;
+            this.EffectTemplates = effects;
+        }
+
+        private static List<TTemplate> ToList<TTemplate>(IReadOnlyDictionary<string, TTemplate> index)
+        {
+            var list = new List<TTemplate>();
+            foreach (var pair in index)
+            {
+                list.Add(pair.Value);
+            }
+
+            return list;
         }
     }
 }

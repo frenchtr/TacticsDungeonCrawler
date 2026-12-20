@@ -9,7 +9,7 @@ namespace Tactics.Runtime.Domain.Builds
     /// Shared party inventory and per-character equipment, Passive Orbs, and Ability/Support Orb assignments.
     /// Inventory entries stack by id so repeated loot remains visible.
     /// </summary>
-    public sealed class PartyLoadout
+    public sealed class PartyLoadout : IPartyInventory
     {
         public const int MaxPassiveOrbsPerCharacter = 4;
         public const int MaxActionBarItems = 4;
