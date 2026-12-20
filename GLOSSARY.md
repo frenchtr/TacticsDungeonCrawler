@@ -19,7 +19,7 @@ A **Party** member who participates in **Combat**. A member can switch between A
 _Avoid_: Deployed, fielded
 
 **Reserve**:
-A **Party** member who travels on the **Adventure** without participating in **Combat**. A Reserve member may still provide benefits, skills, or utility outside **Combat**.
+A recruited **Character** who stays in **Town** instead of going on an **Adventure**.
 _Avoid_: Bench, inactive, standby
 
 **Inventory**:
