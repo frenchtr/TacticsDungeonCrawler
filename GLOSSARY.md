@@ -53,7 +53,7 @@ An **Orb** that grants an **Ability** when equipped.
 _Avoid_: Skill gem, ability item, ability grant
 
 **Support Orb**:
-An **Orb** that modifies an **Ability** when linked to an **Ability Orb**.
+An **Orb** that modifies an **Ability**. A **Support Orb** is equipped by linking it to an **Ability Orb**.
 _Avoid_: Support gem, modifier item, support socket
 
 **Passive Orb**:
