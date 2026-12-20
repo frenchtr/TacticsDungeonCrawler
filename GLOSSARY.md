@@ -193,5 +193,5 @@ Leaving **Town** to begin an **Adventure**.
 _Avoid_: Start run, depart, launch
 
 **Quest**:
-A goal to complete during an **Adventure**.
+A goal the **Party** pursues on an **Adventure**. A **Quest** left incomplete can be attempted again on a later **Adventure**.
 _Avoid_: Mission, objective, task
