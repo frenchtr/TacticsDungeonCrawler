@@ -1,10 +1,13 @@
 using System;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Combat
 {
     /// <summary>
     /// Applies authored action effects to a combatant through one resolution path.
+    /// Ability hits convert onto the runtime Ability entity, then resolve through the current combat adapter.
     /// </summary>
     public sealed class EffectResolver
     {
@@ -34,28 +37,45 @@ namespace Tactics.Runtime.Domain.Combat
             float damageMultiplier,
             Action<UnitState, UnitState, AbilityResult> onKilled)
         {
+            if (ability == null)
+            {
+                throw new ArgumentNullException(nameof(ability));
+            }
+
+            this.Apply(source, AbilityComposition.Create(ability), target, result, damageMultiplier, onKilled);
+        }
+
+        public void Apply(
+            UnitState source,
+            Ability ability,
+            UnitState target,
+            AbilityResult result,
+            float damageMultiplier,
+            Action<UnitState, UnitState, AbilityResult> onKilled)
+        {
             if (source == null || ability == null || target == null || result == null)
             {
                 throw new ArgumentNullException("Effect resolution requires a source, ability, target, and result.");
             }
 
-            foreach (var effect in ability.effects)
+            AbilityDef adapter = ability.ToAbilityDef();
+            foreach (EffectDefinition effect in ability.Effects)
             {
                 if (!target.isAlive)
                 {
                     break;
                 }
 
-                switch (effect.type)
+                switch (effect.Kind)
                 {
                     case EffectKind.Damage:
-                        this.ApplyDamage(source, ability, target, effect, result, damageMultiplier, onKilled);
+                        this.ApplyDamage(source, adapter, target, effect.ToDef(), result, damageMultiplier, onKilled);
                         break;
                     case EffectKind.Heal:
-                        this.ApplyHeal(source, ability, target, effect, result);
+                        this.ApplyHeal(source, adapter, target, effect.ToDef(), result);
                         break;
                     case EffectKind.Status:
-                        this.ApplyStatus(source, ability, target, effect, result);
+                        this.ApplyStatus(source, adapter, target, effect.ToDef(), result);
                         break;
                 }
             }

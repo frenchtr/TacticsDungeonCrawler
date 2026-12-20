@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Entities;
 
 namespace Tactics.Runtime.Domain.Combat
 {
@@ -181,32 +182,27 @@ namespace Tactics.Runtime.Domain.Combat
 
         private AbilityDef CloneAbility(string id, string[] supports, EncounterDef enc)
         {
-            var sp = this.catalog.Abilities[id].Clone();
+            Ability ability = AbilityComposition.Create(this.catalog.Abilities[id]);
             if (enc.supports && supports != null)
             {
+                var linkedSupports = new List<ModDef>();
                 foreach (var sid in supports)
                 {
-                    if (this.catalog.Supports.TryGetValue(sid, out var s) && sp.Matches(s.requires))
+                    if (this.catalog.Supports.TryGetValue(sid, out var support))
                     {
-                        sp.Apply(s);
-                        sp.supportNames.Add(s.name);
+                        linkedSupports.Add(support);
                     }
                 }
+
+                AbilityComposition.ApplyMatchingModifiers(ability, linkedSupports, "support");
             }
 
             if (enc.equipment)
             {
-                foreach (var p in this.perks)
-                {
-                    if (sp.Matches(p.requires))
-                    {
-                        sp.Apply(p);
-                        sp.perkNames.Add(p.name);
-                    }
-                }
+                AbilityComposition.ApplyMatchingModifiers(ability, this.perks, "perk");
             }
 
-            return sp;
+            return ability.ToAbilityDef();
         }
 
         public void ReplaceAbilities(List<AbilityDef> granted)
@@ -247,18 +243,10 @@ namespace Tactics.Runtime.Domain.Combat
                     continue;
                 }
 
-                var clone = ability.Clone();
-                clone.supportNames = new List<string>(ability.supportNames);
-                foreach (var perk in this.perks)
-                {
-                    if (clone.Matches(perk.requires))
-                    {
-                        clone.Apply(perk);
-                        clone.perkNames.Add(perk.name);
-                    }
-                }
-
-                this.abilities.Add(clone);
+                Ability runtime = AbilityComposition.Create(ability);
+                runtime.SetSupportNames(ability.supportNames);
+                AbilityComposition.ApplyMatchingModifiers(runtime, this.perks, "perk");
+                this.abilities.Add(runtime.ToAbilityDef());
                 this.cooldowns.Add(0);
             }
 

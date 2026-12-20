@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Entities;
 
 namespace Tactics.Runtime.Domain.Orbs
 {
     /// <summary>
     /// Builds a modified ability from a base definition and linked Support Orbs.
     /// Independent numeric modifiers are collected first so link order cannot change the result.
+    /// Compatibility still evaluates against the ability definition.
     /// </summary>
     public sealed class AbilityComposer
     {
@@ -34,7 +36,7 @@ namespace Tactics.Runtime.Domain.Orbs
             }
 
             var ordered = accepted.OrderBy(s => s.id, StringComparer.Ordinal).ToList();
-            var modified = definition.Clone();
+            Ability runtime = AbilityComposition.Create(definition);
             int apDelta = 0;
             int rangeDelta = 0;
             int aoeDelta = 0;
@@ -44,6 +46,7 @@ namespace Tactics.Runtime.Domain.Orbs
             var addedEffects = new List<EffectDef>();
             var supportIds = new List<string>();
             var supportNames = new List<string>();
+            var modifiers = new List<AbilityModifier>();
 
             foreach (var support in ordered)
             {
@@ -64,24 +67,21 @@ namespace Tactics.Runtime.Domain.Orbs
 
                 supportIds.Add(support.id);
                 supportNames.Add(support.name);
+                modifiers.Add(new AbilityModifier(support.id, support.name, "support"));
             }
 
-            modified.ap = CombatMath.Max(MinimumApCost, definition.ap + apDelta);
-            if (definition.range > 0)
-            {
-                modified.range = definition.range + rangeDelta;
-            }
+            runtime.ApplySupportComposition(
+                apDelta,
+                rangeDelta,
+                aoeDelta,
+                durationDelta,
+                extraCasts,
+                damageMult,
+                addedEffects,
+                modifiers,
+                supportNames);
 
-            modified.aoe = definition.aoe + aoeDelta;
-            modified.durationBonus = definition.durationBonus + durationDelta;
-            modified.casts = CombatMath.Max(1, definition.casts + extraCasts);
-            modified.damageMult = definition.damageMult * damageMult;
-            foreach (var effect in addedEffects)
-            {
-                modified.effects.Add(effect);
-            }
-
-            modified.supportNames = supportNames;
+            AbilityDef modified = runtime.ToAbilityDef();
             return new ModifiedAbility(definition, modified, supportIds, supportNames, compatibility);
         }
     }
