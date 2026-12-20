@@ -30,7 +30,7 @@ namespace Tactics.Runtime.Domain.Combat
             this.catalog = catalog;
             this.random = random;
             this.passives = new PassiveResolver();
-            this.effects = new EffectResolver(enc, catalog, random, this.passives);
+            this.effects = new EffectResolver(enc, catalog, random, this.passives, board);
         }
 
         private bool IsBusy => this.busyCheck != null && this.busyCheck();
@@ -235,13 +235,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return result;
             }
 
-            if (sp.effects.Any(e => e.type == EffectKind.Teleport))
-            {
-                this.board.Teleport(c.uid, t);
-                result.hasTeleported = true;
-                result.logs.Add($"{c.Tag} uses {sp.name}.");
-            }
-
+            this.effects.ApplyCastEffects(c, sp, t, result, this.OnKilled);
             this.ResolveCasts(c, sp, t, result);
             return result;
         }

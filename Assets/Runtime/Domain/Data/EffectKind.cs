@@ -5,6 +5,7 @@ namespace Tactics.Runtime.Domain.Data
         Damage,
         Heal,
         Status,
-        Teleport
+        Teleport,
+        GainAP
     }
 }
