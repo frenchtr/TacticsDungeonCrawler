@@ -104,17 +104,18 @@ namespace Tactics.Runtime.Application.Combat
 
         public void Build()
         {
-            if (this.bakedCells != null && this.bakedCells.Length > 0)
+            bool loadedSpaceGrid = this.bakedCells != null && this.bakedCells.Length > 0;
+            if (loadedSpaceGrid)
             {
                 this.Grid = new Grid(this.bakedCells, this.Encounter.Radius, this.Rules, this.Characters);
             }
             else
             {
                 this.Grid = new Grid(this.Encounter.Radius, this.Rules, this.Characters);
-            }
-            foreach (var r in this.Encounter.Rocks)
-            {
-                this.Grid.AddRock(r);
+                foreach (var r in this.Encounter.Rocks)
+                {
+                    this.Grid.AddRock(r);
+                }
             }
 
             this.Actions = new ActionSystem(this.Grid, this.Rules, this.Encounter, this.Characters, this.Catalog, this.random);

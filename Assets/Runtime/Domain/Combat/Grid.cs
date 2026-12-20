@@ -45,6 +45,8 @@ namespace Tactics.Runtime.Domain.Combat
 
         public IEnumerable<CellCoord> AllCells => this.cells;
 
+        public IEnumerable<CellCoord> RockCells => this.rocks;
+
         public void AddRock(CellCoord c)
         {
             this.rocks.Add(c);

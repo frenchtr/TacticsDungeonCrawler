@@ -53,6 +53,14 @@ namespace Tactics.Editor.Combat
                 EditorUtility.SetDirty(volume);
             }
 
+            EncounterSpace space = volume.GetComponentInParent<EncounterSpace>();
+            if (space != null)
+            {
+                Undo.RecordObject(space, "Assign Baked Grid");
+                space.SetBakedGrid(bakedGrid);
+                EditorUtility.SetDirty(space);
+            }
+
             AssetDatabase.SaveAssets();
             Debug.Log($"Baked {cells.Length} ground Cells into {AssetDatabase.GetAssetPath(bakedGrid)}.");
             return bakedGrid;

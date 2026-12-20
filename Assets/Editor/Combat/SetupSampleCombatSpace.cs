@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Tactics.Editor.Combat
 {
     /// <summary>
-    /// Authors the SampleScene Combat room, Grid volume, Ground layer, and bake.
+    /// Authors the SampleScene Encounter space, Grid volume, Ground layer, and bake.
     /// </summary>
     public static class SetupSampleCombatSpace
     {
@@ -29,16 +29,22 @@ namespace Tactics.Editor.Combat
                 throw new System.InvalidOperationException("SampleScene is missing CombatEncounter.");
             }
 
-            GameObject space = GameObject.Find("CombatSpace");
+            GameObject spaceObject = GameObject.Find("CombatSpace");
+            if (spaceObject == null)
+            {
+                spaceObject = new GameObject("CombatSpace");
+            }
+
+            EncounterSpace space = spaceObject.GetComponent<EncounterSpace>();
             if (space == null)
             {
-                space = new GameObject("CombatSpace");
+                space = spaceObject.AddComponent<EncounterSpace>();
             }
 
             Material floorMaterial = MakeMaterial(FloorMaterialPath, new Color(0.28f, 0.26f, 0.23f));
             Material wallMaterial = MakeMaterial(WallMaterialPath, new Color(0.18f, 0.16f, 0.14f));
-            EnsureFloor(space.transform, floorMaterial, groundLayer);
-            EnsureWalls(space.transform, wallMaterial);
+            EnsureFloor(spaceObject.transform, floorMaterial, groundLayer);
+            EnsureWalls(spaceObject.transform, wallMaterial);
 
             GridVolume volume = Object.FindAnyObjectByType<GridVolume>();
             if (volume == null)
@@ -47,6 +53,7 @@ namespace Tactics.Editor.Combat
                 volume = volumeObject.AddComponent<GridVolume>();
             }
 
+            volume.transform.SetParent(spaceObject.transform, true);
             volume.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             volume.SetSize(GridVolume.DefaultLength, GridVolume.DefaultWidth, GridVolume.DefaultHeight);
             volume.SetGroundLayers(1 << groundLayer);
@@ -59,14 +66,19 @@ namespace Tactics.Editor.Combat
             }
 
             volume.SetBakedGrid(bakedGrid);
+            space.SetVolume(volume);
+            space.SetBakedGrid(bakedGrid);
             bakedGrid = GridBaker.Bake(volume);
             if (!bakedGrid.HasCells)
             {
                 throw new System.InvalidOperationException("SampleScene bake produced no standable ground Cells.");
             }
 
+            space.SetBakedGrid(bakedGrid);
+            EditorUtility.SetDirty(space);
+
             var encounterSo = new SerializedObject(encounter);
-            encounterSo.FindProperty("bakedGrid").objectReferenceValue = bakedGrid;
+            encounterSo.FindProperty("encounterSpace").objectReferenceValue = space;
             encounterSo.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(scene);

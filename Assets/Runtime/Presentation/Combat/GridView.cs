@@ -58,7 +58,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.tiles[cell] = rend;
             }
 
-            foreach (var r in session.Encounter.Rocks)
+            foreach (var r in session.Grid.RockCells)
             {
                 var rock = Object.Instantiate(this.rockPrefab, root);
                 rock.name = "Rock";

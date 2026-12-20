@@ -3,7 +3,9 @@ using Tactics.Runtime.Domain.Combat;
 namespace Tactics.Runtime.Domain.Encounters
 {
     /// <summary>
-    /// Immutable encounter blueprint: grid, spawns, and feature flags.
+    /// Immutable Encounter blueprint: Character spawns and feature flags.
+    /// Catalog tests may still carry Radius and Rocks. Authored Encounters do not
+    /// need those lists to define the play space.
     /// </summary>
     public interface IEncounterTemplate
     {
