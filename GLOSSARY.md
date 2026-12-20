@@ -161,7 +161,7 @@ The place where **Reserve** **Characters** and the **Stash** stay, and where the
 _Avoid_: Hub, base
 
 **Adventure**:
-An outing that contains a series of **Encounters** and other stops, including **Camp**, **Shop**, **Rest**, and **Event**. A single **Adventure** may include one or more **Quests**.
+An outing that contains a series of **Encounters** and other stops, including **Campsite**, **Shop**, and **Event**. A single **Adventure** may include one or more **Quests**.
 _Avoid_: Run, expedition, delve, dungeon
 
 **Prepare**:
@@ -172,17 +172,17 @@ _Avoid_: Loadout screen, setup
 The **Items** each **Character** has equipped, and which recruited **Characters** are in the **Party**.
 _Avoid_: Build, kit, setup
 
-**Camp**:
-An **Adventure** stop where the **Party** makes camp.
-_Avoid_: Town, rest stop
+**Campsite**:
+An **Adventure** stop where the **Party** can **Rest**.
+_Avoid_: Camp, rest stop, Town
 
 **Shop**:
 An **Adventure** stop for buying or selling.
 _Avoid_: Vendor, merchant, store
 
 **Rest**:
-An **Adventure** stop for recovering.
-_Avoid_: Heal stop, downtime
+An action the **Party** can take at a **Campsite** to recover.
+_Avoid_: Heal stop, downtime, camp
 
 **Event**:
 An optional **Adventure** stop built around a situation the **Party** can respond to. The **Adventure** can continue whether or not the **Party** engages.
