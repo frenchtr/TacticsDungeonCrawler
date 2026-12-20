@@ -8,7 +8,7 @@ namespace Tactics.Runtime.Domain.Combat
         public string fail = "";
         public int uid;
         public int index;
-        public HexCoord target;
+        public CellCoord target;
         public bool isTelegraph;
         public bool hasTeleported;
         public List<int> hits = new List<int>();

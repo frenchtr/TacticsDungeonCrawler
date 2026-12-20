@@ -15,15 +15,13 @@ MonoBehaviour:
   id: war_hammer
   displayName: War Hammer
   slot: weapon
-  description: +2 STR, +1 damage. Attack range 1.
+  description: +2 Power, +1 damage. Attack range 1.
   icon: {fileID: 21300000, guid: 7a1bba80465a3ad409805a62cf61f763, type: 3}
-  str: 2
-  dex: 0
-  intel: 0
-  con: 0
-  wis: 0
+  power: 2
+  toughness: 0
+  speed: 0
   armor: 0
-  maxHp: 0
+  maxHealth: 0
   damage: 1
   critChance: 0
   range: 1
@@ -49,7 +47,7 @@ MonoBehaviour:
   perkEffects: []
   useEffects: []
   grantedAbility: {fileID: 0}
-  maxSupportSockets: 0
+  maxLinkedSupportOrbs: 0
   passive: {fileID: 0}
   supportRequiresAnyTags: []
   supportRequiresAllTags: []

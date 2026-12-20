@@ -18,5 +18,5 @@ MonoBehaviour:
   max: 5
   duration: 0
   amount: 0
-  stat: 2
-  status: {fileID: 0}
+  stat: 1
+  condition: {fileID: 0}

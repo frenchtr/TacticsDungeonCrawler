@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Combat
 {
@@ -18,13 +18,13 @@ namespace Tactics.Runtime.Domain.Combat
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
         private readonly PassiveResolver passives;
-        private readonly GridBoard board;
+        private readonly Grid grid;
 
         public IEncounterTemplate Encounter => this.encounter;
         public GameCatalog Catalog => this.catalog;
         public CombatRandom Random => this.random;
         public PassiveResolver Passives => this.passives;
-        public GridBoard Board => this.board;
+        public Grid Grid => this.grid;
 
         public EffectResolver(IEncounterTemplate encounter, GameCatalog catalog, CombatRandom random)
             : this(encounter, catalog, random, new PassiveResolver(), null)
@@ -36,29 +36,29 @@ namespace Tactics.Runtime.Domain.Combat
         {
         }
 
-        public EffectResolver(IEncounterTemplate encounter, GameCatalog catalog, CombatRandom random, PassiveResolver passives, GridBoard board)
+        public EffectResolver(IEncounterTemplate encounter, GameCatalog catalog, CombatRandom random, PassiveResolver passives, Grid grid)
         {
             this.encounter = encounter ?? throw new ArgumentNullException(nameof(encounter));
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
             this.passives = passives ?? throw new ArgumentNullException(nameof(passives));
-            this.board = board;
+            this.grid = grid;
         }
 
         public void Apply(
-            Actor source,
+            Character source,
             Ability ability,
-            Actor target,
+            Character target,
             AbilityResult result,
             float damageMultiplier,
-            Action<Actor, Actor, AbilityResult> onKilled)
+            Action<Character, Character, AbilityResult> onKilled)
         {
             if (source == null || ability == null || target == null || result == null)
             {
                 throw new ArgumentNullException("Effect resolution requires a source, ability, target, and result.");
             }
 
-            EffectContext context = EffectContext.ForActor(
+            EffectContext context = EffectContext.ForCharacter(
                 source,
                 target,
                 ability,
@@ -67,7 +67,7 @@ namespace Tactics.Runtime.Domain.Combat
                 result,
                 result.target,
                 true,
-                this.board,
+                this.grid,
                 ability.DurationBonus,
                 ability.Name,
                 onKilled);
@@ -76,18 +76,18 @@ namespace Tactics.Runtime.Domain.Combat
         }
 
         public void ApplyCastEffects(
-            Actor source,
+            Character source,
             Ability ability,
-            HexCoord destination,
+            CellCoord destination,
             AbilityResult result,
-            Action<Actor, Actor, AbilityResult> onKilled)
+            Action<Character, Character, AbilityResult> onKilled)
         {
             if (source == null || ability == null || result == null)
             {
                 throw new ArgumentNullException("Cast effect resolution requires a source, ability, and result.");
             }
 
-            EffectContext context = EffectContext.ForActor(
+            EffectContext context = EffectContext.ForCharacter(
                 source,
                 source,
                 ability,
@@ -96,7 +96,7 @@ namespace Tactics.Runtime.Domain.Combat
                 result,
                 destination,
                 true,
-                this.board,
+                this.grid,
                 ability.DurationBonus,
                 ability.Name,
                 onKilled);
@@ -174,9 +174,9 @@ namespace Tactics.Runtime.Domain.Combat
                 throw new ArgumentNullException("Damage resolution requires a definition and context.");
             }
 
-            if (context.Trigger == EffectTrigger.OnStatusTick)
+            if (context.Trigger == EffectTrigger.OnConditionTick)
             {
-                this.ApplyStatusTickDamage(definition, context);
+                this.ApplyConditionTickDamage(definition, context);
                 return;
             }
 
@@ -186,7 +186,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return;
             }
 
-            this.ApplyDamageToActor(definition, context);
+            this.ApplyDamageToCharacter(definition, context);
         }
 
         public void ApplyHeal(IEffectTemplate definition, EffectContext context)
@@ -196,22 +196,22 @@ namespace Tactics.Runtime.Domain.Combat
                 throw new ArgumentNullException("Heal resolution requires a definition and context.");
             }
 
-            this.ApplyHealToActor(definition, context);
+            this.ApplyHealToCharacter(definition, context);
         }
 
-        public void ApplyStatus(IEffectTemplate definition, EffectContext context)
+        public void ApplyCondition(IEffectTemplate definition, EffectContext context)
         {
             if (definition == null || context == null)
             {
-                throw new ArgumentNullException("Status resolution requires a definition and context.");
+                throw new ArgumentNullException("Condition resolution requires a definition and context.");
             }
 
-            if (!this.encounter.Statuses)
+            if (!this.encounter.Conditions)
             {
                 return;
             }
 
-            this.ApplyStatusToActor(definition, context);
+            this.ApplyConditionToCharacter(definition, context);
         }
 
         public void ApplyTeleport(IEffectTemplate definition, EffectContext context)
@@ -226,7 +226,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return;
             }
 
-            GridBoard teleportBoard = context.Board ?? this.board;
+            Grid teleportBoard = context.Grid ?? this.grid;
             if (teleportBoard != null)
             {
                 teleportBoard.Teleport(context.Source.Uid, context.Destination);
@@ -312,13 +312,13 @@ namespace Tactics.Runtime.Domain.Combat
             effect.Apply(context);
         }
 
-        private void ApplyStatusTickDamage(IEffectTemplate definition, EffectContext context)
+        private void ApplyConditionTickDamage(IEffectTemplate definition, EffectContext context)
         {
             int amount = definition.Min;
-            Status status = context.Host as Status;
-            if (status != null && status.Stacks > 1)
+            Condition condition = context.Host as Condition;
+            if (condition != null && condition.Stacks > 1)
             {
-                amount *= status.Stacks;
+                amount *= condition.Stacks;
             }
 
             if (amount <= 0 || context.Target == null || !context.Target.IsAlive)
@@ -329,7 +329,7 @@ namespace Tactics.Runtime.Domain.Combat
             context.Target.TrueDamage(amount);
             if (context.Result != null)
             {
-                Actor source = context.Source ?? context.Target;
+                Character source = context.Source ?? context.Target;
                 context.Result.logs.Add($"{source.Tag} {this.ResolveHostName(context)} hits {context.Target.Tag} for {amount}.");
             }
         }
@@ -345,7 +345,7 @@ namespace Tactics.Runtime.Domain.Combat
             int dealt = context.Target.TakeDamage(amount, true);
             if (context.Result != null)
             {
-                Actor source = context.Source ?? context.Target;
+                Character source = context.Source ?? context.Target;
                 context.Result.logs.Add($"{source.Tag} Retaliation hits {context.Target.Tag} for {dealt}.");
             }
 
@@ -355,10 +355,10 @@ namespace Tactics.Runtime.Domain.Combat
             }
         }
 
-        private void ApplyDamageToActor(IEffectTemplate definition, EffectContext context)
+        private void ApplyDamageToCharacter(IEffectTemplate definition, EffectContext context)
         {
-            Actor source = context.Source;
-            Actor target = context.Target;
+            Character source = context.Source;
+            Character target = context.Target;
             if (source == null || target == null || !target.IsAlive)
             {
                 return;
@@ -385,10 +385,10 @@ namespace Tactics.Runtime.Domain.Combat
             }
         }
 
-        private void ApplyHealToActor(IEffectTemplate definition, EffectContext context)
+        private void ApplyHealToCharacter(IEffectTemplate definition, EffectContext context)
         {
-            Actor source = context.Source;
-            Actor target = context.Target;
+            Character source = context.Source;
+            Character target = context.Target;
             if (source == null || target == null)
             {
                 return;
@@ -409,30 +409,30 @@ namespace Tactics.Runtime.Domain.Combat
             }
         }
 
-        private void ApplyStatusToActor(IEffectTemplate definition, EffectContext context)
+        private void ApplyConditionToCharacter(IEffectTemplate definition, EffectContext context)
         {
-            Actor source = context.Source;
-            Actor target = context.Target;
+            Character source = context.Source;
+            Character target = context.Target;
             if (source == null || target == null)
             {
                 return;
             }
 
             int duration = definition.Duration + context.DurationBonus;
-            IStatusTemplate status = definition.Status;
-            if (status == null)
+            IConditionTemplate condition = definition.Condition;
+            if (condition == null)
             {
                 return;
             }
 
-            target.ApplyStatus(status, duration, definition.Amount, source.Uid);
+            target.ApplyCondition(condition, duration, definition.Amount, source.Uid);
             if (context.Result != null)
             {
-                context.Result.logs.Add($"{source.Tag} {this.ResolveHostName(context)} applies {status.Name} to {target.Tag}.");
+                context.Result.logs.Add($"{source.Tag} {this.ResolveHostName(context)} applies {condition.Name} to {target.Tag}.");
             }
         }
 
-        private float ResolveOutgoingMultiplier(Actor source, Actor target, EffectContext context)
+        private float ResolveOutgoingMultiplier(Character source, Character target, EffectContext context)
         {
             Ability ability = context.Host as Ability;
             if (ability == null)

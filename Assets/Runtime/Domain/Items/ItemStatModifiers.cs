@@ -1,40 +1,34 @@
 namespace Tactics.Runtime.Domain.Items
 {
     /// <summary>
-    /// Stat bonuses granted by one item. Values add; they do not replace actor bases.
+    /// Stat bonuses granted by one item. Values add; they do not replace character bases.
     /// </summary>
     public sealed class ItemStatModifiers
     {
-        public int Str { get; }
-        public int Dex { get; }
-        public int Int { get; }
-        public int Con { get; }
-        public int Wis { get; }
+        public int Power { get; }
+        public int Toughness { get; }
+        public int Speed { get; }
         public int Armor { get; }
-        public int MaxHp { get; }
+        public int MaxHealth { get; }
         public int Damage { get; }
         public int CritChance { get; }
         public int Range { get; }
 
         public ItemStatModifiers(
-            int str,
-            int dex,
-            int intel,
-            int con,
-            int wis,
+            int power,
+            int toughness,
+            int speed,
             int armor,
-            int maxHp,
+            int maxHealth,
             int damage,
             int critChance,
             int range)
         {
-            this.Str = str;
-            this.Dex = dex;
-            this.Int = intel;
-            this.Con = con;
-            this.Wis = wis;
+            this.Power = power;
+            this.Toughness = toughness;
+            this.Speed = speed;
             this.Armor = armor;
-            this.MaxHp = maxHp;
+            this.MaxHealth = maxHealth;
             this.Damage = damage;
             this.CritChance = critChance;
             this.Range = range;
@@ -48,13 +42,11 @@ namespace Tactics.Runtime.Domain.Items
             }
 
             return new ItemStatModifiers(
-                template.Str,
-                template.Dex,
-                template.Int,
-                template.Con,
-                template.Wis,
+                template.Power,
+                template.Toughness,
+                template.Speed,
                 template.Armor,
-                template.MaxHp,
+                template.MaxHealth,
                 template.Damage,
                 template.CritChance,
                 template.Range);
@@ -62,7 +54,7 @@ namespace Tactics.Runtime.Domain.Items
 
         public static ItemStatModifiers Empty()
         {
-            return new ItemStatModifiers(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            return new ItemStatModifiers(0, 0, 0, 0, 0, 0, 0, 0);
         }
 
         public ItemStatModifiers Combine(ItemStatModifiers other)
@@ -73,13 +65,11 @@ namespace Tactics.Runtime.Domain.Items
             }
 
             return new ItemStatModifiers(
-                this.Str + other.Str,
-                this.Dex + other.Dex,
-                this.Int + other.Int,
-                this.Con + other.Con,
-                this.Wis + other.Wis,
+                this.Power + other.Power,
+                this.Toughness + other.Toughness,
+                this.Speed + other.Speed,
                 this.Armor + other.Armor,
-                this.MaxHp + other.MaxHp,
+                this.MaxHealth + other.MaxHealth,
                 this.Damage + other.Damage,
                 this.CritChance + other.CritChance,
                 other.Range > 0 ? other.Range : this.Range);

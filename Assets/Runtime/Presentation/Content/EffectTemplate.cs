@@ -1,7 +1,8 @@
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Conditions;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Tactics.Runtime.Presentation.Content
 {
@@ -15,7 +16,8 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private int duration;
         [SerializeField] private int amount;
         [SerializeField] private StatKind stat;
-        [SerializeField] private StatusTemplate status;
+        [FormerlySerializedAs("status")]
+        [SerializeField] private ConditionTemplate condition;
 
         public string Id => this.id;
         public EffectKind Kind => this.kind;
@@ -24,7 +26,7 @@ namespace Tactics.Runtime.Presentation.Content
         public int Duration => this.duration;
         public int Amount => this.amount;
         public StatKind Stat => this.stat;
-        public IStatusTemplate Status => this.status;
+        public IConditionTemplate Condition => this.condition;
 
         public void SetData(IEffectTemplate template)
         {
@@ -37,9 +39,9 @@ namespace Tactics.Runtime.Presentation.Content
             this.stat = template.Stat;
         }
 
-        public void SetStatus(StatusTemplate statusTemplate)
+        public void SetCondition(ConditionTemplate statusTemplate)
         {
-            this.status = statusTemplate;
+            this.condition = statusTemplate;
         }
     }
 }

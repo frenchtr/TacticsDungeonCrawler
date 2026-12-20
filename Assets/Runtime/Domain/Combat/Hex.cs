@@ -8,17 +8,17 @@ namespace Tactics.Runtime.Domain.Combat
         public const float Size = 1f;
         public static readonly float Sqrt3 = (float)Math.Sqrt(3f);
 
-        public static readonly HexCoord[] Neighbors =
+        public static readonly CellCoord[] Neighbors =
         {
-            new HexCoord(1, 0),
-            new HexCoord(1, -1),
-            new HexCoord(0, -1),
-            new HexCoord(-1, 0),
-            new HexCoord(-1, 1),
-            new HexCoord(0, 1),
+            new CellCoord(1, 0),
+            new CellCoord(1, -1),
+            new CellCoord(0, -1),
+            new CellCoord(-1, 0),
+            new CellCoord(-1, 1),
+            new CellCoord(0, 1),
         };
 
-        public static int Distance(HexCoord a, HexCoord b)
+        public static int Distance(CellCoord a, CellCoord b)
         {
             int dq = a.q - b.q;
             int dr = a.r - b.r;
@@ -26,13 +26,13 @@ namespace Tactics.Runtime.Domain.Combat
             return CombatMath.Max(CombatMath.Abs(dq), CombatMath.Max(CombatMath.Abs(dr), CombatMath.Abs(ds)));
         }
 
-        public static bool InRadius(HexCoord c, int radius)
+        public static bool InRadius(CellCoord c, int radius)
         {
             int s = -c.q - c.r;
             return CombatMath.Abs(c.q) <= radius && CombatMath.Abs(c.r) <= radius && CombatMath.Abs(s) <= radius;
         }
 
-        public static IEnumerable<HexCoord> MapCells(int radius)
+        public static IEnumerable<CellCoord> MapCells(int radius)
         {
             for (int q = -radius; q <= radius; q++)
             {
@@ -40,12 +40,12 @@ namespace Tactics.Runtime.Domain.Combat
                 int rMax = CombatMath.Min(radius, -q + radius);
                 for (int r = rMin; r <= rMax; r++)
                 {
-                    yield return new HexCoord(q, r);
+                    yield return new CellCoord(q, r);
                 }
             }
         }
 
-        public static HexCoord Round(float q, float r)
+        public static CellCoord Round(float q, float r)
         {
             float s = -q - r;
             int rq = RoundToInt(q);
@@ -63,13 +63,13 @@ namespace Tactics.Runtime.Domain.Combat
                 rr = -rq - rs;
             }
 
-            return new HexCoord(rq, rr);
+            return new CellCoord(rq, rr);
         }
 
-        public static List<HexCoord> Line(HexCoord a, HexCoord b)
+        public static List<CellCoord> Line(CellCoord a, CellCoord b)
         {
             int n = Distance(a, b);
-            var line = new List<HexCoord>(n + 1);
+            var line = new List<CellCoord>(n + 1);
             if (n == 0)
             {
                 line.Add(a);
@@ -91,7 +91,7 @@ namespace Tactics.Runtime.Domain.Combat
             return line;
         }
 
-        public static void Disk(HexCoord center, int radius, HashSet<HexCoord> into)
+        public static void Disk(CellCoord center, int radius, HashSet<CellCoord> into)
         {
             for (int dq = -radius; dq <= radius; dq++)
             {
@@ -99,12 +99,12 @@ namespace Tactics.Runtime.Domain.Combat
                 int rMax = CombatMath.Min(radius, -dq + radius);
                 for (int dr = rMin; dr <= rMax; dr++)
                 {
-                    into.Add(new HexCoord(center.q + dq, center.r + dr));
+                    into.Add(new CellCoord(center.q + dq, center.r + dr));
                 }
             }
         }
 
-        private static HexCoord Round(float q, float r, float s)
+        private static CellCoord Round(float q, float r, float s)
         {
             int rq = RoundToInt(q);
             int rr = RoundToInt(r);
@@ -121,7 +121,7 @@ namespace Tactics.Runtime.Domain.Combat
                 rr = -rq - rs;
             }
 
-            return new HexCoord(rq, rr);
+            return new CellCoord(rq, rr);
         }
 
         private static float Lerp(float a, float b, float t)

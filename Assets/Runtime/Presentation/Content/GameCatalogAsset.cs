@@ -1,14 +1,15 @@
 using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Passives;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Conditions;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Tactics.Runtime.Presentation.Content
 {
@@ -19,10 +20,12 @@ namespace Tactics.Runtime.Presentation.Content
     public sealed class GameCatalogAsset : ScriptableObject
     {
         [Header("Templates")]
-        [SerializeField] private ActorTemplate[] actors;
+        [FormerlySerializedAs("actors")]
+        [SerializeField] private CharacterTemplate[] characters;
         [SerializeField] private AbilityTemplate[] abilities;
         [SerializeField] private ItemTemplate[] items;
-        [SerializeField] private StatusTemplate[] statuses;
+        [FormerlySerializedAs("statuses")]
+        [SerializeField] private ConditionTemplate[] conditions;
         [SerializeField] private EncounterTemplate[] encounters;
         [SerializeField] private PassiveTemplate[] passives;
         [SerializeField] private EffectTemplate[] effects;
@@ -35,36 +38,36 @@ namespace Tactics.Runtime.Presentation.Content
         public CatalogTemplateSet CreateTemplateSet()
         {
             return new CatalogTemplateSet(
-                CopyActors(),
+                CopyCharacters(),
                 CopyAbilities(),
                 CopyItems(),
-                CopyStatuses(),
+                CopyConditions(),
                 CopyEncounters(),
                 CopyPassives(),
                 CopyEffects());
         }
 
         public void SetData(
-            ActorTemplate[] actorTemplates,
+            CharacterTemplate[] characterTemplates,
             AbilityTemplate[] abilityTemplates,
             ItemTemplate[] itemTemplates,
-            StatusTemplate[] statusTemplates,
+            ConditionTemplate[] conditionTemplates,
             EncounterTemplate[] encounterTemplates,
             PassiveTemplate[] passiveTemplates,
             EffectTemplate[] effectTemplates)
         {
-            this.actors = actorTemplates ?? Array.Empty<ActorTemplate>();
+            this.characters = characterTemplates ?? Array.Empty<CharacterTemplate>();
             this.abilities = abilityTemplates ?? Array.Empty<AbilityTemplate>();
             this.items = itemTemplates ?? Array.Empty<ItemTemplate>();
-            this.statuses = statusTemplates ?? Array.Empty<StatusTemplate>();
+            this.conditions = conditionTemplates ?? Array.Empty<ConditionTemplate>();
             this.encounters = encounterTemplates ?? Array.Empty<EncounterTemplate>();
             this.passives = passiveTemplates ?? Array.Empty<PassiveTemplate>();
             this.effects = effectTemplates ?? Array.Empty<EffectTemplate>();
         }
 
-        private IReadOnlyList<IActorTemplate> CopyActors()
+        private IReadOnlyList<ICharacterTemplate> CopyCharacters()
         {
-            return Copy(this.actors);
+            return Copy(this.characters);
         }
 
         private IReadOnlyList<IAbilityTemplate> CopyAbilities()
@@ -77,9 +80,9 @@ namespace Tactics.Runtime.Presentation.Content
             return Copy(this.items);
         }
 
-        private IReadOnlyList<IStatusTemplate> CopyStatuses()
+        private IReadOnlyList<IConditionTemplate> CopyConditions()
         {
-            return Copy(this.statuses);
+            return Copy(this.conditions);
         }
 
         private IReadOnlyList<IEncounterTemplate> CopyEncounters()

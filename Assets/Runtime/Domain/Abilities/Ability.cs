@@ -244,7 +244,7 @@ namespace Tactics.Runtime.Domain.Abilities
                 current.Duration,
                 current.Amount,
                 stat,
-                current.Status);
+                current.Condition);
         }
 
         /// <summary>
@@ -336,13 +336,13 @@ namespace Tactics.Runtime.Domain.Abilities
             {
                 this.Tags = new[] { "attack", "ranged" };
                 this.Description = "Basic attack at weapon range. Rocks block line of sight.";
-                this.SetEffectStat(0, StatKind.Dex);
+                this.SetEffectStat(0, StatKind.Power);
             }
             else
             {
                 this.Tags = new[] { "attack", "melee" };
                 this.Description = "Basic attack at weapon range.";
-                this.SetEffectStat(0, StatKind.Str);
+                this.SetEffectStat(0, StatKind.Power);
             }
 
             this.LinkModifier(new AbilityModifier("innate_attack_range", "Weapon range", "innate"));

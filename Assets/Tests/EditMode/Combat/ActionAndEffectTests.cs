@@ -11,10 +11,10 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var warrior = world.Hero("brakka_s2");
+            var warrior = world.PartyMember("brakka_s2");
             var bruiser = world.Enemy("bruiser");
-            world.Place(warrior, new HexCoord(0, 0));
-            world.Place(bruiser, new HexCoord(1, 0));
+            world.Place(warrior, new CellCoord(0, 0));
+            world.Place(bruiser, new CellCoord(1, 0));
             world.Ready(warrior);
             warrior.SetActionPoints(1);
             int strike = world.AbilityIndex(warrior, "attack");
@@ -31,12 +31,12 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var warrior = world.Hero("brakka_s2");
+            var warrior = world.PartyMember("brakka_s2");
             var bruiser = world.Enemy("bruiser");
-            world.Place(warrior, new HexCoord(0, 0));
-            world.Place(bruiser, new HexCoord(1, 0));
+            world.Place(warrior, new CellCoord(0, 0));
+            world.Place(bruiser, new CellCoord(1, 0));
             world.Ready(warrior);
-            int hpBefore = bruiser.Hp;
+            int hpBefore = bruiser.Health;
             int strike = world.AbilityIndex(warrior, "attack");
 
             // When
@@ -44,7 +44,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Less(bruiser.Hp, hpBefore);
+            Assert.Less(bruiser.Health, hpBefore);
             Assert.AreEqual(warrior.MaxAp - 2, warrior.Ap);
         }
 
@@ -53,12 +53,12 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var cleric = world.Hero("iona_s2");
-            var warrior = world.Hero("brakka_s2");
-            world.Place(cleric, new HexCoord(0, 0));
-            world.Place(warrior, new HexCoord(1, 0));
+            var cleric = world.PartyMember("iona_s2");
+            var warrior = world.PartyMember("brakka_s2");
+            world.Place(cleric, new CellCoord(0, 0));
+            world.Place(warrior, new CellCoord(1, 0));
             world.Ready(cleric);
-            warrior.SetHp(10);
+            warrior.SetHealth(10);
             int heal = world.AbilityIndex(cleric, "s2_heal");
 
             // When
@@ -66,15 +66,15 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Greater(warrior.Hp, 10);
+            Assert.Greater(warrior.Health, 10);
         }
 
         [Test]
-        public void GivenWarrior_WhenGuarding_ThenArmorIncreasesUntilTheStatusExpires()
+        public void GivenWarrior_WhenGuarding_ThenArmorIncreasesUntilTheConditionExpires()
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var warrior = world.Hero("brakka_s2");
+            var warrior = world.PartyMember("brakka_s2");
             world.Ready(warrior);
             int armorBefore = warrior.ArmorValue();
             int guard = world.AbilityIndex(warrior, "defend");
@@ -84,7 +84,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.IsTrue(warrior.HasStatus(CatalogFind.Status(world.Session.Catalog, "guard")));
+            Assert.IsTrue(warrior.HasCondition(CatalogFind.Condition(world.Session.Catalog, "guard")));
             Assert.Greater(warrior.ArmorValue(), armorBefore);
         }
 
@@ -93,10 +93,10 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var rogue = world.Hero("vex_s2");
+            var rogue = world.PartyMember("vex_s2");
             var skirmisher = world.Enemy("skirmisher");
-            world.Place(rogue, new HexCoord(0, 0));
-            world.Place(skirmisher, new HexCoord(1, 0));
+            world.Place(rogue, new CellCoord(0, 0));
+            world.Place(skirmisher, new CellCoord(1, 0));
             world.Ready(rogue);
             int hamstring = world.AbilityIndex(rogue, "s2_hamstring");
 
@@ -105,7 +105,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.IsTrue(skirmisher.HasStatus(CatalogFind.Status(world.Session.Catalog, "root")));
+            Assert.IsTrue(skirmisher.HasCondition(CatalogFind.Condition(world.Session.Catalog, "root")));
         }
 
         [Test]
@@ -113,15 +113,15 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var mage = world.Hero("orin_s2");
+            var mage = world.PartyMember("orin_s2");
             var first = world.Enemies("skirmisher")[0];
             var second = world.Enemies("skirmisher")[1];
-            world.Place(mage, new HexCoord(-2, 0));
-            world.Place(first, new HexCoord(1, 0));
-            world.Place(second, new HexCoord(1, 1));
+            world.Place(mage, new CellCoord(-2, 0));
+            world.Place(first, new CellCoord(1, 0));
+            world.Place(second, new CellCoord(1, 1));
             world.Ready(mage);
-            int firstHp = first.Hp;
-            int secondHp = second.Hp;
+            int firstHp = first.Health;
+            int secondHp = second.Health;
             int burst = world.AbilityIndex(mage, "s2_burst");
 
             // When
@@ -129,19 +129,19 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.Less(first.Hp, firstHp);
-            Assert.Less(second.Hp, secondHp);
+            Assert.Less(first.Health, firstHp);
+            Assert.Less(second.Health, secondHp);
         }
 
         [Test]
-        public void GivenEmptyTileInRange_WhenRogueShadowsteps_ThenTheRogueOccupiesThatTile()
+        public void GivenEmptyCellInRange_WhenRogueShadowsteps_ThenTheRogueOccupiesThatCell()
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var rogue = world.Hero("vex_s2");
-            world.Place(rogue, new HexCoord(-2, 0));
+            var rogue = world.PartyMember("vex_s2");
+            world.Place(rogue, new CellCoord(-2, 0));
             world.Ready(rogue);
-            var destination = new HexCoord(0, 0);
+            var destination = new CellCoord(0, 0);
             int step = world.AbilityIndex(rogue, "s2_step");
 
             // When
@@ -154,17 +154,17 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenSlice1Encounter_WhenGuardWouldApply_ThenStatusesStayDisabled()
+        public void GivenSlice1Encounter_WhenGuardWouldApply_ThenConditionsStayDisabled()
         {
             // Given
             var world = new CombatTestWorld("slice1");
 
             // When
-            bool statusesEnabled = world.Session.Encounter.Statuses;
+            bool statusesEnabled = world.Session.Encounter.Conditions;
 
             // Then
             Assert.IsFalse(statusesEnabled);
-            Assert.AreEqual(2, world.Session.HeroUids.Count);
+            Assert.AreEqual(2, world.Session.PartyMemberUids.Count);
         }
     }
 }

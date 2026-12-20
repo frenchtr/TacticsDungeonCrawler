@@ -8,8 +8,8 @@ namespace Tactics.Runtime.Domain.Items
     {
         Equipment,
         Consumable,
-        AbilityGrant,
-        SupportSocket,
+        AbilityOrb,
+        SupportOrb,
         PassiveOrb
     }
 }

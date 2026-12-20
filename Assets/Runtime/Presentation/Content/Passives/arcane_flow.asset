@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.PassiveTemplate
   id: arcane_flow
   displayName: Arcane Flow
-  description: Your first spell each turn costs 1 less AP
+  description: Your first Ability each turn costs 1 less AP
   icon: {fileID: 0}
   trigger: 0
   effect: 0
@@ -23,7 +23,7 @@ MonoBehaviour:
   healthThreshold: 0
   onKillActionPoints: 0
   turnStartHeal: 0
-  firstSpellDiscount: 1
-  bonusVsStatuses: []
+  firstAbilityDiscount: 1
+  bonusVsConditions: []
   bonusMultiplier: 1
   effects: []

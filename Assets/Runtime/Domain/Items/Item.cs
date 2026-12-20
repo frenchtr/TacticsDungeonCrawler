@@ -8,7 +8,7 @@ using Tactics.Runtime.Domain.Passives;
 namespace Tactics.Runtime.Domain.Items
 {
     /// <summary>
-    /// Runtime item instance. Owns live stack count, linked support sockets, and copied perk data.
+    /// Runtime item instance. Owns live stack count, linked Support Orb links, and copied perk data.
     /// Authored stats stay on the template.
     /// </summary>
     public sealed class Item
@@ -21,13 +21,11 @@ namespace Tactics.Runtime.Domain.Items
         public string Name { get; }
         public string Slot { get; }
         public string Description { get; }
-        public int Str { get; }
-        public int Dex { get; }
-        public int Int { get; }
-        public int Con { get; }
-        public int Wis { get; }
+        public int Power { get; }
+        public int Toughness { get; }
+        public int Speed { get; }
         public int Armor { get; }
-        public int MaxHp { get; }
+        public int MaxHealth { get; }
         public int Damage { get; }
         public int CritChance { get; }
         public int Range { get; }
@@ -39,7 +37,7 @@ namespace Tactics.Runtime.Domain.Items
         public ItemStatModifiers Stats { get; }
         public ItemPerk Perk { get; }
         public IAbilityTemplate GrantedAbility { get; }
-        public int MaxSupportSockets { get; }
+        public int MaxLinkedSupportOrbs { get; }
         public IPassiveTemplate Passive { get; }
         public int StackCount { get; private set; }
         public IReadOnlyList<Item> LinkedSupports => this.linkedSupports;
@@ -53,13 +51,11 @@ namespace Tactics.Runtime.Domain.Items
             this.Name = definition.Name;
             this.Slot = definition.Slot;
             this.Description = definition.Description;
-            this.Str = definition.Str;
-            this.Dex = definition.Dex;
-            this.Int = definition.Int;
-            this.Con = definition.Con;
-            this.Wis = definition.Wis;
+            this.Power = definition.Power;
+            this.Toughness = definition.Toughness;
+            this.Speed = definition.Speed;
             this.Armor = definition.Armor;
-            this.MaxHp = definition.MaxHp;
+            this.MaxHealth = definition.MaxHealth;
             this.Damage = definition.Damage;
             this.CritChance = definition.CritChance;
             this.Range = definition.Range;
@@ -71,7 +67,7 @@ namespace Tactics.Runtime.Domain.Items
             this.Stats = ItemStatModifiers.FromTemplate(definition);
             this.Perk = ItemPerk.FromTemplate(definition);
             this.GrantedAbility = definition.GrantedAbility;
-            this.MaxSupportSockets = definition.MaxSupportSockets;
+            this.MaxLinkedSupportOrbs = definition.MaxLinkedSupportOrbs;
             this.Passive = definition.Passive;
             this.useEffects = CopyEffects(definition.UseEffects);
             this.StackCount = 1;
@@ -130,9 +126,9 @@ namespace Tactics.Runtime.Domain.Items
 
         public CompatibilityResult TryLinkSupport(Item supportItem)
         {
-            if (this.Kind != ItemKind.AbilityGrant)
+            if (this.Kind != ItemKind.AbilityOrb)
             {
-                return CompatibilityResult.Incompatible(this.Name + " has no support sockets.");
+                return CompatibilityResult.Incompatible(this.Name + " has no Support Orb links.");
             }
 
             if (supportItem == null)
@@ -140,15 +136,15 @@ namespace Tactics.Runtime.Domain.Items
                 return CompatibilityResult.Incompatible("No support item is selected.");
             }
 
-            if (supportItem.Kind != ItemKind.SupportSocket)
+            if (supportItem.Kind != ItemKind.SupportOrb)
             {
                 return CompatibilityResult.Incompatible(supportItem.Name + " is not a support item.");
             }
 
-            int maxSockets = this.MaxSupportSockets > 0 ? this.MaxSupportSockets : AbilityGrantLoadout.MaxSupportItems;
-            if (this.linkedSupports.Count >= maxSockets)
+            int maxLinkedSupportOrbs = this.MaxLinkedSupportOrbs > 0 ? this.MaxLinkedSupportOrbs : AbilityOrbLoadout.MaxSupportItems;
+            if (this.linkedSupports.Count >= maxLinkedSupportOrbs)
             {
-                return CompatibilityResult.Incompatible("This ability item has no empty support sockets.");
+                return CompatibilityResult.Incompatible("This ability item has no empty Support Orb links.");
             }
 
             for (int i = 0; i < this.linkedSupports.Count; i++)
@@ -186,11 +182,9 @@ namespace Tactics.Runtime.Domain.Items
                 this.Name,
                 this.Slot,
                 this.Description,
-                this.Str,
-                this.Dex,
-                this.Int,
-                this.Con,
-                this.Wis,
+                this.Power,
+                this.Toughness,
+                this.Speed,
                 this.Armor,
                 this.Range,
                 this.IsConsumable,

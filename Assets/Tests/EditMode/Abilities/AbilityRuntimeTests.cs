@@ -1,6 +1,6 @@
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Builds;
+using Tactics.Runtime.Domain.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
@@ -139,7 +139,7 @@ namespace Tactics.Tests.EditMode.Abilities
             Assert.AreEqual(definitionArea + 1, modified.Runtime.AreaRadius);
             Assert.AreEqual(definitionArea, CatalogFind.Ability(catalog, "s3_fireball").AreaRadius);
             Assert.AreEqual(2, runtime.Effects.Count);
-            Assert.AreEqual(EffectKind.Status, runtime.Effects[1].Kind);
+            Assert.AreEqual(EffectKind.Condition, runtime.Effects[1].Kind);
             Assert.AreEqual(2, runtime.LinkedModifiers.Count);
             CollectionAssert.AreEquivalent(new[] { "Increased Area", "Burning" }, runtime.SupportNames);
         }
@@ -159,13 +159,13 @@ namespace Tactics.Tests.EditMode.Abilities
             // Then
             Assert.AreEqual(1, melee.Range);
             Assert.IsTrue(melee.HasTag("melee"));
-            Assert.AreEqual(StatKind.Str, melee.Effects[0].Stat);
+            Assert.AreEqual(StatKind.Power, melee.Effects[0].Stat);
             Assert.AreEqual(5, ranged.Range);
             Assert.IsTrue(ranged.HasTag("ranged"));
-            Assert.AreEqual(StatKind.Dex, ranged.Effects[0].Stat);
+            Assert.AreEqual(StatKind.Power, ranged.Effects[0].Stat);
             Assert.AreEqual(templateRange, CatalogFind.Ability(catalog, "attack").Range);
             Assert.AreEqual("defend", defend.TemplateId);
-            Assert.AreEqual(EffectKind.Status, defend.Effects[0].Kind);
+            Assert.AreEqual(EffectKind.Condition, defend.Effects[0].Kind);
         }
 
         [Test]
@@ -173,12 +173,12 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var warrior = world.Hero("brakka_s2");
+            var warrior = world.PartyMember("brakka_s2");
             var bruiser = world.Enemy("bruiser");
-            world.Place(warrior, new HexCoord(0, 0));
-            world.Place(bruiser, new HexCoord(1, 0));
+            world.Place(warrior, new CellCoord(0, 0));
+            world.Place(bruiser, new CellCoord(1, 0));
             world.Ready(warrior);
-            int hpBefore = bruiser.Hp;
+            int hpBefore = bruiser.Health;
             Ability attack = warrior.Abilities[world.AbilityIndex(warrior, "attack")];
             var resolver = new EffectResolver(
                 world.Session.Encounter,
@@ -190,21 +190,21 @@ namespace Tactics.Tests.EditMode.Abilities
             resolver.Apply(warrior, attack, bruiser, result, 1f, null);
 
             // Then
-            Assert.Less(bruiser.Hp, hpBefore);
+            Assert.Less(bruiser.Health, hpBefore);
             Assert.IsTrue(result.logs.Count > 0);
         }
 
         [Test]
-        public void GivenSlice4PartyLoadout_WhenCombatStarts_ThenGrantedAbilitiesAndInnatesArePresent()
+        public void GivenSlice4Party_WhenCombatStarts_ThenGrantedAbilitiesAndInnatesArePresent()
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyLoadout.CreateSandbox(catalog);
+            var loadout = Party.CreateSandbox(catalog);
 
             // When
             var world = new CombatTestWorld("slice4", catalog, null, loadout);
-            var warrior = world.Hero("brakka_s4");
-            var mage = world.Hero("orin_s4");
+            var warrior = world.PartyMember("brakka_s4");
+            var mage = world.PartyMember("orin_s4");
 
             // Then
             Assert.AreEqual("attack", warrior.Abilities[0].TemplateId);
@@ -212,7 +212,7 @@ namespace Tactics.Tests.EditMode.Abilities
             Assert.AreEqual(1, warrior.Abilities[0].Range);
             Assert.AreEqual(2, mage.Abilities[0].Range);
             Assert.Greater(world.AbilityIndex(warrior, "s2_challenge"), 1);
-            Assert.Greater(loadout.BuildAbilities(CatalogFind.Actor(catalog, "brakka_s4")).Count, 2);
+            Assert.Greater(loadout.LoadoutAbilities(CatalogFind.Character(catalog, "brakka_s4")).Count, 2);
         }
 
         [Test]

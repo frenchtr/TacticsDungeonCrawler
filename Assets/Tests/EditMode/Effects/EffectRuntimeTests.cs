@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
@@ -16,12 +16,12 @@ namespace Tactics.Tests.EditMode.Effects
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var warrior = world.Hero("brakka_s2");
+            var warrior = world.PartyMember("brakka_s2");
             var bruiser = world.Enemy("bruiser");
-            world.Place(warrior, new HexCoord(0, 0));
-            world.Place(bruiser, new HexCoord(1, 0));
+            world.Place(warrior, new CellCoord(0, 0));
+            world.Place(bruiser, new CellCoord(1, 0));
             world.Ready(warrior);
-            int hpBefore = bruiser.Hp;
+            int hpBefore = bruiser.Health;
             var resolver = CreateResolver(world);
             Ability ability = CatalogFind.Ability(world.Session.Catalog, "attack").Create();
             var result = new AbilityResult { isOk = true, uid = warrior.Uid, target = bruiser.Cell };
@@ -30,7 +30,7 @@ namespace Tactics.Tests.EditMode.Effects
             resolver.Apply(warrior, ability, bruiser, result, 1f, null);
 
             // Then
-            Assert.Less(bruiser.Hp, hpBefore);
+            Assert.Less(bruiser.Health, hpBefore);
             Assert.IsTrue(result.logs.Exists(line => line.Contains("hits") && line.Contains(bruiser.DisplayName)));
         }
 
@@ -39,12 +39,12 @@ namespace Tactics.Tests.EditMode.Effects
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var cleric = world.Hero("iona_s2");
-            var warrior = world.Hero("brakka_s2");
-            world.Place(cleric, new HexCoord(0, 0));
-            world.Place(warrior, new HexCoord(1, 0));
+            var cleric = world.PartyMember("iona_s2");
+            var warrior = world.PartyMember("brakka_s2");
+            world.Place(cleric, new CellCoord(0, 0));
+            world.Place(warrior, new CellCoord(1, 0));
             world.Ready(cleric);
-            warrior.SetHp(10);
+            warrior.SetHealth(10);
             var resolver = CreateResolver(world);
             Ability ability = CatalogFind.Ability(world.Session.Catalog, "s2_heal").Create();
             var result = new AbilityResult { isOk = true, uid = cleric.Uid, target = warrior.Cell };
@@ -53,24 +53,24 @@ namespace Tactics.Tests.EditMode.Effects
             resolver.Apply(cleric, ability, warrior, result, 1f, null);
 
             // Then
-            Assert.Greater(warrior.Hp, 10);
+            Assert.Greater(warrior.Health, 10);
             Assert.IsTrue(result.logs.Exists(line => line.Contains("heals") && line.Contains(warrior.DisplayName)));
         }
 
         [Test]
-        public void GivenStatusesEnabled_WhenApplyStatusEffectRuns_ThenTargetReceivesTheStatus()
+        public void GivenConditionsEnabled_WhenApplyConditionEffectRuns_ThenTargetReceivesTheCondition()
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var rogue = world.Hero("vex_s2");
+            var rogue = world.PartyMember("vex_s2");
             var skirmisher = world.Enemy("skirmisher");
-            world.Place(rogue, new HexCoord(0, 0));
-            world.Place(skirmisher, new HexCoord(1, 0));
+            world.Place(rogue, new CellCoord(0, 0));
+            world.Place(skirmisher, new CellCoord(1, 0));
             world.Ready(rogue);
             var resolver = CreateResolver(world);
-            var effects = new List<IEffectTemplate> { CatalogEffectTemplate.ApplyStatus("hamstring:root", CatalogFind.Status(world.Session.Catalog, "root"), 1) };
+            var effects = new List<IEffectTemplate> { CatalogEffectTemplate.ApplyCondition("hamstring:root", CatalogFind.Condition(world.Session.Catalog, "root"), 1) };
             var result = new AbilityResult { isOk = true };
-            EffectContext context = EffectContext.ForActor(
+            EffectContext context = EffectContext.ForCharacter(
                 rogue,
                 skirmisher,
                 CatalogFind.Ability(world.Session.Catalog, "s2_hamstring"),
@@ -79,7 +79,7 @@ namespace Tactics.Tests.EditMode.Effects
                 result,
                 skirmisher.Cell,
                 true,
-                world.Session.Board,
+                world.Session.Grid,
                 0,
                 "Hamstring",
                 null);
@@ -88,31 +88,31 @@ namespace Tactics.Tests.EditMode.Effects
             resolver.ApplyEffects(effects, context);
 
             // Then
-            Assert.IsTrue(world.Session.Encounter.Statuses);
-            Assert.IsTrue(skirmisher.HasStatus(CatalogFind.Status(world.Session.Catalog, "root")));
+            Assert.IsTrue(world.Session.Encounter.Conditions);
+            Assert.IsTrue(skirmisher.HasCondition(CatalogFind.Condition(world.Session.Catalog, "root")));
             Assert.IsTrue(result.logs.Exists(line => line.Contains("applies") && line.Contains("Rooted")));
         }
 
         [Test]
-        public void GivenSlice1Encounter_WhenApplyStatusEffectRuns_ThenStatusesStayDisabled()
+        public void GivenSlice1Encounter_WhenApplyConditionEffectRuns_ThenConditionsStayDisabled()
         {
             // Given
             var world = new CombatTestWorld("slice1");
-            var hero = world.Session.Units[world.Session.HeroUids[0]];
-            var enemy = world.Session.Units[world.Session.EnemyUids[0]];
+            var partyMember = world.Session.Characters[world.Session.PartyMemberUids[0]];
+            var enemy = world.Session.Characters[world.Session.EnemyUids[0]];
             var resolver = CreateResolver(world);
-            var effects = new List<IEffectTemplate> { CatalogEffectTemplate.ApplyStatus("defend:guard", CatalogFind.Status(world.Session.Catalog, "guard"), 1) };
+            var effects = new List<IEffectTemplate> { CatalogEffectTemplate.ApplyCondition("defend:guard", CatalogFind.Condition(world.Session.Catalog, "guard"), 1) };
             var result = new AbilityResult { isOk = true };
-            EffectContext context = EffectContext.ForActor(
-                hero,
-                hero,
+            EffectContext context = EffectContext.ForCharacter(
+                partyMember,
+                partyMember,
                 null,
                 EffectTrigger.OnAbilityHit,
                 1f,
                 result,
-                hero.Cell,
+                partyMember.Cell,
                 true,
-                world.Session.Board,
+                world.Session.Grid,
                 0,
                 "Defend",
                 null);
@@ -121,20 +121,20 @@ namespace Tactics.Tests.EditMode.Effects
             resolver.ApplyEffects(effects, context);
 
             // Then
-            Assert.IsFalse(world.Session.Encounter.Statuses);
-            Assert.IsFalse(hero.HasStatus(CatalogFind.Status(world.Session.Catalog, "guard")));
-            Assert.IsFalse(enemy.HasStatus(CatalogFind.Status(world.Session.Catalog, "guard")));
+            Assert.IsFalse(world.Session.Encounter.Conditions);
+            Assert.IsFalse(partyMember.HasCondition(CatalogFind.Condition(world.Session.Catalog, "guard")));
+            Assert.IsFalse(enemy.HasCondition(CatalogFind.Condition(world.Session.Catalog, "guard")));
         }
 
         [Test]
-        public void GivenEmptyTile_WhenTeleportCastEffectsRun_ThenSourceOccupiesThatTile()
+        public void GivenEmptyCell_WhenTeleportCastEffectsRun_ThenSourceOccupiesThatCell()
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var rogue = world.Hero("vex_s2");
-            world.Place(rogue, new HexCoord(-2, 0));
+            var rogue = world.PartyMember("vex_s2");
+            world.Place(rogue, new CellCoord(-2, 0));
             world.Ready(rogue);
-            var destination = new HexCoord(0, 0);
+            var destination = new CellCoord(0, 0);
             var resolver = CreateResolver(world);
             Ability ability = CatalogFind.Ability(world.Session.Catalog, "s2_step").Create();
             var result = new AbilityResult { isOk = true, uid = rogue.Uid, target = destination };
@@ -153,13 +153,13 @@ namespace Tactics.Tests.EditMode.Effects
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var warrior = world.Hero("brakka_s2");
+            var warrior = world.PartyMember("brakka_s2");
             world.Ready(warrior);
             warrior.SetActionPoints(1);
             var resolver = CreateResolver(world);
             var effects = new List<IEffectTemplate> { CatalogEffectTemplate.GainAp("bloodlust:ap", 2) };
             var result = new AbilityResult { isOk = true };
-            EffectContext context = EffectContext.ForActor(
+            EffectContext context = EffectContext.ForCharacter(
                 warrior,
                 warrior,
                 "bloodlust",
@@ -168,7 +168,7 @@ namespace Tactics.Tests.EditMode.Effects
                 result,
                 warrior.Cell,
                 false,
-                world.Session.Board,
+                world.Session.Grid,
                 0,
                 "Bloodlust",
                 null);
@@ -186,9 +186,9 @@ namespace Tactics.Tests.EditMode.Effects
         {
             // Given
             var world = new CombatTestWorld("slice4");
-            var warrior = world.Hero("brakka_s4");
+            var warrior = world.PartyMember("brakka_s4");
             world.Ready(warrior);
-            warrior.SetHp(8);
+            warrior.SetHealth(8);
             var resolver = CreateResolver(world);
             var itemHost = CatalogFind.Item(world.Session.Catalog, "health_potion");
             var effects = new List<IEffectTemplate>
@@ -196,7 +196,7 @@ namespace Tactics.Tests.EditMode.Effects
                 CatalogEffectTemplate.Heal("health_potion:heal", 6, 6, StatKind.None)
             };
             var result = new AbilityResult { isOk = true };
-            EffectContext context = EffectContext.ForActor(
+            EffectContext context = EffectContext.ForCharacter(
                 warrior,
                 warrior,
                 itemHost,
@@ -205,7 +205,7 @@ namespace Tactics.Tests.EditMode.Effects
                 result,
                 warrior.Cell,
                 false,
-                world.Session.Board,
+                world.Session.Grid,
                 0,
                 itemHost.Name,
                 null);
@@ -214,34 +214,34 @@ namespace Tactics.Tests.EditMode.Effects
             resolver.ApplyEffects(effects, context);
 
             // Then
-            Assert.Greater(warrior.Hp, 8);
+            Assert.Greater(warrior.Health, 8);
             Assert.IsTrue(result.logs.Exists(line => line.Contains("Health Potion") && line.Contains("heals")));
         }
 
         [Test]
-        public void GivenStatusHost_WhenDamageEffectListRuns_ThenTickDamageCanUseTheSharedPath()
+        public void GivenConditionHost_WhenDamageEffectListRuns_ThenTickDamageCanUseTheSharedPath()
         {
             // Given
             var world = new CombatTestWorld("slice2a");
             var bruiser = world.Enemy("bruiser");
-            var warrior = world.Hero("brakka_s2");
-            world.Place(bruiser, new HexCoord(1, 0));
-            world.Place(warrior, new HexCoord(0, 0));
-            int hpBefore = warrior.Hp;
+            var warrior = world.PartyMember("brakka_s2");
+            world.Place(bruiser, new CellCoord(1, 0));
+            world.Place(warrior, new CellCoord(0, 0));
+            int hpBefore = warrior.Health;
             var resolver = CreateResolver(world);
-            var statusHost = CatalogFind.Status(world.Session.Catalog, "burn");
+            var statusHost = CatalogFind.Condition(world.Session.Catalog, "burn");
             var effects = new List<IEffectTemplate> { CatalogEffectTemplate.Damage("burn:tick", 3, 3, StatKind.None) };
             var result = new AbilityResult { isOk = true };
-            EffectContext context = EffectContext.ForActor(
+            EffectContext context = EffectContext.ForCharacter(
                 bruiser,
                 warrior,
                 statusHost,
-                EffectTrigger.OnStatusTick,
+                EffectTrigger.OnConditionTick,
                 1f,
                 result,
                 warrior.Cell,
                 false,
-                world.Session.Board,
+                world.Session.Grid,
                 0,
                 statusHost.Name,
                 null);
@@ -250,36 +250,36 @@ namespace Tactics.Tests.EditMode.Effects
             resolver.ApplyEffects(effects, context);
 
             // Then
-            Assert.Less(warrior.Hp, hpBefore);
+            Assert.Less(warrior.Health, hpBefore);
             Assert.IsTrue(result.logs.Exists(line => line.Contains("Burn") && line.Contains("hits")));
         }
 
         [Test]
-        public void GivenActorPair_WhenSharedEffectsRun_ThenActorStateUpdatesWithoutUnitState()
+        public void GivenCharacterPair_WhenSharedEffectsRun_ThenCharacterStateUpdates()
         {
             // Given
             var catalog = new GameCatalog();
-            Actor source = CatalogFind.Actor(catalog, "brakka_s2").Create(CreateSpawn(1, "hero", catalog, new HexCoord(0, 0)));
-            Actor target = CatalogFind.Actor(catalog, "bruiser").Create(CreateSpawn(2, "enemy", catalog, new HexCoord(1, 0)));
-            target.SetHp(20);
+            Character source = CatalogFind.Character(catalog, "brakka_s2").Create(CreateSpawn(1, "party", catalog, new CellCoord(0, 0)));
+            Character target = CatalogFind.Character(catalog, "bruiser").Create(CreateSpawn(2, "enemy", catalog, new CellCoord(1, 0)));
+            target.SetHealth(20);
             source.SetActionPoints(1);
             var resolver = new EffectResolver(
                 CatalogFind.Encounter(catalog, "slice2a"),
                 catalog,
                 new CombatRandom((min, max) => min));
             var result = new AbilityResult { isOk = true };
-            IEffectTemplate damage = CatalogEffectTemplate.Damage("actor:damage", 4, 4, StatKind.Str);
-            IEffectTemplate heal = CatalogEffectTemplate.Heal("actor:heal", 3, 3, StatKind.None);
-            IEffectTemplate status = CatalogEffectTemplate.ApplyStatus("actor:status", CatalogFind.Status(catalog, "root"), 2);
-            IEffectTemplate teleport = CatalogEffectTemplate.Teleport("actor:teleport");
-            IEffectTemplate gainAp = CatalogEffectTemplate.GainAp("actor:gainap", 2);
-            var destination = new HexCoord(2, 0);
+            IEffectTemplate damage = CatalogEffectTemplate.Damage("character:damage", 4, 4, StatKind.Power);
+            IEffectTemplate heal = CatalogEffectTemplate.Heal("character:heal", 3, 3, StatKind.None);
+            IEffectTemplate condition = CatalogEffectTemplate.ApplyCondition("character:condition", CatalogFind.Condition(catalog, "root"), 2);
+            IEffectTemplate teleport = CatalogEffectTemplate.Teleport("character:teleport");
+            IEffectTemplate gainAp = CatalogEffectTemplate.GainAp("character:gainap", 2);
+            var destination = new CellCoord(2, 0);
 
             // When
             resolver.CreateEffect(damage).Apply(new EffectContext(source, target, "Strike", EffectTrigger.OnAbilityHit, 1f));
-            int hpAfterDamage = target.Hp;
+            int hpAfterDamage = target.Health;
             resolver.CreateEffect(heal).Apply(new EffectContext(source, target, "Mend", EffectTrigger.OnAbilityHit, 1f));
-            resolver.CreateEffect(status).Apply(new EffectContext(source, target, "Hamstring", EffectTrigger.OnAbilityHit, 1f));
+            resolver.CreateEffect(condition).Apply(new EffectContext(source, target, "Hamstring", EffectTrigger.OnAbilityHit, 1f));
             resolver.CreateEffect(teleport).Apply(new EffectContext(
                 source,
                 null,
@@ -297,9 +297,9 @@ namespace Tactics.Tests.EditMode.Effects
 
             // Then
             Assert.Less(hpAfterDamage, 20);
-            Assert.Greater(target.Hp, hpAfterDamage);
-            Assert.AreEqual(1, target.Statuses.Count);
-            Assert.AreEqual("root", target.Statuses[0].TemplateId);
+            Assert.Greater(target.Health, hpAfterDamage);
+            Assert.AreEqual(1, target.Conditions.Count);
+            Assert.AreEqual("root", target.Conditions[0].TemplateId);
             Assert.AreEqual(destination, source.Cell);
             Assert.IsTrue(result.hasTeleported);
             Assert.AreEqual(3, source.Ap);
@@ -310,10 +310,10 @@ namespace Tactics.Tests.EditMode.Effects
         {
             // Given
             var world = new CombatTestWorld("slice2a");
-            var rogue = world.Hero("vex_s2");
-            world.Place(rogue, new HexCoord(-2, 0));
+            var rogue = world.PartyMember("vex_s2");
+            world.Place(rogue, new CellCoord(-2, 0));
             world.Ready(rogue);
-            var destination = new HexCoord(0, 0);
+            var destination = new CellCoord(0, 0);
             int step = world.AbilityIndex(rogue, "s2_step");
 
             // When
@@ -333,12 +333,12 @@ namespace Tactics.Tests.EditMode.Effects
                 world.Session.Catalog,
                 new CombatRandom((min, max) => min),
                 new PassiveResolver(),
-                world.Session.Board);
+                world.Session.Grid);
         }
 
-        private static ActorSpawn CreateSpawn(int uid, string team, GameCatalog catalog, HexCoord cell)
+        private static CharacterSpawn CreateSpawn(int uid, string team, GameCatalog catalog, CellCoord cell)
         {
-            return new ActorSpawn(
+            return new CharacterSpawn(
                 uid,
                 team,
                 cell,

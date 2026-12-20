@@ -3,7 +3,7 @@ using Tactics.Runtime.Domain.Orbs;
 namespace Tactics.Runtime.Domain.Items
 {
     /// <summary>
-    /// Runtime occupancy for Weapon, Armor, and Accessory. PartyLoadout remains the play-path inventory.
+    /// Runtime occupancy for Weapon, Armor, and Accessory. Party Inventory remains the play-path Inventory.
     /// </summary>
     public sealed class ItemSlots
     {

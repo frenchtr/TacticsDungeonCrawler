@@ -8,7 +8,7 @@ using Tactics.Runtime.Domain.Items;
 namespace Tactics.Runtime.Domain.Orbs
 {
     /// <summary>
-    /// Builds a modified ability from a base template and linked Support Orbs.
+    /// Loadouts a modified ability from a base template and linked Support Orbs.
     /// Independent numeric modifiers are collected first so link order cannot change the result.
     /// </summary>
     public sealed class AbilityComposer

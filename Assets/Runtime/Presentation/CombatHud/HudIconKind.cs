@@ -3,7 +3,7 @@ using Tactics.Runtime.Domain.Abilities;
 namespace Tactics.Runtime.Presentation.Hud
 {
     /// <summary>
-    /// Shared icon kinds used by bags, equipment, orbs, abilities, and the action bar.
+    /// Shared icon kinds used by Inventory, equipment, Orbs, Abilities, and the action bar.
     /// </summary>
     public enum HudIconKind
     {

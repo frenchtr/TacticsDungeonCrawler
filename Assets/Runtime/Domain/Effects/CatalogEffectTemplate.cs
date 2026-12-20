@@ -1,5 +1,5 @@
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Effects
 {
@@ -15,7 +15,7 @@ namespace Tactics.Runtime.Domain.Effects
         public int Duration { get; }
         public int Amount { get; }
         public StatKind Stat { get; }
-        public IStatusTemplate Status { get; }
+        public IConditionTemplate Condition { get; }
 
         public CatalogEffectTemplate(
             string id,
@@ -25,7 +25,7 @@ namespace Tactics.Runtime.Domain.Effects
             int duration,
             int amount,
             StatKind stat,
-            IStatusTemplate status)
+            IConditionTemplate condition)
         {
             this.Id = id ?? string.Empty;
             this.Kind = kind;
@@ -34,7 +34,7 @@ namespace Tactics.Runtime.Domain.Effects
             this.Duration = duration;
             this.Amount = amount;
             this.Stat = stat;
-            this.Status = status;
+            this.Condition = condition;
         }
 
         public static CatalogEffectTemplate Damage(string id, int min, int max, StatKind stat)
@@ -47,9 +47,9 @@ namespace Tactics.Runtime.Domain.Effects
             return new CatalogEffectTemplate(id, EffectKind.Heal, min, max, 0, 0, stat, null);
         }
 
-        public static CatalogEffectTemplate ApplyStatus(string id, IStatusTemplate status, int duration, int amount = 0)
+        public static CatalogEffectTemplate ApplyCondition(string id, IConditionTemplate condition, int duration, int amount = 0)
         {
-            return new CatalogEffectTemplate(id, EffectKind.Status, 0, 0, duration, amount, StatKind.None, status);
+            return new CatalogEffectTemplate(id, EffectKind.Condition, 0, 0, duration, amount, StatKind.None, condition);
         }
 
         public static CatalogEffectTemplate Teleport(string id)
@@ -72,7 +72,7 @@ namespace Tactics.Runtime.Domain.Effects
                 this.Duration,
                 this.Amount,
                 stat,
-                this.Status);
+                this.Condition);
         }
     }
 }

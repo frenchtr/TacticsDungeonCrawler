@@ -20,17 +20,17 @@ namespace Tactics.Editor.Combat
             EnsureFolder(CombatFolder);
             EnsureFolder(CameraFolder);
 
-            var tileMaterial = MakeMaterial(CombatFolder + "/HexTile.mat", ColorUtil.Hex("6E6A62"));
+            var tileMaterial = MakeMaterial(CombatFolder + "/Cell.mat", ColorUtil.Hex("6E6A62"));
             var rockMaterial = MakeMaterial(CombatFolder + "/Rock.mat", ColorUtil.Hex("3F3A34"));
-            var unitLitMaterial = MakeMaterial(CombatFolder + "/UnitLit.mat", Color.white);
-            var unitBaseMaterial = MakeMaterial(CombatFolder + "/UnitBase.mat", ColorUtil.Hex("3A3631"));
+            var unitLitMaterial = MakeMaterial(CombatFolder + "/CharacterLit.mat", Color.white);
+            var unitBaseMaterial = MakeMaterial(CombatFolder + "/CharacterBase.mat", ColorUtil.Hex("3A3631"));
 
-            var tile = CreateHexTilePrefab(tileMaterial);
+            var tile = CreateCellPrefab(tileMaterial);
             var rock = CreateRockPrefab(rockMaterial);
-            var unit = CreateUnitPrefab(unitLitMaterial, unitBaseMaterial);
+            var character = CreateCharacterPrefab(unitLitMaterial, unitBaseMaterial);
             var floating = CreateFloatingTextPrefab();
             var cameraRig = CreateCameraRigPrefab();
-            WireScene(tile, rock, unit, floating, cameraRig);
+            WireScene(tile, rock, character, floating, cameraRig);
             AssetDatabase.SaveAssets();
             Debug.Log("Created combat prefabs and wired SampleScene.");
         }
@@ -45,13 +45,13 @@ namespace Tactics.Editor.Combat
             }
         }
 
-        private static GameObject CreateHexTilePrefab(Material material)
+        private static GameObject CreateCellPrefab(Material material)
         {
-            var go = new GameObject("HexTile");
+            var go = new GameObject("Cell");
             go.AddComponent<MeshFilter>().sharedMesh = BuildHexMesh();
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
-            return SavePrefab(go, CombatFolder + "/HexTile.prefab");
+            return SavePrefab(go, CombatFolder + "/Cell.prefab");
         }
 
         private static GameObject CreateRockPrefab(Material material)
@@ -63,10 +63,10 @@ namespace Tactics.Editor.Combat
             return SavePrefab(go, CombatFolder + "/Rock.prefab");
         }
 
-        private static GameObject CreateUnitPrefab(Material litMaterial, Material baseMaterial)
+        private static GameObject CreateCharacterPrefab(Material litMaterial, Material baseMaterial)
         {
-            var root = new GameObject("Unit");
-            var view = root.AddComponent<UnitView>();
+            var root = new GameObject("Character");
+            var view = root.AddComponent<CharacterView>();
             var ring = Part(root.transform, PrimitiveType.Cylinder, "Ring", new Vector3(0, 0.02f, 0), new Vector3(0.9f, 0.02f, 0.9f), litMaterial, false);
             Part(root.transform, PrimitiveType.Cylinder, "Base", new Vector3(0, 0.06f, 0), new Vector3(0.7f, 0.04f, 0.7f), baseMaterial, false);
             var body = Part(root.transform, PrimitiveType.Capsule, "Body", new Vector3(0, 0.55f, 0), new Vector3(0.5f, 0.45f, 0.5f), litMaterial, true);
@@ -77,7 +77,7 @@ namespace Tactics.Editor.Combat
             so.FindProperty("bodyRenderer").objectReferenceValue = body;
             so.FindProperty("headRenderer").objectReferenceValue = head;
             so.ApplyModifiedPropertiesWithoutUndo();
-            return SavePrefab(root, CombatFolder + "/Unit.prefab");
+            return SavePrefab(root, CombatFolder + "/Character.prefab");
         }
 
         private static GameObject CreateFloatingTextPrefab()
@@ -160,7 +160,7 @@ namespace Tactics.Editor.Combat
             return prefab;
         }
 
-        private static void WireScene(GameObject tile, GameObject rock, GameObject unit, GameObject floating, GameObject cameraRig)
+        private static void WireScene(GameObject tile, GameObject rock, GameObject character, GameObject floating, GameObject cameraRig)
         {
             var scene = EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
             var encounter = Object.FindAnyObjectByType<CombatEncounter>();
@@ -174,8 +174,8 @@ namespace Tactics.Editor.Combat
 
             var encounterSo = new SerializedObject(encounter);
             encounterSo.FindProperty("hud").objectReferenceValue = hud;
-            encounterSo.FindProperty("unitPrefab").objectReferenceValue = unit;
-            encounterSo.FindProperty("tilePrefab").objectReferenceValue = tile;
+            encounterSo.FindProperty("characterPrefab").objectReferenceValue = character;
+            encounterSo.FindProperty("cellPrefab").objectReferenceValue = tile;
             encounterSo.FindProperty("rockPrefab").objectReferenceValue = rock;
             encounterSo.FindProperty("cameraRigPrefab").objectReferenceValue = cameraRig;
             encounterSo.FindProperty("floatingTextPrefab").objectReferenceValue = floating;
@@ -253,13 +253,13 @@ namespace Tactics.Editor.Combat
                 tris.Add(v + 3);
             }
 
-            var mesh = new Mesh { name = "HexTile" };
+            var mesh = new Mesh { name = "Cell" };
             mesh.SetVertices(verts);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
-            AssetDatabase.CreateAsset(mesh, CombatFolder + "/HexTileMesh.asset");
-            return AssetDatabase.LoadAssetAtPath<Mesh>(CombatFolder + "/HexTileMesh.asset");
+            AssetDatabase.CreateAsset(mesh, CombatFolder + "/CellMesh.asset");
+            return AssetDatabase.LoadAssetAtPath<Mesh>(CombatFolder + "/CellMesh.asset");
         }
     }
 }

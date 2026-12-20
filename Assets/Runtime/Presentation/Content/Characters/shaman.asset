@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2b148fe1ac37984da6b827e977f97b9, type: 3}
+  m_Name: shaman
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.CharacterTemplate
+  id: shaman
+  displayName: Shaman
+  presetName: Goblin Shaman
+  roles: healer
+  ai: healer
+  isPartyMember: 0
+  color:
+    r: 0.6313726
+    g: 0.36078432
+    b: 0.7607843
+    a: 1
+  bodyScale: 0.8
+  portrait: {fileID: 0}
+  prefab: {fileID: 985535980651592532, guid: 99d92340a4fac48fa8934e752e3ebde1, type: 3}
+  baseHealth: 14
+  power: 4
+  toughness: 2
+  speed: 2
+  armor: 0
+  moveRange: 4
+  initiative: 2
+  attackRange: 1
+  equipment: []
+  passives: []
+  startingAbilityOrbs: []
+  abilities:
+  - ability: {fileID: 11400000, guid: 602ed11e071880ff7a569e67bc1cf8b2, type: 2}
+    supports: []
+  - ability: {fileID: 11400000, guid: a02b1e8e0d0c2315893706f379ca34e5, type: 2}
+    supports: []

@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 namespace Tactics.Runtime.Presentation.Hud
 {
     /// <summary>
-    /// Reusable icon tile for items, orbs, abilities, bags, equipment, and rewards.
+    /// Reusable icon tile for Items, Orbs, Abilities, Inventory, equipment, and Rewards.
     /// </summary>
     public sealed class HudIconTile : VisualElement
     {

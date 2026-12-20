@@ -15,7 +15,7 @@ MonoBehaviour:
   id: s2_challenge
   displayName: Challenge
   iconId: megaphone
-  description: Enemies within 2 tiles must attack you on their next turn.
+  description: Enemies within 2 Cells must attack you on their next turn.
   icon: {fileID: 21300000, guid: fbd632ef653a6f243919fcd15e305313, type: 3}
   actionPoints: 2
   range: 0

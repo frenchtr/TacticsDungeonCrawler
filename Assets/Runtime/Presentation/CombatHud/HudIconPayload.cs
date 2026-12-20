@@ -1,5 +1,5 @@
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Passives;
 using UnityEngine;
@@ -17,9 +17,9 @@ namespace Tactics.Runtime.Presentation.Hud
         public IPassiveTemplate Passive { get; }
         public IAbilityTemplate Ability { get; }
         public IItemTemplate SourceItem { get; }
-        public IActorTemplate Hero { get; }
+        public ICharacterTemplate PartyMember { get; }
         public string SourceId { get; }
-        public string HeroId => this.Hero != null ? this.Hero.Id : string.Empty;
+        public string PartyMemberId => this.PartyMember != null ? this.PartyMember.Id : string.Empty;
         public string Location { get; }
         public bool FromPool { get; }
         public Sprite Sprite { get; }
@@ -35,7 +35,7 @@ namespace Tactics.Runtime.Presentation.Hud
             IPassiveTemplate passive = null,
             IAbilityTemplate ability = null,
             IItemTemplate sourceItem = null,
-            IActorTemplate hero = null,
+            ICharacterTemplate partyMember = null,
             string sourceId = null)
         {
             this.Kind = kind;
@@ -43,7 +43,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.Passive = passive;
             this.Ability = ability;
             this.SourceItem = sourceItem;
-            this.Hero = hero;
+            this.PartyMember = partyMember;
             this.Id = ReadId(item, passive, ability);
             this.Location = location;
             this.FromPool = fromPool;

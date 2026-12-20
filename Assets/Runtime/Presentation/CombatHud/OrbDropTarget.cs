@@ -3,7 +3,7 @@ using Tactics.Runtime.Domain.Items;
 namespace Tactics.Runtime.Presentation.Hud
 {
     /// <summary>
-    /// Drop metadata stored on workshop sockets and pools.
+    /// Drop metadata stored on workshop link slots and pools.
     /// </summary>
     public sealed class OrbDropTarget
     {

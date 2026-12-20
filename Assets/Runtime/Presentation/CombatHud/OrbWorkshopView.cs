@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using System.Text;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Actors;
-using Tactics.Runtime.Domain.Builds;
+using Tactics.Runtime.Domain.Characters;
+using Tactics.Runtime.Domain.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Presentation.Content;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -15,7 +15,7 @@ using UnityEngine.UIElements;
 namespace Tactics.Runtime.Presentation.Hud
 {
     /// <summary>
-    /// Socket-board workshop for assigning Ability Orbs and linking Support Orbs.
+    /// Link-slot workshop for assigning Ability Orbs and linking Support Orbs.
     /// </summary>
     public sealed class OrbWorkshopView : IHudIconSurface
     {
@@ -29,7 +29,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private readonly Label supportHint;
         private readonly Label boardName;
         private readonly Label boardMeta;
-        private readonly VisualElement socketBoard;
+        private readonly VisualElement linkGrid;
         private readonly Button removeAbility;
         private readonly Button unlinkSupport;
         private readonly Label feedback;
@@ -46,7 +46,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
         private GameCatalog catalog;
         private PartyOrbLoadout loadout;
-        private IActorTemplate hero;
+        private ICharacterTemplate partyMember;
         private IItemTemplate abilityOrb;
         private IItemTemplate supportOrb;
         private bool inspectVisible;
@@ -59,13 +59,13 @@ namespace Tactics.Runtime.Presentation.Hud
             this.art = artCatalog;
             this.host = interactionHost;
             this.uiClicked = onUiClicked;
-            this.heroRow = this.root.Q("orb-hero-row");
+            this.heroRow = this.root.Q("orb-partyMember-row");
             this.abilityPool = this.root.Q<ScrollView>("orb-ability-pool");
             this.supportPool = this.root.Q<ScrollView>("orb-support-pool");
             this.supportHint = this.root.Q<Label>("orb-support-hint");
-            this.boardName = this.root.Q<Label>("orb-board-name");
-            this.boardMeta = this.root.Q<Label>("orb-board-meta");
-            this.socketBoard = this.root.Q("orb-socket-board");
+            this.boardName = this.root.Q<Label>("orb-grid-name");
+            this.boardMeta = this.root.Q<Label>("orb-grid-meta");
+            this.linkGrid = this.root.Q("orb-link-grid");
             this.removeAbility = this.root.Q<Button>("orb-remove-ability");
             this.unlinkSupport = this.root.Q<Button>("orb-unlink-support");
             this.feedback = this.root.Q<Label>("orb-feedback");
@@ -90,9 +90,9 @@ namespace Tactics.Runtime.Presentation.Hud
         {
             this.catalog = workshopCatalog;
             this.loadout = workshopLoadout;
-            if (this.hero == null && this.catalog != null && this.catalog.Slice3Heroes.Count > 0)
+            if (this.partyMember == null && this.catalog != null && this.catalog.Slice3PartyMembers.Count > 0)
             {
-                this.hero = this.catalog.Slice3Heroes[this.catalog.Slice3Heroes.Count - 1];
+                this.partyMember = this.catalog.Slice3PartyMembers[this.catalog.Slice3PartyMembers.Count - 1];
             }
 
             this.Refresh();
@@ -109,10 +109,10 @@ namespace Tactics.Runtime.Presentation.Hud
             this.dropTargets.Clear();
             this.host?.BeginSurface(this);
             this.EnsureSelection();
-            this.FillHeroes();
+            this.FillPartyMembers();
             this.FillAbilityPool();
             this.FillSupportPool();
-            this.FillSocketBoard();
+            this.FillLinkGrid();
             this.FillPreview();
             this.RefreshActions();
             this.RegisterPoolDropTargets();
@@ -120,7 +120,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
         private void EnsureSelection()
         {
-            var character = this.loadout.Character(this.hero);
+            var character = this.loadout.Character(this.partyMember);
             if (this.abilityOrb == null && character.AbilityOrbs.Count > 0)
             {
                 this.abilityOrb = character.AbilityOrbs[0].AbilityOrb;
@@ -142,39 +142,39 @@ namespace Tactics.Runtime.Presentation.Hud
             }
         }
 
-        private void FillHeroes()
+        private void FillPartyMembers()
         {
             this.heroRow.Clear();
-            foreach (IActorTemplate listedHero in this.catalog.Slice3Heroes)
+            foreach (ICharacterTemplate listedPartyMember in this.catalog.Slice3PartyMembers)
             {
-                IActorTemplate captured = listedHero;
-                var hero = listedHero;
-                bool selected = TemplateIdentity<IActorTemplate>.Same(listedHero, this.hero);
+                ICharacterTemplate captured = listedPartyMember;
+                var partyMember = listedPartyMember;
+                bool selected = TemplateIdentity<ICharacterTemplate>.Same(listedPartyMember, this.partyMember);
                 var button = new Button { text = "" };
-                button.AddToClassList("orb-hero-button");
+                button.AddToClassList("orb-partyMember-button");
                 button.EnableInClassList("selected", selected);
-                button.tooltip = hero.DisplayName + " — " + hero.ClassName;
+                button.tooltip = partyMember.DisplayName + " — " + partyMember.PresetName;
 
                 var portrait = new VisualElement();
-                portrait.AddToClassList("orb-hero-portrait");
+                portrait.AddToClassList("orb-partyMember-portrait");
                 portrait.pickingMode = PickingMode.Ignore;
-                this.SetPortrait(portrait, listedHero);
+                this.SetPortrait(portrait, listedPartyMember);
 
                 var copy = new VisualElement();
-                copy.AddToClassList("orb-hero-copy");
+                copy.AddToClassList("orb-partyMember-copy");
                 copy.pickingMode = PickingMode.Ignore;
-                var name = new Label(hero.DisplayName);
-                name.AddToClassList("orb-hero-name");
+                var name = new Label(partyMember.DisplayName);
+                name.AddToClassList("orb-partyMember-name");
                 name.pickingMode = PickingMode.Ignore;
-                var cls = new Label(hero.ClassName);
-                cls.AddToClassList("orb-hero-class");
+                var cls = new Label(partyMember.PresetName);
+                cls.AddToClassList("orb-partyMember-class");
                 cls.pickingMode = PickingMode.Ignore;
                 copy.Add(name);
                 copy.Add(cls);
                 if (selected)
                 {
                     var mark = new Label("Selected");
-                    mark.AddToClassList("orb-hero-selected");
+                    mark.AddToClassList("orb-partyMember-selected");
                     mark.pickingMode = PickingMode.Ignore;
                     copy.Add(mark);
                 }
@@ -184,7 +184,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 button.clicked += () =>
                 {
                     this.Click();
-                    this.hero = captured;
+                    this.partyMember = captured;
                     this.abilityOrb = null;
                     this.supportOrb = null;
                     this.SetFeedback("");
@@ -201,7 +201,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.abilityPool.EnableInClassList("orb-pool-compact", empty);
             if (empty)
             {
-                this.abilityPool.contentContainer.Add(this.EmptyLabel("Every Ability Orb is assigned. Drag one back here, or use Remove on a socket."));
+                this.abilityPool.contentContainer.Add(this.EmptyLabel("Every Ability Orb is equipped. Drag one back here, or use Remove on a link slot."));
                 return;
             }
 
@@ -224,13 +224,13 @@ namespace Tactics.Runtime.Presentation.Hud
             if (this.supportHint != null)
             {
                 this.supportHint.text = hasAbility
-                    ? "Drag a support onto a socket, or click to link it to the selected ability. Incompatible supports stay listed with the reason."
+                    ? "Drag a Support Orb onto a link slot, or click to link it to the selected Ability. Incompatible Support Orbs stay listed with the reason."
                     : "Select an Ability Orb, then drag or click a compatible support.";
             }
 
             if (this.loadout.SupportOrbPool.Count == 0)
             {
-                this.supportPool.contentContainer.Add(this.EmptyLabel("Every Support Orb is linked. Drag one back here, or use Unlink on a socket."));
+                this.supportPool.contentContainer.Add(this.EmptyLabel("Every Support Orb is linked. Drag one back here, or use Unlink on a link slot."));
                 return;
             }
 
@@ -249,57 +249,57 @@ namespace Tactics.Runtime.Presentation.Hud
             this.supportPool.contentContainer.Add(this.EmptyLabel("Drag a linked support here to unlink it."));
         }
 
-        private void FillSocketBoard()
+        private void FillLinkGrid()
         {
-            this.socketBoard.Clear();
-            var hero = this.hero;
-            var character = this.loadout.Character(this.hero);
+            this.linkGrid.Clear();
+            var partyMember = this.partyMember;
+            var character = this.loadout.Character(this.partyMember);
             if (this.boardName != null)
             {
-                this.boardName.text = hero.DisplayName + "'s build";
+                this.boardName.text = partyMember.DisplayName + "'s build";
             }
 
             if (this.boardMeta != null)
             {
-                this.boardMeta.text = character.AbilityOrbs.Count + " / " + PartyOrbLoadout.MaxAbilityOrbsPerCharacter + " Ability Orbs socketed";
+                this.boardMeta.text = character.AbilityOrbs.Count + " / " + PartyOrbLoadout.MaxAbilityOrbsPerCharacter + " Ability Orbs equipped";
             }
 
             for (int slot = 0; slot < PartyOrbLoadout.MaxAbilityOrbsPerCharacter; slot++)
             {
-                this.socketBoard.Add(this.CreateAbilityColumn(character, slot));
+                this.linkGrid.Add(this.CreateAbilityColumn(character, slot));
             }
         }
 
         private VisualElement CreateAbilityColumn(CharacterOrbLoadout character, int slot)
         {
             var column = new VisualElement();
-            column.AddToClassList("orb-socket-column");
+            column.AddToClassList("orb-link-column");
             EquippedAbilityOrb equipped = slot < character.AbilityOrbs.Count ? character.AbilityOrbs[slot] : null;
             bool selected = equipped != null && TemplateIdentity<IItemTemplate>.Same(equipped.AbilityOrb, this.abilityOrb);
             column.EnableInClassList("selected", selected);
 
-            var abilitySocket = new Button { text = "" };
-            abilitySocket.AddToClassList("orb-ability-socket");
-            abilitySocket.EnableInClassList("empty", equipped == null);
-            abilitySocket.EnableInClassList("selected", selected);
-            this.MarkDropTarget(abilitySocket, new OrbDropTarget("ability-socket", equipped != null ? equipped.AbilityOrb : null, equipped == null));
+            var abilityLink = new Button { text = "" };
+            abilityLink.AddToClassList("orb-ability-link");
+            abilityLink.EnableInClassList("empty", equipped == null);
+            abilityLink.EnableInClassList("selected", selected);
+            this.MarkDropTarget(abilityLink, new OrbDropTarget("ability-link", equipped != null ? equipped.AbilityOrb : null, equipped == null));
 
             var icon = new VisualElement();
-            icon.AddToClassList("orb-socket-icon");
+            icon.AddToClassList("orb-link-icon");
             icon.pickingMode = PickingMode.Ignore;
             if (equipped == null)
             {
                 icon.AddToClassList("empty");
-                var empty = new Label("Empty socket");
-                empty.AddToClassList("orb-socket-empty-label");
+                var empty = new Label("Empty link slot");
+                empty.AddToClassList("orb-link-empty-label");
                 empty.pickingMode = PickingMode.Ignore;
-                abilitySocket.Add(icon);
-                abilitySocket.Add(empty);
-                abilitySocket.tooltip = "";
-                abilitySocket.clicked += () =>
+                abilityLink.Add(icon);
+                abilityLink.Add(empty);
+                abilityLink.tooltip = "";
+                abilityLink.clicked += () =>
                 {
                     this.Click();
-                    this.SetFeedback("Drag an Ability Orb onto this socket, or click an orb in the pool.");
+                    this.SetFeedback("Drag an Ability Orb onto this link slot, or click an Orb in the pool.");
                 };
             }
             else
@@ -309,12 +309,12 @@ namespace Tactics.Runtime.Presentation.Hud
                 var ability = orb.GrantedAbility;
                 this.SetSprite(icon, this.AbilitySprite(ability));
                 var name = new Label(ability.Name);
-                name.AddToClassList("orb-socket-name");
+                name.AddToClassList("orb-link-name");
                 name.pickingMode = PickingMode.Ignore;
-                abilitySocket.Add(icon);
-                abilitySocket.Add(name);
-                abilitySocket.tooltip = orb.Description;
-                this.BindDrag(abilitySocket, new OrbDragPayload(OrbDragKind.Ability, captured, captured, false), () =>
+                abilityLink.Add(icon);
+                abilityLink.Add(name);
+                abilityLink.tooltip = orb.Description;
+                this.BindDrag(abilityLink, new OrbDragPayload(OrbDragKind.Ability, captured, captured, false), () =>
                 {
                     this.abilityOrb = captured;
                     this.supportOrb = null;
@@ -323,11 +323,11 @@ namespace Tactics.Runtime.Presentation.Hud
                 });
                 if (selected)
                 {
-                    abilitySocket.Add(this.CreateRemoveButton("Remove Ability Orb", this.OnRemoveAbility));
+                    abilityLink.Add(this.CreateRemoveButton("Remove Ability Orb", this.OnRemoveAbility));
                 }
             }
 
-            column.Add(abilitySocket);
+            column.Add(abilityLink);
 
             var stem = new VisualElement();
             stem.AddToClassList("orb-link-stem");
@@ -339,62 +339,62 @@ namespace Tactics.Runtime.Presentation.Hud
             int maxSupports = PartyOrbLoadout.MaxSupportOrbsPerAbility;
             if (equipped != null && equipped.AbilityOrb != null)
             {
-                maxSupports = equipped.AbilityOrb.MaxSupportSockets;
+                maxSupports = equipped.AbilityOrb.MaxLinkedSupportOrbs;
             }
 
             for (int i = 0; i < maxSupports; i++)
             {
-                supportRow.Add(this.CreateSupportSocket(equipped, i));
+                supportRow.Add(this.CreateSupportOrb(equipped, i));
             }
 
             column.Add(supportRow);
             return column;
         }
 
-        private VisualElement CreateSupportSocket(EquippedAbilityOrb equipped, int index)
+        private VisualElement CreateSupportOrb(EquippedAbilityOrb equipped, int index)
         {
-            var socket = new Button { text = "" };
-            socket.AddToClassList("orb-support-socket");
+            var link = new Button { text = "" };
+            link.AddToClassList("orb-support-link");
             bool linked = equipped != null && index < equipped.SupportOrbs.Count;
-            socket.EnableInClassList("linked", linked);
-            this.MarkDropTarget(socket, new OrbDropTarget("support-socket", equipped != null ? equipped.AbilityOrb : null, !linked));
+            link.EnableInClassList("linked", linked);
+            this.MarkDropTarget(link, new OrbDropTarget("support-link", equipped != null ? equipped.AbilityOrb : null, !linked));
 
             if (!linked)
             {
                 var plus = new Label("+");
                 plus.AddToClassList("orb-support-plus");
                 plus.pickingMode = PickingMode.Ignore;
-                socket.Add(plus);
-                socket.tooltip = "";
-                socket.clicked += () =>
+                link.Add(plus);
+                link.tooltip = "";
+                link.clicked += () =>
                 {
                     this.Click();
                     if (equipped == null)
                     {
-                        this.SetFeedback("Socket an Ability Orb before linking supports.");
+                        this.SetFeedback("Equip an Ability Orb before linking Support Orbs.");
                         return;
                     }
 
                     this.abilityOrb = equipped.AbilityOrb;
                     this.supportOrb = null;
-                    this.SetFeedback("Drag a compatible Support Orb onto this socket, or click one in the pool.");
+                    this.SetFeedback("Drag a compatible Support Orb onto this link slot, or click one in the pool.");
                     this.Refresh();
                 };
-                return socket;
+                return link;
             }
 
             IItemTemplate capturedAbility = equipped.AbilityOrb;
             IItemTemplate capturedSupport = equipped.SupportOrbs[index];
             var support = capturedSupport;
             bool selected = TemplateIdentity<IItemTemplate>.Same(capturedSupport, this.supportOrb) && TemplateIdentity<IItemTemplate>.Same(capturedAbility, this.abilityOrb);
-            socket.EnableInClassList("selected", selected);
+            link.EnableInClassList("selected", selected);
             var icon = new VisualElement();
-            icon.AddToClassList("orb-support-socket-icon");
+            icon.AddToClassList("orb-support-link-icon");
             icon.pickingMode = PickingMode.Ignore;
             this.SetSprite(icon, this.SupportSprite(capturedSupport));
-            socket.Add(icon);
-            socket.tooltip = support.Name + " — " + support.Description;
-            this.BindDrag(socket, new OrbDragPayload(OrbDragKind.Support, capturedSupport, capturedAbility, false), () =>
+            link.Add(icon);
+            link.tooltip = support.Name + " — " + support.Description;
+            this.BindDrag(link, new OrbDragPayload(OrbDragKind.Support, capturedSupport, capturedAbility, false), () =>
             {
                 this.abilityOrb = capturedAbility;
                 this.supportOrb = capturedSupport;
@@ -403,10 +403,10 @@ namespace Tactics.Runtime.Presentation.Hud
             });
             if (selected)
             {
-                socket.Add(this.CreateRemoveButton("Unlink Support", this.OnUnlinkSupport));
+                link.Add(this.CreateRemoveButton("Unlink Support", this.OnUnlinkSupport));
             }
 
-            return socket;
+            return link;
         }
 
         private void FillPreview()
@@ -418,25 +418,25 @@ namespace Tactics.Runtime.Presentation.Hud
             if (this.abilityOrb == null)
             {
                 this.previewName.text = "No Ability Orb selected";
-                this.previewDesc.text = "Socket an Ability Orb to preview the resulting ability.";
+                this.previewDesc.text = "Equip an Ability Orb to preview the resulting Ability.";
                 this.previewEffects.text = "";
                 this.previewInspect.text = "";
                 this.ApplyInspectVisibility();
                 return;
             }
 
-            var equipped = this.loadout.Character(this.hero).FindAbility(this.abilityOrb);
+            var equipped = this.loadout.Character(this.partyMember).FindAbility(this.abilityOrb);
             if (equipped == null)
             {
                 this.previewName.text = "No Ability Orb selected";
-                this.previewDesc.text = "Socket an Ability Orb to preview the resulting ability.";
+                this.previewDesc.text = "Equip an Ability Orb to preview the resulting Ability.";
                 this.previewEffects.text = "";
                 this.previewInspect.text = "";
                 this.ApplyInspectVisibility();
                 return;
             }
 
-            var modified = this.loadout.Compose(this.hero, this.abilityOrb);
+            var modified = this.loadout.Compose(this.partyMember, this.abilityOrb);
             var ability = modified.Runtime;
             this.SetSprite(this.previewIcon, this.AbilitySprite(modified.BaseTemplate));
             this.previewName.text = ability.Name;
@@ -494,7 +494,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private void AssignAbility(IItemTemplate abilityOrb)
         {
             this.Click();
-            var result = this.loadout.TryAssignAbility(this.hero, abilityOrb);
+            var result = this.loadout.TryEquipAbilityOrb(this.partyMember, abilityOrb);
             this.SetFeedback(result.IsCompatible ? "" : result.Reason);
             if (result.IsCompatible)
             {
@@ -514,7 +514,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
-            var result = this.loadout.TryLinkSupport(this.hero, targetAbilityOrb, supportOrb);
+            var result = this.loadout.TryLinkSupport(this.partyMember, targetAbilityOrb, supportOrb);
             this.SetFeedback(result.IsCompatible ? "" : result.Reason);
             if (result.IsCompatible)
             {
@@ -534,7 +534,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
-            var result = this.loadout.TryUnassignAbility(this.hero, this.abilityOrb);
+            var result = this.loadout.TryUnequipAbilityOrb(this.partyMember, this.abilityOrb);
             this.SetFeedback(result.IsCompatible ? "" : result.Reason);
             if (result.IsCompatible)
             {
@@ -554,7 +554,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
-            var result = this.loadout.TryUnlinkSupport(this.hero, this.abilityOrb, this.supportOrb);
+            var result = this.loadout.TryUnlinkSupport(this.partyMember, this.abilityOrb, this.supportOrb);
             this.SetFeedback(result.IsCompatible ? "" : result.Reason);
             if (result.IsCompatible)
             {
@@ -596,7 +596,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 ? this.AbilitySprite(payload.Orb != null ? payload.Orb.GrantedAbility : null)
                 : this.SupportSprite(payload.Orb);
             string caption = payload.Orb != null ? payload.Orb.Name : "";
-            var hudPayload = new HudIconPayload(kind, payload.FromPool ? "pool" : "socket", payload.FromPool, sprite, caption, payload.Orb, null, null, payload.SourceAbilityOrb, this.hero);
+            var hudPayload = new HudIconPayload(kind, payload.FromPool ? "pool" : "link", payload.FromPool, sprite, caption, payload.Orb, null, null, payload.SourceAbilityOrb, this.partyMember);
             this.host?.BindIcon(element, hudPayload, true);
             element.RegisterCallback<NavigationSubmitEvent>(evt =>
             {
@@ -614,12 +614,12 @@ namespace Tactics.Runtime.Presentation.Hud
 
             if (payload.Kind == HudIconKind.AbilityOrb && payload.Item != null)
             {
-                return BuildInspector.DescribeAbilityOrb(this.catalog, payload.Item);
+                return LoadoutInspector.DescribeAbilityOrb(this.catalog, payload.Item);
             }
 
             if (payload.Kind == HudIconKind.SupportOrb && payload.Item != null)
             {
-                return BuildInspector.DescribeSupportOrb(payload.Item);
+                return LoadoutInspector.DescribeSupportOrb(payload.Item);
             }
 
             return payload.Caption ?? "";
@@ -785,7 +785,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
             if (target == null)
             {
-                this.SetFeedback("Drop the orb onto a socket or back into its pool.");
+                this.SetFeedback("Drop the Orb onto a link slot or back into its pool.");
                 return;
             }
 
@@ -813,9 +813,9 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
-            if (target.Kind != "ability-socket")
+            if (target.Kind != "ability-link")
             {
-                this.SetFeedback("Ability Orbs can only be dropped onto ability sockets.");
+                this.SetFeedback("Ability Orbs can only be dropped onto Ability Orb slots.");
                 return;
             }
 
@@ -829,7 +829,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
             if (!target.IsEmpty)
             {
-                this.SetFeedback("That ability socket is already filled.");
+                this.SetFeedback("That Ability Orb slot is already filled.");
                 return;
             }
 
@@ -852,21 +852,21 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
-            if (target.Kind != "support-socket")
+            if (target.Kind != "support-link")
             {
-                this.SetFeedback("Support Orbs can only be dropped onto support sockets.");
+                this.SetFeedback("Support Orbs can only be dropped onto Support Orb links.");
                 return;
             }
 
             if (target.AbilityOrb == null)
             {
-                this.SetFeedback("Socket an Ability Orb before linking supports.");
+                this.SetFeedback("Equip an Ability Orb before linking Support Orbs.");
                 return;
             }
 
             if (!target.IsEmpty)
             {
-                this.SetFeedback("That support socket is already filled.");
+                this.SetFeedback("That Support Orb link is already filled.");
                 return;
             }
 
@@ -878,7 +878,7 @@ namespace Tactics.Runtime.Presentation.Hud
                     return;
                 }
 
-                var unlink = this.loadout.TryUnlinkSupport(this.hero, payload.SourceAbilityOrb, payload.Orb);
+                var unlink = this.loadout.TryUnlinkSupport(this.partyMember, payload.SourceAbilityOrb, payload.Orb);
                 if (!unlink.IsCompatible)
                 {
                     this.SetFeedback(unlink.Reason);
@@ -923,7 +923,7 @@ namespace Tactics.Runtime.Presentation.Hud
         {
             if (payload == null || target == null)
             {
-                return CompatibilityResult.Incompatible("Drop the orb onto a socket or back into its pool.");
+                return CompatibilityResult.Incompatible("Drop the Orb onto a link slot or back into its pool.");
             }
 
             if (payload.Kind == OrbDragKind.Ability)
@@ -935,9 +935,9 @@ namespace Tactics.Runtime.Presentation.Hud
                         : CompatibilityResult.Compatible();
                 }
 
-                if (target.Kind != "ability-socket")
+                if (target.Kind != "ability-link")
                 {
-                    return CompatibilityResult.Incompatible("Ability Orbs can only be dropped onto ability sockets.");
+                    return CompatibilityResult.Incompatible("Ability Orbs can only be dropped onto Ability Orb slots.");
                 }
 
                 if (!payload.FromPool)
@@ -947,7 +947,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
                 return target.IsEmpty
                     ? CompatibilityResult.Compatible()
-                    : CompatibilityResult.Incompatible("That ability socket is already filled.");
+                    : CompatibilityResult.Incompatible("That Ability Orb slot is already filled.");
             }
 
             if (target.Kind == "support-pool")
@@ -955,19 +955,19 @@ namespace Tactics.Runtime.Presentation.Hud
                 return CompatibilityResult.Compatible();
             }
 
-            if (target.Kind != "support-socket")
+            if (target.Kind != "support-link")
             {
-                return CompatibilityResult.Incompatible("Support Orbs can only be dropped onto support sockets.");
+                return CompatibilityResult.Incompatible("Support Orbs can only be dropped onto Support Orb links.");
             }
 
             if (target.AbilityOrb == null)
             {
-                return CompatibilityResult.Incompatible("Socket an Ability Orb before linking supports.");
+                return CompatibilityResult.Incompatible("Equip an Ability Orb before linking Support Orbs.");
             }
 
             if (!target.IsEmpty)
             {
-                return CompatibilityResult.Incompatible("That support socket is already filled.");
+                return CompatibilityResult.Incompatible("That Support Orb link is already filled.");
             }
 
             return this.loadout.PreviewLink(target.AbilityOrb, payload.Orb);
@@ -1046,7 +1046,7 @@ namespace Tactics.Runtime.Presentation.Hud
         {
             element.userData = target;
             this.dropTargets.Add(element);
-            this.host?.RegisterDropTarget(element, new HudDropTarget(target.Kind, target.IsEmpty, this.hero, target.AbilityOrb));
+            this.host?.RegisterDropTarget(element, new HudDropTarget(target.Kind, target.IsEmpty, this.partyMember, target.AbilityOrb));
         }
 
         private void RegisterPoolDropTargets()
@@ -1096,7 +1096,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private Button CreateRemoveButton(string tooltip, System.Action handler)
         {
             var button = new Button { text = "×" };
-            button.AddToClassList("orb-socket-remove");
+            button.AddToClassList("orb-link-remove");
             button.tooltip = tooltip;
             button.style.backgroundImage = StyleKeyword.None;
             button.clicked += () =>
@@ -1176,15 +1176,15 @@ namespace Tactics.Runtime.Presentation.Hud
                         sb.Append("  x").Append(ability.DamageMultiplier.ToString("0.##"));
                     }
                 }
-                else if (effect.Kind == EffectKind.Status)
+                else if (effect.Kind == EffectKind.Condition)
                 {
-                    string statusName = effect.Status != null ? effect.Status.Name : "";
+                    string statusName = effect.Condition != null ? effect.Condition.Name : "";
 
                     sb.Append("Applies ").Append(statusName).Append(" (").Append(effect.Duration + ability.DurationBonus).Append(" turns)");
                 }
                 else if (effect.Kind == EffectKind.Teleport)
                 {
-                    sb.Append("Teleport to an empty tile.");
+                    sb.Append("Teleport to an empty Cell.");
                 }
             }
 
@@ -1219,7 +1219,7 @@ namespace Tactics.Runtime.Presentation.Hud
             return this.art != null && support != null ? this.art.SupportIcon(support.Id) : null;
         }
 
-        private void SetPortrait(VisualElement element, IActorTemplate actor)
+        private void SetPortrait(VisualElement element, ICharacterTemplate character)
         {
             if (element == null)
             {
@@ -1227,14 +1227,14 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             Texture2D texture = null;
-            if (actor is IActorPresentation presentation)
+            if (character is ICharacterPresentation presentation)
             {
                 texture = presentation.Portrait;
             }
 
-            if (texture == null && this.art != null && actor != null)
+            if (texture == null && this.art != null && character != null)
             {
-                texture = this.art.Portrait(actor.Id);
+                texture = this.art.Portrait(character.Id);
             }
 
             if (texture != null)

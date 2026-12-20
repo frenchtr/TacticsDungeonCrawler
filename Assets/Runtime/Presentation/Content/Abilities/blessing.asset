@@ -27,7 +27,7 @@ MonoBehaviour:
   isTelegraphed: 0
   tags:
   - buff
-  - spell
+  - ability
   - aoe
   - defensive
   projectiles: 1

@@ -12,7 +12,7 @@ namespace Tactics.Runtime.Presentation.Input
         private readonly InputAction click;
         private readonly InputAction cancel;
         private readonly InputAction endTurn;
-        private readonly InputAction nextHero;
+        private readonly InputAction nextPartyMember;
         private readonly InputAction pan;
         private readonly InputAction rotate;
         private readonly InputAction zoom;
@@ -32,7 +32,7 @@ namespace Tactics.Runtime.Presentation.Input
             this.click = this.combat.FindAction("Click", true);
             this.cancel = this.combat.FindAction("Cancel", true);
             this.endTurn = this.combat.FindAction("EndTurn", true);
-            this.nextHero = this.combat.FindAction("NextHero", true);
+            this.nextPartyMember = this.combat.FindAction("NextPartyMember", true);
             for (int i = 0; i < 6; i++)
             {
                 this.abilities[i] = this.combat.FindAction("Ability" + (i + 1), true);
@@ -59,7 +59,7 @@ namespace Tactics.Runtime.Presentation.Input
         public bool WasClickPressed => this.click.WasPressedThisFrame();
         public bool WasCancelPressed => this.cancel.WasPressedThisFrame();
         public bool WasEndTurnPressed => this.endTurn.WasPressedThisFrame();
-        public bool WasNextHeroPressed => this.nextHero.WasPressedThisFrame();
+        public bool WasNextPartyMemberPressed => this.nextPartyMember.WasPressedThisFrame();
         public Vector2 Pan => this.pan.ReadValue<Vector2>();
         public float Rotate => this.rotate.ReadValue<float>();
 

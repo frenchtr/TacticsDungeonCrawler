@@ -12,16 +12,15 @@ namespace Tactics.Runtime.Domain.Encounters
         public string Name { get; }
         public string Type { get; }
         public int Radius { get; }
-        public bool Blocks { get; }
-        public bool Statuses { get; }
+        public bool Conditions { get; }
         public bool Supports { get; }
         public bool Passives { get; }
         public bool Equipment { get; }
         public bool Telegraphs { get; }
         public bool Orbs { get; }
-        public bool Builds { get; }
-        public HexCoord[] Rocks { get; }
-        public IEncounterSpawn[] Heroes { get; }
+        public bool Loadouts { get; }
+        public CellCoord[] Rocks { get; }
+        public IEncounterSpawn[] PartyMembers { get; }
         public IEncounterSpawn[] Enemies { get; }
 
         public CatalogEncounterTemplate(
@@ -29,32 +28,30 @@ namespace Tactics.Runtime.Domain.Encounters
             string name,
             string type,
             int radius,
-            bool blocks,
-            bool statuses,
+            bool conditions,
             bool supports,
             bool passives,
             bool equipment,
             bool telegraphs,
             bool orbs,
-            bool builds,
-            HexCoord[] rocks,
-            IEncounterSpawn[] heroes,
+            bool loadouts,
+            CellCoord[] rocks,
+            IEncounterSpawn[] partyMembers,
             IEncounterSpawn[] enemies)
         {
             this.Id = id ?? string.Empty;
             this.Name = name ?? string.Empty;
             this.Type = type ?? string.Empty;
             this.Radius = radius;
-            this.Blocks = blocks;
-            this.Statuses = statuses;
+            this.Conditions = conditions;
             this.Supports = supports;
             this.Passives = passives;
             this.Equipment = equipment;
             this.Telegraphs = telegraphs;
             this.Orbs = orbs;
-            this.Builds = builds;
+            this.Loadouts = loadouts;
             this.Rocks = TemplateLists.Copy(rocks);
-            this.Heroes = TemplateLists.Copy(heroes);
+            this.PartyMembers = TemplateLists.Copy(partyMembers);
             this.Enemies = TemplateLists.Copy(enemies);
         }
     }

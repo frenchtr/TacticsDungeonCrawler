@@ -12,11 +12,9 @@ namespace Tactics.Runtime.Domain.Items
         public string Name { get; }
         public string Slot { get; }
         public string Description { get; }
-        public int Str { get; }
-        public int Dex { get; }
-        public int Int { get; }
-        public int Con { get; }
-        public int Wis { get; }
+        public int Power { get; }
+        public int Toughness { get; }
+        public int Speed { get; }
         public int Armor { get; }
         public int Range { get; }
         public bool IsConsumable { get; }
@@ -33,11 +31,9 @@ namespace Tactics.Runtime.Domain.Items
             string name,
             string slot,
             string description,
-            int str,
-            int dex,
-            int intel,
-            int con,
-            int wis,
+            int power,
+            int toughness,
+            int speed,
             int armor,
             int range,
             bool isConsumable,
@@ -53,11 +49,9 @@ namespace Tactics.Runtime.Domain.Items
             this.Name = name;
             this.Slot = slot;
             this.Description = description;
-            this.Str = str;
-            this.Dex = dex;
-            this.Int = intel;
-            this.Con = con;
-            this.Wis = wis;
+            this.Power = power;
+            this.Toughness = toughness;
+            this.Speed = speed;
             this.Armor = armor;
             this.Range = range;
             this.IsConsumable = isConsumable;

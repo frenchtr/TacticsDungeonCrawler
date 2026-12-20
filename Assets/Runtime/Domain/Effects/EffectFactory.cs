@@ -1,10 +1,10 @@
 using System;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Effects
 {
     /// <summary>
-    /// Builds Domain effect strategies from authored definitions. Presentation templates do not run combat.
+    /// Loadouts Domain effect strategies from authored definitions. Presentation templates do not run combat.
     /// </summary>
     public static class EffectFactory
     {
@@ -26,8 +26,8 @@ namespace Tactics.Runtime.Domain.Effects
                     return new DamageEffect(definition, runtime);
                 case EffectKind.Heal:
                     return new HealEffect(definition, runtime);
-                case EffectKind.Status:
-                    return new ApplyStatusEffect(definition, runtime);
+                case EffectKind.Condition:
+                    return new ApplyConditionEffect(definition, runtime);
                 case EffectKind.Teleport:
                     return new TeleportEffect(definition, runtime);
                 case EffectKind.GainAP:

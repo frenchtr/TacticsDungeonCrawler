@@ -1,5 +1,5 @@
 using System;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 
 namespace Tactics.Runtime.Domain.Effects
@@ -9,41 +9,41 @@ namespace Tactics.Runtime.Domain.Effects
     /// </summary>
     public sealed class EffectContext
     {
-        public Actor Source { get; }
-        public Actor Target { get; }
+        public Character Source { get; }
+        public Character Target { get; }
         public object Host { get; }
         public EffectTrigger Trigger { get; }
         public float Multiplier { get; }
         public AbilityResult Result { get; }
-        public HexCoord Destination { get; }
+        public CellCoord Destination { get; }
         public bool HasDestination { get; }
-        public GridBoard Board { get; }
+        public Grid Grid { get; }
         public int DurationBonus { get; }
         public string HostName { get; }
-        public Action<Actor, Actor, AbilityResult> OnKilled { get; }
+        public Action<Character, Character, AbilityResult> OnKilled { get; }
 
-        public EffectContext(Actor source, Actor target, object host, EffectTrigger trigger, float multiplier)
-            : this(source, target, host, trigger, multiplier, null, HexCoord.None, false, null, 0, null, null)
+        public EffectContext(Character source, Character target, object host, EffectTrigger trigger, float multiplier)
+            : this(source, target, host, trigger, multiplier, null, CellCoord.None, false, null, 0, null, null)
         {
         }
 
         public EffectContext(
-            Actor source,
-            Actor target,
+            Character source,
+            Character target,
             object host,
             EffectTrigger trigger,
             float multiplier,
             AbilityResult result,
-            HexCoord destination,
+            CellCoord destination,
             bool hasDestination,
-            GridBoard board,
+            Grid grid,
             int durationBonus,
             string hostName,
-            Action<Actor, Actor, AbilityResult> onKilled)
+            Action<Character, Character, AbilityResult> onKilled)
         {
             if (source == null)
             {
-                throw new ArgumentNullException(nameof(source), "Effect resolution requires a source actor.");
+                throw new ArgumentNullException(nameof(source), "Effect resolution requires a source character.");
             }
 
             this.Source = source;
@@ -54,25 +54,25 @@ namespace Tactics.Runtime.Domain.Effects
             this.Result = result;
             this.Destination = destination;
             this.HasDestination = hasDestination;
-            this.Board = board;
+            this.Grid = grid;
             this.DurationBonus = durationBonus;
             this.HostName = hostName ?? string.Empty;
             this.OnKilled = onKilled;
         }
 
-        public static EffectContext ForActor(
-            Actor source,
-            Actor target,
+        public static EffectContext ForCharacter(
+            Character source,
+            Character target,
             object host,
             EffectTrigger trigger,
             float multiplier,
             AbilityResult result,
-            HexCoord destination,
+            CellCoord destination,
             bool hasDestination,
-            GridBoard board,
+            Grid grid,
             int durationBonus,
             string hostName,
-            Action<Actor, Actor, AbilityResult> onKilled)
+            Action<Character, Character, AbilityResult> onKilled)
         {
             return new EffectContext(
                 source,
@@ -83,7 +83,7 @@ namespace Tactics.Runtime.Domain.Effects
                 result,
                 destination,
                 hasDestination,
-                board,
+                grid,
                 durationBonus,
                 hostName,
                 onKilled);

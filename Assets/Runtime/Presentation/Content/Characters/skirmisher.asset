@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2b148fe1ac37984da6b827e977f97b9, type: 3}
+  m_Name: skirmisher
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.CharacterTemplate
+  id: skirmisher
+  displayName: Skirmisher
+  presetName: Goblin Skirmisher
+  roles: skirmisher
+  ai: skirmisher
+  isPartyMember: 0
+  color:
+    r: 0.8509804
+    g: 0.5254902
+    b: 0.22745098
+    a: 1
+  bodyScale: 0.82
+  portrait: {fileID: 0}
+  prefab: {fileID: 985535980651592532, guid: 99d92340a4fac48fa8934e752e3ebde1, type: 3}
+  baseHealth: 14
+  power: 6
+  toughness: 2
+  speed: 6
+  armor: 0
+  moveRange: 5
+  initiative: 6
+  attackRange: 1
+  equipment: []
+  passives: []
+  startingAbilityOrbs: []
+  abilities: []

@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2b148fe1ac37984da6b827e977f97b9, type: 3}
+  m_Name: bruiser
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.CharacterTemplate
+  id: bruiser
+  displayName: Bruiser
+  presetName: Ogre Bruiser
+  roles: bruiser
+  ai: bruiser
+  isPartyMember: 0
+  color:
+    r: 0.5568628
+    g: 0.16862746
+    b: 0.16862746
+    a: 1
+  bodyScale: 1.2
+  portrait: {fileID: 0}
+  prefab: {fileID: 985535980651592532, guid: 99d92340a4fac48fa8934e752e3ebde1, type: 3}
+  baseHealth: 30
+  power: 6
+  toughness: 5
+  speed: 1
+  armor: 2
+  moveRange: 3
+  initiative: 2
+  attackRange: 1
+  equipment: []
+  passives: []
+  startingAbilityOrbs: []
+  abilities: []

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: s3_shadowstep
   displayName: Shadowstep
   iconId: ghost
-  description: Teleport to an empty tile, ignoring obstacles.
+  description: Teleport to an empty Cell, ignoring obstacles.
   icon: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
   actionPoints: 1
   range: 4

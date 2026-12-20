@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Passives;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Hud;
@@ -22,53 +22,53 @@ namespace Tactics.Editor.Combat
     public static class CatalogBaker
     {
         private const string ContentFolder = "Assets/Runtime/Presentation/Content";
-        private const string ActorsFolder = ContentFolder + "/Actors";
+        private const string CharactersFolder = ContentFolder + "/Characters";
         private const string AbilitiesFolder = ContentFolder + "/Abilities";
         private const string ItemsFolder = ContentFolder + "/Items";
-        private const string StatusesFolder = ContentFolder + "/Statuses";
+        private const string ConditionsFolder = ContentFolder + "/Conditions";
         private const string EncountersFolder = ContentFolder + "/Encounters";
         private const string PassivesFolder = ContentFolder + "/Passives";
         private const string EffectsFolder = ContentFolder + "/Effects";
         private const string CatalogPath = ContentFolder + "/GameCatalogAsset.asset";
         private const string ArtPath = "Assets/Runtime/Presentation/CombatHud/HudArtCatalog.asset";
-        private const string UnitPrefabPath = "Assets/Runtime/Presentation/Combat/Unit.prefab";
+        private const string CharacterPrefabPath = "Assets/Runtime/Presentation/Combat/Character.prefab";
         private const string ScenePath = "Assets/Scenes/SampleScene.unity";
 
         [MenuItem("Tactics/Bake Catalog Assets")]
         public static void Bake()
         {
             EnsureFolder("Assets/Runtime/Presentation", "Content");
-            EnsureFolder(ContentFolder, "Actors");
+            EnsureFolder(ContentFolder, "Characters");
             EnsureFolder(ContentFolder, "Abilities");
             EnsureFolder(ContentFolder, "Items");
-            EnsureFolder(ContentFolder, "Statuses");
+            EnsureFolder(ContentFolder, "Conditions");
             EnsureFolder(ContentFolder, "Encounters");
             EnsureFolder(ContentFolder, "Passives");
             EnsureFolder(ContentFolder, "Effects");
 
             var catalog = new GameCatalog();
             var art = AssetDatabase.LoadAssetAtPath<HudArtCatalog>(ArtPath);
-            var unitPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(UnitPrefabPath);
+            var characterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterPrefabPath);
 
             Dictionary<string, EffectTemplate> effects = BakeEffects(catalog);
             Dictionary<string, AbilityTemplate> abilities = BakeAbilities(catalog, effects, art);
             Dictionary<string, ItemTemplate> items = BakeItems(catalog, effects, art);
-            Dictionary<string, StatusTemplate> statuses = BakeStatuses(catalog, effects);
+            Dictionary<string, ConditionTemplate> conditions = BakeConditions(catalog, effects);
             Dictionary<string, PassiveTemplate> passives = BakePassives(catalog, effects, art);
-            Dictionary<string, ActorTemplate> actors = BakeActors(catalog, art, unitPrefab);
+            Dictionary<string, CharacterTemplate> characters = BakeCharacters(catalog, art, characterPrefab);
             Dictionary<string, EncounterTemplate> encounters = BakeEncounters(catalog);
 
-            WireEffectStatuses(catalog, effects, statuses);
+            WireEffectConditions(catalog, effects, conditions);
             WireItemLinks(catalog, items, abilities, passives);
-            WirePassiveStatuses(catalog, passives, statuses);
-            WireActorLoadouts(catalog, actors, items, passives, abilities);
-            WireEncounterSpawns(catalog, encounters, actors);
+            WirePassiveConditions(catalog, passives, conditions);
+            WireCharacterLoadouts(catalog, characters, items, passives, abilities);
+            WireEncounterSpawns(catalog, encounters, characters);
 
             GameCatalogAsset catalogAsset = BakeCatalogAsset(
-                ToArray(actors),
+                ToArray(characters),
                 ToArray(abilities),
                 ToArray(items),
-                ToArray(statuses),
+                ToArray(conditions),
                 ToArray(encounters),
                 ToArray(passives),
                 ToArray(effects));
@@ -143,14 +143,14 @@ namespace Tactics.Editor.Combat
             return baked;
         }
 
-        private static Dictionary<string, StatusTemplate> BakeStatuses(GameCatalog catalog, Dictionary<string, EffectTemplate> effects)
+        private static Dictionary<string, ConditionTemplate> BakeConditions(GameCatalog catalog, Dictionary<string, EffectTemplate> effects)
         {
-            var baked = new Dictionary<string, StatusTemplate>();
-            for (int i = 0; i < catalog.StatusTemplates.Count; i++)
+            var baked = new Dictionary<string, ConditionTemplate>();
+            for (int i = 0; i < catalog.ConditionTemplates.Count; i++)
             {
-                IStatusTemplate template = catalog.StatusTemplates[i];
-                string path = StatusesFolder + "/" + Sanitize(template.Id) + ".asset";
-                StatusTemplate asset = LoadOrCreate<StatusTemplate>(path);
+                IConditionTemplate template = catalog.ConditionTemplates[i];
+                string path = ConditionsFolder + "/" + Sanitize(template.Id) + ".asset";
+                ConditionTemplate asset = LoadOrCreate<ConditionTemplate>(path);
                 EffectTemplate tickEffect = FindTickEffect(catalog, template, effects);
                 asset.SetData(template, tickEffect);
                 EditorUtility.SetDirty(asset);
@@ -180,16 +180,16 @@ namespace Tactics.Editor.Combat
             return baked;
         }
 
-        private static Dictionary<string, ActorTemplate> BakeActors(GameCatalog catalog, HudArtCatalog art, GameObject unitPrefab)
+        private static Dictionary<string, CharacterTemplate> BakeCharacters(GameCatalog catalog, HudArtCatalog art, GameObject characterPrefab)
         {
-            var baked = new Dictionary<string, ActorTemplate>();
-            for (int i = 0; i < catalog.ActorTemplates.Count; i++)
+            var baked = new Dictionary<string, CharacterTemplate>();
+            for (int i = 0; i < catalog.CharacterTemplates.Count; i++)
             {
-                IActorTemplate template = catalog.ActorTemplates[i];
-                string path = ActorsFolder + "/" + Sanitize(template.Id) + ".asset";
-                ActorTemplate asset = LoadOrCreate<ActorTemplate>(path);
+                ICharacterTemplate template = catalog.CharacterTemplates[i];
+                string path = CharactersFolder + "/" + Sanitize(template.Id) + ".asset";
+                CharacterTemplate asset = LoadOrCreate<CharacterTemplate>(path);
                 Texture2D portrait = art != null ? art.Portrait(template.Id) : null;
-                asset.SetData(template, portrait, unitPrefab);
+                asset.SetData(template, portrait, characterPrefab);
                 EditorUtility.SetDirty(asset);
                 baked[template.Id] = asset;
             }
@@ -213,10 +213,10 @@ namespace Tactics.Editor.Combat
             return baked;
         }
 
-        private static void WireEffectStatuses(
+        private static void WireEffectConditions(
             GameCatalog catalog,
             Dictionary<string, EffectTemplate> effects,
-            Dictionary<string, StatusTemplate> statuses)
+            Dictionary<string, ConditionTemplate> conditions)
         {
             for (int i = 0; i < catalog.EffectTemplates.Count; i++)
             {
@@ -226,13 +226,13 @@ namespace Tactics.Editor.Combat
                     continue;
                 }
 
-                StatusTemplate status = null;
-                if (template.Status != null)
+                ConditionTemplate condition = null;
+                if (template.Condition != null)
                 {
-                    statuses.TryGetValue(template.Status.Id, out status);
+                    conditions.TryGetValue(template.Condition.Id, out condition);
                 }
 
-                asset.SetStatus(status);
+                asset.SetCondition(condition);
                 EditorUtility.SetDirty(asset);
             }
         }
@@ -268,10 +268,10 @@ namespace Tactics.Editor.Combat
             }
         }
 
-        private static void WirePassiveStatuses(
+        private static void WirePassiveConditions(
             GameCatalog catalog,
             Dictionary<string, PassiveTemplate> passives,
-            Dictionary<string, StatusTemplate> statuses)
+            Dictionary<string, ConditionTemplate> conditions)
         {
             for (int i = 0; i < catalog.PassiveTemplates.Count; i++)
             {
@@ -281,22 +281,22 @@ namespace Tactics.Editor.Combat
                     continue;
                 }
 
-                asset.SetBonusVsStatuses(ResolveStatuses(template.BonusVsStatuses, statuses));
+                asset.SetBonusVsConditions(ResolveConditions(template.BonusVsConditions, conditions));
                 EditorUtility.SetDirty(asset);
             }
         }
 
-        private static void WireActorLoadouts(
+        private static void WireCharacterLoadouts(
             GameCatalog catalog,
-            Dictionary<string, ActorTemplate> actors,
+            Dictionary<string, CharacterTemplate> characters,
             Dictionary<string, ItemTemplate> items,
             Dictionary<string, PassiveTemplate> passives,
             Dictionary<string, AbilityTemplate> abilities)
         {
-            for (int i = 0; i < catalog.ActorTemplates.Count; i++)
+            for (int i = 0; i < catalog.CharacterTemplates.Count; i++)
             {
-                IActorTemplate template = catalog.ActorTemplates[i];
-                if (!actors.TryGetValue(template.Id, out ActorTemplate asset))
+                ICharacterTemplate template = catalog.CharacterTemplates[i];
+                if (!characters.TryGetValue(template.Id, out CharacterTemplate asset))
                 {
                     continue;
                 }
@@ -313,7 +313,7 @@ namespace Tactics.Editor.Combat
         private static void WireEncounterSpawns(
             GameCatalog catalog,
             Dictionary<string, EncounterTemplate> encounters,
-            Dictionary<string, ActorTemplate> actors)
+            Dictionary<string, CharacterTemplate> characters)
         {
             for (int i = 0; i < catalog.EncounterTemplates.Count; i++)
             {
@@ -323,22 +323,22 @@ namespace Tactics.Editor.Combat
                     continue;
                 }
 
-                asset.SetSpawns(ResolveSpawns(template.Heroes, actors), ResolveSpawns(template.Enemies, actors));
+                asset.SetSpawns(ResolveSpawns(template.PartyMembers, characters), ResolveSpawns(template.Enemies, characters));
                 EditorUtility.SetDirty(asset);
             }
         }
 
         private static GameCatalogAsset BakeCatalogAsset(
-            ActorTemplate[] actors,
+            CharacterTemplate[] characters,
             AbilityTemplate[] abilities,
             ItemTemplate[] items,
-            StatusTemplate[] statuses,
+            ConditionTemplate[] conditions,
             EncounterTemplate[] encounters,
             PassiveTemplate[] passives,
             EffectTemplate[] effects)
         {
             GameCatalogAsset asset = LoadOrCreate<GameCatalogAsset>(CatalogPath);
-            asset.SetData(actors, abilities, items, statuses, encounters, passives, effects);
+            asset.SetData(characters, abilities, items, conditions, encounters, passives, effects);
             EditorUtility.SetDirty(asset);
             return asset;
         }
@@ -390,20 +390,20 @@ namespace Tactics.Editor.Combat
             return resolved;
         }
 
-        private static StatusTemplate[] ResolveStatuses(
-            IStatusTemplate[] templates,
-            Dictionary<string, StatusTemplate> statuses)
+        private static ConditionTemplate[] ResolveConditions(
+            IConditionTemplate[] templates,
+            Dictionary<string, ConditionTemplate> conditions)
         {
             if (templates == null || templates.Length == 0)
             {
-                return System.Array.Empty<StatusTemplate>();
+                return System.Array.Empty<ConditionTemplate>();
             }
 
-            var resolved = new StatusTemplate[templates.Length];
+            var resolved = new ConditionTemplate[templates.Length];
             for (int i = 0; i < templates.Length; i++)
             {
-                IStatusTemplate template = templates[i];
-                resolved[i] = template != null && statuses.ContainsKey(template.Id) ? statuses[template.Id] : null;
+                IConditionTemplate template = templates[i];
+                resolved[i] = template != null && conditions.ContainsKey(template.Id) ? conditions[template.Id] : null;
             }
 
             return resolved;
@@ -475,7 +475,7 @@ namespace Tactics.Editor.Combat
 
         private static EncounterSpawnData[] ResolveSpawns(
             IEncounterSpawn[] spawns,
-            Dictionary<string, ActorTemplate> actors)
+            Dictionary<string, CharacterTemplate> characters)
         {
             if (spawns == null || spawns.Length == 0)
             {
@@ -486,13 +486,13 @@ namespace Tactics.Editor.Combat
             for (int i = 0; i < spawns.Length; i++)
             {
                 IEncounterSpawn spawn = spawns[i];
-                ActorTemplate actor = null;
-                if (spawn != null && spawn.Actor != null)
+                CharacterTemplate character = null;
+                if (spawn != null && spawn.Character != null)
                 {
-                    actors.TryGetValue(spawn.Actor.Id, out actor);
+                    characters.TryGetValue(spawn.Character.Id, out character);
                 }
 
-                resolved[i] = new EncounterSpawnData(actor, spawn != null ? spawn.X : 0, spawn != null ? spawn.Z : 0);
+                resolved[i] = new EncounterSpawnData(character, spawn != null ? spawn.X : 0, spawn != null ? spawn.Z : 0);
             }
 
             return resolved;
@@ -500,7 +500,7 @@ namespace Tactics.Editor.Combat
 
         private static EffectTemplate FindTickEffect(
             GameCatalog catalog,
-            IStatusTemplate status,
+            IConditionTemplate condition,
             Dictionary<string, EffectTemplate> effects)
         {
             for (int i = 0; i < catalog.EffectTemplates.Count; i++)
@@ -508,8 +508,8 @@ namespace Tactics.Editor.Combat
                 IEffectTemplate template = catalog.EffectTemplates[i];
                 if (template != null
                     && template.Kind == EffectKind.Damage
-                    && template.Status != null
-                    && template.Status.Id == status.Id
+                    && template.Condition != null
+                    && template.Condition.Id == condition.Id
                     && effects.ContainsKey(template.Id))
                 {
                     return effects[template.Id];

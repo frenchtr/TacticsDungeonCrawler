@@ -1,7 +1,7 @@
 using System;
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Encounters;
 
@@ -19,20 +19,20 @@ namespace Tactics.Tests.EditMode.Combat
             IEncounterTemplate encounter = CatalogFind.Encounter(catalog, "slice1");
 
             // Then
-            Assert.AreEqual(2, encounter.Heroes.Length);
-            Assert.AreEqual("brakka_s1", encounter.Heroes[0].Actor.Id);
-            Assert.AreEqual("vex_s1", encounter.Heroes[1].Actor.Id);
-            Assert.IsFalse(encounter.Statuses);
+            Assert.AreEqual(2, encounter.PartyMembers.Length);
+            Assert.AreEqual("brakka_s1", encounter.PartyMembers[0].Character.Id);
+            Assert.AreEqual("vex_s1", encounter.PartyMembers[1].Character.Id);
+            Assert.IsFalse(encounter.Conditions);
             Assert.IsFalse(encounter.Supports);
             Assert.IsFalse(encounter.Passives);
             Assert.IsFalse(encounter.Equipment);
-            CollectionAssert.AreEqual(Array.Empty<string>(), AbilityIds(CatalogFind.Actor(catalog, "brakka_s1")));
-            CollectionAssert.AreEqual(Array.Empty<string>(), AbilityIds(CatalogFind.Actor(catalog, "vex_s1")));
-            Assert.AreEqual(1, CatalogFind.Actor(catalog, "brakka_s1").AttackRange);
-            Assert.AreEqual(5, CatalogFind.Actor(catalog, "vex_s1").AttackRange);
+            CollectionAssert.AreEqual(Array.Empty<string>(), AbilityIds(CatalogFind.Character(catalog, "brakka_s1")));
+            CollectionAssert.AreEqual(Array.Empty<string>(), AbilityIds(CatalogFind.Character(catalog, "vex_s1")));
+            Assert.AreEqual(1, CatalogFind.Character(catalog, "brakka_s1").AttackRange);
+            Assert.AreEqual(5, CatalogFind.Character(catalog, "vex_s1").AttackRange);
             Assert.IsTrue(CatalogFind.Ability(catalog, "attack") != null);
             Assert.IsTrue(CatalogFind.Ability(catalog, "defend") != null);
-            Assert.AreEqual("Defending", CatalogFind.Status(catalog, "guard").Name);
+            Assert.AreEqual("Defending", CatalogFind.Condition(catalog, "guard").Name);
         }
 
         [Test]
@@ -46,10 +46,10 @@ namespace Tactics.Tests.EditMode.Combat
             IEncounterTemplate encounterB = CatalogFind.Encounter(catalog, "slice2b");
 
             // Then
-            Assert.AreEqual(4, encounterA.Heroes.Length);
-            Assert.AreEqual(4, encounterB.Heroes.Length);
-            Assert.IsTrue(encounterA.Statuses);
-            Assert.IsTrue(encounterB.Statuses);
+            Assert.AreEqual(4, encounterA.PartyMembers.Length);
+            Assert.AreEqual(4, encounterB.PartyMembers.Length);
+            Assert.IsTrue(encounterA.Conditions);
+            Assert.IsTrue(encounterB.Conditions);
             Assert.IsFalse(encounterA.Supports);
             Assert.IsFalse(encounterA.Passives);
             Assert.IsFalse(encounterA.Equipment);
@@ -57,24 +57,24 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsFalse(encounterB.Supports);
             Assert.IsFalse(encounterB.Passives);
             Assert.IsFalse(encounterB.Equipment);
-            Assert.AreEqual("Warrior", CatalogFind.Actor(catalog, "brakka_s2").ClassName);
-            Assert.AreEqual("Cleric", CatalogFind.Actor(catalog, "iona_s2").ClassName);
-            Assert.AreEqual("Rogue", CatalogFind.Actor(catalog, "vex_s2").ClassName);
-            Assert.AreEqual("Mage", CatalogFind.Actor(catalog, "orin_s2").ClassName);
-            Assert.AreEqual(1, CatalogFind.Actor(catalog, "brakka_s2").Abilities.Length);
-            Assert.AreEqual(2, CatalogFind.Actor(catalog, "iona_s2").Abilities.Length);
-            Assert.AreEqual(2, CatalogFind.Actor(catalog, "vex_s2").Abilities.Length);
-            Assert.AreEqual(3, CatalogFind.Actor(catalog, "orin_s2").Abilities.Length);
-            Assert.AreEqual(0, CatalogFind.Actor(catalog, "brakka_s2").Equipment.Length);
-            Assert.AreEqual(0, CatalogFind.Actor(catalog, "iona_s2").Passives.Length);
-            Assert.AreEqual("bruiser", CatalogFind.Actor(catalog, "bruiser").Ai);
-            Assert.AreEqual("skirmisher", CatalogFind.Actor(catalog, "skirmisher").Ai);
-            Assert.AreEqual("caster", CatalogFind.Actor(catalog, "caster").Ai);
+            Assert.AreEqual("Warrior", CatalogFind.Character(catalog, "brakka_s2").PresetName);
+            Assert.AreEqual("Cleric", CatalogFind.Character(catalog, "iona_s2").PresetName);
+            Assert.AreEqual("Rogue", CatalogFind.Character(catalog, "vex_s2").PresetName);
+            Assert.AreEqual("Mage", CatalogFind.Character(catalog, "orin_s2").PresetName);
+            Assert.AreEqual(1, CatalogFind.Character(catalog, "brakka_s2").Abilities.Length);
+            Assert.AreEqual(2, CatalogFind.Character(catalog, "iona_s2").Abilities.Length);
+            Assert.AreEqual(2, CatalogFind.Character(catalog, "vex_s2").Abilities.Length);
+            Assert.AreEqual(3, CatalogFind.Character(catalog, "orin_s2").Abilities.Length);
+            Assert.AreEqual(0, CatalogFind.Character(catalog, "brakka_s2").Equipment.Length);
+            Assert.AreEqual(0, CatalogFind.Character(catalog, "iona_s2").Passives.Length);
+            Assert.AreEqual("bruiser", CatalogFind.Character(catalog, "bruiser").Ai);
+            Assert.AreEqual("skirmisher", CatalogFind.Character(catalog, "skirmisher").Ai);
+            Assert.AreEqual("caster", CatalogFind.Character(catalog, "caster").Ai);
         }
 
-        private static string[] AbilityIds(IActorTemplate hero)
+        private static string[] AbilityIds(ICharacterTemplate partyMember)
         {
-            IAbilityLoadout[] abilities = hero.Abilities ?? Array.Empty<IAbilityLoadout>();
+            IAbilityLoadout[] abilities = partyMember.Abilities ?? Array.Empty<IAbilityLoadout>();
             var ids = new string[abilities.Length];
             for (int i = 0; i < abilities.Length; i++)
             {

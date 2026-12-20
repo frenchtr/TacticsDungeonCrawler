@@ -1,10 +1,10 @@
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Effects
 {
     /// <summary>
-    /// Immutable authored effect verb such as Damage, Heal, ApplyStatus, Teleport, GainAP, or ModifyStat.
+    /// Immutable authored effect verb such as Damage, Heal, ApplyCondition, Teleport, GainAP, or ModifyStat.
     /// </summary>
     public interface IEffectTemplate
     {
@@ -15,6 +15,6 @@ namespace Tactics.Runtime.Domain.Effects
         int Duration { get; }
         int Amount { get; }
         StatKind Stat { get; }
-        IStatusTemplate Status { get; }
+        IConditionTemplate Condition { get; }
     }
 }

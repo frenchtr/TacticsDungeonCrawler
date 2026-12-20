@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Application.Combat;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Actors;
-using Tactics.Runtime.Domain.Builds;
+using Tactics.Runtime.Domain.Characters;
+using Tactics.Runtime.Domain.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
@@ -29,7 +29,7 @@ namespace Tactics.Runtime.Presentation.Hud
         [SerializeField] private PanelRenderer panelRenderer;
         private CombatSession session;
         private TacticsInput input;
-        private Dictionary<int, UnitView> views;
+        private Dictionary<int, CharacterView> views;
         public System.Action UiClicked;
         private int uiClickFrame = -1;
 
@@ -49,7 +49,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.RebuildEncounterPicks();
         }
 
-        public void SetWorld(Camera camera, Dictionary<int, UnitView> unitViews)
+        public void SetWorld(Camera camera, Dictionary<int, CharacterView> unitViews)
         {
             this.cam = camera;
             this.views = unitViews;
@@ -62,7 +62,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private VisualElement initiative;
         private VisualElement abilities;
         private VisualElement plates;
-        private VisualElement actorAp;
+        private VisualElement characterAp;
         private VisualElement tooltip;
         private VisualElement result;
         private VisualElement logLines;
@@ -77,21 +77,21 @@ namespace Tactics.Runtime.Presentation.Hud
         private VisualElement pauseOverlay;
         private VisualElement rewardsOverlay;
         private OrbWorkshopView orbWorkshopView;
-        private PartyBuildView partyBuildView;
+        private PartyLoadoutView partyBuildView;
         private HudInteractionHost iconHost;
-        private CombatReward shownReward;
+        private Reward shownReward;
         private GameCatalog shownRewardCatalog;
         private Label flashText;
-        private Label actorName;
-        private Label actorApText;
-        private Label actorInitial;
+        private Label characterName;
+        private Label characterApText;
+        private Label characterInitial;
         private Label tooltipBody;
         private Label resultTitle;
         private Label resultBody;
         private Label inspectName;
         private Label inspectBody;
         private Label logCaret;
-        private VisualElement actorPortraitIcon;
+        private VisualElement characterPortraitIcon;
         private Button endTurn;
         private Button playAgain;
         private Button chooseEncounter;
@@ -125,12 +125,12 @@ namespace Tactics.Runtime.Presentation.Hud
         private bool wantsOrbWorkshop;
         private bool wantsTitle;
         private bool wantsPrepare;
-        private bool wantsPartyBuild;
+        private bool wantsParty;
         private bool wantsPause;
         private bool wantsRewards;
         private bool continueEnabled;
         private GameCatalog partyCatalog;
-        private PartyLoadout partyLoadout;
+        private Party partyLoadout;
         private string rewardsText;
         private GameCatalog workshopCatalog;
         private PartyOrbLoadout workshopLoadout;
@@ -156,16 +156,18 @@ namespace Tactics.Runtime.Presentation.Hud
         private readonly List<Button> abilityButtons = new List<Button>();
         private int hoverAbility = -1;
         private CombatSession boundSession;
-        private int builtHeroCount = -1;
+        private int builtPartyMemberCount = -1;
         private int builtAbilityUid = -1;
         private int builtAbilityCount = -1;
-        private IActorTemplate builtPrepareHero;
+        private int builtActionBarItemCount = -1;
+        private ICharacterTemplate builtPreparePartyMember;
         private int builtPrepareAbilityCount = -1;
         private int builtPrepareItemCount = -1;
         private string lastLog = "";
         private string lastTimeline = "";
         private string lastSide = "";
         private int lastRound = -1;
+        private int lastSelected;
         private string turnToast = "";
         private float turnToastUntil;
         private bool logCollapsed;
@@ -273,11 +275,11 @@ namespace Tactics.Runtime.Presentation.Hud
 
             if (this.wantsPrepare)
             {
-                this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.wantsPartyBuild);
+                this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.wantsParty);
             }
-            else if (this.wantsPartyBuild)
+            else if (this.wantsParty)
             {
-                this.ShowPartyBuild(this.partyCatalog, this.partyLoadout);
+                this.ShowParty(this.partyCatalog, this.partyLoadout);
             }
 
             if (this.wantsPause)
@@ -290,7 +292,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.ShowRewards(this.rewardsText);
             }
 
-            this.builtHeroCount = -1;
+            this.builtPartyMemberCount = -1;
             this.builtAbilityUid = -1;
             this.lastLog = "";
             this.lastTimeline = "";
@@ -304,7 +306,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.initiative = this.Root.Q("initiative");
             this.abilities = this.Root.Q("abilities");
             this.plates = this.Root.Q("plates");
-            this.actorAp = this.Root.Q("actor-ap");
+            this.characterAp = this.Root.Q("character-ap");
             this.tooltip = this.Root.Q("tooltip");
             this.result = this.Root.Q("result");
             this.logLines = this.Root.Q("log-lines");
@@ -326,21 +328,21 @@ namespace Tactics.Runtime.Presentation.Hud
                 ? new OrbWorkshopView(this.orbWorkshop, this.art, this.iconHost, this.NotifyUiClicked)
                 : null;
             this.partyBuildView = this.partyBuild != null
-                ? new PartyBuildView(this.partyBuild, this.art, this.iconHost, this.NotifyUiClicked)
+                ? new PartyLoadoutView(this.partyBuild, this.art, this.iconHost, this.NotifyUiClicked)
                 : null;
             if (this.partyBuildView != null)
             {
-                this.partyBuildView.HeroChanged += this.OnPartyHeroChanged;
-                this.partyBuildView.LoadoutChanged += this.OnPartyLoadoutChanged;
+                this.partyBuildView.PartyMemberChanged += this.OnPartyMemberChanged;
+                this.partyBuildView.LoadoutChanged += this.OnPartyChanged;
             }
             this.logCaret = this.Root.Q<Label>("log-caret");
-            this.actorName = this.Root.Q<Label>("actor-name");
-            this.actorApText = this.Root.Q<Label>("actor-ap-text");
-            this.actorInitial = this.Root.Q<Label>("actor-initial");
+            this.characterName = this.Root.Q<Label>("character-name");
+            this.characterApText = this.Root.Q<Label>("character-ap-text");
+            this.characterInitial = this.Root.Q<Label>("character-initial");
             this.tooltipBody = this.Root.Q<Label>("tooltip-body");
             this.resultTitle = this.Root.Q<Label>("result-title");
             this.resultBody = this.Root.Q<Label>("result-body");
-            this.actorPortraitIcon = this.Root.Q("actor-portrait-icon");
+            this.characterPortraitIcon = this.Root.Q("character-portrait-icon");
             this.endTurn = this.Root.Q<Button>("end-turn");
             this.playAgain = this.Root.Q<Button>("play-again");
             this.chooseEncounter = this.Root.Q<Button>("choose-encounter");
@@ -543,15 +545,15 @@ namespace Tactics.Runtime.Presentation.Hud
             this.ClosePartyBuild();
         }
 
-        private void OnPartyHeroChanged()
+        private void OnPartyMemberChanged()
         {
-            this.builtPrepareHero = null;
+            this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
         }
 
-        private void OnPartyLoadoutChanged()
+        private void OnPartyChanged()
         {
-            this.builtPrepareHero = null;
+            this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
         }
 
@@ -694,12 +696,12 @@ namespace Tactics.Runtime.Presentation.Hud
             this.SetVisible(this.titleScreen, false);
         }
 
-        public void ShowPrepare(GameCatalog catalog, PartyLoadout loadout, bool openParty)
+        public void ShowPrepare(GameCatalog catalog, Party loadout, bool openParty)
         {
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
             this.wantsPrepare = true;
-            this.wantsPartyBuild = openParty;
+            this.wantsParty = openParty;
             this.ShowShellRoot();
             this.SetVisible(this.prepareScreen, true);
             this.SetVisible(this.partyBuild, openParty);
@@ -713,7 +715,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.iconHost?.BeginSurface(this);
             }
 
-            this.builtPrepareHero = null;
+            this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
         }
 
@@ -723,26 +725,26 @@ namespace Tactics.Runtime.Presentation.Hud
             this.SetVisible(this.prepareScreen, false);
         }
 
-        public void SetRunParty(GameCatalog catalog, PartyLoadout loadout)
+        public void SetRunParty(GameCatalog catalog, Party loadout)
         {
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
         }
 
-        public bool IsPartyOpen => this.wantsPartyBuild;
+        public bool IsPartyOpen => this.wantsParty;
 
         public void TogglePartyBuild()
         {
-            if (this.wantsPartyBuild)
+            if (this.wantsParty)
             {
                 this.ClosePartyBuild();
                 return;
             }
 
-            this.ShowPartyBuild(this.partyCatalog, this.partyLoadout);
+            this.ShowParty(this.partyCatalog, this.partyLoadout);
         }
 
-        public void ShowPartyBuild(GameCatalog catalog, PartyLoadout loadout)
+        public void ShowParty(GameCatalog catalog, Party loadout)
         {
             if (catalog == null || loadout == null)
             {
@@ -751,7 +753,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
-            this.wantsPartyBuild = true;
+            this.wantsParty = true;
             this.ShowShellRoot();
             this.SetVisible(this.partyBuild, true);
             if (this.wantsPrepare)
@@ -760,14 +762,14 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             this.partyBuildView?.Show(catalog, loadout);
-            this.builtPrepareHero = null;
+            this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
             this.RefreshPartyToggle();
         }
 
         public void HidePartyBuild()
         {
-            this.wantsPartyBuild = false;
+            this.wantsParty = false;
             this.SetVisible(this.partyBuild, false);
             this.RefreshPartyToggle();
         }
@@ -778,7 +780,7 @@ namespace Tactics.Runtime.Presentation.Hud
             if (this.wantsPrepare)
             {
                 this.iconHost?.BeginSurface(this);
-                this.builtPrepareHero = null;
+                this.builtPreparePartyMember = null;
                 this.RefreshPrepareActionBar();
                 return;
             }
@@ -811,7 +813,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.ShowRewards(body, null, null);
         }
 
-        public void ShowRewards(string body, CombatReward reward, GameCatalog catalog)
+        public void ShowRewards(string body, Reward reward, GameCatalog catalog)
         {
             this.rewardsText = body;
             this.shownReward = reward;
@@ -834,10 +836,18 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.rewardsBody.text = body ?? "";
             }
 
+            bool defeat = reward != null && reward.Title == "Defeat";
+            if (this.rewardsTitleLabel != null)
+            {
+                this.rewardsTitleLabel.text = defeat ? "Defeat" : "Reward";
+                this.rewardsTitleLabel.EnableInClassList("victory", !defeat);
+                this.rewardsTitleLabel.EnableInClassList("defeat", defeat);
+            }
+
             this.RebuildRewardIcons(reward, catalog);
         }
 
-        private void RebuildRewardIcons(CombatReward reward, GameCatalog catalog)
+        private void RebuildRewardIcons(Reward reward, GameCatalog catalog)
         {
             if (this.rewardsIcons == null)
             {
@@ -970,7 +980,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.SetPartyToggleVisible(inRun && !blocked);
             if (this.hudParty != null)
             {
-                this.hudParty.text = this.wantsPartyBuild ? "Close Party" : "Party";
+                this.hudParty.text = this.wantsParty ? "Close Party" : "Party";
                 this.hudParty.EnableInClassList("combat", this.session != null && this.session.isReady);
             }
         }
@@ -1058,7 +1068,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 {
                     this.SetPrepareChromeVisible();
                     this.RefreshPrepareActionBar();
-                    this.SetVisible(this.partyBuild, this.wantsPartyBuild);
+                    this.SetVisible(this.partyBuild, this.wantsParty);
                 }
                 else
                 {
@@ -1076,7 +1086,7 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             this.SetCombatChromeVisible(true);
-            this.SetVisible(this.partyBuild, this.wantsPartyBuild);
+            this.SetVisible(this.partyBuild, this.wantsParty);
             this.RefreshPartyToggle();
             if (this.endTurn != null)
             {
@@ -1112,18 +1122,28 @@ namespace Tactics.Runtime.Presentation.Hud
 
             string side = this.session.Turns.CurrentSide ?? "";
             int round = this.session.Turns.Round;
-            if (!this.session.isOver && (side != this.lastSide || round != this.lastRound) && !string.IsNullOrEmpty(side))
+            int selected = this.session.Selected;
+            if (!this.session.isOver && (side != this.lastSide || round != this.lastRound || selected != this.lastSelected) && !string.IsNullOrEmpty(side))
             {
                 bool roundChanged = round != this.lastRound && round > 0;
                 this.lastSide = side;
                 this.lastRound = round;
+                this.lastSelected = selected;
                 if (roundChanged)
                 {
                     this.turnToast = "Round " + round;
                 }
                 else
                 {
-                    this.turnToast = side == "enemy" ? "Enemy turn" : "Your turn";
+                    string group = side == "enemy" ? "Enemy Initiative Group" : "Party Initiative Group";
+                    if (selected > 0 && this.session.Characters.TryGetValue(selected, out var acting))
+                    {
+                        this.turnToast = group + " · " + acting.DisplayName;
+                    }
+                    else
+                    {
+                        this.turnToast = group;
+                    }
                 }
 
                 this.turnToastUntil = Time.time + 1.8f;
@@ -1156,21 +1176,21 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
-            if (this.builtHeroCount != this.session.HeroUids.Count)
+            if (this.builtPartyMemberCount != this.session.PartyMemberUids.Count)
             {
                 this.party.Clear();
-                for (int i = 0; i < this.session.HeroUids.Count; i++)
+                for (int i = 0; i < this.session.PartyMemberUids.Count; i++)
                 {
                     this.party.Add(this.MakePartyCard(i));
                 }
 
-                this.builtHeroCount = this.session.HeroUids.Count;
+                this.builtPartyMemberCount = this.session.PartyMemberUids.Count;
             }
 
-            for (int i = 0; i < this.session.HeroUids.Count; i++)
+            for (int i = 0; i < this.session.PartyMemberUids.Count; i++)
             {
                 var card = this.party[i];
-                var c = this.session.Units[this.session.HeroUids[i]];
+                var c = this.session.Characters[this.session.PartyMemberUids[i]];
                 var snapshot = this.session.Snapshot(c.Uid);
                 bool active = snapshot.Uid == this.session.Selected;
                 bool ready = snapshot.IsAlive && this.session.Turns.CanAct(snapshot.Uid);
@@ -1178,9 +1198,9 @@ namespace Tactics.Runtime.Presentation.Hud
                 card.EnableInClassList("ready", ready && !active);
                 card.EnableInClassList("fallen", !snapshot.IsAlive);
                 card.Q<Label>("party-name").text = snapshot.DisplayName;
-                card.Q<Label>("party-class").text = snapshot.IsAlive ? snapshot.ClassName : "Fallen";
-                card.Q<Label>("party-hp").text = snapshot.IsAlive ? $"{snapshot.Hp}/{snapshot.MaxHp}" : "0/" + snapshot.MaxHp;
-                card.Q<Label>("party-status").text = PartyStatus(c, active, ready);
+                card.Q<Label>("party-class").text = snapshot.IsAlive ? snapshot.PresetName : "Killed";
+                card.Q<Label>("party-hp").text = snapshot.IsAlive ? $"{snapshot.Health}/{snapshot.MaxHealth}" : "0/" + snapshot.MaxHealth;
+                card.Q<Label>("party-condition").text = PartyCondition(c, active, ready);
                 var ap = card.Q<Label>("party-ap");
                 if (ap != null)
                 {
@@ -1190,7 +1210,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 var effects = card.Q<Label>("party-effects");
                 if (effects != null)
                 {
-                    effects.text = StripSizeTags(c.StatusLine());
+                    effects.text = StripSizeTags(c.ConditionLine());
                     effects.style.display = string.IsNullOrEmpty(effects.text) ? DisplayStyle.None : DisplayStyle.Flex;
                 }
 
@@ -1200,11 +1220,11 @@ namespace Tactics.Runtime.Presentation.Hud
             }
         }
 
-        private static string PartyStatus(Tactics.Runtime.Domain.Actors.Actor c, bool active, bool ready)
+        private static string PartyCondition(Tactics.Runtime.Domain.Characters.Character c, bool active, bool ready)
         {
             if (!c.IsAlive)
             {
-                return "Fallen";
+                return "Killed";
             }
 
             if (active)
@@ -1236,10 +1256,10 @@ namespace Tactics.Runtime.Presentation.Hud
             top.AddToClassList("party-top");
             var name = new Label { name = "party-name" };
             name.AddToClassList("party-name");
-            var status = new Label { name = "party-status" };
-            status.AddToClassList("party-status");
+            var condition = new Label { name = "party-condition" };
+            condition.AddToClassList("party-condition");
             top.Add(name);
-            top.Add(status);
+            top.Add(condition);
             var cls = new Label { name = "party-class" };
             cls.AddToClassList("party-class");
             var ap = new Label { name = "party-ap" };
@@ -1264,7 +1284,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
         private void RefreshInitiative()
         {
-            if (this.initiative == null || this.session.Units.Count == 0)
+            if (this.initiative == null || this.session.Characters.Count == 0)
             {
                 return;
             }
@@ -1296,7 +1316,7 @@ namespace Tactics.Runtime.Presentation.Hud
             string stamp = rounds + "|" + this.session.Selected + "|" + this.session.Turns.ActingUid;
             foreach (var c in living)
             {
-                stamp += "|" + c.Uid + ":" + c.Hp + ":" + (c.IsDone ? 1 : 0);
+                stamp += "|" + c.Uid + ":" + c.Health + ":" + (c.IsDone ? 1 : 0);
             }
 
             if (stamp != this.lastTimeline)
@@ -1338,12 +1358,12 @@ namespace Tactics.Runtime.Presentation.Hud
                 bool current = round == 0 && (c.Uid == this.session.Selected || c.Uid == this.session.Turns.ActingUid);
                 child.EnableInClassList("selected", current);
                 child.EnableInClassList("upcoming", round > 0);
-                child.EnableInClassList("spent", round == 0 && c.IsDone && c.IsHero);
+                child.EnableInClassList("spent", round == 0 && c.IsDone && c.IsPartyMember);
                 this.ApplyPortrait(child.Q(className: "portrait-icon"), child.Q<Label>(className: "portrait-initial"), c);
                 var fill = child.Q(className: "chip-hp-fill");
                 if (fill != null)
                 {
-                    fill.EnableInClassList("enemy", !c.IsHero);
+                    fill.EnableInClassList("enemy", !c.IsPartyMember);
                     var forecast = this.ForecastFor(c.Uid);
                     SetHpBar(fill, child.Q(className: "chip-hp-preview"), c, forecast.dmg, forecast.heal, 0f);
                 }
@@ -1352,16 +1372,16 @@ namespace Tactics.Runtime.Presentation.Hud
             }
         }
 
-        private List<Tactics.Runtime.Domain.Actors.Actor> LivingOrdered()
+        private List<Tactics.Runtime.Domain.Characters.Character> LivingOrdered()
         {
-            var list = this.OrderedUnits();
+            var list = this.OrderedCharacters();
             list.RemoveAll(c => !c.IsAlive);
             return list;
         }
 
-        private List<Tactics.Runtime.Domain.Actors.Actor> OrderedUnits()
+        private List<Tactics.Runtime.Domain.Characters.Character> OrderedCharacters()
         {
-            var list = new List<Tactics.Runtime.Domain.Actors.Actor>(this.session.Units.Values);
+            var list = new List<Tactics.Runtime.Domain.Characters.Character>(this.session.Characters.Values);
             list.Sort((a, b) =>
             {
                 if (a.Initiative != b.Initiative)
@@ -1369,9 +1389,9 @@ namespace Tactics.Runtime.Presentation.Hud
                     return b.Initiative.CompareTo(a.Initiative);
                 }
 
-                if (a.Team != b.Team)
+                if (a.Side != b.Side)
                 {
-                    return a.IsHero ? -1 : 1;
+                    return a.IsPartyMember ? -1 : 1;
                 }
 
                 return a.Uid.CompareTo(b.Uid);
@@ -1387,7 +1407,7 @@ namespace Tactics.Runtime.Presentation.Hud
             return mark;
         }
 
-        private VisualElement MakePortraitChip(Tactics.Runtime.Domain.Actors.Actor c, int round, bool first)
+        private VisualElement MakePortraitChip(Tactics.Runtime.Domain.Characters.Character c, int round, bool first)
         {
             var chip = new VisualElement { name = first ? "chip-" + c.Uid : "chip-" + c.Uid + "-r" + round };
             chip.AddToClassList("portrait-chip");
@@ -1449,12 +1469,12 @@ namespace Tactics.Runtime.Presentation.Hud
             return hpRow;
         }
 
-        private void ApplyPortrait(VisualElement icon, Label initial, Tactics.Runtime.Domain.Actors.Actor c)
+        private void ApplyPortrait(VisualElement icon, Label initial, Tactics.Runtime.Domain.Characters.Character c)
         {
             this.ApplyPortrait(icon, initial, c.Uid, c.DisplayName, c.Color);
         }
 
-        private void ApplyPortrait(VisualElement icon, Label initial, ActorSnapshot snapshot)
+        private void ApplyPortrait(VisualElement icon, Label initial, CharacterSnapshot snapshot)
         {
             this.ApplyPortrait(icon, initial, snapshot.Uid, snapshot.DisplayName, snapshot.Color);
         }
@@ -1495,32 +1515,32 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
-            int o = this.session.Board.InBounds(this.session.Hover) ? this.session.Board.Occupant(this.session.Hover) : 0;
+            int o = this.session.Grid.InBounds(this.session.Hover) ? this.session.Grid.Occupant(this.session.Hover) : 0;
             if (o <= 0)
             {
                 o = this.session.Selected;
             }
 
             var snapshot = o > 0 ? this.session.Snapshot(o) : null;
-            if (o <= 0 || snapshot == null || !snapshot.IsAlive || this.session.ResultTitle != null || !this.session.Units.TryGetValue(o, out var c))
+            if (o <= 0 || snapshot == null || !snapshot.IsAlive || this.session.ResultTitle != null || !this.session.Characters.TryGetValue(o, out var c))
             {
                 this.inspect.style.display = DisplayStyle.None;
                 return;
             }
 
             this.inspect.style.display = DisplayStyle.Flex;
-            this.inspect.EnableInClassList("ally", snapshot.IsHero);
+            this.inspect.EnableInClassList("ally", snapshot.IsPartyMember);
             this.inspectName.text = snapshot.DisplayName;
-            string body = $"{snapshot.ClassName}  ·  {snapshot.Roles}\nHP {snapshot.Hp}/{snapshot.MaxHp}   AP {snapshot.Ap}/{snapshot.MaxAp}   Armor {snapshot.ArmorValue}   Crit {snapshot.CritChance}%\nSTR {snapshot.Str}  DEX {snapshot.Dex}  INT {snapshot.Int}  CON {snapshot.Con}  WIS {snapshot.Wis}";
+            string body = $"{snapshot.PresetName}  ·  {snapshot.Roles}\nHealth {snapshot.Health}/{snapshot.MaxHealth}   AP {snapshot.Ap}/{snapshot.MaxAp}   Armor {snapshot.Armor}/{snapshot.MaxArmor}   Crit {snapshot.CritChance}%\nPower {snapshot.Power}  Toughness {snapshot.Toughness}  Speed {snapshot.Speed}";
             if (snapshot.Items.Count > 0)
             {
-                var gearNames = new string[snapshot.Items.Count];
+                var equipmentNames = new string[snapshot.Items.Count];
                 for (int i = 0; i < snapshot.Items.Count; i++)
                 {
-                    gearNames[i] = snapshot.Items[i].Name;
+                    equipmentNames[i] = snapshot.Items[i].Name;
                 }
 
-                body += "\nGear: " + string.Join(", ", gearNames);
+                body += "\nEquipment: " + string.Join(", ", equipmentNames);
             }
 
             for (int i = 0; i < snapshot.PassiveNames.Count; i++)
@@ -1528,14 +1548,14 @@ namespace Tactics.Runtime.Presentation.Hud
                 body += "\n" + snapshot.PassiveNames[i];
             }
 
-            var status = snapshot.StatusLine;
-            if (!string.IsNullOrEmpty(status))
+            var condition = snapshot.ConditionLine;
+            if (!string.IsNullOrEmpty(condition))
             {
-                body += "\n" + status;
+                body += "\n" + condition;
             }
 
             int prevAction = this.session.Pending >= 0 ? this.session.Pending : this.session.HoverAction;
-            HexCoord inspectCell = this.session.Board.InBounds(this.session.Hover) ? this.session.Hover : snapshot.Cell;
+            CellCoord inspectCell = this.session.Grid.InBounds(this.session.Hover) ? this.session.Hover : snapshot.Cell;
             if (this.session.Selected > 0 && prevAction >= 0 && this.session.Actions.CheckTarget(this.session.Selected, prevAction, inspectCell) == "")
             {
                 var p = this.session.Actions.Predict(this.session.Selected, prevAction, o);
@@ -1578,7 +1598,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private static string LogClass(string line)
         {
             string s = line.ToLowerInvariant();
-            if (s.Contains("falls") || s.Contains("defeated") || s.Contains("damage") || s.Contains("hits"))
+            if (s.Contains("killed") || s.Contains("defeated") || s.Contains("damage") || s.Contains("hits"))
             {
                 return "log-harm";
             }
@@ -1600,7 +1620,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
             if (s.Contains("stun") || s.Contains("root") || s.Contains("taunt") || s.Contains("weaken") || s.Contains("shield"))
             {
-                return "log-status";
+                return "log-condition";
             }
 
             return "log-plain";
@@ -1623,22 +1643,23 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             var snapshot = this.session.Snapshot(this.session.Selected);
-            if (this.actorName != null)
+            if (this.characterName != null)
             {
-                this.actorName.text = snapshot.DisplayName;
+                this.characterName.text = snapshot.DisplayName;
             }
 
-            this.ApplyPortrait(this.actorPortraitIcon, this.actorInitial, snapshot);
+            this.ApplyPortrait(this.characterPortraitIcon, this.characterInitial, snapshot);
             int spend = this.PreviewSpend();
-            if (this.actorApText != null)
+            if (this.characterApText != null)
             {
-                this.actorApText.text = Mathf.Max(0, snapshot.Ap - spend) + " / " + snapshot.MaxAp + " AP";
+                this.characterApText.text = Mathf.Max(0, snapshot.Ap - spend) + " / " + snapshot.MaxAp + " AP";
             }
 
-            FillAp(this.actorAp, snapshot.Ap, snapshot.MaxAp, spend);
+            FillAp(this.characterAp, snapshot.Ap, snapshot.MaxAp, spend);
 
             int n = this.session.Actions.Count(this.session.Selected);
-            if (this.builtAbilityUid != this.session.Selected || this.builtAbilityCount != n)
+            int itemCount = this.session.Party != null ? this.session.Party.ActionBarItems.Count : 0;
+            if (this.builtAbilityUid != this.session.Selected || this.builtAbilityCount != n || this.builtActionBarItemCount != itemCount)
             {
                 this.RebuildAbilities(n);
             }
@@ -1695,46 +1716,46 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.endTurn.style.display = DisplayStyle.None;
             }
 
-            IActorTemplate hero = this.partyBuildView != null ? this.partyBuildView.SelectedHero : null;
-            if (hero == null && this.partyLoadout.Heroes.Count > 0)
+            ICharacterTemplate partyMember = this.partyBuildView != null ? this.partyBuildView.SelectedPartyMember : null;
+            if (partyMember == null && this.partyLoadout.PartyMembers.Count > 0)
             {
-                hero = this.partyLoadout.Heroes[0];
+                partyMember = this.partyLoadout.PartyMembers[0];
             }
 
-            var build = this.partyLoadout.Evaluate(hero);
+            var build = this.partyLoadout.Evaluate(partyMember);
             int abilityCount = build.Abilities.Count;
             int itemCount = this.partyLoadout.ActionBarItems.Count;
-            bool rebuild = !TemplateIdentity<IActorTemplate>.Same(this.builtPrepareHero, hero) || this.builtPrepareAbilityCount != abilityCount || this.builtPrepareItemCount != itemCount;
-            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false, hero));
-            this.iconHost?.RegisterDropTarget(bar, new HudDropTarget("action-bar", false, hero));
+            bool rebuild = !TemplateIdentity<ICharacterTemplate>.Same(this.builtPreparePartyMember, partyMember) || this.builtPrepareAbilityCount != abilityCount || this.builtPrepareItemCount != itemCount;
+            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false, partyMember));
+            this.iconHost?.RegisterDropTarget(bar, new HudDropTarget("action-bar", false, partyMember));
             if (!rebuild)
             {
                 return;
             }
 
-            this.builtPrepareHero = hero;
+            this.builtPreparePartyMember = partyMember;
             this.builtPrepareAbilityCount = abilityCount;
             this.builtPrepareItemCount = itemCount;
             this.builtAbilityUid = -1;
             this.builtAbilityCount = -1;
-            if (this.actorName != null)
+            if (this.characterName != null)
             {
-                this.actorName.text = build.DisplayName;
+                this.characterName.text = build.DisplayName;
             }
 
-            if (this.actorApText != null)
+            if (this.characterApText != null)
             {
                 int maxAp = new CombatRules().maxAp;
-                this.actorApText.text = maxAp + " / " + maxAp + " AP";
+                this.characterApText.text = maxAp + " / " + maxAp + " AP";
             }
 
-            if (this.actorPortraitIcon != null)
+            if (this.characterPortraitIcon != null)
             {
-                var portrait = this.PortraitTexture(hero);
-                this.actorPortraitIcon.style.backgroundImage = portrait != null ? new StyleBackground(portrait) : StyleKeyword.None;
+                var portrait = this.PortraitTexture(partyMember);
+                this.characterPortraitIcon.style.backgroundImage = portrait != null ? new StyleBackground(portrait) : StyleKeyword.None;
             }
 
-            if (!this.wantsPartyBuild)
+            if (!this.wantsParty)
             {
                 this.iconHost?.BeginSurface(this);
             }
@@ -1747,9 +1768,9 @@ namespace Tactics.Runtime.Presentation.Hud
                 var sprite = this.AbilitySprite(ability.Template);
                 var tile = new HudIconTile(ability.Name, sprite, 0, false, false, true);
                 this.abilities.Add(tile);
-                var payload = new HudIconPayload(HudIconKind.Ability, "action-bar", false, sprite, ability.Name, null, null, ability.Template, null, hero, i.ToString());
+                var payload = new HudIconPayload(HudIconKind.Ability, "action-bar", false, sprite, ability.Name, null, null, ability.Template, null, partyMember, i.ToString());
                 this.iconHost?.BindIcon(tile, payload, true);
-                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, hero));
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, partyMember));
             }
 
             foreach (IItemTemplate item in this.partyLoadout.ActionBarItems)
@@ -1763,16 +1784,16 @@ namespace Tactics.Runtime.Presentation.Hud
                 int count = this.partyLoadout.EquipmentCount(item);
                 var tile = new HudIconTile(item.Name, sprite, count, false, false, true);
                 this.abilities.Add(tile);
-                var payload = new HudIconPayload(HudIconKind.Consumable, "action-bar", false, sprite, item.Name, item, null, null, null, hero);
+                var payload = new HudIconPayload(HudIconKind.Consumable, "action-bar", false, sprite, item.Name, item, null, null, null, partyMember);
                 this.iconHost?.BindIcon(tile, payload, true);
-                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, hero));
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, partyMember));
             }
 
-            for (int empty = itemCount; empty < PartyLoadout.MaxActionBarItems; empty++)
+            for (int empty = itemCount; empty < Party.MaxActionBarItems; empty++)
             {
                 var tile = new HudIconTile("Item", null, 0, false, true, true);
                 this.abilities.Add(tile);
-                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", true, hero));
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", true, partyMember));
             }
         }
 
@@ -1783,7 +1804,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.builtAbilityUid = this.session.Selected;
             this.builtAbilityCount = n;
             this.hoverAbility = -1;
-            if (!this.wantsPartyBuild)
+            if (!this.wantsParty)
             {
                 this.iconHost?.BeginSurface(this);
             }
@@ -1830,6 +1851,32 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.abilities.Add(btn);
                 this.abilityButtons.Add(btn);
             }
+
+            this.builtActionBarItemCount = 0;
+            if (this.session.Party != null)
+            {
+                foreach (IItemTemplate item in this.session.Party.ActionBarItems)
+                {
+                    if (item == null)
+                    {
+                        continue;
+                    }
+
+                    IItemTemplate captured = item;
+                    var sprite = this.ItemSprite(item);
+                    int count = this.session.Party.AvailableCount(item);
+                    var tile = new HudIconTile(item.Name, sprite, count, false, false, true);
+                    string reason = this.session.CheckConsumable(this.session.Selected, item).Reason;
+                    bool ok = string.IsNullOrEmpty(reason);
+                    tile.EnableInClassList("disabled", !ok);
+                    tile.tooltip = ok ? item.Name + " · " + item.UseActionPoints + " AP" : reason;
+                    var payload = new HudIconPayload(HudIconKind.Consumable, "action-bar", false, sprite, item.Name, item);
+                    this.iconHost?.BindIcon(tile, payload, true);
+                    tile.RegisterCallback<ClickEvent>(_ => this.session.TryUseConsumable(this.session.Selected, captured));
+                    this.abilities.Add(tile);
+                    this.builtActionBarItemCount++;
+                }
+            }
         }
 
         private void RefreshTooltip()
@@ -1875,6 +1922,10 @@ namespace Tactics.Runtime.Presentation.Hud
             this.resultTitle.EnableInClassList("victory", this.session.ResultTitle == "Victory");
             this.resultTitle.EnableInClassList("defeat", this.session.ResultTitle != "Victory");
             this.resultBody.text = this.session.ResultBody ?? "";
+            if (this.collectRewards != null)
+            {
+                this.collectRewards.text = this.session.ResultTitle == "Victory" ? "Collect Reward" : "Continue";
+            }
         }
 
         private void UpdatePlates()
@@ -1917,7 +1968,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 Vector2 panelPos = this.ScreenToHud(new Vector2(sp.x, sp.y));
                 plate.style.left = panelPos.x - 74f;
                 plate.style.top = panelPos.y - 34f;
-                plate.EnableInClassList("enemy", !c.IsHero);
+                plate.EnableInClassList("enemy", !c.IsPartyMember);
                 plate.EnableInClassList("selected", c.Uid == this.session.Selected || c.Uid == this.session.Turns.ActingUid);
                 plate.Q<Label>("plate-name").text = c.DisplayName;
                 var fill = plate.Q("plate-hp-fill");
@@ -1937,10 +1988,10 @@ namespace Tactics.Runtime.Presentation.Hud
                     predict.text = "";
                 }
 
-                var plateStatus = plate.Q<Label>("plate-status");
-                if (plateStatus != null && this.session.Units.TryGetValue(c.Uid, out var unit))
+                var plateCondition = plate.Q<Label>("plate-condition");
+                if (plateCondition != null && this.session.Characters.TryGetValue(c.Uid, out var character))
                 {
-                    plateStatus.text = StripSizeTags(unit.StatusLine());
+                    plateCondition.text = StripSizeTags(character.ConditionLine());
                 }
             }
         }
@@ -1967,14 +2018,14 @@ namespace Tactics.Runtime.Presentation.Hud
             var predict = new Label { name = "plate-predict" };
             predict.AddToClassList("plate-predict");
             predict.pickingMode = PickingMode.Ignore;
-            var status = new Label { name = "plate-status" };
-            status.AddToClassList("plate-status");
-            status.pickingMode = PickingMode.Ignore;
-            status.enableRichText = true;
+            var condition = new Label { name = "plate-condition" };
+            condition.AddToClassList("plate-condition");
+            condition.pickingMode = PickingMode.Ignore;
+            condition.enableRichText = true;
             plate.Add(name);
             plate.Add(track);
             plate.Add(predict);
-            plate.Add(status);
+            plate.Add(condition);
             return plate;
         }
 
@@ -1991,7 +2042,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 return this.session.Actions.Cost(this.session.Selected, action);
             }
 
-            if (this.session.Pending < 0 && this.session.Board.InBounds(this.session.Hover) && this.session.Actions.CanMove(this.session.Selected, this.session.Hover) == "")
+            if (this.session.Pending < 0 && this.session.Grid.InBounds(this.session.Hover) && this.session.Actions.CanMove(this.session.Selected, this.session.Hover) == "")
             {
                 return this.session.Actions.MoveCost(this.session.Selected, this.session.Hover);
             }
@@ -2007,12 +2058,12 @@ namespace Tactics.Runtime.Presentation.Hud
                 return (0, 0, 0);
             }
 
-            if (!this.session.Units.TryGetValue(targetUid, out var target) || !target.IsAlive)
+            if (!this.session.Characters.TryGetValue(targetUid, out var target) || !target.IsAlive)
             {
                 return (0, 0, 0);
             }
 
-            if (!this.session.Board.InBounds(this.session.Hover))
+            if (!this.session.Grid.InBounds(this.session.Hover))
             {
                 return (0, 0, 0);
             }
@@ -2022,7 +2073,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 return (0, 0, 0);
             }
 
-            var hit = this.session.Board.Affected(this.session.Units[this.session.Selected], this.session.Actions.Spec(this.session.Selected, action), this.session.Hover);
+            var hit = this.session.Grid.Affected(this.session.Characters[this.session.Selected], this.session.Actions.Spec(this.session.Selected, action), this.session.Hover);
             if (!hit.Contains(targetUid))
             {
                 return (0, 0, 0);
@@ -2036,7 +2087,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private int PredictHeal(int uid, int i, int targetUid)
         {
             var sp = this.session.Actions.Spec(uid, i);
-            var c = this.session.Units[uid];
+            var c = this.session.Characters[uid];
             int heal = 0;
             foreach (var e in sp.Effects)
             {
@@ -2056,8 +2107,8 @@ namespace Tactics.Runtime.Presentation.Hud
                 return 0;
             }
 
-            var t = this.session.Units[targetUid];
-            return Mathf.Min(heal, t.MaxHp - t.Hp);
+            var t = this.session.Characters[targetUid];
+            return Mathf.Min(heal, t.MaxHealth - t.Health);
         }
 
         private Vector2 ScreenToHud(Vector2 screenBottomLeft)
@@ -2093,24 +2144,24 @@ namespace Tactics.Runtime.Presentation.Hud
             }
         }
 
-        private static void SetHpBar(VisualElement fill, VisualElement preview, Tactics.Runtime.Domain.Actors.Actor c, int damage, int heal, float maxWidth)
+        private static void SetHpBar(VisualElement fill, VisualElement preview, Tactics.Runtime.Domain.Characters.Character c, int damage, int heal, float maxWidth)
         {
-            SetHpBar(fill, preview, c.Hp, c.MaxHp, damage, heal, maxWidth);
+            SetHpBar(fill, preview, c.Health, c.MaxHealth, damage, heal, maxWidth);
         }
 
-        private static void SetHpBar(VisualElement fill, VisualElement preview, ActorSnapshot snapshot, int damage, int heal, float maxWidth)
+        private static void SetHpBar(VisualElement fill, VisualElement preview, CharacterSnapshot snapshot, int damage, int heal, float maxWidth)
         {
-            SetHpBar(fill, preview, snapshot.Hp, snapshot.MaxHp, damage, heal, maxWidth);
+            SetHpBar(fill, preview, snapshot.Health, snapshot.MaxHealth, damage, heal, maxWidth);
         }
 
-        private static void SetHpBar(VisualElement fill, VisualElement preview, int hp, int maxHp, int damage, int heal, float maxWidth)
+        private static void SetHpBar(VisualElement fill, VisualElement preview, int hp, int maxHealth, int damage, int heal, float maxWidth)
         {
-            if (fill == null || maxHp <= 0)
+            if (fill == null || maxHealth <= 0)
             {
                 return;
             }
 
-            float current = Mathf.Clamp01((float)hp / maxHp);
+            float current = Mathf.Clamp01((float)hp / maxHealth);
             float shown = current;
             float previewAmt = current;
             if (preview != null)
@@ -2119,13 +2170,13 @@ namespace Tactics.Runtime.Presentation.Hud
                 preview.EnableInClassList("heal", heal > 0 && damage <= 0);
                 if (damage > 0)
                 {
-                    shown = Mathf.Clamp01((float)Mathf.Max(0, hp - damage) / maxHp);
+                    shown = Mathf.Clamp01((float)Mathf.Max(0, hp - damage) / maxHealth);
                     previewAmt = current;
                 }
                 else if (heal > 0)
                 {
                     shown = current;
-                    previewAmt = Mathf.Clamp01((float)Mathf.Min(maxHp, hp + heal) / maxHp);
+                    previewAmt = Mathf.Clamp01((float)Mathf.Min(maxHealth, hp + heal) / maxHealth);
                 }
                 else
                 {
@@ -2168,17 +2219,17 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
-            foreach (var unit in this.session.Units.Values)
+            foreach (var character in this.session.Characters.Values)
             {
-                if (this.portraits.ContainsKey(unit.Uid))
+                if (this.portraits.ContainsKey(character.Uid))
                 {
                     continue;
                 }
 
-                var tex = this.PortraitTexture(unit.Template);
+                var tex = this.PortraitTexture(character.Template);
                 if (tex != null)
                 {
-                    this.portraits[unit.Uid] = tex;
+                    this.portraits[character.Uid] = tex;
                 }
             }
         }
@@ -2233,12 +2284,12 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 if ((payload.Kind == HudIconKind.Equipment || payload.Kind == HudIconKind.Consumable) && payload.Item != null)
                 {
-                    return BuildInspector.DescribeItem(payload.Item, null);
+                    return LoadoutInspector.DescribeItem(payload.Item, null);
                 }
 
                 if (payload.Kind == HudIconKind.Passive && payload.Passive != null)
                 {
-                    return BuildInspector.DescribePassive(payload.Passive);
+                    return LoadoutInspector.DescribePassive(payload.Passive);
                 }
             }
 
@@ -2251,12 +2302,12 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 if (payload.Kind == HudIconKind.Ability && payload.Ability != null)
                 {
-                    return BuildInspector.DescribeAbility(payload.Ability);
+                    return LoadoutInspector.DescribeAbility(payload.Ability);
                 }
 
                 if ((payload.Kind == HudIconKind.Equipment || payload.Kind == HudIconKind.Consumable) && payload.Item != null)
                 {
-                    return BuildInspector.DescribeItem(payload.Item, null);
+                    return LoadoutInspector.DescribeItem(payload.Item, null);
                 }
             }
 
@@ -2275,8 +2326,13 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 this.partyLoadout.TryUseItem(payload.Item);
                 this.partyBuildView?.Refresh();
-                this.builtPrepareHero = null;
+                this.builtPreparePartyMember = null;
                 this.RefreshPrepareActionBar();
+            }
+
+            if (payload != null && payload.Kind == HudIconKind.Consumable && this.session != null && !this.wantsPrepare)
+            {
+                this.session.TryUseConsumable(this.session.Selected, payload.Item);
             }
         }
 
@@ -2311,7 +2367,7 @@ namespace Tactics.Runtime.Presentation.Hud
             if (payload.Kind == HudIconKind.Consumable && this.partyLoadout != null)
             {
                 this.partyLoadout.TryPlaceActionBarItem(payload.Item);
-                this.builtPrepareHero = null;
+                this.builtPreparePartyMember = null;
                 this.RefreshPrepareActionBar();
             }
         }
@@ -2356,14 +2412,14 @@ namespace Tactics.Runtime.Presentation.Hud
             return this.art != null && passive != null ? this.art.PassiveIcon(passive.Id) : null;
         }
 
-        private Texture2D PortraitTexture(IActorTemplate actor)
+        private Texture2D PortraitTexture(ICharacterTemplate character)
         {
-            if (actor is IActorPresentation presentation && presentation.Portrait != null)
+            if (character is ICharacterPresentation presentation && presentation.Portrait != null)
             {
                 return presentation.Portrait;
             }
 
-            return this.art != null && actor != null ? this.art.Portrait(actor.Id) : null;
+            return this.art != null && character != null ? this.art.Portrait(character.Id) : null;
         }
     }
 }

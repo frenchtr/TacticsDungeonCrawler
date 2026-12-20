@@ -1,6 +1,6 @@
 using System;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 
@@ -11,7 +11,7 @@ namespace Tactics.Runtime.Domain.Combat
     /// </summary>
     public sealed class PassiveResolver
     {
-        public float OutgoingDamageMultiplier(Actor source, Actor target, Ability ability)
+        public float OutgoingDamageMultiplier(Character source, Character target, Ability ability)
         {
             if (source == null || target == null)
             {
@@ -39,14 +39,14 @@ namespace Tactics.Runtime.Domain.Combat
             return multiplier;
         }
 
-        public int ModifyIncomingDamage(Actor target, int amount)
+        public int ModifyIncomingDamage(Character target, int amount)
         {
             if (target == null || amount <= 0)
             {
                 return amount;
             }
 
-            if (target.BulwarkMultiplier < 1f && target.MaxHp > 0 && (float)target.Hp / target.MaxHp >= target.BulwarkThreshold)
+            if (target.BulwarkMultiplier < 1f && target.MaxHealth > 0 && (float)target.Health / target.MaxHealth >= target.BulwarkThreshold)
             {
                 return CombatMath.Max(1, CombatRules.RoundHalfUp(amount * target.BulwarkMultiplier));
             }
@@ -55,11 +55,11 @@ namespace Tactics.Runtime.Domain.Combat
         }
 
         public void AfterDamage(
-            Actor target,
-            Actor source,
+            Character target,
+            Character source,
             int dealt,
             AbilityResult result,
-            Action<Actor, Actor, AbilityResult> onKilled,
+            Action<Character, Character, AbilityResult> onKilled,
             EffectResolver effects)
         {
             if (target == null || source == null || dealt <= 0 || !target.IsAlive || !source.IsAlive)
@@ -83,16 +83,16 @@ namespace Tactics.Runtime.Domain.Combat
                     target.RetaliationDamage,
                     StatKind.None,
                     null);
-                EffectContext context = EffectContext.ForActor(
+                EffectContext context = EffectContext.ForCharacter(
                     target,
                     source,
                     "Retaliation",
                     EffectTrigger.OnDamageReceived,
                     1f,
                     result,
-                    HexCoord.None,
+                    CellCoord.None,
                     false,
-                    effects.Board,
+                    effects.Grid,
                     0,
                     "Retaliation",
                     onKilled);
@@ -112,7 +112,7 @@ namespace Tactics.Runtime.Domain.Combat
             }
         }
 
-        public void AfterKill(Actor killer, Actor victim, AbilityResult result)
+        public void AfterKill(Character killer, Character victim, AbilityResult result)
         {
             if (killer == null || !killer.IsAlive || killer.MomentumBonus <= 0)
             {
@@ -126,7 +126,7 @@ namespace Tactics.Runtime.Domain.Combat
             }
         }
 
-        public void AfterAbility(Actor source, Ability ability, AbilityResult result, EffectResolver effects)
+        public void AfterAbility(Character source, Ability ability, AbilityResult result, EffectResolver effects)
         {
             if (source == null || ability == null || !source.IsAlive || !ability.HasTag("heal"))
             {
@@ -135,7 +135,7 @@ namespace Tactics.Runtime.Domain.Combat
 
             if (source.AfterHealSelf > 0)
             {
-                int before = source.Hp;
+                int before = source.Health;
                 if (effects != null)
                 {
                     var heal = new CatalogEffectTemplate(
@@ -147,16 +147,16 @@ namespace Tactics.Runtime.Domain.Combat
                         0,
                         StatKind.None,
                         null);
-                    EffectContext context = EffectContext.ForActor(
+                    EffectContext context = EffectContext.ForCharacter(
                         source,
                         source,
                         "Focus Band",
                         EffectTrigger.OnAfterHeal,
                         1f,
                         result,
-                        HexCoord.None,
+                        CellCoord.None,
                         false,
-                        effects.Board,
+                        effects.Grid,
                         0,
                         "Focus Band",
                         null);
@@ -167,7 +167,7 @@ namespace Tactics.Runtime.Domain.Combat
                     source.HealBy(source.AfterHealSelf);
                 }
 
-                int restored = source.Hp - before;
+                int restored = source.Health - before;
                 if (result != null)
                 {
                     result.logs.Add($"{source.Tag} Focus Band restores {restored} health.");
@@ -187,16 +187,16 @@ namespace Tactics.Runtime.Domain.Combat
                         source.AfterHealAp,
                         StatKind.None,
                         null);
-                    EffectContext context = EffectContext.ForActor(
+                    EffectContext context = EffectContext.ForCharacter(
                         source,
                         source,
                         "Focus Band",
                         EffectTrigger.OnAfterHeal,
                         1f,
                         null,
-                        HexCoord.None,
+                        CellCoord.None,
                         false,
-                        effects.Board,
+                        effects.Grid,
                         0,
                         "Focus Band",
                         null);
@@ -214,17 +214,17 @@ namespace Tactics.Runtime.Domain.Combat
             }
         }
 
-        public void OnTurnStart(Actor unit)
+        public void OnTurnStart(Character character)
         {
-            if (unit != null)
+            if (character != null)
             {
-                unit.AddMomentum(-unit.MomentumDamage);
+                character.AddMomentum(-character.MomentumDamage);
             }
         }
 
-        public void OnEncounterEnd(Actor unit, EffectResolver effects)
+        public void OnEncounterEnd(Character character, EffectResolver effects)
         {
-            if (unit == null || !unit.IsAlive || unit.RenewalHeal <= 0)
+            if (character == null || !character.IsAlive || character.RenewalHeal <= 0)
             {
                 return;
             }
@@ -234,22 +234,22 @@ namespace Tactics.Runtime.Domain.Combat
                 var heal = new CatalogEffectTemplate(
                     "renewal:encounter-end",
                     EffectKind.Heal,
-                    unit.RenewalHeal,
-                    unit.RenewalHeal,
+                    character.RenewalHeal,
+                    character.RenewalHeal,
                     0,
                     0,
                     StatKind.None,
                     null);
-                EffectContext context = EffectContext.ForActor(
-                    unit,
-                    unit,
+                EffectContext context = EffectContext.ForCharacter(
+                    character,
+                    character,
                     "Renewal",
                     EffectTrigger.OnEncounterEnd,
                     1f,
                     null,
-                    HexCoord.None,
+                    CellCoord.None,
                     false,
-                    effects.Board,
+                    effects.Grid,
                     0,
                     "Renewal",
                     null);
@@ -257,10 +257,10 @@ namespace Tactics.Runtime.Domain.Combat
                 return;
             }
 
-            unit.HealBy(unit.RenewalHeal);
+            character.HealBy(character.RenewalHeal);
         }
 
-        public bool RollCritical(Actor source, CombatRandom random)
+        public bool RollCritical(Character source, CombatRandom random)
         {
             if (source == null || random == null || source.CritChance <= 0)
             {
@@ -270,14 +270,14 @@ namespace Tactics.Runtime.Domain.Combat
             return random.Range(0, 100) < source.CritChance;
         }
 
-        private bool IsControlled(Actor target)
+        private bool IsControlled(Character target)
         {
             return target.IsControlled();
         }
 
-        private bool IsLowHealth(Actor target)
+        private bool IsLowHealth(Character target)
         {
-            return target.MaxHp > 0 && (float)target.Hp / target.MaxHp < 0.4f;
+            return target.MaxHealth > 0 && (float)target.Health / target.MaxHealth < 0.4f;
         }
     }
 }

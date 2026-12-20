@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbe2ff712b44188b49b5825febe89e84, type: 3}
+  m_Name: stun
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ConditionTemplate
+  id: stun
+  displayName: Stunned
+  color:
+    r: 0.9490196
+    g: 0.83137256
+    b: 0.36078432
+    a: 1
+  tickDamage: 0
+  armorBonus: 0
+  canStack: 0
+  damageMultiplier: 1
+  preventsActions: 1
+  preventsMovement: 0
+  forcesTarget: 0
+  absorbsDamage: 0
+  grantsHide: 0
+  modifiesOutgoingDamage: 0
+  appliesDefensiveArmorBonus: 0
+  tickEffect: {fileID: 0}
