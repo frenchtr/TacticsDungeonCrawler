@@ -33,7 +33,7 @@ _Avoid_: Stash, bag, loot pool
 ### Items
 
 **Item**:
-Anything the **Party** can hold, assign, equip, or use. **Equipment**, **Consumable**, and Orbs are kinds of **Item**.
+Anything the **Party** can hold, assign, equip, or use. **Equipment**, **Consumable**, **Supply**, and Orbs are kinds of **Item**.
 _Avoid_: Loot, gear, pickup
 
 **Equipment**:
@@ -43,6 +43,10 @@ _Avoid_: Gear, wearable
 **Consumable**:
 An **Item** that is spent when used. A **Consumable** is not **Equipment**.
 _Avoid_: Potion, usable item
+
+**Supply**:
+An **Item** consumed during an **Adventure**. A **Supply** cannot be actively used by the player.
+_Avoid_: Ration, resource, provision
 
 **Ability Orb**:
 An equippable **Item** that grants an **Ability** when assigned. An **Ability Orb** is not **Equipment**.
@@ -59,8 +63,12 @@ _Avoid_: Passive item
 ### Combat
 
 **Ability**:
-A combat action that can be used by spending AP. Attack and Defend are **Abilities**.
+A combat action that can be used by spending **Action Points**. Attack and Defend are **Abilities**.
 _Avoid_: Spell, skill, power
+
+**Action Points**:
+A resource spent on movement and **Abilities**.
+_Avoid_: Energy, mana
 
 **Condition**:
 The current state affecting an **Actor**, such as Vitality, Guard, Stun, Stealth, or Taunt. A **Condition** may last while its source is present, or for a duration.
@@ -109,8 +117,12 @@ An outing that contains a series of **Encounters** and other stops, including **
 _Avoid_: Run, expedition, delve, dungeon
 
 **Prepare**:
-The stage immediately before **Embark**, used to choose Active and Reserve **Party** members, stock supplies, and outfit **Characters**.
+The stage immediately before **Embark**, used to choose Active and Reserve **Party** members, stock **Supply** Items, and outfit **Characters**.
 _Avoid_: Loadout screen, setup
+
+**Loadout**:
+The current assignment of **Items**, Orbs, and Active or Reserve roles for a **Character** or the **Party**.
+_Avoid_: Build, kit, setup
 
 **Camp**:
 An **Adventure** stop where the **Party** makes camp.
