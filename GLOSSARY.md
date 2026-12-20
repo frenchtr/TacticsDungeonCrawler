@@ -19,8 +19,16 @@ A recruited **Character** who stays in **Town** instead of going on an **Adventu
 _Avoid_: Bench, inactive, standby
 
 **Preset**:
-A starting setup for a **Character**, such as Warrior, including attributes, **Loadout**, and **Orbs**. A **Character** can diverge from a **Preset**.
+A starting setup for a **Character**, such as Warrior, including **Attributes**, **Loadout**, and **Orbs**. A **Character** can diverge from a **Preset**.
 _Avoid_: Class, archetype, template
+
+**Attribute**:
+A core **Character** value, such as Strength, Dexterity, Intelligence, Constitution, or Wisdom. An **Attribute** drives multiple **Stats**.
+_Avoid_: Stat, ability score, primary stat
+
+**Stat**:
+A gameplay value that modifiers can change, such as Crit Chance, Movement, or maximum **Health**.
+_Avoid_: Attribute, property, number
 
 **Inventory**:
 All **Items** held by the **Party**, including equipped **Items**.
