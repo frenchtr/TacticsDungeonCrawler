@@ -586,18 +586,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
         private CellCoord GroundCell(Vector3 mp)
         {
-            var ray = this.cam.ScreenPointToRay(mp);
-            if (new Plane(Vector3.up, GridWorld.Origin).Raycast(ray, out float d))
-            {
-                var p = ray.GetPoint(d);
-                var c = GridWorld.FromWorld(p);
-                if (this.session.Grid.InBounds(c))
-                {
-                    return c;
-                }
-            }
-
-            return None;
+            return CombatCellPicker.Pick(this.cam, mp, this.session.Grid);
         }
 
         private void UpdateHover()

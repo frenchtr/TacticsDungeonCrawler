@@ -492,7 +492,11 @@ namespace Tactics.Editor.Combat
                     characters.TryGetValue(spawn.Character.Id, out character);
                 }
 
-                resolved[i] = new EncounterSpawnData(character, spawn != null ? spawn.X : 0, spawn != null ? spawn.Z : 0);
+                resolved[i] = new EncounterSpawnData(
+                    character,
+                    spawn != null ? spawn.X : 0,
+                    spawn != null ? spawn.Z : 0,
+                    spawn != null ? spawn.Layer : 0);
             }
 
             return resolved;

@@ -152,7 +152,7 @@ namespace Tactics.Runtime.Application.Combat
             foreach (var h in this.Encounter.PartyMembers)
             {
                 uid++;
-                var character = this.Spawn("party", h.Character, new CellCoord(h.X, h.Z), uid);
+                var character = this.Spawn("party", h.Character, SpawnCell(h), uid);
                 if (this.Party != null)
                 {
                     character.ApplyLoadout(this.Party.Evaluate(h.Character), this.Rules);
@@ -170,7 +170,7 @@ namespace Tactics.Runtime.Application.Combat
             foreach (var e in this.Encounter.Enemies)
             {
                 uid++;
-                var character = this.Spawn("enemy", e.Character, new CellCoord(e.X, e.Z), uid);
+                var character = this.Spawn("enemy", e.Character, SpawnCell(e), uid);
                 this.EnemyUids.Add(uid);
                 this.Characters[uid] = character;
             }
@@ -192,13 +192,27 @@ namespace Tactics.Runtime.Application.Combat
 
             foreach (var c in this.Characters.Values.OrderBy(c => c.Uid))
             {
-                if (!this.Grid.InBounds(c.Cell) || this.Grid.IsObstacle(c.Cell))
-                {
-                    throw new InvalidOperationException($"Character '{c.DisplayName}' cannot stand on Cell {c.Cell}.");
-                }
-
+                this.ValidateSpawnCell(c);
                 this.Grid.Register(c);
                 this.Turns.Register(c);
+            }
+        }
+
+        private static CellCoord SpawnCell(IEncounterSpawn spawn)
+        {
+            return new CellCoord(spawn.X, spawn.Z, spawn.Layer);
+        }
+
+        private void ValidateSpawnCell(Character character)
+        {
+            if (!this.Grid.InBounds(character.Cell))
+            {
+                throw new InvalidOperationException($"Encounter start failed: Character '{character.DisplayName}' names missing Cell {character.Cell}.");
+            }
+
+            if (this.Grid.IsObstacle(character.Cell) || this.Grid.Occupant(character.Cell) > 0)
+            {
+                throw new InvalidOperationException($"Encounter start failed: Character '{character.DisplayName}' names occupied Cell {character.Cell}.");
             }
         }
 
