@@ -131,7 +131,7 @@ What the **Party** gains after an **Encounter** or **Event** that offers one. No
 _Avoid_: Spoils, loot, drop
 
 **Grid**:
-The play space of an **Encounter**, made of **Cells**.
+The play space **Characters** move on, in and out of **Combat**, made of **Cells**.
 _Avoid_: Board, map, battlefield
 
 **Cell**:
