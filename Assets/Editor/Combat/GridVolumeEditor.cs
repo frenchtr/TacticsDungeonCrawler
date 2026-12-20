@@ -42,6 +42,14 @@ namespace Tactics.Editor.Combat
             {
                 GridBaker.Bake(volume);
             }
+
+            EncounterSpace space = volume.GetComponentInParent<EncounterSpace>();
+            if (space != null && space.HasOverrides)
+            {
+                EditorGUILayout.HelpBox(
+                    "This Encounter space has Grid overrides. Rebaking warns before wiping those overrides.",
+                    MessageType.Warning);
+            }
         }
     }
 }

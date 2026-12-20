@@ -557,6 +557,7 @@ MonoBehaviour:
   bakedGrid: {fileID: 11400000, guid: d43bceb14e328d640a2caf3b9a71d49d, type: 2}
   unstandableOverrides: []
   standableOverrides: []
+  difficultTerrainOverrides: []
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0

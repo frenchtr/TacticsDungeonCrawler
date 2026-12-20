@@ -77,6 +77,7 @@ namespace Tactics.Editor.Combat
             volume.SetBakedGrid(bakedGrid);
             space.SetVolume(volume);
             space.SetBakedGrid(bakedGrid);
+            space.ClearOverrides();
             bakedGrid = GridBaker.Bake(volume);
             if (!bakedGrid.HasCells)
             {

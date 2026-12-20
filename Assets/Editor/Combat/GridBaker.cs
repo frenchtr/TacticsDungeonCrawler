@@ -27,6 +27,12 @@ namespace Tactics.Editor.Combat
                 throw new System.ArgumentNullException(nameof(volume));
             }
 
+            EncounterSpace space = volume.GetComponentInParent<EncounterSpace>();
+            if (space != null && space.HasOverrides && !ConfirmWipeOverrides())
+            {
+                return space.BakedGrid != null ? space.BakedGrid : volume.BakedGrid;
+            }
+
             EnsureDifficultTerrainTag();
             BakedGrid bakedGrid = volume.BakedGrid;
             if (bakedGrid == null)
@@ -53,17 +59,33 @@ namespace Tactics.Editor.Combat
                 EditorUtility.SetDirty(volume);
             }
 
-            EncounterSpace space = volume.GetComponentInParent<EncounterSpace>();
             if (space != null)
             {
                 Undo.RecordObject(space, "Assign Baked Grid");
                 space.SetBakedGrid(bakedGrid);
+                if (space.HasOverrides)
+                {
+                    space.ClearOverrides();
+                }
+
                 EditorUtility.SetDirty(space);
             }
 
             AssetDatabase.SaveAssets();
             Debug.Log($"Baked {bake.Cells.Length} ground Cells, {bake.Obstacles.Length} Obstacle spaces, and {bake.DifficultTerrainCells.Length} Difficult Terrain Cells into {AssetDatabase.GetAssetPath(bakedGrid)}.");
             return bakedGrid;
+        }
+
+        private static bool ConfirmWipeOverrides()
+        {
+            const string message = "This Grid has overrides. Rebaking wipes those overrides. Continue?";
+            if (Application.isBatchMode)
+            {
+                Debug.LogWarning(message);
+                return false;
+            }
+
+            return EditorUtility.DisplayDialog("Rebake Grid overrides", message, "Rebake and wipe overrides", "Cancel");
         }
 
         private static void EnsureDifficultTerrainTag()
