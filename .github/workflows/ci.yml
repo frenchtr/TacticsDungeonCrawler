@@ -22,6 +22,9 @@
 # Pull requests that only change .github/workflows skip lint, tests, and the
 # player build. The workflow still starts so the required checks can report
 # success. Path filters would leave those checks pending and block the merge.
+# The Windows build is a matrix job, so it still starts and reports
+# Build (StandaloneWindows64). Skipping that job would publish the unevaluated
+# name Build (${{ matrix.target }}) and leave the required check waiting.
 
 name: CI
 
@@ -96,7 +99,7 @@ jobs:
         run: bash Tools/Lint/lint.sh
 
   editmode:
-    name: EditMode
+    name: Test - EditMode
     needs: lint
     if: needs.lint.outputs.run_ci == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
@@ -337,7 +340,7 @@ jobs:
         continue-on-error: true
 
   playmode:
-    name: PlayMode
+    name: Test - PlayMode
     needs: lint
     if: needs.lint.outputs.run_ci == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
@@ -580,7 +583,7 @@ jobs:
   build:
     name: Build (${{ matrix.target }})
     needs: lint
-    if: needs.lint.outputs.run_ci == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     env:
@@ -600,22 +603,36 @@ jobs:
             runner: ubuntu-latest
             output: build/StandaloneWindows64/TacticsDungeonCrawler.exe
     steps:
+      - name: Require a successful lint job
+        if: needs.lint.result != 'success'
+        run: |
+          echo "Lint did not succeed." >&2
+          exit 1
+
+      - name: Skip the player build
+        if: needs.lint.outputs.run_ci != 'true'
+        run: echo "Skipping the player build because only GitHub workflow files changed."
+
       - name: Check out the repository
+        if: needs.lint.outputs.run_ci == 'true'
         uses: actions/checkout@v4
         with:
           lfs: false
 
       - name: Install Git LFS
+        if: needs.lint.outputs.run_ci == 'true'
         run: git lfs install --local
 
       - name: Compute the Git LFS cache key
         id: lfs-key
+        if: needs.lint.outputs.run_ci == 'true'
         run: |
           git lfs ls-files --long | awk '{ print $1 }' | sort > "$RUNNER_TEMP/lfs-assets-id"
           echo "key=lfs-$(sha256sum "$RUNNER_TEMP/lfs-assets-id" | awk '{ print $1 }')" >> "$GITHUB_OUTPUT"
 
       - name: Restore Git LFS objects
         id: lfs-cache
+        if: needs.lint.outputs.run_ci == 'true'
         uses: actions/cache/restore@v4
         with:
           path: .git/lfs
@@ -624,10 +641,11 @@ jobs:
             lfs-
 
       - name: Pull Git LFS files
+        if: needs.lint.outputs.run_ci == 'true'
         run: git lfs pull
 
       - name: Save Git LFS objects
-        if: steps.lfs-cache.outputs.cache-hit != 'true'
+        if: needs.lint.outputs.run_ci == 'true' && steps.lfs-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
@@ -635,10 +653,12 @@ jobs:
           key: ${{ steps.lfs-key.outputs.key }}
 
       - name: Install the Unity CLI
+        if: needs.lint.outputs.run_ci == 'true'
         uses: Unity-Technologies/setup-unity-cli@v1
 
       - name: Read the project Editor version
         id: editor
+        if: needs.lint.outputs.run_ci == 'true'
         run: |
           version="$(awk '/m_EditorVersion:/ { print $2; exit }' ProjectSettings/ProjectVersion.txt)"
           if [[ -z "$version" ]]; then
@@ -649,6 +669,7 @@ jobs:
 
       - name: Restore the Unity Editor cache
         id: editor-cache
+        if: needs.lint.outputs.run_ci == 'true'
         uses: actions/cache/restore@v4
         with:
           path: ~/Unity/Hub/Editor
@@ -658,6 +679,7 @@ jobs:
 
       - name: Compute the Library cache key
         id: cache-key
+        if: needs.lint.outputs.run_ci == 'true'
         run: |
           if [[ -n "$UNITY_CACHE_TARGET" ]]; then
             echo "key=$(unity cache key --target "$UNITY_CACHE_TARGET" --format human --no-banner)" >> "$GITHUB_OUTPUT"
@@ -667,6 +689,7 @@ jobs:
 
       - name: Restore the project Library folder
         id: library-cache
+        if: needs.lint.outputs.run_ci == 'true'
         uses: actions/cache/restore@v4
         with:
           path: Library
@@ -676,11 +699,13 @@ jobs:
             unity-library-
 
       - name: Clear leftover Editor lock files
+        if: needs.lint.outputs.run_ci == 'true'
         run: |
           rm -f Library/EditorInstance.json
           find Library -name '*.pid' -delete 2>/dev/null || true
 
       - name: Install the Editor runtime libraries
+        if: needs.lint.outputs.run_ci == 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
@@ -694,6 +719,7 @@ jobs:
             libsecret-1-0
 
       - name: Install the Unity Editor
+        if: needs.lint.outputs.run_ci == 'true'
         env:
           EDITOR_VERSION: ${{ steps.editor.outputs.version }}
           UNITY_DOWNLOAD_CACHE: ${{ runner.temp }}/unity-downloads
@@ -720,7 +746,7 @@ jobs:
           fi
 
       - name: Save the Unity Editor cache
-        if: steps.editor-cache.outputs.cache-hit != 'true'
+        if: needs.lint.outputs.run_ci == 'true' && steps.editor-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
@@ -728,6 +754,7 @@ jobs:
           key: unity-editor-${{ runner.os }}-${{ steps.editor.outputs.version }}-windows-mono
 
       - name: Activate the Unity license
+        if: needs.lint.outputs.run_ci == 'true'
         env:
           EDITOR_VERSION: ${{ steps.editor.outputs.version }}
         run: |
@@ -794,9 +821,11 @@ jobs:
           fi
 
       - name: Preflight Unity
+        if: needs.lint.outputs.run_ci == 'true'
         run: unity doctor --ci
 
       - name: Build ${{ matrix.target }}
+        if: needs.lint.outputs.run_ci == 'true'
         run: >
           unity build
           --target ${{ matrix.target }}
@@ -804,7 +833,7 @@ jobs:
           --timeout 2400
 
       - name: Upload the build
-        if: success()
+        if: needs.lint.outputs.run_ci == 'true' && success()
         uses: actions/upload-artifact@v4
         with:
           name: build-${{ matrix.target }}
@@ -812,7 +841,7 @@ jobs:
           retention-days: 3
 
       - name: Save the ${{ matrix.target }} Library cache
-        if: success() && steps.library-cache.outputs.cache-hit != 'true'
+        if: needs.lint.outputs.run_ci == 'true' && success() && steps.library-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
@@ -820,7 +849,7 @@ jobs:
           key: unity-library-${{ matrix.target }}-${{ steps.cache-key.outputs.key }}
 
       - name: Return a serial license
-        if: always() && env.UNITY_LICENSE_SERIAL != '' && env.UNITY_LICENSE == '' && env.UNITY_EMAIL == ''
+        if: needs.lint.outputs.run_ci == 'true' && always() && env.UNITY_LICENSE_SERIAL != '' && env.UNITY_LICENSE == '' && env.UNITY_EMAIL == ''
         run: unity license return --yes
         continue-on-error: true
 
