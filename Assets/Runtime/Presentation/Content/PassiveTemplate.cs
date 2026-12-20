@@ -1,6 +1,5 @@
 using System;
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Passives;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content
@@ -30,42 +29,35 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private EffectTemplate[] effects;
 
         public string Id => this.id;
+        public string Name => this.displayName;
+        public string Description => this.description;
+        public PassiveTrigger Trigger => this.trigger;
+        public PassiveEffectKind Effect => this.effect;
+        public int Amount => this.amount;
+        public float Multiplier => this.multiplier;
+        public float HealthThreshold => this.healthThreshold;
+        public int OnKillActionPoints => this.onKillActionPoints;
+        public int TurnStartHeal => this.turnStartHeal;
+        public int FirstSpellDiscount => this.firstSpellDiscount;
+        public string[] BonusVsStatusIds => this.bonusVsStatusIds ?? Array.Empty<string>();
+        public float BonusMultiplier => this.bonusMultiplier;
         public Sprite Icon => this.icon;
-        public PassiveDefinition Definition => this.CreateDefinition();
 
-        public PassiveDefinition CreateDefinition()
+        public void SetData(IPassiveTemplate template, EffectTemplate[] effectAssets, Sprite iconSprite)
         {
-            return new PassiveDefinition(
-                this.id,
-                this.displayName,
-                this.description,
-                this.trigger,
-                this.effect,
-                this.amount,
-                this.multiplier,
-                this.healthThreshold,
-                this.onKillActionPoints,
-                this.turnStartHeal,
-                this.firstSpellDiscount,
-                Copy(this.bonusVsStatusIds),
-                this.bonusMultiplier);
-        }
-
-        public void SetData(PassiveDefinition definition, EffectTemplate[] effectAssets, Sprite iconSprite)
-        {
-            this.id = definition.Id;
-            this.displayName = definition.Name;
-            this.description = definition.Description;
-            this.trigger = definition.Trigger;
-            this.effect = definition.Effect;
-            this.amount = definition.Amount;
-            this.multiplier = definition.Multiplier;
-            this.healthThreshold = definition.HealthThreshold;
-            this.onKillActionPoints = definition.OnKillActionPoints;
-            this.turnStartHeal = definition.TurnStartHeal;
-            this.firstSpellDiscount = definition.FirstSpellDiscount;
-            this.bonusVsStatusIds = Copy(definition.BonusVsStatusIds);
-            this.bonusMultiplier = definition.BonusMultiplier;
+            this.id = template.Id;
+            this.displayName = template.Name;
+            this.description = template.Description;
+            this.trigger = template.Trigger;
+            this.effect = template.Effect;
+            this.amount = template.Amount;
+            this.multiplier = template.Multiplier;
+            this.healthThreshold = template.HealthThreshold;
+            this.onKillActionPoints = template.OnKillActionPoints;
+            this.turnStartHeal = template.TurnStartHeal;
+            this.firstSpellDiscount = template.FirstSpellDiscount;
+            this.bonusVsStatusIds = Copy(template.BonusVsStatusIds);
+            this.bonusMultiplier = template.BonusMultiplier;
             this.effects = effectAssets ?? Array.Empty<EffectTemplate>();
             this.icon = iconSprite;
         }

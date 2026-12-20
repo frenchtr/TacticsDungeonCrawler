@@ -9,9 +9,9 @@ namespace Tactics.Runtime.Application.Combat
         private readonly CombatSession session;
         private readonly EnemyPlanner planner;
         private readonly ActionSystem actions;
-        private readonly System.Collections.Generic.Dictionary<int, UnitState> units;
+        private readonly System.Collections.Generic.Dictionary<int, Tactics.Runtime.Domain.Actors.Actor> units;
 
-        public EnemyTurn(CombatSession session, EnemyPlanner planner, ActionSystem actions, System.Collections.Generic.Dictionary<int, UnitState> units)
+        public EnemyTurn(CombatSession session, EnemyPlanner planner, ActionSystem actions, System.Collections.Generic.Dictionary<int, Tactics.Runtime.Domain.Actors.Actor> units)
         {
             this.session = session;
             this.planner = planner;
@@ -40,9 +40,9 @@ namespace Tactics.Runtime.Application.Combat
                 }
             }
 
-            if (c.isStunnedNow)
+            if (c.IsStunnedNow)
             {
-                this.session.Log($"{c.displayName} is stunned and loses its turn.");
+                this.session.Log($"{c.DisplayName} is stunned and loses its turn.");
                 yield return new UnityEngine.WaitForSeconds(0.4f);
                 yield break;
             }
@@ -51,7 +51,7 @@ namespace Tactics.Runtime.Application.Combat
             bool hasActed = false;
             for (int n = 0; n < 4; n++)
             {
-                if (!c.isAlive || c.ap <= 0 || this.session.isOver)
+                if (!c.IsAlive || c.Ap <= 0 || this.session.isOver)
                 {
                     break;
                 }
@@ -62,7 +62,7 @@ namespace Tactics.Runtime.Application.Combat
                     break;
                 }
 
-                if (p.move != c.cell)
+                if (p.move != c.Cell)
                 {
                     this.session.TryMove(uid, p.move);
                     yield return this.WaitActions();
@@ -83,7 +83,7 @@ namespace Tactics.Runtime.Application.Combat
                 }
             }
 
-            if (!hasActed && !hasMoved && c.isAlive && !this.session.isOver)
+            if (!hasActed && !hasMoved && c.IsAlive && !this.session.isOver)
             {
                 var approach = this.planner.ChooseApproachCell(uid);
                 if (approach != null && this.session.TryMove(uid, approach.Value).isOk)
@@ -92,7 +92,7 @@ namespace Tactics.Runtime.Application.Combat
                 }
                 else
                 {
-                    this.session.Log($"{c.displayName} holds position.");
+                    this.session.Log($"{c.DisplayName} holds position.");
                 }
             }
         }

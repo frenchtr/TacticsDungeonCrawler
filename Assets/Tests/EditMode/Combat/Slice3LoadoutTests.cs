@@ -1,8 +1,11 @@
 using NUnit.Framework;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.AI;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Statuses;
 
 namespace Tactics.Tests.EditMode.Combat
 {
@@ -16,11 +19,11 @@ namespace Tactics.Tests.EditMode.Combat
             var loadout = PartyOrbLoadout.CreateSandbox(catalog);
 
             // When
-            var encounter = catalog.Encounters["slice3"];
+            var encounter = catalog.EncounterTemplates["slice3"];
 
             // Then
-            Assert.IsTrue(encounter.equipment);
-            Assert.IsFalse(encounter.passives);
+            Assert.IsTrue(encounter.Equipment);
+            Assert.IsFalse(encounter.Passives);
             AssertStartingKit(catalog, loadout, "brakka_s3", "serrated_blade", "bulwark_plate", "orb_taunt", "orb_heavy_strike");
             AssertStartingKit(catalog, loadout, "iona_s3", "blessed_mace", "chain_vest", "orb_healing_light", "orb_blessing");
             AssertStartingKit(catalog, loadout, "vex_s3", "viper_fang", "leather_coat", "orb_backstab", "orb_kidney_shot");
@@ -30,8 +33,8 @@ namespace Tactics.Tests.EditMode.Combat
             foreach (var heroId in new[] { "brakka_s3", "iona_s3", "vex_s3", "orin_s3" })
             {
                 var hero = world.Hero(heroId);
-                Assert.AreEqual("attack", hero.abilities[0].id);
-                Assert.AreEqual("defend", hero.abilities[1].id);
+                Assert.AreEqual("attack", hero.Abilities[0].TemplateId);
+                Assert.AreEqual("defend", hero.Abilities[1].TemplateId);
             }
         }
 
@@ -45,14 +48,14 @@ namespace Tactics.Tests.EditMode.Combat
             // When
             foreach (var heroId in new[] { "brakka_s3", "iona_s3", "vex_s3", "orin_s3" })
             {
-                var hero = catalog.Heroes[heroId];
+                IActorTemplate hero = catalog.ActorTemplates[heroId];
                 var character = loadout.Character(heroId);
 
                 // Then
-                Assert.AreEqual(0, hero.passives.Length);
-                Assert.AreEqual(2, hero.equipment.Length);
-                Assert.AreEqual("weapon", catalog.Items[hero.equipment[0]].slot);
-                Assert.AreEqual("armor", catalog.Items[hero.equipment[1]].slot);
+                Assert.AreEqual(0, hero.PassiveIds.Length);
+                Assert.AreEqual(2, hero.EquipmentIds.Length);
+                Assert.AreEqual("weapon", catalog.ItemTemplates[hero.EquipmentIds[0]].Slot);
+                Assert.AreEqual("armor", catalog.ItemTemplates[hero.EquipmentIds[1]].Slot);
                 Assert.AreEqual(2, character.AbilityOrbs.Count);
                 foreach (var equipped in character.AbilityOrbs)
                 {
@@ -97,7 +100,7 @@ namespace Tactics.Tests.EditMode.Combat
             int defend = world.AbilityIndex(warrior, "defend");
 
             // When
-            var result = world.Session.Actions.Perform(warrior.uid, defend, warrior.cell);
+            var result = world.Session.Actions.Perform(warrior.Uid, defend, warrior.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -119,12 +122,12 @@ namespace Tactics.Tests.EditMode.Combat
             int iceBlock = world.AbilityIndex(mage, "ice_block");
 
             // When
-            var result = world.Session.Actions.Perform(mage.uid, iceBlock, mage.cell);
+            var result = world.Session.Actions.Perform(mage.Uid, iceBlock, mage.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
             Assert.IsTrue(mage.HasStatus("shield"));
-            Assert.AreEqual(12, mage.statuses["shield"].amount);
+            Assert.AreEqual(12, FindStatus(mage, "shield").Amount);
         }
 
         [Test]
@@ -152,21 +155,21 @@ namespace Tactics.Tests.EditMode.Combat
             var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
 
             // When
-            var stealthed = world.Session.Actions.Perform(rogue.uid, stealth, rogue.cell);
+            var stealthed = world.Session.Actions.Perform(rogue.Uid, stealth, rogue.Cell);
             var hiddenFoes = planner.Foes(skirmisher);
-            var hiddenPlan = planner.MakePlan(skirmisher.uid);
+            var hiddenPlan = planner.MakePlan(skirmisher.Uid);
 
             // Then
             Assert.IsTrue(stealthed.isOk, stealthed.fail);
             Assert.IsTrue(rogue.HasStatus("stealth"));
             CollectionAssert.DoesNotContain(hiddenFoes, rogue);
             Assert.IsNotNull(hiddenPlan);
-            Assert.AreNotEqual(rogue.cell, hiddenPlan.target);
+            Assert.AreNotEqual(rogue.Cell, hiddenPlan.target);
 
             // When
             world.Ready(rogue);
             int attack = world.AbilityIndex(rogue, "attack");
-            var revealed = world.Session.Actions.Perform(rogue.uid, attack, skirmisher.cell);
+            var revealed = world.Session.Actions.Perform(rogue.Uid, attack, skirmisher.Cell);
             var revealedFoes = planner.Foes(skirmisher);
 
             // Then
@@ -184,22 +187,35 @@ namespace Tactics.Tests.EditMode.Combat
             string firstOrbId,
             string secondOrbId)
         {
-            var hero = catalog.Heroes[heroId];
-            CollectionAssert.AreEqual(new[] { weaponId, armorId }, hero.equipment);
-            Assert.AreEqual(0, hero.abilities.Length);
-            CollectionAssert.AreEqual(new[] { firstOrbId, secondOrbId }, hero.startingAbilityOrbs);
+            IActorTemplate hero = catalog.ActorTemplates[heroId];
+            CollectionAssert.AreEqual(new[] { weaponId, armorId }, hero.EquipmentIds);
+            Assert.AreEqual(0, hero.Abilities.Length);
+            CollectionAssert.AreEqual(new[] { firstOrbId, secondOrbId }, hero.StartingAbilityOrbIds);
             Assert.AreEqual(2, loadout.Character(heroId).AbilityOrbs.Count);
             Assert.AreEqual(firstOrbId, loadout.Character(heroId).AbilityOrbs[0].AbilityOrbId);
             Assert.AreEqual(secondOrbId, loadout.Character(heroId).AbilityOrbs[1].AbilityOrbId);
-            Assert.IsTrue(catalog.AbilityOrbs.ContainsKey(firstOrbId));
-            Assert.IsTrue(catalog.AbilityOrbs.ContainsKey(secondOrbId));
+            Assert.IsTrue(catalog.ItemTemplates.ContainsKey(firstOrbId));
+            Assert.IsTrue(catalog.ItemTemplates.ContainsKey(secondOrbId));
         }
 
         private static void AssertObtainable(GameCatalog catalog, string orbId, string abilityId)
         {
-            Assert.IsTrue(catalog.AbilityOrbs.ContainsKey(orbId), orbId);
-            Assert.AreEqual(abilityId, catalog.AbilityOrbs[orbId].abilityId);
-            Assert.IsTrue(catalog.Abilities.ContainsKey(abilityId), abilityId);
+            Assert.IsTrue(catalog.ItemTemplates.ContainsKey(orbId), orbId);
+            Assert.AreEqual(abilityId, catalog.ItemTemplates[orbId].GrantedAbilityId);
+            Assert.IsTrue(catalog.AbilityTemplates.ContainsKey(abilityId), abilityId);
+        }
+
+        private static Status FindStatus(Tactics.Runtime.Domain.Actors.Actor actor, string templateId)
+        {
+            for (int i = 0; i < actor.Statuses.Count; i++)
+            {
+                if (actor.Statuses[i].TemplateId == templateId)
+                {
+                    return actor.Statuses[i];
+                }
+            }
+
+            return null;
         }
     }
 }

@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using System.Text;
+using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Builds;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Statuses;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -139,12 +142,12 @@ namespace Tactics.Runtime.Presentation.Hud
             foreach (var id in HeroIds)
             {
                 string captured = id;
-                var hero = this.catalog.Heroes[id];
+                var hero = this.catalog.ActorTemplates[id];
                 bool selected = id == this.heroId;
                 var button = new Button { text = "" };
                 button.AddToClassList("orb-hero-button");
                 button.EnableInClassList("selected", selected);
-                button.tooltip = hero.name + " — " + hero.cls;
+                button.tooltip = hero.DisplayName + " — " + hero.ClassName;
 
                 var portrait = new VisualElement();
                 portrait.AddToClassList("orb-hero-portrait");
@@ -154,10 +157,10 @@ namespace Tactics.Runtime.Presentation.Hud
                 var copy = new VisualElement();
                 copy.AddToClassList("orb-hero-copy");
                 copy.pickingMode = PickingMode.Ignore;
-                var name = new Label(hero.name);
+                var name = new Label(hero.DisplayName);
                 name.AddToClassList("orb-hero-name");
                 name.pickingMode = PickingMode.Ignore;
-                var cls = new Label(hero.cls);
+                var cls = new Label(hero.ClassName);
                 cls.AddToClassList("orb-hero-class");
                 cls.pickingMode = PickingMode.Ignore;
                 copy.Add(name);
@@ -199,9 +202,9 @@ namespace Tactics.Runtime.Presentation.Hud
             foreach (var orbId in this.loadout.AbilityOrbPool)
             {
                 string captured = orbId;
-                var orb = this.catalog.AbilityOrbs[orbId];
-                var ability = this.catalog.Abilities[orb.abilityId];
-                var tile = this.CreatePoolTile(orb.name, ability.name + "  ·  " + ability.ap + " AP", this.AbilitySprite(ability.id), false, true);
+                var orb = this.catalog.ItemTemplates[orbId];
+                var ability = this.catalog.AbilityTemplates[orb.GrantedAbilityId];
+                var tile = this.CreatePoolTile(orb.Name, ability.Name + "  ·  " + ability.ActionPoints + " AP", this.AbilitySprite(ability.Id), false, true);
                 this.BindDrag(tile, new OrbDragPayload(OrbDragKind.Ability, captured, null, true), () => this.AssignAbility(captured));
                 this.abilityPool.contentContainer.Add(tile);
             }
@@ -229,12 +232,12 @@ namespace Tactics.Runtime.Presentation.Hud
             foreach (var supportId in this.loadout.SupportOrbPool)
             {
                 string captured = supportId;
-                var support = this.catalog.SupportOrbs[supportId];
+                var support = this.catalog.ItemTemplates[supportId];
                 CompatibilityResult preview = hasAbility
                     ? this.loadout.PreviewLink(this.abilityOrbId, supportId)
                     : CompatibilityResult.Incompatible("Select an equipped Ability Orb first.");
-                string meta = preview.IsCompatible ? support.desc : preview.Reason;
-                var tile = this.CreatePoolTile(support.name, meta, this.SupportSprite(supportId), !preview.IsCompatible, preview.IsCompatible);
+                string meta = preview.IsCompatible ? support.Description : preview.Reason;
+                var tile = this.CreatePoolTile(support.Name, meta, this.SupportSprite(supportId), !preview.IsCompatible, preview.IsCompatible);
                 this.BindDrag(tile, new OrbDragPayload(OrbDragKind.Support, captured, null, true), () => this.LinkSupport(this.abilityOrbId, captured));
                 this.supportPool.contentContainer.Add(tile);
             }
@@ -245,11 +248,11 @@ namespace Tactics.Runtime.Presentation.Hud
         private void FillSocketBoard()
         {
             this.socketBoard.Clear();
-            var hero = this.catalog.Heroes[this.heroId];
+            var hero = this.catalog.ActorTemplates[this.heroId];
             var character = this.loadout.Character(this.heroId);
             if (this.boardName != null)
             {
-                this.boardName.text = hero.name + "'s build";
+                this.boardName.text = hero.DisplayName + "'s build";
             }
 
             if (this.boardMeta != null)
@@ -298,15 +301,15 @@ namespace Tactics.Runtime.Presentation.Hud
             else
             {
                 string captured = equipped.AbilityOrbId;
-                var orb = this.catalog.AbilityOrbs[captured];
-                var ability = this.catalog.Abilities[orb.abilityId];
-                this.SetSprite(icon, this.AbilitySprite(ability.id));
-                var name = new Label(ability.name);
+                var orb = this.catalog.ItemTemplates[captured];
+                var ability = this.catalog.AbilityTemplates[orb.GrantedAbilityId];
+                this.SetSprite(icon, this.AbilitySprite(ability.Id));
+                var name = new Label(ability.Name);
                 name.AddToClassList("orb-socket-name");
                 name.pickingMode = PickingMode.Ignore;
                 abilitySocket.Add(icon);
                 abilitySocket.Add(name);
-                abilitySocket.tooltip = orb.desc;
+                abilitySocket.tooltip = orb.Description;
                 this.BindDrag(abilitySocket, new OrbDragPayload(OrbDragKind.Ability, captured, captured, false), () =>
                 {
                     this.abilityOrbId = captured;
@@ -330,9 +333,9 @@ namespace Tactics.Runtime.Presentation.Hud
             var supportRow = new VisualElement();
             supportRow.AddToClassList("orb-support-row");
             int maxSupports = PartyOrbLoadout.MaxSupportOrbsPerAbility;
-            if (equipped != null && this.catalog.AbilityOrbs.TryGetValue(equipped.AbilityOrbId, out var abilityOrb))
+            if (equipped != null && this.catalog.ItemTemplates.TryGetValue(equipped.AbilityOrbId, out var abilityOrb))
             {
-                maxSupports = abilityOrb.maxSupports;
+                maxSupports = abilityOrb.MaxSupportSockets;
             }
 
             for (int i = 0; i < maxSupports; i++)
@@ -378,7 +381,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
             string capturedAbility = equipped.AbilityOrbId;
             string capturedSupport = equipped.SupportOrbIds[index];
-            var support = this.catalog.SupportOrbs[capturedSupport];
+            var support = this.catalog.ItemTemplates[capturedSupport];
             bool selected = capturedSupport == this.supportOrbId && capturedAbility == this.abilityOrbId;
             socket.EnableInClassList("selected", selected);
             var icon = new VisualElement();
@@ -386,7 +389,7 @@ namespace Tactics.Runtime.Presentation.Hud
             icon.pickingMode = PickingMode.Ignore;
             this.SetSprite(icon, this.SupportSprite(capturedSupport));
             socket.Add(icon);
-            socket.tooltip = support.name + " — " + support.desc;
+            socket.tooltip = support.Name + " — " + support.Description;
             this.BindDrag(socket, new OrbDragPayload(OrbDragKind.Support, capturedSupport, capturedAbility, false), () =>
             {
                 this.abilityOrbId = capturedAbility;
@@ -430,14 +433,14 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             var modified = this.loadout.Compose(this.heroId, this.abilityOrbId);
-            var ability = modified.Ability;
-            this.SetSprite(this.previewIcon, this.AbilitySprite(modified.BaseDefinition.id));
-            this.previewName.text = ability.name;
-            this.previewDesc.text = modified.BaseDefinition.desc;
-            this.AddStat("AP", ability.ap.ToString());
-            this.AddStat("Range", ability.range.ToString());
-            this.AddStat("Area", ability.aoe.ToString());
-            this.AddStat("Casts", ability.casts.ToString());
+            var ability = modified.Runtime;
+            this.SetSprite(this.previewIcon, this.AbilitySprite(modified.BaseTemplate.Id));
+            this.previewName.text = ability.Name;
+            this.previewDesc.text = modified.BaseTemplate.Description;
+            this.AddStat("AP", ability.ActionPoints.ToString());
+            this.AddStat("Range", ability.Range.ToString());
+            this.AddStat("Area", ability.AreaRadius.ToString());
+            this.AddStat("Casts", ability.Casts.ToString());
             this.previewEffects.text = this.DescribeEffects(ability);
 
             if (modified.LinkedSupportIds.Count == 0)
@@ -467,7 +470,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 }
             }
 
-            this.previewInspect.text = AbilityInspector.Describe(this.catalog, modified.BaseDefinition, modified);
+            this.previewInspect.text = AbilityInspector.Describe(this.catalog, modified.BaseTemplate, modified);
             this.ApplyInspectVisibility();
         }
 
@@ -586,11 +589,11 @@ namespace Tactics.Runtime.Presentation.Hud
             };
             var kind = payload.Kind == OrbDragKind.Ability ? HudIconKind.AbilityOrb : HudIconKind.SupportOrb;
             var sprite = payload.Kind == OrbDragKind.Ability
-                ? this.AbilitySprite(this.catalog.AbilityOrbs[payload.OrbId].abilityId)
+                ? this.AbilitySprite(this.catalog.ItemTemplates[payload.OrbId].GrantedAbilityId)
                 : this.SupportSprite(payload.OrbId);
             string caption = payload.Kind == OrbDragKind.Ability
-                ? this.catalog.AbilityOrbs[payload.OrbId].name
-                : this.catalog.SupportOrbs[payload.OrbId].name;
+                ? this.catalog.ItemTemplates[payload.OrbId].Name
+                : this.catalog.ItemTemplates[payload.OrbId].Name;
             var hudPayload = new HudIconPayload(kind, payload.OrbId, payload.FromPool ? "pool" : "socket", payload.FromPool, sprite, caption, payload.SourceAbilityOrbId, this.heroId);
             this.host?.BindIcon(element, hudPayload, true);
             element.RegisterCallback<NavigationSubmitEvent>(evt =>
@@ -607,12 +610,12 @@ namespace Tactics.Runtime.Presentation.Hud
                 return "";
             }
 
-            if (payload.Kind == HudIconKind.AbilityOrb && this.catalog.AbilityOrbs.TryGetValue(payload.Id, out var abilityOrb))
+            if (payload.Kind == HudIconKind.AbilityOrb && this.catalog.ItemTemplates.TryGetValue(payload.Id, out var abilityOrb))
             {
                 return BuildInspector.DescribeAbilityOrb(this.catalog, abilityOrb);
             }
 
-            if (payload.Kind == HudIconKind.SupportOrb && this.catalog.SupportOrbs.TryGetValue(payload.Id, out var supportOrb))
+            if (payload.Kind == HudIconKind.SupportOrb && this.catalog.ItemTemplates.TryGetValue(payload.Id, out var supportOrb))
             {
                 return BuildInspector.DescribeSupportOrb(supportOrb);
             }
@@ -986,16 +989,16 @@ namespace Tactics.Runtime.Presentation.Hud
             string title;
             if (payload.Kind == OrbDragKind.Ability)
             {
-                var orb = this.catalog.AbilityOrbs[payload.OrbId];
-                var ability = this.catalog.Abilities[orb.abilityId];
-                this.SetSprite(icon, this.AbilitySprite(ability.id));
-                title = orb.name;
+                var orb = this.catalog.ItemTemplates[payload.OrbId];
+                var ability = this.catalog.AbilityTemplates[orb.GrantedAbilityId];
+                this.SetSprite(icon, this.AbilitySprite(ability.Id));
+                title = orb.Name;
             }
             else
             {
-                var support = this.catalog.SupportOrbs[payload.OrbId];
+                var support = this.catalog.ItemTemplates[payload.OrbId];
                 this.SetSprite(icon, this.SupportSprite(payload.OrbId));
-                title = support.name;
+                title = support.Name;
             }
 
             var name = new Label(title);
@@ -1145,43 +1148,43 @@ namespace Tactics.Runtime.Presentation.Hud
             this.previewStats.Add(chip);
         }
 
-        private string DescribeEffects(AbilityDef ability)
+        private string DescribeEffects(Ability ability)
         {
             var sb = new StringBuilder();
-            foreach (var effect in ability.effects)
+            foreach (var effect in ability.Effects)
             {
                 if (sb.Length > 0)
                 {
                     sb.Append("\n");
                 }
 
-                if (effect.type == EffectKind.Damage)
+                if (effect.Kind == EffectKind.Damage)
                 {
-                    sb.Append("Damage ").Append(effect.min).Append("-").Append(effect.max);
-                    if (ability.damageMult != 1f)
+                    sb.Append("Damage ").Append(effect.Min).Append("-").Append(effect.Max);
+                    if (ability.DamageMultiplier != 1f)
                     {
-                        sb.Append("  x").Append(ability.damageMult.ToString("0.##"));
+                        sb.Append("  x").Append(ability.DamageMultiplier.ToString("0.##"));
                     }
                 }
-                else if (effect.type == EffectKind.Heal)
+                else if (effect.Kind == EffectKind.Heal)
                 {
-                    sb.Append("Heal ").Append(effect.min).Append("-").Append(effect.max);
-                    if (ability.damageMult != 1f)
+                    sb.Append("Heal ").Append(effect.Min).Append("-").Append(effect.Max);
+                    if (ability.DamageMultiplier != 1f)
                     {
-                        sb.Append("  x").Append(ability.damageMult.ToString("0.##"));
+                        sb.Append("  x").Append(ability.DamageMultiplier.ToString("0.##"));
                     }
                 }
-                else if (effect.type == EffectKind.Status)
+                else if (effect.Kind == EffectKind.Status)
                 {
-                    string statusName = effect.status;
-                    if (this.catalog.Statuses.TryGetValue(effect.status, out var status))
+                    string statusName = effect.StatusId;
+                    if (this.catalog.StatusTemplates.TryGetValue(effect.StatusId, out var status))
                     {
-                        statusName = status.name;
+                        statusName = status.Name;
                     }
 
-                    sb.Append("Applies ").Append(statusName).Append(" (").Append(effect.dur + ability.durationBonus).Append(" turns)");
+                    sb.Append("Applies ").Append(statusName).Append(" (").Append(effect.Duration + ability.DurationBonus).Append(" turns)");
                 }
-                else if (effect.type == EffectKind.Teleport)
+                else if (effect.Kind == EffectKind.Teleport)
                 {
                     sb.Append("Teleport to an empty tile.");
                 }

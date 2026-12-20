@@ -1,8 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Snapshots;
 using Tactics.Runtime.Infrastructure.Rendering;
 using UnityEngine;
 

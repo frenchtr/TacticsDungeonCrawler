@@ -1,6 +1,6 @@
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
 
 namespace Tactics.Runtime.Domain.Builds
 {

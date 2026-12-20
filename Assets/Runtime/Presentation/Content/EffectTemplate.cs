@@ -1,5 +1,5 @@
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Effects;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content
@@ -17,23 +17,24 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private string statusId;
 
         public string Id => this.id;
-        public EffectDefinition Definition => this.CreateDefinition();
+        public EffectKind Kind => this.kind;
+        public int Min => this.min;
+        public int Max => this.max;
+        public int Duration => this.duration;
+        public int Amount => this.amount;
+        public StatKind Stat => this.stat;
+        public string StatusId => this.statusId ?? string.Empty;
 
-        public EffectDefinition CreateDefinition()
+        public void SetData(IEffectTemplate template)
         {
-            return new EffectDefinition(this.id, this.kind, this.min, this.max, this.duration, this.amount, this.stat, this.statusId);
-        }
-
-        public void SetData(EffectDefinition definition)
-        {
-            this.id = definition.Id;
-            this.kind = definition.Kind;
-            this.min = definition.Min;
-            this.max = definition.Max;
-            this.duration = definition.Duration;
-            this.amount = definition.Amount;
-            this.stat = definition.Stat;
-            this.statusId = definition.StatusId;
+            this.id = template.Id;
+            this.kind = template.Kind;
+            this.min = template.Min;
+            this.max = template.Max;
+            this.duration = template.Duration;
+            this.amount = template.Amount;
+            this.stat = template.Stat;
+            this.statusId = template.StatusId;
         }
     }
 }

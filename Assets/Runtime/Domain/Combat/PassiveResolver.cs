@@ -1,17 +1,17 @@
 using System;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Combat
 {
     /// <summary>
     /// Evaluates Passive Orb and equipment triggers through the shared combat resolution path.
-    /// Passive definitions do not subscribe to events or own unrelated combat logic.
     /// </summary>
     public sealed class PassiveResolver
     {
-        public float OutgoingDamageMultiplier(UnitState source, UnitState target, AbilityDef ability)
+        public float OutgoingDamageMultiplier(Actor source, Actor target, Ability ability)
         {
             if (source == null || target == null)
             {
@@ -21,79 +21,69 @@ namespace Tactics.Runtime.Domain.Combat
             float multiplier = 1f;
             if (this.IsControlled(target))
             {
-                multiplier *= source.opportunistMult;
-                multiplier *= source.controlledWeaponMult;
+                multiplier *= source.OpportunistMultiplier;
+                multiplier *= source.ControlledDamageMultiplier;
             }
 
             if (this.IsLowHealth(target))
             {
-                multiplier *= source.executionerMult;
-                multiplier *= source.lowHealthWeaponMult;
+                multiplier *= source.ExecutionerMultiplier;
+                multiplier *= source.LowHealthDamageMultiplier;
             }
 
-            if (source.momentumDamage > 0)
+            if (source.MomentumDamage > 0)
             {
-                multiplier *= 1f + source.momentumDamage / 10f;
+                multiplier *= 1f + source.MomentumDamage / 10f;
             }
 
             return multiplier;
         }
 
-        public int ModifyIncomingDamage(UnitState target, int amount)
+        public int ModifyIncomingDamage(Actor target, int amount)
         {
             if (target == null || amount <= 0)
             {
                 return amount;
             }
 
-            if (target.bulwarkMult < 1f && target.maxHp > 0 && (float)target.hp / target.maxHp >= target.bulwarkThreshold)
+            if (target.BulwarkMultiplier < 1f && target.MaxHp > 0 && (float)target.Hp / target.MaxHp >= target.BulwarkThreshold)
             {
-                return CombatMath.Max(1, CombatRules.RoundHalfUp(amount * target.bulwarkMult));
+                return CombatMath.Max(1, CombatRules.RoundHalfUp(amount * target.BulwarkMultiplier));
             }
 
             return amount;
         }
 
         public void AfterDamage(
-            UnitState target,
-            UnitState source,
+            Actor target,
+            Actor source,
             int dealt,
             AbilityResult result,
-            Action<UnitState, UnitState, AbilityResult> onKilled)
-        {
-            this.AfterDamage(target, source, dealt, result, onKilled, null);
-        }
-
-        public void AfterDamage(
-            UnitState target,
-            UnitState source,
-            int dealt,
-            AbilityResult result,
-            Action<UnitState, UnitState, AbilityResult> onKilled,
+            Action<Actor, Actor, AbilityResult> onKilled,
             EffectResolver effects)
         {
-            if (target == null || source == null || dealt <= 0 || !target.isAlive || !source.isAlive)
+            if (target == null || source == null || dealt <= 0 || !target.IsAlive || !source.IsAlive)
             {
                 return;
             }
 
-            if (target.retaliationDamage <= 0)
+            if (target.RetaliationDamage <= 0)
             {
                 return;
             }
 
             if (effects != null)
             {
-                var retaliation = new EffectDefinition(
+                var retaliation = new CatalogEffectTemplate(
                     "retaliation",
                     EffectKind.Damage,
-                    target.retaliationDamage,
-                    target.retaliationDamage,
+                    target.RetaliationDamage,
+                    target.RetaliationDamage,
                     0,
-                    target.retaliationDamage,
+                    target.RetaliationDamage,
                     StatKind.None,
                     string.Empty);
-                EffectContext context = EffectContext.ForUnits(
+                EffectContext context = EffectContext.ForActor(
                     target,
                     source,
                     "Retaliation",
@@ -106,64 +96,58 @@ namespace Tactics.Runtime.Domain.Combat
                     0,
                     "Retaliation",
                     onKilled);
-                effects.ApplyEffects(new[] { retaliation }, context);
+                effects.ApplyEffects(new IEffectTemplate[] { retaliation }, context);
                 return;
             }
 
-            int retaliated = source.TakeDamage(target.retaliationDamage, true);
+            int retaliated = source.TakeDamage(target.RetaliationDamage, true);
             if (result != null)
             {
                 result.logs.Add($"{target.Tag} Retaliation hits {source.Tag} for {retaliated}.");
             }
 
-            if (!source.isAlive)
+            if (!source.IsAlive)
             {
                 onKilled?.Invoke(source, target, result);
             }
         }
 
-        public void AfterKill(UnitState killer, UnitState victim, AbilityResult result)
+        public void AfterKill(Actor killer, Actor victim, AbilityResult result)
         {
-            if (killer == null || !killer.isAlive || killer.momentumGain <= 0)
+            if (killer == null || !killer.IsAlive || killer.MomentumBonus <= 0)
             {
                 return;
             }
 
-            killer.momentumDamage += killer.momentumGain;
-            killer.pendingFloats.Add(new FloatCue { uid = killer.uid, text = "Momentum", color = GameCatalog.Hex("FFD54A") });
+            killer.AddMomentum(killer.MomentumBonus);
             if (result != null)
             {
-                result.logs.Add($"{killer.Tag} Momentum: +{killer.momentumGain} damage until end of turn.");
+                result.logs.Add($"{killer.Tag} Momentum: +{killer.MomentumBonus} damage until end of turn.");
             }
         }
 
-        public void AfterAbility(UnitState source, AbilityDef ability, AbilityResult result)
+        public void AfterAbility(Actor source, Ability ability, AbilityResult result, EffectResolver effects)
         {
-            this.AfterAbility(source, ability, result, null);
-        }
-
-        public void AfterAbility(UnitState source, AbilityDef ability, AbilityResult result, EffectResolver effects)
-        {
-            if (source == null || ability == null || !source.isAlive || !ability.HasTag("heal"))
+            if (source == null || ability == null || !source.IsAlive || !ability.HasTag("heal"))
             {
                 return;
             }
 
-            if (source.afterHealSelf > 0)
+            if (source.AfterHealSelf > 0)
             {
-                int before = source.hp;
+                int before = source.Hp;
                 if (effects != null)
                 {
-                    var heal = new EffectDefinition(
+                    var heal = new CatalogEffectTemplate(
                         "focus-band:after-heal",
                         EffectKind.Heal,
-                        source.afterHealSelf,
-                        source.afterHealSelf,
+                        source.AfterHealSelf,
+                        source.AfterHealSelf,
                         0,
                         0,
                         StatKind.None,
                         string.Empty);
-                    EffectContext context = EffectContext.ForUnits(
+                    EffectContext context = EffectContext.ForActor(
                         source,
                         source,
                         "Focus Band",
@@ -176,34 +160,34 @@ namespace Tactics.Runtime.Domain.Combat
                         0,
                         "Focus Band",
                         null);
-                    effects.ApplyEffects(new[] { heal }, context);
+                    effects.ApplyEffects(new IEffectTemplate[] { heal }, context);
                 }
                 else
                 {
-                    source.HealBy(source.afterHealSelf);
+                    source.HealBy(source.AfterHealSelf);
                 }
 
-                int restored = source.hp - before;
+                int restored = source.Hp - before;
                 if (result != null)
                 {
                     result.logs.Add($"{source.Tag} Focus Band restores {restored} health.");
                 }
             }
 
-            if (source.afterHealAp > 0)
+            if (source.AfterHealAp > 0)
             {
                 if (effects != null)
                 {
-                    var gainAp = new EffectDefinition(
+                    var gainAp = new CatalogEffectTemplate(
                         "focus-band:after-heal-ap",
                         EffectKind.GainAP,
                         0,
                         0,
                         0,
-                        source.afterHealAp,
+                        source.AfterHealAp,
                         StatKind.None,
                         string.Empty);
-                    EffectContext context = EffectContext.ForUnits(
+                    EffectContext context = EffectContext.ForActor(
                         source,
                         source,
                         "Focus Band",
@@ -216,52 +200,47 @@ namespace Tactics.Runtime.Domain.Combat
                         0,
                         "Focus Band",
                         null);
-                    effects.ApplyEffects(new[] { gainAp }, context);
+                    effects.ApplyEffects(new IEffectTemplate[] { gainAp }, context);
                 }
                 else
                 {
-                    source.GainAP(source.afterHealAp);
+                    source.GainAP(source.AfterHealAp);
                 }
 
                 if (result != null)
                 {
-                    result.logs.Add($"{source.Tag} Focus Band: +{source.afterHealAp} AP.");
+                    result.logs.Add($"{source.Tag} Focus Band: +{source.AfterHealAp} AP.");
                 }
             }
         }
 
-        public void OnTurnStart(UnitState unit)
+        public void OnTurnStart(Actor unit)
         {
             if (unit != null)
             {
-                unit.momentumDamage = 0;
+                unit.AddMomentum(-unit.MomentumDamage);
             }
         }
 
-        public void OnEncounterEnd(UnitState unit)
+        public void OnEncounterEnd(Actor unit, EffectResolver effects)
         {
-            this.OnEncounterEnd(unit, null);
-        }
-
-        public void OnEncounterEnd(UnitState unit, EffectResolver effects)
-        {
-            if (unit == null || !unit.isAlive || unit.renewalHeal <= 0)
+            if (unit == null || !unit.IsAlive || unit.RenewalHeal <= 0)
             {
                 return;
             }
 
             if (effects != null)
             {
-                var heal = new EffectDefinition(
+                var heal = new CatalogEffectTemplate(
                     "renewal:encounter-end",
                     EffectKind.Heal,
-                    unit.renewalHeal,
-                    unit.renewalHeal,
+                    unit.RenewalHeal,
+                    unit.RenewalHeal,
                     0,
                     0,
                     StatKind.None,
                     string.Empty);
-                EffectContext context = EffectContext.ForUnits(
+                EffectContext context = EffectContext.ForActor(
                     unit,
                     unit,
                     "Renewal",
@@ -274,31 +253,31 @@ namespace Tactics.Runtime.Domain.Combat
                     0,
                     "Renewal",
                     null);
-                effects.ApplyEffects(new[] { heal }, context);
+                effects.ApplyEffects(new IEffectTemplate[] { heal }, context);
                 return;
             }
 
-            unit.HealBy(unit.renewalHeal);
+            unit.HealBy(unit.RenewalHeal);
         }
 
-        public bool RollCritical(UnitState source, CombatRandom random)
+        public bool RollCritical(Actor source, CombatRandom random)
         {
-            if (source == null || random == null || source.critChance <= 0)
+            if (source == null || random == null || source.CritChance <= 0)
             {
                 return false;
             }
 
-            return random.Range(0, 100) < source.critChance;
+            return random.Range(0, 100) < source.CritChance;
         }
 
-        private bool IsControlled(UnitState target)
+        private bool IsControlled(Actor target)
         {
             return target.IsControlled();
         }
 
-        private bool IsLowHealth(UnitState target)
+        private bool IsLowHealth(Actor target)
         {
-            return target.maxHp > 0 && (float)target.hp / target.maxHp < 0.4f;
+            return target.MaxHp > 0 && (float)target.Hp / target.MaxHp < 0.4f;
         }
     }
 }

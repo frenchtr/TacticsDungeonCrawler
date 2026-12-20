@@ -1,6 +1,5 @@
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Entities;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Statuses;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content
@@ -30,54 +29,46 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private EffectTemplate tickEffect;
 
         public string Id => this.id;
+        public string Name => this.displayName;
+        public int TickDamage => this.tickDamage;
+        public int ArmorBonus => this.armorBonus;
+        public bool CanStack => this.canStack;
+        public float DamageMultiplier => this.damageMultiplier;
         public ColorRgba Color => this.color;
-        public StatusDefinition Definition => this.CreateDefinition();
+        public bool PreventsActions => this.preventsActions;
+        public bool PreventsMovement => this.preventsMovement;
+        public bool ForcesTarget => this.forcesTarget;
+        public bool AbsorbsDamage => this.absorbsDamage;
+        public bool GrantsStealth => this.grantsStealth;
+        public bool ModifiesOutgoingDamage => this.modifiesOutgoingDamage;
+        public bool AppliesDefensiveArmorBonus => this.appliesDefensiveArmorBonus;
 
         public Status Create()
         {
-            return this.CreateDefinition().Create();
+            return this.Create(1, 0, 0);
         }
 
         public Status Create(int duration, int amount, int sourceUid)
         {
-            return this.CreateDefinition().Create(duration, amount, sourceUid);
+            return Status.FromTemplate(this, duration, amount, sourceUid);
         }
 
-        public StatusDefinition CreateDefinition()
+        public void SetData(IStatusTemplate template, EffectTemplate tickEffectAsset)
         {
-            return new StatusDefinition(
-                this.id,
-                this.displayName,
-                this.tickDamage,
-                this.armorBonus,
-                this.canStack,
-                this.damageMultiplier,
-                this.color,
-                this.preventsActions,
-                this.preventsMovement,
-                this.forcesTarget,
-                this.absorbsDamage,
-                this.grantsStealth,
-                this.modifiesOutgoingDamage,
-                this.appliesDefensiveArmorBonus);
-        }
-
-        public void SetData(StatusDefinition definition, EffectTemplate tickEffectAsset)
-        {
-            this.id = definition.Id;
-            this.displayName = definition.Name;
-            this.tickDamage = definition.TickDamage;
-            this.armorBonus = definition.ArmorBonus;
-            this.canStack = definition.CanStack;
-            this.damageMultiplier = definition.DamageMultiplier;
-            this.color = definition.Color;
-            this.preventsActions = definition.PreventsActions;
-            this.preventsMovement = definition.PreventsMovement;
-            this.forcesTarget = definition.ForcesTarget;
-            this.absorbsDamage = definition.AbsorbsDamage;
-            this.grantsStealth = definition.GrantsStealth;
-            this.modifiesOutgoingDamage = definition.ModifiesOutgoingDamage;
-            this.appliesDefensiveArmorBonus = definition.AppliesDefensiveArmorBonus;
+            this.id = template.Id;
+            this.displayName = template.Name;
+            this.tickDamage = template.TickDamage;
+            this.armorBonus = template.ArmorBonus;
+            this.canStack = template.CanStack;
+            this.damageMultiplier = template.DamageMultiplier;
+            this.color = template.Color;
+            this.preventsActions = template.PreventsActions;
+            this.preventsMovement = template.PreventsMovement;
+            this.forcesTarget = template.ForcesTarget;
+            this.absorbsDamage = template.AbsorbsDamage;
+            this.grantsStealth = template.GrantsStealth;
+            this.modifiesOutgoingDamage = template.ModifiesOutgoingDamage;
+            this.appliesDefensiveArmorBonus = template.AppliesDefensiveArmorBonus;
             this.tickEffect = tickEffectAsset;
         }
     }

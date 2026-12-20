@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Orbs
 {
@@ -33,14 +32,16 @@ namespace Tactics.Runtime.Domain.Orbs
         public static PartyOrbLoadout CreateWithPools(GameCatalog catalog)
         {
             var loadout = new PartyOrbLoadout(catalog);
-            foreach (var id in catalog.AbilityOrbs.Keys)
+            foreach (var pair in catalog.ItemTemplates)
             {
-                loadout.abilityOrbPool.Add(id);
-            }
-
-            foreach (var id in catalog.SupportOrbs.Keys)
-            {
-                loadout.supportOrbPool.Add(id);
+                if (pair.Value.Kind == ItemKind.AbilityGrant)
+                {
+                    loadout.abilityOrbPool.Add(pair.Key);
+                }
+                else if (pair.Value.Kind == ItemKind.SupportSocket)
+                {
+                    loadout.supportOrbPool.Add(pair.Key);
+                }
             }
 
             loadout.abilityOrbPool.Sort(StringComparer.Ordinal);
@@ -54,12 +55,12 @@ namespace Tactics.Runtime.Domain.Orbs
             foreach (var heroId in new[] { "brakka_s3", "iona_s3", "vex_s3", "orin_s3" })
             {
                 loadout.EnsureCharacter(heroId);
-                if (!catalog.Heroes.TryGetValue(heroId, out var hero) || hero.startingAbilityOrbs == null)
+                if (!catalog.ActorTemplates.TryGetValue(heroId, out var hero) || hero.StartingAbilityOrbIds == null)
                 {
                     continue;
                 }
 
-                foreach (var orbId in hero.startingAbilityOrbs)
+                foreach (var orbId in hero.StartingAbilityOrbIds)
                 {
                     loadout.TryAssignAbility(heroId, orbId);
                 }
@@ -97,14 +98,14 @@ namespace Tactics.Runtime.Domain.Orbs
 
         public CompatibilityResult TryAssignAbility(string heroDefId, string abilityOrbId)
         {
-            if (!this.catalog.AbilityOrbs.TryGetValue(abilityOrbId, out var orb))
+            if (!this.TryGetAbilityOrb(abilityOrbId, out var orb))
             {
                 return CompatibilityResult.Incompatible("Unknown Ability Orb.");
             }
 
             if (!this.abilityOrbPool.Contains(abilityOrbId))
             {
-                return CompatibilityResult.Incompatible($"{orb.name} is already assigned.");
+                return CompatibilityResult.Incompatible($"{orb.Name} is already assigned.");
             }
 
             var character = this.EnsureCharacter(heroDefId);
@@ -153,14 +154,14 @@ namespace Tactics.Runtime.Domain.Orbs
 
         public CompatibilityResult TryLinkSupport(string heroDefId, string abilityOrbId, string supportOrbId)
         {
-            if (!this.catalog.SupportOrbs.TryGetValue(supportOrbId, out var support))
+            if (!this.TryGetSupportOrb(supportOrbId, out var support))
             {
                 return CompatibilityResult.Incompatible("Unknown Support Orb.");
             }
 
             if (!this.supportOrbPool.Contains(supportOrbId))
             {
-                return CompatibilityResult.Incompatible($"{support.name} is already linked.");
+                return CompatibilityResult.Incompatible($"{support.Name} is already linked.");
             }
 
             var character = this.EnsureCharacter(heroDefId);
@@ -170,28 +171,28 @@ namespace Tactics.Runtime.Domain.Orbs
                 return CompatibilityResult.Incompatible("Assign an Ability Orb before linking supports.");
             }
 
-            if (!this.catalog.AbilityOrbs.TryGetValue(abilityOrbId, out var abilityOrb))
+            if (!this.TryGetAbilityOrb(abilityOrbId, out var abilityOrb))
             {
                 return CompatibilityResult.Incompatible("Unknown Ability Orb.");
             }
 
-            if (equipped.SupportOrbIds.Count >= Math.Min(MaxSupportOrbsPerAbility, abilityOrb.maxSupports))
+            if (equipped.SupportOrbIds.Count >= Math.Min(MaxSupportOrbsPerAbility, abilityOrb.MaxSupportSockets))
             {
-                return CompatibilityResult.Incompatible($"{abilityOrb.name} already has the maximum number of Support Orbs.");
+                return CompatibilityResult.Incompatible($"{abilityOrb.Name} already has the maximum number of Support Orbs.");
             }
 
-            if (support.uniquePerAbility)
+            if (support.SupportUniquePerAbility)
             {
                 foreach (var linkedId in equipped.SupportOrbIds)
                 {
-                    if (linkedId == supportOrbId || (this.catalog.SupportOrbs.TryGetValue(linkedId, out var linked) && linked.id == support.id))
+                    if (linkedId == supportOrbId || (this.TryGetSupportOrb(linkedId, out var linked) && linked.Id == support.Id))
                     {
-                        return CompatibilityResult.Incompatible($"{support.name} can only be linked once to an ability.");
+                        return CompatibilityResult.Incompatible($"{support.Name} can only be linked once to an ability.");
                     }
                 }
             }
 
-            var ability = this.catalog.Abilities[abilityOrb.abilityId];
+            var ability = this.catalog.AbilityTemplates[abilityOrb.GrantedAbilityId];
             var compatibility = SupportCompatibility.Evaluate(ability, support);
             if (!compatibility.IsCompatible)
             {
@@ -232,17 +233,17 @@ namespace Tactics.Runtime.Domain.Orbs
 
         public CompatibilityResult PreviewLink(string abilityOrbId, string supportOrbId)
         {
-            if (!this.catalog.AbilityOrbs.TryGetValue(abilityOrbId, out var abilityOrb))
+            if (!this.TryGetAbilityOrb(abilityOrbId, out var abilityOrb))
             {
                 return CompatibilityResult.Incompatible("Unknown Ability Orb.");
             }
 
-            if (!this.catalog.SupportOrbs.TryGetValue(supportOrbId, out var support))
+            if (!this.TryGetSupportOrb(supportOrbId, out var support))
             {
                 return CompatibilityResult.Incompatible("Unknown Support Orb.");
             }
 
-            return SupportCompatibility.Evaluate(this.catalog.Abilities[abilityOrb.abilityId], support);
+            return SupportCompatibility.Evaluate(this.catalog.AbilityTemplates[abilityOrb.GrantedAbilityId], support);
         }
 
         public ModifiedAbility Compose(string heroDefId, string abilityOrbId)
@@ -267,12 +268,12 @@ namespace Tactics.Runtime.Domain.Orbs
             return result;
         }
 
-        public List<AbilityDef> BuildAbilities(string heroDefId)
+        public List<Ability> BuildAbilities(string heroDefId)
         {
-            var abilities = new List<AbilityDef>();
+            var abilities = new List<Ability>();
             foreach (var modified in this.ComposeCharacter(heroDefId))
             {
-                abilities.Add(modified.Ability);
+                abilities.Add(modified.Runtime);
             }
 
             return abilities;
@@ -283,21 +284,21 @@ namespace Tactics.Runtime.Domain.Orbs
             Item abilityItem = this.FindAbilityItem(equipped.AbilityOrbId);
             string abilityId = abilityItem != null && !string.IsNullOrEmpty(abilityItem.GrantedAbilityId)
                 ? abilityItem.GrantedAbilityId
-                : this.catalog.AbilityOrbs[equipped.AbilityOrbId].abilityId;
-            var definition = this.catalog.Abilities[abilityId];
-            var supports = new List<SupportOrbDef>();
+                : this.catalog.ItemTemplates[equipped.AbilityOrbId].GrantedAbilityId;
+            var definition = this.catalog.AbilityTemplates[abilityId];
+            var supports = new List<IItemTemplate>();
             if (abilityItem != null)
             {
                 for (int i = 0; i < abilityItem.LinkedSupports.Count; i++)
                 {
-                    supports.Add(this.catalog.SupportOrbs[abilityItem.LinkedSupports[i].TemplateId]);
+                    supports.Add(this.catalog.ItemTemplates[abilityItem.LinkedSupports[i].TemplateId]);
                 }
             }
             else
             {
                 foreach (var supportId in equipped.SupportOrbIds)
                 {
-                    supports.Add(this.catalog.SupportOrbs[supportId]);
+                    supports.Add(this.catalog.ItemTemplates[supportId]);
                 }
             }
 
@@ -323,22 +324,34 @@ namespace Tactics.Runtime.Domain.Orbs
 
         private Item CreateAbilityItem(string abilityOrbId)
         {
-            if (this.catalog.ItemTemplates.TryGetValue(abilityOrbId, out IItemTemplate template))
-            {
-                return template.Create();
-            }
-
-            return ItemDefinition.FromAbilityOrb(this.catalog.AbilityOrbs[abilityOrbId]).Create();
+            return this.catalog.ItemTemplates[abilityOrbId].Create();
         }
 
         private Item CreateSupportItem(string supportOrbId)
         {
-            if (this.catalog.ItemTemplates.TryGetValue(supportOrbId, out IItemTemplate template))
+            return this.catalog.ItemTemplates[supportOrbId].Create();
+        }
+
+        private bool TryGetAbilityOrb(string abilityOrbId, out IItemTemplate orb)
+        {
+            if (this.catalog.ItemTemplates.TryGetValue(abilityOrbId, out orb) && orb.Kind == ItemKind.AbilityGrant)
             {
-                return template.Create();
+                return true;
             }
 
-            return ItemDefinition.FromSupportOrb(this.catalog.SupportOrbs[supportOrbId]).Create();
+            orb = null;
+            return false;
+        }
+
+        private bool TryGetSupportOrb(string supportOrbId, out IItemTemplate support)
+        {
+            if (this.catalog.ItemTemplates.TryGetValue(supportOrbId, out support) && support.Kind == ItemKind.SupportSocket)
+            {
+                return true;
+            }
+
+            support = null;
+            return false;
         }
     }
 }

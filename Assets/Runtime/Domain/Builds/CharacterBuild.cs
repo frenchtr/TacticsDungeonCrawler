@@ -1,6 +1,8 @@
 using System.Collections.Generic;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Passives;
 
 namespace Tactics.Runtime.Domain.Builds
 {
@@ -33,9 +35,9 @@ namespace Tactics.Runtime.Domain.Builds
         public List<StatContribution> Contributions { get; } = new List<StatContribution>();
         public List<string> EquipmentIds { get; } = new List<string>();
         public List<string> PassiveOrbIds { get; } = new List<string>();
-        public List<PassiveDef> Passives { get; } = new List<PassiveDef>();
-        public List<ModDef> AbilityPerks { get; } = new List<ModDef>();
-        public List<ItemDef> EquippedItems { get; } = new List<ItemDef>();
+        public List<IPassiveTemplate> Passives { get; } = new List<IPassiveTemplate>();
+        public List<IAbilityModifierTemplate> AbilityPerks { get; } = new List<IAbilityModifierTemplate>();
+        public List<IItemTemplate> EquippedItems { get; } = new List<IItemTemplate>();
         public List<ModifiedAbility> Abilities { get; } = new List<ModifiedAbility>();
         public float ControlledDamageMult { get; set; } = 1f;
         public float LowHealthDamageMult { get; set; } = 1f;

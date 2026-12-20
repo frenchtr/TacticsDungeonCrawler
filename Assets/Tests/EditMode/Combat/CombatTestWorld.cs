@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Application.Combat;
-using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Builds;
+using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Orbs;
 
 namespace Tactics.Tests.EditMode.Combat
@@ -34,12 +35,12 @@ namespace Tactics.Tests.EditMode.Combat
             this.Session.Build();
         }
 
-        public UnitState Hero(string defId)
+        public Actor Hero(string defId)
         {
             foreach (int uid in this.Session.HeroUids)
             {
-                var unit = this.Session.Units[uid];
-                if (unit.defId == defId)
+                Actor unit = this.Session.Units[uid];
+                if (unit.TemplateId == defId)
                 {
                     return unit;
                 }
@@ -48,12 +49,12 @@ namespace Tactics.Tests.EditMode.Combat
             return null;
         }
 
-        public UnitState Enemy(string defId)
+        public Actor Enemy(string defId)
         {
             foreach (int uid in this.Session.EnemyUids)
             {
-                var unit = this.Session.Units[uid];
-                if (unit.defId == defId)
+                Actor unit = this.Session.Units[uid];
+                if (unit.TemplateId == defId)
                 {
                     return unit;
                 }
@@ -62,13 +63,13 @@ namespace Tactics.Tests.EditMode.Combat
             return null;
         }
 
-        public List<UnitState> Enemies(string defId)
+        public List<Actor> Enemies(string defId)
         {
-            var list = new List<UnitState>();
+            var list = new List<Actor>();
             foreach (int uid in this.Session.EnemyUids)
             {
-                var unit = this.Session.Units[uid];
-                if (unit.defId == defId)
+                Actor unit = this.Session.Units[uid];
+                if (unit.TemplateId == defId)
                 {
                     list.Add(unit);
                 }
@@ -77,30 +78,29 @@ namespace Tactics.Tests.EditMode.Combat
             return list;
         }
 
-        public void Place(UnitState unit, HexCoord cell)
+        public void Place(Actor unit, HexCoord cell)
         {
-            this.Session.Board.Remove(unit.uid);
-            unit.cell = cell;
+            this.Session.Board.Remove(unit.Uid);
+            unit.SetCell(cell);
             this.Session.Board.Register(unit);
         }
 
-        public void Ready(UnitState unit)
+        public void Ready(Actor unit)
         {
-            unit.ap = unit.maxAp;
-            unit.movedThisTurn = 0;
-            unit.isDone = false;
-            unit.isRootedNow = false;
-            for (int i = 0; i < unit.cooldowns.Count; i++)
+            unit.SetActionPoints(unit.MaxAp);
+            unit.MovedThisTurn = 0;
+            unit.IsDone = false;
+            for (int i = 0; i < unit.Abilities.Count; i++)
             {
-                unit.cooldowns[i] = 0;
+                unit.Abilities[i].SetRemainingCooldown(0);
             }
         }
 
-        public int AbilityIndex(UnitState unit, string abilityId)
+        public int AbilityIndex(Actor unit, string abilityId)
         {
-            for (int i = 0; i < unit.abilities.Count; i++)
+            for (int i = 0; i < unit.Abilities.Count; i++)
             {
-                if (unit.abilities[i].id == abilityId)
+                if (unit.Abilities[i].TemplateId == abilityId)
                 {
                     return i;
                 }

@@ -1,6 +1,6 @@
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Encounters;
 
 namespace Tactics.Runtime.Domain.Effects
 {
@@ -9,16 +9,16 @@ namespace Tactics.Runtime.Domain.Effects
     /// </summary>
     public interface IEffectRuntime
     {
-        EncounterDef Encounter { get; }
+        Tactics.Runtime.Domain.Encounters.IEncounterTemplate Encounter { get; }
         GameCatalog Catalog { get; }
         CombatRandom Random { get; }
         PassiveResolver Passives { get; }
         GridBoard Board { get; }
 
-        void ApplyDamage(EffectDefinition definition, EffectContext context);
-        void ApplyHeal(EffectDefinition definition, EffectContext context);
-        void ApplyStatus(EffectDefinition definition, EffectContext context);
-        void ApplyTeleport(EffectDefinition definition, EffectContext context);
-        void ApplyGainAP(EffectDefinition definition, EffectContext context);
+        void ApplyDamage(IEffectTemplate definition, EffectContext context);
+        void ApplyHeal(IEffectTemplate definition, EffectContext context);
+        void ApplyStatus(IEffectTemplate definition, EffectContext context);
+        void ApplyTeleport(IEffectTemplate definition, EffectContext context);
+        void ApplyGainAP(IEffectTemplate definition, EffectContext context);
     }
 }

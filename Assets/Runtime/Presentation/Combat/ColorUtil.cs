@@ -1,4 +1,5 @@
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Combat;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Combat

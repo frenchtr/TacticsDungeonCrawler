@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Actors;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Entities;
 
 namespace Tactics.Runtime.Domain.Statuses
 {
@@ -53,30 +52,6 @@ namespace Tactics.Runtime.Domain.Statuses
             }
 
             return new EffectContext(resolvedSource, target, host, trigger, 1f);
-        }
-
-        public static EffectContext CreateUnitContext(UnitState source, UnitState target, Status host, EffectTrigger trigger)
-        {
-            UnitState resolvedSource = source ?? target;
-            if (resolvedSource == null)
-            {
-                throw new ArgumentNullException(nameof(source));
-            }
-
-            string hostName = host == null ? string.Empty : host.Name;
-            return EffectContext.ForUnits(
-                resolvedSource,
-                target,
-                host,
-                trigger,
-                1f,
-                null,
-                HexCoord.None,
-                false,
-                null,
-                0,
-                hostName,
-                null);
         }
     }
 }

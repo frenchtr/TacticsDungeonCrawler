@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Catalog;
 
 namespace Tactics.Runtime.Domain.Combat
 {
@@ -27,22 +27,12 @@ namespace Tactics.Runtime.Domain.Combat
             return AbilityComposition.CreateInnateDefend(catalog);
         }
 
-        public static AbilityDef CreateAttack(GameCatalog catalog, int range)
+        public static List<Ability> WithInnates(GameCatalog catalog, int attackRange, IEnumerable<Ability> granted)
         {
-            return CreateAttackAbility(catalog, range).ToAbilityDef();
-        }
-
-        public static AbilityDef CreateDefend(GameCatalog catalog)
-        {
-            return CreateDefendAbility(catalog).ToAbilityDef();
-        }
-
-        public static List<AbilityDef> WithInnates(GameCatalog catalog, int attackRange, IEnumerable<AbilityDef> granted)
-        {
-            var abilities = new List<AbilityDef>
+            var abilities = new List<Ability>
             {
-                CreateAttack(catalog, attackRange),
-                CreateDefend(catalog)
+                CreateAttackAbility(catalog, attackRange),
+                CreateDefendAbility(catalog)
             };
 
             if (granted == null)
@@ -50,9 +40,9 @@ namespace Tactics.Runtime.Domain.Combat
                 return abilities;
             }
 
-            foreach (var ability in granted)
+            foreach (Ability ability in granted)
             {
-                if (ability == null || IsInnate(ability.id))
+                if (ability == null || IsInnate(ability.TemplateId))
                 {
                     continue;
                 }

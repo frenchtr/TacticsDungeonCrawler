@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Actors;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Entities;
-using Tactics.Runtime.Domain.Templates;
 using Tactics.Tests.EditMode.Combat;
 
 namespace Tactics.Tests.EditMode.Effects
@@ -21,17 +21,17 @@ namespace Tactics.Tests.EditMode.Effects
             world.Place(warrior, new HexCoord(0, 0));
             world.Place(bruiser, new HexCoord(1, 0));
             world.Ready(warrior);
-            int hpBefore = bruiser.hp;
+            int hpBefore = bruiser.Hp;
             var resolver = CreateResolver(world);
-            var ability = world.Session.Catalog.Abilities["attack"];
-            var result = new AbilityResult { isOk = true, uid = warrior.uid, target = bruiser.cell };
+            Ability ability = world.Session.Catalog.AbilityTemplates["attack"].Create();
+            var result = new AbilityResult { isOk = true, uid = warrior.Uid, target = bruiser.Cell };
 
             // When
             resolver.Apply(warrior, ability, bruiser, result, 1f, null);
 
             // Then
-            Assert.Less(bruiser.hp, hpBefore);
-            Assert.IsTrue(result.logs.Exists(line => line.Contains("hits") && line.Contains(bruiser.displayName)));
+            Assert.Less(bruiser.Hp, hpBefore);
+            Assert.IsTrue(result.logs.Exists(line => line.Contains("hits") && line.Contains(bruiser.DisplayName)));
         }
 
         [Test]
@@ -44,17 +44,17 @@ namespace Tactics.Tests.EditMode.Effects
             world.Place(cleric, new HexCoord(0, 0));
             world.Place(warrior, new HexCoord(1, 0));
             world.Ready(cleric);
-            warrior.hp = 10;
+            warrior.SetHp(10);
             var resolver = CreateResolver(world);
-            var ability = world.Session.Catalog.Abilities["s2_heal"];
-            var result = new AbilityResult { isOk = true, uid = cleric.uid, target = warrior.cell };
+            Ability ability = world.Session.Catalog.AbilityTemplates["s2_heal"].Create();
+            var result = new AbilityResult { isOk = true, uid = cleric.Uid, target = warrior.Cell };
 
             // When
             resolver.Apply(cleric, ability, warrior, result, 1f, null);
 
             // Then
-            Assert.Greater(warrior.hp, 10);
-            Assert.IsTrue(result.logs.Exists(line => line.Contains("heals") && line.Contains(warrior.displayName)));
+            Assert.Greater(warrior.Hp, 10);
+            Assert.IsTrue(result.logs.Exists(line => line.Contains("heals") && line.Contains(warrior.DisplayName)));
         }
 
         [Test]
@@ -68,16 +68,16 @@ namespace Tactics.Tests.EditMode.Effects
             world.Place(skirmisher, new HexCoord(1, 0));
             world.Ready(rogue);
             var resolver = CreateResolver(world);
-            var effects = new List<EffectDef> { EffectDef.Status("root", 1) };
+            var effects = new List<IEffectTemplate> { CatalogEffectTemplate.Status("hamstring:root", "root", 1) };
             var result = new AbilityResult { isOk = true };
-            EffectContext context = EffectContext.ForUnits(
+            EffectContext context = EffectContext.ForActor(
                 rogue,
                 skirmisher,
-                world.Session.Catalog.Abilities["s2_hamstring"],
+                world.Session.Catalog.AbilityTemplates["s2_hamstring"],
                 EffectTrigger.OnAbilityHit,
                 1f,
                 result,
-                skirmisher.cell,
+                skirmisher.Cell,
                 true,
                 world.Session.Board,
                 0,
@@ -88,7 +88,7 @@ namespace Tactics.Tests.EditMode.Effects
             resolver.ApplyEffects(effects, context);
 
             // Then
-            Assert.IsTrue(world.Session.Encounter.statuses);
+            Assert.IsTrue(world.Session.Encounter.Statuses);
             Assert.IsTrue(skirmisher.HasStatus("root"));
             Assert.IsTrue(result.logs.Exists(line => line.Contains("applies") && line.Contains("Rooted")));
         }
@@ -101,16 +101,16 @@ namespace Tactics.Tests.EditMode.Effects
             var hero = world.Session.Units[world.Session.HeroUids[0]];
             var enemy = world.Session.Units[world.Session.EnemyUids[0]];
             var resolver = CreateResolver(world);
-            var effects = new List<EffectDef> { EffectDef.Status("guard", 1) };
+            var effects = new List<IEffectTemplate> { CatalogEffectTemplate.Status("defend:guard", "guard", 1) };
             var result = new AbilityResult { isOk = true };
-            EffectContext context = EffectContext.ForUnits(
+            EffectContext context = EffectContext.ForActor(
                 hero,
                 hero,
                 null,
                 EffectTrigger.OnAbilityHit,
                 1f,
                 result,
-                hero.cell,
+                hero.Cell,
                 true,
                 world.Session.Board,
                 0,
@@ -121,7 +121,7 @@ namespace Tactics.Tests.EditMode.Effects
             resolver.ApplyEffects(effects, context);
 
             // Then
-            Assert.IsFalse(world.Session.Encounter.statuses);
+            Assert.IsFalse(world.Session.Encounter.Statuses);
             Assert.IsFalse(hero.HasStatus("guard"));
             Assert.IsFalse(enemy.HasStatus("guard"));
         }
@@ -136,15 +136,15 @@ namespace Tactics.Tests.EditMode.Effects
             world.Ready(rogue);
             var destination = new HexCoord(0, 0);
             var resolver = CreateResolver(world);
-            var ability = world.Session.Catalog.Abilities["s2_step"];
-            var result = new AbilityResult { isOk = true, uid = rogue.uid, target = destination };
+            Ability ability = world.Session.Catalog.AbilityTemplates["s2_step"].Create();
+            var result = new AbilityResult { isOk = true, uid = rogue.Uid, target = destination };
 
             // When
             resolver.ApplyCastEffects(rogue, ability, destination, result, null);
 
             // Then
             Assert.IsTrue(result.hasTeleported);
-            Assert.AreEqual(destination, rogue.cell);
+            Assert.AreEqual(destination, rogue.Cell);
             Assert.IsTrue(result.logs.Exists(line => line.Contains("uses") && line.Contains("Shadowstep")));
         }
 
@@ -155,18 +155,18 @@ namespace Tactics.Tests.EditMode.Effects
             var world = new CombatTestWorld("slice2a");
             var warrior = world.Hero("brakka_s2");
             world.Ready(warrior);
-            warrior.ap = 1;
+            warrior.SetActionPoints(1);
             var resolver = CreateResolver(world);
-            var effects = new List<EffectDef> { EffectDef.GainAP(2) };
+            var effects = new List<IEffectTemplate> { CatalogEffectTemplate.GainAp("bloodlust:ap", 2) };
             var result = new AbilityResult { isOk = true };
-            EffectContext context = EffectContext.ForUnits(
+            EffectContext context = EffectContext.ForActor(
                 warrior,
                 warrior,
                 "bloodlust",
                 EffectTrigger.OnEnemyDefeated,
                 1f,
                 result,
-                warrior.cell,
+                warrior.Cell,
                 false,
                 world.Session.Board,
                 0,
@@ -177,7 +177,7 @@ namespace Tactics.Tests.EditMode.Effects
             resolver.ApplyEffects(effects, context);
 
             // Then
-            Assert.AreEqual(3, warrior.ap);
+            Assert.AreEqual(3, warrior.Ap);
             Assert.IsTrue(result.logs.Exists(line => line.Contains("gains 2 AP")));
         }
 
@@ -188,33 +188,33 @@ namespace Tactics.Tests.EditMode.Effects
             var world = new CombatTestWorld("slice4");
             var warrior = world.Hero("brakka_s4");
             world.Ready(warrior);
-            warrior.hp = 8;
+            warrior.SetHp(8);
             var resolver = CreateResolver(world);
-            var itemHost = world.Session.Catalog.Items["health_potion"];
-            var effects = new List<EffectDefinition>
+            var itemHost = world.Session.Catalog.ItemTemplates["health_potion"];
+            var effects = new List<IEffectTemplate>
             {
-                new EffectDefinition("health_potion:heal", EffectKind.Heal, 6, 6, 0, 0, StatKind.None, string.Empty)
+                CatalogEffectTemplate.Heal("health_potion:heal", 6, 6, StatKind.None)
             };
             var result = new AbilityResult { isOk = true };
-            EffectContext context = EffectContext.ForUnits(
+            EffectContext context = EffectContext.ForActor(
                 warrior,
                 warrior,
                 itemHost,
                 EffectTrigger.OnItemUse,
                 1f,
                 result,
-                warrior.cell,
+                warrior.Cell,
                 false,
                 world.Session.Board,
                 0,
-                itemHost.name,
+                itemHost.Name,
                 null);
 
             // When
             resolver.ApplyEffects(effects, context);
 
             // Then
-            Assert.Greater(warrior.hp, 8);
+            Assert.Greater(warrior.Hp, 8);
             Assert.IsTrue(result.logs.Exists(line => line.Contains("Health Potion") && line.Contains("heals")));
         }
 
@@ -227,30 +227,30 @@ namespace Tactics.Tests.EditMode.Effects
             var warrior = world.Hero("brakka_s2");
             world.Place(bruiser, new HexCoord(1, 0));
             world.Place(warrior, new HexCoord(0, 0));
-            int hpBefore = warrior.hp;
+            int hpBefore = warrior.Hp;
             var resolver = CreateResolver(world);
-            var statusHost = world.Session.Catalog.Statuses["burn"];
-            var effects = new List<EffectDef> { EffectDef.Dmg(3, 3, StatKind.None) };
+            var statusHost = world.Session.Catalog.StatusTemplates["burn"];
+            var effects = new List<IEffectTemplate> { CatalogEffectTemplate.Damage("burn:tick", 3, 3, StatKind.None) };
             var result = new AbilityResult { isOk = true };
-            EffectContext context = EffectContext.ForUnits(
+            EffectContext context = EffectContext.ForActor(
                 bruiser,
                 warrior,
                 statusHost,
                 EffectTrigger.OnStatusTick,
                 1f,
                 result,
-                warrior.cell,
+                warrior.Cell,
                 false,
                 world.Session.Board,
                 0,
-                statusHost.name,
+                statusHost.Name,
                 null);
 
             // When
             resolver.ApplyEffects(effects, context);
 
             // Then
-            Assert.Less(warrior.hp, hpBefore);
+            Assert.Less(warrior.Hp, hpBefore);
             Assert.IsTrue(result.logs.Exists(line => line.Contains("Burn") && line.Contains("hits")));
         }
 
@@ -264,15 +264,15 @@ namespace Tactics.Tests.EditMode.Effects
             target.SetHp(20);
             source.SetActionPoints(1);
             var resolver = new EffectResolver(
-                catalog.Encounters["slice2a"],
+                catalog.EncounterTemplates["slice2a"],
                 catalog,
                 new CombatRandom((min, max) => min));
             var result = new AbilityResult { isOk = true };
-            var damage = new EffectDefinition("actor:damage", EffectKind.Damage, 4, 4, 0, 0, StatKind.Str, string.Empty);
-            var heal = new EffectDefinition("actor:heal", EffectKind.Heal, 3, 3, 0, 0, StatKind.None, string.Empty);
-            var status = new EffectDefinition("actor:status", EffectKind.Status, 0, 0, 2, 0, StatKind.None, "root");
-            var teleport = new EffectDefinition("actor:teleport", EffectKind.Teleport, 0, 0, 0, 0, StatKind.None, string.Empty);
-            var gainAp = new EffectDefinition("actor:gainap", EffectKind.GainAP, 0, 0, 0, 2, StatKind.None, string.Empty);
+            IEffectTemplate damage = CatalogEffectTemplate.Damage("actor:damage", 4, 4, StatKind.Str);
+            IEffectTemplate heal = CatalogEffectTemplate.Heal("actor:heal", 3, 3, StatKind.None);
+            IEffectTemplate status = CatalogEffectTemplate.Status("actor:status", "root", 2);
+            IEffectTemplate teleport = CatalogEffectTemplate.Teleport("actor:teleport");
+            IEffectTemplate gainAp = CatalogEffectTemplate.GainAp("actor:gainap", 2);
             var destination = new HexCoord(2, 0);
 
             // When
@@ -286,8 +286,6 @@ namespace Tactics.Tests.EditMode.Effects
                 "Shadowstep",
                 EffectTrigger.OnAbilityHit,
                 1f,
-                null,
-                null,
                 result,
                 destination,
                 true,
@@ -319,12 +317,12 @@ namespace Tactics.Tests.EditMode.Effects
             int step = world.AbilityIndex(rogue, "s2_step");
 
             // When
-            var result = world.Session.Actions.Perform(rogue.uid, step, destination);
+            var result = world.Session.Actions.Perform(rogue.Uid, step, destination);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
             Assert.IsTrue(result.hasTeleported);
-            Assert.AreEqual(destination, rogue.cell);
+            Assert.AreEqual(destination, rogue.Cell);
             Assert.IsTrue(result.logs.Exists(line => line.Contains("uses") && line.Contains("Shadowstep")));
         }
 
@@ -345,7 +343,7 @@ namespace Tactics.Tests.EditMode.Effects
                 team,
                 cell,
                 new CombatRules(),
-                catalog.EncounterTemplates["slice2a"].Definition,
+                catalog.EncounterTemplates["slice2a"],
                 new CombatRandom((min, max) => min),
                 catalog);
         }

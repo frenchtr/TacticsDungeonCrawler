@@ -1,6 +1,6 @@
 using System;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Encounters;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content
@@ -32,45 +32,38 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private EncounterSpawnData[] enemies;
 
         public string Id => this.id;
-        public EncounterDefinition Definition => this.CreateDefinition();
+        public string Name => this.displayName;
+        public string Type => this.type;
+        public int Radius => this.radius;
+        public bool Blocks => this.blocks;
+        public bool Statuses => this.statuses;
+        public bool Supports => this.supports;
+        public bool Passives => this.passives;
+        public bool Equipment => this.equipment;
+        public bool Telegraphs => this.telegraphs;
+        public bool Orbs => this.orbs;
+        public bool Builds => this.builds;
+        public HexCoord[] Rocks => CopyRocks(this.rocks);
+        public IEncounterSpawn[] Heroes => CopySpawns(this.heroes);
+        public IEncounterSpawn[] Enemies => CopySpawns(this.enemies);
 
-        public EncounterDefinition CreateDefinition()
+        public void SetData(IEncounterTemplate template)
         {
-            return new EncounterDefinition(
-                this.id,
-                this.displayName,
-                this.type,
-                this.radius,
-                this.blocks,
-                this.statuses,
-                this.supports,
-                this.passives,
-                this.equipment,
-                this.telegraphs,
-                this.orbs,
-                this.builds,
-                CopyRocks(this.rocks),
-                CopySpawns(this.heroes),
-                CopySpawns(this.enemies));
-        }
-
-        public void SetData(EncounterDefinition definition)
-        {
-            this.id = definition.Id;
-            this.displayName = definition.Name;
-            this.type = definition.Type;
-            this.radius = definition.Radius;
-            this.blocks = definition.Blocks;
-            this.statuses = definition.Statuses;
-            this.supports = definition.Supports;
-            this.passives = definition.Passives;
-            this.equipment = definition.Equipment;
-            this.telegraphs = definition.Telegraphs;
-            this.orbs = definition.Orbs;
-            this.builds = definition.Builds;
-            this.rocks = CopyRocks(definition.Rocks);
-            this.heroes = CopySpawns(definition.Heroes);
-            this.enemies = CopySpawns(definition.Enemies);
+            this.id = template.Id;
+            this.displayName = template.Name;
+            this.type = template.Type;
+            this.radius = template.Radius;
+            this.blocks = template.Blocks;
+            this.statuses = template.Statuses;
+            this.supports = template.Supports;
+            this.passives = template.Passives;
+            this.equipment = template.Equipment;
+            this.telegraphs = template.Telegraphs;
+            this.orbs = template.Orbs;
+            this.builds = template.Builds;
+            this.rocks = CopyRocks(template.Rocks);
+            this.heroes = CopySpawns(template.Heroes);
+            this.enemies = CopySpawns(template.Enemies);
         }
 
         private static HexCoord[] CopyRocks(HexCoordData[] source)
@@ -105,26 +98,23 @@ namespace Tactics.Runtime.Presentation.Content
             return copy;
         }
 
-        private static EncounterSpawnDefinition[] CopySpawns(EncounterSpawnData[] source)
+        private static IEncounterSpawn[] CopySpawns(EncounterSpawnData[] source)
         {
             if (source == null || source.Length == 0)
             {
-                return Array.Empty<EncounterSpawnDefinition>();
+                return Array.Empty<IEncounterSpawn>();
             }
 
-            var copy = new EncounterSpawnDefinition[source.Length];
+            var copy = new IEncounterSpawn[source.Length];
             for (int i = 0; i < source.Length; i++)
             {
-                EncounterSpawnData spawn = source[i];
-                copy[i] = spawn == null
-                    ? new EncounterSpawnDefinition(string.Empty, 0, 0)
-                    : new EncounterSpawnDefinition(spawn.ActorId, spawn.X, spawn.Z);
+                copy[i] = source[i] ?? new EncounterSpawnData(string.Empty, 0, 0);
             }
 
             return copy;
         }
 
-        private static EncounterSpawnData[] CopySpawns(EncounterSpawnDefinition[] source)
+        private static EncounterSpawnData[] CopySpawns(IEncounterSpawn[] source)
         {
             if (source == null || source.Length == 0)
             {
@@ -134,7 +124,7 @@ namespace Tactics.Runtime.Presentation.Content
             var copy = new EncounterSpawnData[source.Length];
             for (int i = 0; i < source.Length; i++)
             {
-                EncounterSpawnDefinition spawn = source[i];
+                IEncounterSpawn spawn = source[i];
                 copy[i] = spawn == null
                     ? new EncounterSpawnData(string.Empty, 0, 0)
                     : new EncounterSpawnData(spawn.ActorId, spawn.X, spawn.Z);

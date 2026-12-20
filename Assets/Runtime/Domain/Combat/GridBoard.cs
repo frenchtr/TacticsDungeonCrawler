@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
-using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Actors;
 
 namespace Tactics.Runtime.Domain.Combat
 {
@@ -10,10 +11,10 @@ namespace Tactics.Runtime.Domain.Combat
         public readonly int moveCost;
         private readonly HashSet<HexCoord> rocks = new HashSet<HexCoord>();
         private readonly Dictionary<HexCoord, int> occ = new Dictionary<HexCoord, int>();
-        private readonly Dictionary<int, UnitState> units;
+        private readonly Dictionary<int, Actor> units;
         private readonly CombatRules rules;
 
-        public GridBoard(int radius, CombatRules rules, Dictionary<int, UnitState> units)
+        public GridBoard(int radius, CombatRules rules, Dictionary<int, Actor> units)
         {
             this.radius = radius;
             this.rules = rules;
@@ -26,16 +27,16 @@ namespace Tactics.Runtime.Domain.Combat
             this.rocks.Add(c);
         }
 
-        public void Register(UnitState c)
+        public void Register(Actor c)
         {
-            this.occ[c.cell] = c.uid;
+            this.occ[c.Cell] = c.Uid;
         }
 
         public void Remove(int uid)
         {
-            if (this.units.TryGetValue(uid, out var c) && this.occ.TryGetValue(c.cell, out var o) && o == uid)
+            if (this.units.TryGetValue(uid, out var c) && this.occ.TryGetValue(c.Cell, out var o) && o == uid)
             {
-                this.occ.Remove(c.cell);
+                this.occ.Remove(c.Cell);
             }
         }
 
@@ -61,12 +62,12 @@ namespace Tactics.Runtime.Domain.Combat
 
         public int MaxSteps(int uid)
         {
-            if (!this.units.TryGetValue(uid, out var c) || !c.isAlive || c.isRootedNow)
+            if (!this.units.TryGetValue(uid, out var c) || !c.IsAlive || c.IsRootedNow)
             {
                 return 0;
             }
 
-            return CombatMath.Max(0, CombatMath.Min(c.ap / this.moveCost, c.moveRange - c.movedThisTurn));
+            return CombatMath.Max(0, CombatMath.Min(c.Ap / this.moveCost, c.MoveRange - c.MovedThisTurn));
         }
 
         private Dictionary<HexCoord, int> Bfs(HexCoord s, int steps, out Dictionary<HexCoord, HexCoord> prev)
@@ -111,7 +112,7 @@ namespace Tactics.Runtime.Domain.Combat
                 steps = this.MaxSteps(uid);
             }
 
-            return this.Bfs(c.cell, steps, out _);
+            return this.Bfs(c.Cell, steps, out _);
         }
 
         public int PathLength(int uid, HexCoord t)
@@ -121,7 +122,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return -1;
             }
 
-            var d = this.Bfs(c.cell, this.MaxSteps(uid), out _);
+            var d = this.Bfs(c.Cell, this.MaxSteps(uid), out _);
             return d.TryGetValue(t, out var v) ? v : -1;
         }
 
@@ -133,7 +134,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return path;
             }
 
-            var d = this.Bfs(this.units[uid].cell, this.MaxSteps(uid), out var prev);
+            var d = this.Bfs(this.units[uid].Cell, this.MaxSteps(uid), out var prev);
             if (!d.ContainsKey(t))
             {
                 return path;
@@ -158,8 +159,8 @@ namespace Tactics.Runtime.Domain.Combat
             }
 
             var c = this.units[uid];
-            this.occ.Remove(c.cell);
-            c.cell = t;
+            this.occ.Remove(c.Cell);
+            c.SetCell(t);
             this.occ[t] = uid;
             return path;
         }
@@ -171,8 +172,8 @@ namespace Tactics.Runtime.Domain.Combat
                 return false;
             }
 
-            this.occ.Remove(c.cell);
-            c.cell = t;
+            this.occ.Remove(c.Cell);
+            c.SetCell(t);
             this.occ[t] = uid;
             return true;
         }
@@ -190,14 +191,14 @@ namespace Tactics.Runtime.Domain.Combat
             return true;
         }
 
-        public string ReasonFrom(UnitState c, AbilityDef sp, HexCoord from, HexCoord t)
+        public string ReasonFrom(Actor c, Ability sp, HexCoord from, HexCoord t)
         {
             if (c == null || sp == null)
             {
                 return "No such action";
             }
 
-            if (sp.target == TargetKind.Self)
+            if (sp.Target == TargetKind.Self)
             {
                 return "";
             }
@@ -207,24 +208,24 @@ namespace Tactics.Runtime.Domain.Combat
                 return "Off the board";
             }
 
-            if (Hex.Distance(from, t) > sp.range)
+            if (Hex.Distance(from, t) > sp.Range)
             {
                 return "Out of range";
             }
 
             int o = this.Occupant(t);
             this.units.TryGetValue(o, out var tc);
-            if (sp.target == TargetKind.Enemy && (tc == null || !tc.isAlive || tc.team == c.team))
+            if (sp.Target == TargetKind.Enemy && (tc == null || !tc.IsAlive || tc.Team == c.Team))
             {
                 return "Pick an enemy";
             }
 
-            if (sp.target == TargetKind.Ally && (tc == null || !tc.isAlive || tc.team != c.team))
+            if (sp.Target == TargetKind.Ally && (tc == null || !tc.IsAlive || tc.Team != c.Team))
             {
                 return "Pick an ally";
             }
 
-            if (sp.target == TargetKind.Tile && (this.IsRock(t) || (o > 0 && o != c.uid)))
+            if (sp.Target == TargetKind.Tile && (this.IsRock(t) || (o > 0 && o != c.Uid)))
             {
                 return "Tile is blocked";
             }
@@ -237,20 +238,20 @@ namespace Tactics.Runtime.Domain.Combat
             return "";
         }
 
-        public void Cells(UnitState c, AbilityDef sp, HashSet<HexCoord> range, HashSet<HexCoord> valid)
+        public void Cells(Actor c, Ability sp, HashSet<HexCoord> range, HashSet<HexCoord> valid)
         {
             if (c == null || sp == null)
             {
                 return;
             }
 
-            if (sp.target == TargetKind.Self)
+            if (sp.Target == TargetKind.Self)
             {
-                if (sp.aoe > 0)
+                if (sp.AreaRadius > 0)
                 {
                     foreach (var p in Hex.MapCells(this.radius))
                     {
-                        if (Hex.Distance(c.cell, p) <= sp.aoe)
+                        if (Hex.Distance(c.Cell, p) <= sp.AreaRadius)
                         {
                             range.Add(p);
                             valid.Add(p);
@@ -263,33 +264,30 @@ namespace Tactics.Runtime.Domain.Combat
 
             foreach (var p in Hex.MapCells(this.radius))
             {
-                if (Hex.Distance(c.cell, p) > sp.range)
+                if (Hex.Distance(c.Cell, p) > sp.Range)
                 {
                     continue;
                 }
 
                 range.Add(p);
-                if (this.ReasonFrom(c, sp, c.cell, p) == "")
+                if (this.ReasonFrom(c, sp, c.Cell, p) == "")
                 {
                     valid.Add(p);
                 }
             }
         }
 
-        public List<int> Affected(UnitState c, AbilityDef sp, HexCoord t)
+        public List<int> Affected(Actor c, Ability sp, HexCoord t)
         {
             if (c == null)
             {
                 return new List<int>();
             }
 
-            return this.AffectedFrom(c, sp, c.cell, t);
+            return this.AffectedFrom(c, sp, c.Cell, t);
         }
 
-        /// <summary>
-        /// Resolves ability hits from a hypothetical origin without writing the live actor cell.
-        /// </summary>
-        public List<int> AffectedFrom(UnitState c, AbilityDef sp, HexCoord origin, HexCoord t)
+        public List<int> AffectedFrom(Actor c, Ability sp, HexCoord origin, HexCoord t)
         {
             var list = new List<int>();
             if (c == null || sp == null)
@@ -297,49 +295,49 @@ namespace Tactics.Runtime.Domain.Combat
                 return list;
             }
 
-            if (sp.areaShape == AreaShape.Line)
+            if (sp.AreaShape == AreaShape.Line)
             {
                 var line = Hex.Line(origin, t);
-                foreach (var o in this.units.Values.OrderBy(o => o.uid))
+                foreach (var o in this.units.Values.OrderBy(o => o.Uid))
                 {
-                    if (!o.isAlive || o.cell == origin || !line.Contains(o.cell))
+                    if (!o.IsAlive || o.Cell == origin || !line.Contains(o.Cell))
                     {
                         continue;
                     }
 
-                    bool isHostile = o.team != c.team;
-                    if ((sp.affects == AffectsKind.Enemy && isHostile) || (sp.affects == AffectsKind.Ally && !isHostile) || sp.affects == AffectsKind.None)
+                    bool isHostile = o.Team != c.Team;
+                    if ((sp.Affects == AffectsKind.Enemy && isHostile) || (sp.Affects == AffectsKind.Ally && !isHostile) || sp.Affects == AffectsKind.None)
                     {
-                        list.Add(o.uid);
+                        list.Add(o.Uid);
                     }
                 }
 
                 return list;
             }
 
-            if (sp.aoe > 0)
+            if (sp.AreaRadius > 0)
             {
-                var center = sp.target == TargetKind.Self ? origin : t;
-                foreach (var o in this.units.Values.OrderBy(o => o.uid))
+                var center = sp.Target == TargetKind.Self ? origin : t;
+                foreach (var o in this.units.Values.OrderBy(o => o.Uid))
                 {
-                    if (!o.isAlive || Hex.Distance(o.cell, center) > sp.aoe)
+                    if (!o.IsAlive || Hex.Distance(o.Cell, center) > sp.AreaRadius)
                     {
                         continue;
                     }
 
-                    bool isHostile = o.team != c.team;
-                    if ((sp.affects == AffectsKind.Enemy && isHostile) || (sp.affects == AffectsKind.Ally && !isHostile))
+                    bool isHostile = o.Team != c.Team;
+                    if ((sp.Affects == AffectsKind.Enemy && isHostile) || (sp.Affects == AffectsKind.Ally && !isHostile))
                     {
-                        list.Add(o.uid);
+                        list.Add(o.Uid);
                     }
                 }
 
                 return list;
             }
 
-            if (sp.target == TargetKind.Self)
+            if (sp.Target == TargetKind.Self)
             {
-                list.Add(c.uid);
+                list.Add(c.Uid);
                 return list;
             }
 
@@ -351,12 +349,12 @@ namespace Tactics.Runtime.Domain.Combat
 
             list.Add(first);
             var tgt = this.units[first];
-            if (sp.projectiles > 1)
+            if (sp.Projectiles > 1)
             {
                 var others = this.units.Values
-                    .Where(o => o.isAlive && o.uid != first && o.team == tgt.team && Hex.Distance(o.cell, tgt.cell) <= 3)
-                    .OrderBy(o => Hex.Distance(o.cell, tgt.cell)).Select(o => o.uid).ToList();
-                for (int n = 0; n < sp.projectiles - 1; n++)
+                    .Where(o => o.IsAlive && o.Uid != first && o.Team == tgt.Team && Hex.Distance(o.Cell, tgt.Cell) <= 3)
+                    .OrderBy(o => Hex.Distance(o.Cell, tgt.Cell)).Select(o => o.Uid).ToList();
+                for (int n = 0; n < sp.Projectiles - 1; n++)
                 {
                     list.Add(n < others.Count ? others[n] : first);
                 }

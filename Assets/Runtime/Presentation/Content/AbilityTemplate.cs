@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Entities;
-using Tactics.Runtime.Domain.Templates;
+using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Effects;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Content
@@ -36,70 +35,94 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private EffectTemplate[] effects;
 
         public string Id => this.id;
-        public Sprite Icon => this.icon;
-        public AbilityDefinition Definition => this.CreateDefinition();
+        public string Name => this.displayName;
+        public string Icon => this.iconId;
+        public string Description => this.description;
+        public int ActionPoints => this.actionPoints;
+        public int Range => this.range;
+        public int AreaRadius => this.areaRadius;
+        public int Cooldown => this.cooldown;
+        public TargetKind Target => this.target;
+        public AffectsKind Affects => this.affects;
+        public AreaShape AreaShape => this.areaShape;
+        public bool IsTelegraphed => this.isTelegraphed;
+        public string[] Tags => this.tags ?? Array.Empty<string>();
+        public IReadOnlyList<IEffectTemplate> Effects => this.CopyEffects();
+        public int Projectiles => this.projectiles < 1 ? 1 : this.projectiles;
+        public int Casts => this.casts < 1 ? 1 : this.casts;
+        public int DurationBonus => this.durationBonus;
+        public float DamageMultiplier => this.damageMultiplier;
 
-        public Ability Create()
+        Sprite IAbilityPresentation.Icon => this.icon;
+
+        public bool HasTag(string tag)
         {
-            return this.CreateDefinition().Create();
+            return this.Tags != null && Array.IndexOf(this.Tags, tag) >= 0;
         }
 
-        public AbilityDefinition CreateDefinition()
+        public bool Matches(string[] required)
         {
-            var copied = new List<EffectDefinition>();
-            if (this.effects != null)
+            if (required == null)
             {
-                for (int i = 0; i < this.effects.Length; i++)
+                return true;
+            }
+
+            for (int i = 0; i < required.Length; i++)
+            {
+                if (this.HasTag(required[i]))
                 {
-                    if (this.effects[i] != null)
-                    {
-                        copied.Add(this.effects[i].CreateDefinition());
-                    }
+                    return true;
                 }
             }
 
-            return new AbilityDefinition(
-                this.id,
-                this.displayName,
-                this.iconId,
-                this.description,
-                this.actionPoints,
-                this.range,
-                this.areaRadius,
-                this.cooldown,
-                this.target,
-                this.affects,
-                this.areaShape,
-                this.isTelegraphed,
-                Copy(this.tags),
-                copied,
-                this.projectiles,
-                this.casts,
-                this.durationBonus,
-                this.damageMultiplier);
+            return false;
         }
 
-        public void SetData(AbilityDefinition definition, EffectTemplate[] effectAssets, Sprite iconSprite)
+        public Ability Create()
         {
-            this.id = definition.Id;
-            this.displayName = definition.Name;
-            this.iconId = definition.Icon;
-            this.description = definition.Description;
-            this.actionPoints = definition.ActionPoints;
-            this.range = definition.Range;
-            this.areaRadius = definition.AreaRadius;
-            this.cooldown = definition.Cooldown;
-            this.target = definition.Target;
-            this.affects = definition.Affects;
-            this.areaShape = definition.AreaShape;
-            this.isTelegraphed = definition.IsTelegraphed;
-            this.tags = Copy(definition.Tags);
+            return Ability.FromTemplate(this);
+        }
+
+        public void SetData(IAbilityTemplate template, EffectTemplate[] effectAssets, Sprite iconSprite)
+        {
+            this.id = template.Id;
+            this.displayName = template.Name;
+            this.iconId = template.Icon;
+            this.description = template.Description;
+            this.actionPoints = template.ActionPoints;
+            this.range = template.Range;
+            this.areaRadius = template.AreaRadius;
+            this.cooldown = template.Cooldown;
+            this.target = template.Target;
+            this.affects = template.Affects;
+            this.areaShape = template.AreaShape;
+            this.isTelegraphed = template.IsTelegraphed;
+            this.tags = Copy(template.Tags);
             this.effects = effectAssets ?? Array.Empty<EffectTemplate>();
-            this.projectiles = definition.Projectiles;
-            this.casts = definition.Casts;
-            this.durationBonus = definition.DurationBonus;
-            this.damageMultiplier = definition.DamageMultiplier;
+            this.projectiles = template.Projectiles;
+            this.casts = template.Casts;
+            this.durationBonus = template.DurationBonus;
+            this.damageMultiplier = template.DamageMultiplier;
             this.icon = iconSprite;
+        }
+
+        private IReadOnlyList<IEffectTemplate> CopyEffects()
+        {
+            if (this.effects == null || this.effects.Length == 0)
+            {
+                return Array.Empty<IEffectTemplate>();
+            }
+
+            var copy = new List<IEffectTemplate>();
+            for (int i = 0; i < this.effects.Length; i++)
+            {
+                if (this.effects[i] != null)
+                {
+                    copy.Add(this.effects[i]);
+                }
+            }
+
+            return copy;
         }
 
         private static string[] Copy(string[] source)

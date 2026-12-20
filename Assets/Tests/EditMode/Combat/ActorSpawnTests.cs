@@ -1,8 +1,8 @@
 using NUnit.Framework;
 using Tactics.Runtime.Domain.AI;
+using Tactics.Runtime.Domain.Builds;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Data;
-using Tactics.Runtime.Domain.Entities;
 
 namespace Tactics.Tests.EditMode.Combat
 {
@@ -19,16 +19,14 @@ namespace Tactics.Tests.EditMode.Combat
             var bruiser = world.Enemy("bruiser");
 
             // Then
-            Assert.IsNotNull(warrior.Runtime);
-            Assert.IsNotNull(bruiser.Runtime);
-            Assert.AreEqual("brakka_s2", warrior.Runtime.TemplateId);
-            Assert.AreEqual("bruiser", bruiser.Runtime.TemplateId);
-            Assert.AreEqual(warrior.uid, warrior.Runtime.Uid);
-            Assert.AreEqual(warrior.cell, warrior.Runtime.Cell);
-            Assert.AreSame(warrior.Runtime, world.Session.Actors[warrior.uid]);
-            Assert.AreSame(bruiser.Runtime, world.Session.Actors[bruiser.uid]);
-            Assert.AreEqual("attack", warrior.abilities[0].id);
-            Assert.AreEqual("defend", warrior.abilities[1].id);
+            Assert.IsNotNull(warrior);
+            Assert.IsNotNull(bruiser);
+            Assert.AreEqual("brakka_s2", warrior.TemplateId);
+            Assert.AreEqual("bruiser", bruiser.TemplateId);
+            Assert.AreSame(warrior, world.Session.Actors[warrior.Uid]);
+            Assert.AreSame(bruiser, world.Session.Actors[bruiser.Uid]);
+            Assert.AreEqual("attack", warrior.Abilities[0].TemplateId);
+            Assert.AreEqual("defend", warrior.Abilities[1].TemplateId);
         }
 
         [Test]
@@ -38,13 +36,13 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
             var world = new CombatTestWorld("prototype", catalog, null);
             var cleric = world.Hero("iona");
-            int expectedCon = catalog.Heroes["iona"].con + catalog.Items["chain_vest"].con;
+            int expectedCon = catalog.ActorTemplates["iona"].Con + catalog.ItemTemplates["chain_vest"].Con;
             int expectedHp = CombatRules.RoundHalfUp((12 + expectedCon * 4) * new CombatRules().heroHealthScale);
 
             // Then
-            Assert.AreEqual(expectedCon, cleric.con);
-            Assert.AreEqual(expectedHp, cleric.maxHp);
-            Assert.AreEqual("iona", cleric.Runtime.TemplateId);
+            Assert.AreEqual(expectedCon, cleric.Con);
+            Assert.AreEqual(expectedHp, cleric.MaxHp);
+            Assert.AreEqual("iona", cleric.TemplateId);
         }
 
         [Test]
@@ -63,15 +61,15 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(world.Enemies("skirmisher")[1], new HexCoord(3, 2));
             world.Place(world.Enemy("bruiser"), new HexCoord(3, -2));
             world.Ready(skirmisher);
-            HexCoord liveCell = skirmisher.cell;
+            HexCoord liveCell = skirmisher.Cell;
             var planner = new EnemyPlanner(world.Session.Board, world.Session.Actions, world.Session.Units);
 
             // When
-            var plan = planner.MakePlan(skirmisher.uid);
+            var plan = planner.MakePlan(skirmisher.Uid);
 
             // Then
             Assert.IsNotNull(plan);
-            Assert.AreEqual(liveCell, skirmisher.cell);
+            Assert.AreEqual(liveCell, skirmisher.Cell);
         }
 
         [Test]
@@ -80,15 +78,15 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("prototype");
             var cleric = world.Hero("iona");
-            cleric.hp = cleric.maxHp - 5;
-            int before = cleric.hp;
+            cleric.SetHp(cleric.MaxHp - 5);
+            int before = cleric.Hp;
 
             // When
             bool began = cleric.BeginTurn(true);
 
             // Then
             Assert.IsTrue(began);
-            Assert.AreEqual(before + 2, cleric.hp);
+            Assert.AreEqual(before + 2, cleric.Hp);
         }
 
         [Test]
@@ -101,17 +99,17 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(warrior, new HexCoord(-2, 2));
             world.Place(grunt, new HexCoord(-1, 1));
             world.Ready(warrior);
-            grunt.hp = 1;
+            grunt.SetHp(1);
             int attack = world.AbilityIndex(warrior, "attack");
-            int apBefore = warrior.ap;
+            int apBefore = warrior.Ap;
 
             // When
-            var result = world.Session.Actions.Perform(warrior.uid, attack, grunt.cell);
+            var result = world.Session.Actions.Perform(warrior.Uid, attack, grunt.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
-            Assert.IsFalse(grunt.isAlive);
-            Assert.AreEqual(apBefore - 2 + 2, warrior.ap);
+            Assert.IsFalse(grunt.IsAlive);
+            Assert.AreEqual(apBefore - 2 + 2, warrior.Ap);
             Assert.IsTrue(result.logs.Exists(line => line.Contains("Bloodlust")));
         }
 
@@ -120,18 +118,18 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Tactics.Runtime.Domain.Builds.PartyLoadout.CreateSandbox(catalog);
+            var loadout = PartyLoadout.CreateSandbox(catalog);
 
             // When
             var world = new CombatTestWorld("slice4", catalog, loadout.Orbs, loadout);
             var warrior = world.Hero("brakka_s4");
 
             // Then
-            Assert.IsNotNull(warrior.Runtime);
-            Assert.AreEqual("brakka_s4", warrior.Runtime.TemplateId);
-            Assert.Greater(warrior.abilities.Count, 2);
-            Assert.AreEqual("attack", warrior.abilities[0].id);
-            Assert.AreEqual("defend", warrior.abilities[1].id);
+            Assert.IsNotNull(warrior);
+            Assert.AreEqual("brakka_s4", warrior.TemplateId);
+            Assert.Greater(warrior.Abilities.Count, 2);
+            Assert.AreEqual("attack", warrior.Abilities[0].TemplateId);
+            Assert.AreEqual("defend", warrior.Abilities[1].TemplateId);
         }
     }
 }
