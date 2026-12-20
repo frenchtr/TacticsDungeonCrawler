@@ -70,7 +70,7 @@ jobs:
 
       - name: Run EditMode tests
         run: >
-          unity test
+          unity test .
           --mode EditMode
           --report-format junit
           --output test-results-editmode.xml
@@ -115,7 +115,7 @@ jobs:
 
       - name: Run PlayMode tests
         run: >
-          unity test
+          unity test .
           --mode PlayMode
           --report-format junit
           --output test-results-playmode.xml
