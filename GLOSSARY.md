@@ -17,27 +17,27 @@ _Avoid_: Hero, player character, party member
 ### Items
 
 **Item**:
-Anything the party can hold, assign, or use. **Equipment** is a kind of **Item**.
+Anything the party can hold, assign, equip, or use. **Equipment**, **Consumable**, and Orbs are kinds of **Item**.
 _Avoid_: Loot, gear, pickup
 
 **Equipment**:
-A kind of **Item** that can be equipped. Being usable or consumed does not decide whether an **Item** is **Equipment**.
+A weapon, armor, or accessory **Item**. Being usable does not decide whether an **Item** is **Equipment**.
 _Avoid_: Gear, wearable
 
 **Consumable**:
-An **Item** that is used up when used. A **Consumable** is not **Equipment**.
+An **Item** that is spent when used. A **Consumable** is not **Equipment**.
 _Avoid_: Potion, usable item
 
 **Ability Orb**:
-An equippable **Item** that grants an **Ability** when assigned.
+An **Item** that grants an **Ability** when assigned.
 _Avoid_: Skill gem, ability item
 
 **Support Orb**:
-An equippable **Item** that modifies an **Ability** when linked to an **Ability Orb**.
+An **Item** that modifies an **Ability** when linked to an **Ability Orb**.
 _Avoid_: Support gem, modifier item
 
 **Passive Orb**:
-An equippable **Item** that grants an always-on rule when assigned. The **Item** and the rule it grants are separate concepts.
+An **Item** that grants an always-on rule when assigned. The **Item** and the rule it grants are separate concepts.
 _Avoid_: Passive item
 
 ### Combat
