@@ -18,5 +18,6 @@ namespace Tactics.Runtime.Domain.Data
         public bool absorbsDamage;
         public bool grantsStealth;
         public bool modifiesOutgoingDamage;
+        public bool appliesDefensiveArmorBonus;
     }
 }

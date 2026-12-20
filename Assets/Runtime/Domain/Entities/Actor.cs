@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Snapshots;
+using Tactics.Runtime.Domain.Statuses;
 using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Entities
@@ -15,6 +16,7 @@ namespace Tactics.Runtime.Domain.Entities
         private readonly List<Ability> abilities = new List<Ability>();
         private readonly List<Item> items = new List<Item>();
         private readonly List<Status> statuses = new List<Status>();
+        private readonly StatusRuntime statusRuntime = new StatusRuntime();
 
         public int Uid { get; }
         public string TemplateId { get; }
@@ -159,7 +161,55 @@ namespace Tactics.Runtime.Domain.Entities
                 throw new ArgumentNullException(nameof(status));
             }
 
+            Status existing = this.statusRuntime.Find(this.statuses, status.TemplateId);
+            if (existing != null)
+            {
+                existing.Refresh(status.Duration, status.Amount, status.SourceUid);
+                return;
+            }
+
             this.statuses.Add(status);
+        }
+
+        public Status ApplyStatus(StatusDefinition definition, int duration, int amount, int sourceUid)
+        {
+            return this.ApplyStatus(definition, duration, amount, sourceUid, null, null);
+        }
+
+        public Status ApplyStatus(
+            StatusDefinition definition,
+            int duration,
+            int amount,
+            int sourceUid,
+            Actor source,
+            EffectResolver resolver)
+        {
+            Status applied = this.statusRuntime.Apply(this.statuses, definition, duration, amount, sourceUid);
+            this.statusRuntime.InvokeApplyEffects(applied, source, this, resolver);
+            return applied;
+        }
+
+        public bool HasStatus(string templateId)
+        {
+            return this.statusRuntime.Find(this.statuses, templateId) != null;
+        }
+
+        public StatusControlFlags ReadStatusFlags()
+        {
+            return this.statusRuntime.ReadFlags(this.statuses);
+        }
+
+        public StatusTickResult TickStatuses(
+            Actor source,
+            EffectResolver resolver,
+            System.Action<Status, int> applyCompatibilityTickDamage)
+        {
+            return this.statusRuntime.Tick(this.statuses, this, source, resolver, applyCompatibilityTickDamage);
+        }
+
+        public void RemoveStatuses(System.Func<Status, bool> predicate)
+        {
+            this.statusRuntime.RemoveWhere(this.statuses, predicate);
         }
 
         public ActorSnapshot CreateSnapshot()

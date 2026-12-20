@@ -85,7 +85,8 @@ namespace Tactics.Runtime.Domain.Catalog
                 forcesTarget = definition.ForcesTarget,
                 absorbsDamage = definition.AbsorbsDamage,
                 grantsStealth = definition.GrantsStealth,
-                modifiesOutgoingDamage = definition.ModifiesOutgoingDamage
+                modifiesOutgoingDamage = definition.ModifiesOutgoingDamage,
+                appliesDefensiveArmorBonus = definition.AppliesDefensiveArmorBonus
             };
         }
 

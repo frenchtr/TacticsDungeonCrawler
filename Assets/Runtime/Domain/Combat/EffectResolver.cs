@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Effects;
 
 namespace Tactics.Runtime.Domain.Combat
 {
@@ -57,6 +59,32 @@ namespace Tactics.Runtime.Domain.Combat
                     case EffectKind.Status:
                         this.ApplyStatus(source, ability, target, effect, result);
                         break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Runs a host-owned shared effect list. Status apply and tick use this path.
+        /// Compatibility: if a later effect-runtime expansion replaces this method, hosts still call IEffect.
+        /// </summary>
+        public void ApplyEffects(IReadOnlyList<IEffect> effects, EffectContext context)
+        {
+            if (effects == null || effects.Count == 0)
+            {
+                return;
+            }
+
+            if (context == null)
+            {
+                throw new ArgumentNullException(nameof(context));
+            }
+
+            for (int i = 0; i < effects.Count; i++)
+            {
+                IEffect effect = effects[i];
+                if (effect != null)
+                {
+                    effect.Apply(context);
                 }
             }
         }

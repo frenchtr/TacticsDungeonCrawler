@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Entities;
+using Tactics.Runtime.Domain.Statuses;
+using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Combat
 {
@@ -57,6 +60,7 @@ namespace Tactics.Runtime.Domain.Combat
         public float bodyScale = 1f;
 
         public readonly Dictionary<string, StatusState> statuses = new Dictionary<string, StatusState>();
+        private readonly Dictionary<string, Status> runtimeStatuses = new Dictionary<string, Status>();
         public readonly List<AbilityDef> abilities = new List<AbilityDef>();
         public readonly List<int> cooldowns = new List<int>();
         public readonly List<ModDef> perks = new List<ModDef>();
@@ -74,6 +78,7 @@ namespace Tactics.Runtime.Domain.Combat
         private float dmgScale = 1f;
         private float armorScale = 1f;
         private bool isFirstTurn = true;
+        private readonly StatusRuntime statusRuntime = new StatusRuntime();
 
         public void Init(int uid, string team, string defId, HexCoord cell, CombatRules rules, EncounterDef enc, GameCatalog catalog, CombatRandom random)
         {
@@ -482,31 +487,28 @@ namespace Tactics.Runtime.Domain.Combat
             this.tauntSourceUid = 0;
             if (useStatuses)
             {
-                foreach (var kv in this.statuses.ToList())
-                {
-                    var def = this.catalog.Statuses[kv.Key];
-                    if (def.dot > 0 && this.isAlive)
+                StatusTickResult tick = this.statusRuntime.Tick(
+                    this.runtimeStatuses,
+                    null,
+                    null,
+                    null,
+                    (status, damage) =>
                     {
-                        this.TrueDamage(def.dot * kv.Value.stacks);
-                    }
-                }
+                        if (this.isAlive)
+                        {
+                            this.TrueDamage(damage);
+                        }
+                    });
 
+                this.SyncStatusAdapters();
                 if (!this.isAlive)
                 {
                     return false;
                 }
 
-                this.isStunnedNow = this.HasStatusBehavior(def => def.preventsActions, "stun");
-                this.isRootedNow = this.HasStatusBehavior(def => def.preventsMovement, "root");
-                this.tauntSourceUid = this.FindForcedTargetSource();
-
-                foreach (var id in this.statuses.Keys.ToList())
-                {
-                    if (--this.statuses[id].dur <= 0)
-                    {
-                        this.statuses.Remove(id);
-                    }
-                }
+                this.isStunnedNow = tick.Flags.PreventsActions;
+                this.isRootedNow = tick.Flags.PreventsMovement;
+                this.tauntSourceUid = tick.Flags.ForcedTargetSourceUid;
             }
 
             return true;
@@ -532,15 +534,9 @@ namespace Tactics.Runtime.Domain.Combat
         public int ArmorValue()
         {
             int a = CombatRules.RoundHalfUp(this.armor * this.armorScale);
-            foreach (var kv in this.statuses)
-            {
-                if (this.catalog.Statuses.TryGetValue(kv.Key, out var status) && status.armor > 0)
-                {
-                    a += status.armor;
-                }
-            }
-
-            if (this.statuses.ContainsKey("guard"))
+            IEnumerable<Status> runtime = this.runtimeStatuses.Values;
+            a += this.statusRuntime.ArmorBonus(runtime);
+            if (this.statusRuntime.AppliesDefensiveArmorBonus(runtime))
             {
                 a += this.defensiveArmorBonus;
             }
@@ -551,19 +547,7 @@ namespace Tactics.Runtime.Domain.Combat
         public float DamageMultiplier()
         {
             float multiplier = this.dmgScale;
-            foreach (var kv in this.statuses)
-            {
-                if (!this.catalog.Statuses.TryGetValue(kv.Key, out var status))
-                {
-                    continue;
-                }
-
-                if (status.modifiesOutgoingDamage || kv.Key == "weaken")
-                {
-                    multiplier *= status.mult;
-                }
-            }
-
+            multiplier *= this.statusRuntime.OutgoingDamageMultiplier(this.runtimeStatuses.Values);
             return multiplier;
         }
 
@@ -587,15 +571,15 @@ namespace Tactics.Runtime.Domain.Combat
 
             int dmg = CombatMath.Max(1, incoming - this.ArmorValue());
             int absorbed = 0;
-            string absorbId = this.FindAbsorbStatusId();
-            if (absorbId != null && this.statuses.TryGetValue(absorbId, out var sh) && sh.amount > 0)
+            Status absorbing = this.statusRuntime.FindAbsorbingStatus(this.runtimeStatuses.Values);
+            if (absorbing != null)
             {
-                absorbed = CombatMath.Min(sh.amount, dmg);
-                sh.amount -= absorbed;
+                absorbed = this.statusRuntime.AbsorbDamage(absorbing, dmg);
                 dmg -= absorbed;
-                if (sh.amount <= 0)
+                if (absorbing.Amount <= 0)
                 {
-                    this.statuses.Remove(absorbId);
+                    this.runtimeStatuses.Remove(absorbing.TemplateId);
+                    this.statuses.Remove(absorbing.TemplateId);
                 }
             }
 
@@ -636,105 +620,56 @@ namespace Tactics.Runtime.Domain.Combat
 
         public void AddStatus(string id, int dur, int amount, int source)
         {
-            if (!this.catalog.Statuses.TryGetValue(id, out var def))
+            if (this.catalog == null || !this.catalog.StatusTemplates.TryGetValue(id, out IStatusTemplate template))
             {
                 return;
             }
 
-            if (this.statuses.TryGetValue(id, out var s))
-            {
-                s.dur = CombatMath.Max(s.dur, dur);
-                if (def.stacks)
-                {
-                    s.stacks = CombatMath.Min(3, s.stacks + 1);
-                }
-
-                if (amount > 0)
-                {
-                    s.amount = CombatMath.Max(s.amount, amount);
-                }
-
-                if (source > 0)
-                {
-                    s.source = source;
-                }
-            }
-            else
-            {
-                this.statuses[id] = new StatusState { dur = dur, stacks = 1, amount = amount, source = source };
-            }
-
-            this.Float(def.name, def.color);
+            Status applied = this.statusRuntime.Apply(this.runtimeStatuses, template.Definition, dur, amount, source);
+            this.statuses[id] = new StatusState(applied);
+            this.Float(template.Definition.Name, template.Definition.Color);
         }
 
         public bool HasStatus(string id)
         {
-            return this.statuses.ContainsKey(id);
+            return this.runtimeStatuses.ContainsKey(id);
         }
 
         public bool HasStealth()
         {
-            return this.HasStatusBehavior(def => def.grantsStealth, "stealth");
+            return this.statusRuntime.ReadFlags(this.runtimeStatuses.Values).GrantsStealth;
         }
 
-        private bool HasStatusBehavior(Func<StatusDef, bool> predicate, string fallbackId)
+        public bool HasMovementPrevention()
         {
-            foreach (var kv in this.statuses)
-            {
-                if (kv.Key == fallbackId)
-                {
-                    return true;
-                }
-
-                if (this.catalog.Statuses.TryGetValue(kv.Key, out var def) && predicate(def))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return this.statusRuntime.ReadFlags(this.runtimeStatuses.Values).PreventsMovement;
         }
 
-        private int FindForcedTargetSource()
+        public bool HasForcedTarget()
         {
-            foreach (var kv in this.statuses)
-            {
-                bool isTaunt = kv.Key == "taunt";
-                if (this.catalog.Statuses.TryGetValue(kv.Key, out var def) && def.forcesTarget)
-                {
-                    isTaunt = true;
-                }
-
-                if (isTaunt && kv.Value.source > 0)
-                {
-                    return kv.Value.source;
-                }
-            }
-
-            return 0;
+            return this.statusRuntime.ReadFlags(this.runtimeStatuses.Values).ForcesTarget;
         }
 
-        private string FindAbsorbStatusId()
+        public bool IsControlled()
         {
-            foreach (var kv in this.statuses)
-            {
-                if (kv.Key == "shield")
-                {
-                    return kv.Key;
-                }
+            return this.statusRuntime.ReadFlags(this.runtimeStatuses.Values).IsControlled;
+        }
 
-                if (this.catalog.Statuses.TryGetValue(kv.Key, out var def) && def.absorbsDamage)
-                {
-                    return kv.Key;
-                }
-            }
-
-            return null;
+        public void RemoveStealth()
+        {
+            this.statusRuntime.RemoveWhere(this.runtimeStatuses, status => status.GrantsStealth);
+            this.SyncStatusAdapters();
         }
 
         public void RemoveStatus(string id)
         {
+            this.runtimeStatuses.Remove(id);
             this.statuses.Remove(id);
+        }
+
+        public IReadOnlyDictionary<string, Status> ActiveStatuses()
+        {
+            return this.runtimeStatuses;
         }
 
         public string StatusLine()
@@ -742,19 +677,19 @@ namespace Tactics.Runtime.Domain.Combat
             var parts = new List<string>();
             foreach (var kv in this.statuses)
             {
-                var def = this.catalog.Statuses[kv.Key];
-                var txt = def.name;
-                if (def.absorbsDamage || kv.Key == "shield")
+                Status runtime = kv.Value.Runtime;
+                var txt = runtime.Name;
+                if (runtime.AbsorbsDamage)
                 {
-                    txt += " " + kv.Value.amount;
+                    txt += " " + runtime.Amount;
                 }
 
-                if (def.stacks && kv.Value.stacks > 1)
+                if (runtime.CanStack && runtime.Stacks > 1)
                 {
-                    txt += " x" + kv.Value.stacks;
+                    txt += " x" + runtime.Stacks;
                 }
 
-                parts.Add($"<color=#{def.color.ToHtmlRgb()}>{txt}</color>");
+                parts.Add($"<color=#{runtime.Color.ToHtmlRgb()}>{txt}</color>");
             }
 
             if (this.isTelegraphPending)
@@ -787,6 +722,23 @@ namespace Tactics.Runtime.Domain.Combat
             }
 
             return s;
+        }
+
+        private void SyncStatusAdapters()
+        {
+            var expired = new List<string>();
+            foreach (var pair in this.statuses)
+            {
+                if (!this.runtimeStatuses.ContainsKey(pair.Key))
+                {
+                    expired.Add(pair.Key);
+                }
+            }
+
+            for (int i = 0; i < expired.Count; i++)
+            {
+                this.statuses.Remove(expired[i]);
+            }
         }
 
         private void Float(string text, ColorRgba col)

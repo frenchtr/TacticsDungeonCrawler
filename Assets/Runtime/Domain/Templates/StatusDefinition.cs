@@ -22,6 +22,7 @@ namespace Tactics.Runtime.Domain.Templates
         public bool AbsorbsDamage { get; }
         public bool GrantsStealth { get; }
         public bool ModifiesOutgoingDamage { get; }
+        public bool AppliesDefensiveArmorBonus { get; }
 
         public StatusDefinition Definition => this;
 
@@ -38,7 +39,8 @@ namespace Tactics.Runtime.Domain.Templates
             bool forcesTarget,
             bool absorbsDamage,
             bool grantsStealth,
-            bool modifiesOutgoingDamage)
+            bool modifiesOutgoingDamage,
+            bool appliesDefensiveArmorBonus = false)
         {
             this.Id = id ?? string.Empty;
             this.Name = name ?? string.Empty;
@@ -53,6 +55,7 @@ namespace Tactics.Runtime.Domain.Templates
             this.AbsorbsDamage = absorbsDamage;
             this.GrantsStealth = grantsStealth;
             this.ModifiesOutgoingDamage = modifiesOutgoingDamage;
+            this.AppliesDefensiveArmorBonus = appliesDefensiveArmorBonus;
         }
 
         public static StatusDefinition FromDef(string id, StatusDef source)
@@ -76,7 +79,8 @@ namespace Tactics.Runtime.Domain.Templates
                 source.forcesTarget,
                 source.absorbsDamage,
                 source.grantsStealth,
-                source.modifiesOutgoingDamage);
+                source.modifiesOutgoingDamage,
+                source.appliesDefensiveArmorBonus);
         }
 
         public Status Create()
