@@ -177,7 +177,7 @@ An **Adventure** stop where the **Party** can **Rest**.
 _Avoid_: Camp, rest stop, Town
 
 **Shop**:
-An **Adventure** stop for buying or selling.
+A place to buy or sell **Items**, in **Town** or as an **Adventure** stop.
 _Avoid_: Vendor, merchant, store
 
 **Rest**:
