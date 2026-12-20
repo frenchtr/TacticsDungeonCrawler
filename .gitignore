@@ -55,6 +55,11 @@ ExportedObj/
 *.unityproj
 *.sln
 *.slnx
+!Tools/Lint/*.csproj
+
+# Lint project build output
+Tools/Lint/bin/
+Tools/Lint/obj/
 *.suo
 *.tmp
 *.user
