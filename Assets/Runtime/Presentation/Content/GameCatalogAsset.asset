@@ -1,0 +1,656 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7a22892a995ed779907c447a335824f, type: 3}
+  m_Name: GameCatalogAsset
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.GameCatalogAsset
+  actors:
+  - {fileID: 11400000, guid: 30ae1d5f558b9eb3fba30019d00a4307, type: 2}
+  - {fileID: 11400000, guid: ec3e7766beef11862b2b4f6e963914ec, type: 2}
+  - {fileID: 11400000, guid: b03765f401ab97c77a88bdfe4ec75205, type: 2}
+  - {fileID: 11400000, guid: 1a83e258b5385b490b283e31fb6324e5, type: 2}
+  - {fileID: 11400000, guid: ab477986d97616f328e0d03457942c1c, type: 2}
+  - {fileID: 11400000, guid: 83593328ded045c78b5e3c3cf18ae4d0, type: 2}
+  - {fileID: 11400000, guid: fa523e2948d6f18e08f2591f90d4ff1d, type: 2}
+  - {fileID: 11400000, guid: e347f582abd05925f90568af249f6985, type: 2}
+  - {fileID: 11400000, guid: 2368ffc87ab3869dfa12c1d18a5bd8dc, type: 2}
+  - {fileID: 11400000, guid: 5c7432dd2a97f45c2b38c86306d2af6f, type: 2}
+  - {fileID: 11400000, guid: 90eab701ea2038177b2ccdbc8391f082, type: 2}
+  - {fileID: 11400000, guid: 32e0ff0a18a435377bd6169264ea4541, type: 2}
+  - {fileID: 11400000, guid: 805f243c2d50fae7da662964e94e9336, type: 2}
+  - {fileID: 11400000, guid: 5169fdc3d9c67e80392a540678cb4e1b, type: 2}
+  - {fileID: 11400000, guid: 22e96d500e33dd2228c82fa32767e85b, type: 2}
+  - {fileID: 11400000, guid: 16b26887a7193be66a3a0d00fe129eb5, type: 2}
+  - {fileID: 11400000, guid: 9319aeeb1285b53d5a1ddc96b77f1705, type: 2}
+  - {fileID: 11400000, guid: e712f1299644b1ff18ec152a16acd2e1, type: 2}
+  - {fileID: 11400000, guid: 05cac5b0a28b8972e95c97eb9cb51057, type: 2}
+  - {fileID: 11400000, guid: 275789f626fecd1bfa3634c7ccd3801f, type: 2}
+  - {fileID: 11400000, guid: 22089114350cdac0aa7b08bb03d253f1, type: 2}
+  - {fileID: 11400000, guid: 9b6132e4e5f1695adb0e70de84024b36, type: 2}
+  - {fileID: 11400000, guid: 79e0c3df4fe3edf6589ba85aecb27742, type: 2}
+  - {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
+  - {fileID: 11400000, guid: 63be7d7866f682ac3af802c8e49c6e02, type: 2}
+  abilities:
+  - {fileID: 11400000, guid: 25dcb2a9b469f23228fe0d989beba83d, type: 2}
+  - {fileID: 11400000, guid: ddf6d1ff837f5b5f1831d7eab22ae057, type: 2}
+  - {fileID: 11400000, guid: 3692371c1d4a4aa3a95df6c654337436, type: 2}
+  - {fileID: 11400000, guid: 89e50b327979a8cf2be26786aac999b2, type: 2}
+  - {fileID: 11400000, guid: e850fcb5aa7427f40b3e72ff38933865, type: 2}
+  - {fileID: 11400000, guid: 40caaa392663ed9ec940ac42557fdb8a, type: 2}
+  - {fileID: 11400000, guid: d30f2a12d904678c585f13021aaa1886, type: 2}
+  - {fileID: 11400000, guid: d6449e93de29b9043a2f1d8cf81cd4ee, type: 2}
+  - {fileID: 11400000, guid: bb1150e806c8a3ba096af47ef79caca7, type: 2}
+  - {fileID: 11400000, guid: c987c2f6b93f64cdeb7e8ade1029af92, type: 2}
+  - {fileID: 11400000, guid: 1d838703e27b5dad880abcf623a28235, type: 2}
+  - {fileID: 11400000, guid: 1b4a042952497f2f19a4ef59698528b1, type: 2}
+  - {fileID: 11400000, guid: 470b8ecbb0e1113d68ced3520fb5c154, type: 2}
+  - {fileID: 11400000, guid: 5e93ce9e13f60cca78d5f4511518e7c0, type: 2}
+  - {fileID: 11400000, guid: be38c33e9dd239012ad9465644c10cff, type: 2}
+  - {fileID: 11400000, guid: e8d55831f997ddf28ba1adf4762269fa, type: 2}
+  - {fileID: 11400000, guid: f1fc5e2798bf07a54919bd9d08cbc057, type: 2}
+  - {fileID: 11400000, guid: 834725ac5e152df0794db59bf52bc379, type: 2}
+  - {fileID: 11400000, guid: bce2378ead48cfe9181beeb8715fef26, type: 2}
+  - {fileID: 11400000, guid: 602ed11e071880ff7a569e67bc1cf8b2, type: 2}
+  - {fileID: 11400000, guid: a02b1e8e0d0c2315893706f379ca34e5, type: 2}
+  - {fileID: 11400000, guid: 45d9df61ef1abeb0cbc95bd5aabcdd42, type: 2}
+  - {fileID: 11400000, guid: d7551a2c8df657323ac6c84ba7db4ec4, type: 2}
+  - {fileID: 11400000, guid: c80e62867d88f70b4b82ad9ebf00db55, type: 2}
+  - {fileID: 11400000, guid: 27ae76db62c70ab0b8ce2f993a514afc, type: 2}
+  - {fileID: 11400000, guid: d9bb35935fe9afbf8a237bd35e860d41, type: 2}
+  - {fileID: 11400000, guid: 94a1e83c35c8a012f9d5f3ac8d6589ba, type: 2}
+  - {fileID: 11400000, guid: d92d7aa74dca47edbb52384bd2928bdd, type: 2}
+  - {fileID: 11400000, guid: f6b896667512a94859df206f537a5505, type: 2}
+  - {fileID: 11400000, guid: 308834d1b831781b199fc89721fed055, type: 2}
+  - {fileID: 11400000, guid: 214a46def8738977585531f01d3fdad0, type: 2}
+  - {fileID: 11400000, guid: 7e6a719201d5c2d5ab081ac2d3fa2aff, type: 2}
+  - {fileID: 11400000, guid: 26bc677d3d28af2a6bb7258cd1c10ae7, type: 2}
+  - {fileID: 11400000, guid: 9a5b874cd337db34ea3247c7b6e92471, type: 2}
+  - {fileID: 11400000, guid: d0b73f97d841fd6da8e873e6555a755e, type: 2}
+  - {fileID: 11400000, guid: f39bdbcf896075e929c593c1765a177b, type: 2}
+  - {fileID: 11400000, guid: fbb5f9b4ba85abe9f86c0fa7394ea757, type: 2}
+  - {fileID: 11400000, guid: 2fcfd0153b26deebbb9cbbbb3b9d4e0f, type: 2}
+  - {fileID: 11400000, guid: 861e3a80c068c087aaab7aebf8d2c75b, type: 2}
+  - {fileID: 11400000, guid: cdc528ea6695b6ffb9de0334caa22b29, type: 2}
+  - {fileID: 11400000, guid: 36e9d96997f924375953d6368392802e, type: 2}
+  - {fileID: 11400000, guid: f0feebe5f95aa3bf883c2f9e98e50c18, type: 2}
+  - {fileID: 11400000, guid: 54fc89a6565411781b59482208f529d5, type: 2}
+  - {fileID: 11400000, guid: ba4321d99f27fd9c0a646e5696524e32, type: 2}
+  - {fileID: 11400000, guid: efb4143c4c6aa3bf2a7d486b5b5e3b6f, type: 2}
+  - {fileID: 11400000, guid: c1183fbd492ff1ece81b119181a6de96, type: 2}
+  - {fileID: 11400000, guid: a6b326d34990aa82d8812951ee7a0b80, type: 2}
+  - {fileID: 11400000, guid: 24ab321915012753b981520457378131, type: 2}
+  - {fileID: 11400000, guid: b86896908e87cc1f099ca0ff2ed9c694, type: 2}
+  - {fileID: 11400000, guid: 3bf2f2d88a6aaf173918752c3acdf773, type: 2}
+  - {fileID: 11400000, guid: 19071ffc8f93f2d29a539a691d029f43, type: 2}
+  - {fileID: 11400000, guid: 0d7e708e023309c879732b098c45bc5c, type: 2}
+  - {fileID: 11400000, guid: a1b05fc6c390afd30a6149c34c74f546, type: 2}
+  - {fileID: 11400000, guid: ce38e1e73b129056ea9c65e8266244e2, type: 2}
+  - {fileID: 11400000, guid: a0419d774fb03168ab94049757f1a463, type: 2}
+  - {fileID: 11400000, guid: ee52e63f28b536aa4bb3311d7b8307db, type: 2}
+  items:
+  - {fileID: 11400000, guid: 76e1eb300427b62e7b67ed27e07056ba, type: 2}
+  - {fileID: 11400000, guid: 13105358bbffdc392b6b1dfbfedc5944, type: 2}
+  - {fileID: 11400000, guid: 2ca0a78158c4252b7a37ba407e5804cc, type: 2}
+  - {fileID: 11400000, guid: 71f2d9f5dd2f945d3a81335ef8b2ddaa, type: 2}
+  - {fileID: 11400000, guid: b6b6c98a87ffd7ed095168ce010f9043, type: 2}
+  - {fileID: 11400000, guid: 74e893cc7aa686928802cdd2a8268b56, type: 2}
+  - {fileID: 11400000, guid: acff4e070adc7553893a02ec125ba727, type: 2}
+  - {fileID: 11400000, guid: 6382a57b25f479a68bb9280da33c584f, type: 2}
+  - {fileID: 11400000, guid: 3ae3e2c9584ce093695079621abcd104, type: 2}
+  - {fileID: 11400000, guid: c879332f3e79309f892f959675b70712, type: 2}
+  - {fileID: 11400000, guid: 46cc5f76b3a7a2b8499afe0e010d7631, type: 2}
+  - {fileID: 11400000, guid: 04b11bf3694967f3aa4389104689439e, type: 2}
+  - {fileID: 11400000, guid: 7bb98f077bcad9f0bb14495d600d9897, type: 2}
+  - {fileID: 11400000, guid: 0981d455ae888e8b6be51f722a25c054, type: 2}
+  - {fileID: 11400000, guid: 2d7b900e6c526518eac92ba02c9d99c8, type: 2}
+  - {fileID: 11400000, guid: 4ba7c29bdeb94ff05bb134c3659e505e, type: 2}
+  - {fileID: 11400000, guid: 2f8e40e46ea68c542b6e55de8be38255, type: 2}
+  - {fileID: 11400000, guid: a3a61bce4a549c83e9e58e3f72972d77, type: 2}
+  - {fileID: 11400000, guid: ed69497abe56523eba30edad5e1fadc9, type: 2}
+  - {fileID: 11400000, guid: 1a13f49cb4d772b6ba5bc91f38a58267, type: 2}
+  statuses:
+  - {fileID: 11400000, guid: 4697abd6b64a091098e57a00a3f153ef, type: 2}
+  - {fileID: 11400000, guid: e980f7735be5ad3a19f348c022596170, type: 2}
+  - {fileID: 11400000, guid: 4445cca2fd6957159a8322cb41edf9c6, type: 2}
+  - {fileID: 11400000, guid: 0c4d25a5ed2af953db53b18ff800e92f, type: 2}
+  - {fileID: 11400000, guid: 44fdd383dc485144985d72ee17c5cda9, type: 2}
+  - {fileID: 11400000, guid: dfa5a09e0e4f448cb849d2c25cccac70, type: 2}
+  - {fileID: 11400000, guid: 9eacf7ed1dd0c6f34a81ea3d877f1b96, type: 2}
+  - {fileID: 11400000, guid: 9050644d4d339d2ce89e115d901cb81f, type: 2}
+  - {fileID: 11400000, guid: 9d30be0f3f7bb397883f8a263191e3d7, type: 2}
+  - {fileID: 11400000, guid: f045463bce2cb93408dc9030e0ff4a36, type: 2}
+  encounters:
+  - {fileID: 11400000, guid: ee4d8f9ef9f50777d8e362fcc799c0db, type: 2}
+  - {fileID: 11400000, guid: 227d75b7be9b9c870b864022c09079b1, type: 2}
+  - {fileID: 11400000, guid: 138a8265abe39b78d8baae5c52bdc109, type: 2}
+  - {fileID: 11400000, guid: 105aa2c565618716a96a3427e9e9e97b, type: 2}
+  - {fileID: 11400000, guid: a145af4c5ea8b2ba78a7cfce7d99607a, type: 2}
+  - {fileID: 11400000, guid: 98d96c2a799a54452b84742356e8cfa6, type: 2}
+  passives:
+  - {fileID: 11400000, guid: c1795db41fbbf84bab7e99e5896a70eb, type: 2}
+  - {fileID: 11400000, guid: bd6ae6c90412f0438aa1be7768452abd, type: 2}
+  - {fileID: 11400000, guid: ff98dca298c50193385c161293bf3973, type: 2}
+  - {fileID: 11400000, guid: eb596cf4cd7b6c8458809e3f07d14927, type: 2}
+  - {fileID: 11400000, guid: e44469665336dd6a2a76cc2e0b69e4e5, type: 2}
+  - {fileID: 11400000, guid: 3d65ece72667b25718652fddee952ffa, type: 2}
+  - {fileID: 11400000, guid: c5566d15a52305528862ced0c8c98c6f, type: 2}
+  - {fileID: 11400000, guid: 7245ee55845a5f990a4b465689d311c8, type: 2}
+  - {fileID: 11400000, guid: 66223f9bfe2ee7ebda7d54aef8fb5c11, type: 2}
+  - {fileID: 11400000, guid: 773dc8356b3fd3dccb33cf75cd81f8a1, type: 2}
+  - {fileID: 11400000, guid: 223c40accd9e36e729e7773410bd5f9a, type: 2}
+  - {fileID: 11400000, guid: e30886e8d1e6714b990c406026c70622, type: 2}
+  - {fileID: 11400000, guid: 0c9e65d35276c7c73b1db26542dcb326, type: 2}
+  - {fileID: 11400000, guid: 97099dc30a0542b13bfe6b8b82cbcadb, type: 2}
+  effects:
+  - {fileID: 11400000, guid: 55a902f8e84b20f5287f8f2ac95daae4, type: 2}
+  - {fileID: 11400000, guid: 3d7f74b5740655eb8b76caf4bb230421, type: 2}
+  - {fileID: 11400000, guid: bde4fd778c02ad509a4a977184bfdd8f, type: 2}
+  - {fileID: 11400000, guid: 341ecb38e1bd004beb8d4caa84c15134, type: 2}
+  - {fileID: 11400000, guid: c6846e6357bbbcf19965d617774d5715, type: 2}
+  - {fileID: 11400000, guid: 8d2d974fca8e6a667b699f994f9c3a0e, type: 2}
+  - {fileID: 11400000, guid: ba9c2ac58c90727d69823bbb454d2d40, type: 2}
+  - {fileID: 11400000, guid: fc88c7cba6f90c699a1fcafd8973cc36, type: 2}
+  - {fileID: 11400000, guid: a9fc92e9cdc5a0dc88b23c835219146a, type: 2}
+  - {fileID: 11400000, guid: c5075e86ac1df0eaa89c6600b539306c, type: 2}
+  - {fileID: 11400000, guid: 3baeb42269d4df3168d66a773c2cff86, type: 2}
+  - {fileID: 11400000, guid: 1269753989e64e8608f76f27705b6a9b, type: 2}
+  - {fileID: 11400000, guid: 06a889904a6ecee978050112c51a65a2, type: 2}
+  - {fileID: 11400000, guid: dc8051428205a8b609bc8143490c840b, type: 2}
+  - {fileID: 11400000, guid: 63072d5918601249c9d23b349223b11a, type: 2}
+  - {fileID: 11400000, guid: 524f11acf8dfe7f20a60994d2a40e6ff, type: 2}
+  - {fileID: 11400000, guid: fb215dfbf65787462aa30a7ceb33822e, type: 2}
+  - {fileID: 11400000, guid: e94ee36df074e2db294e89d546d8eddb, type: 2}
+  - {fileID: 11400000, guid: 0540806f6f2af7da79f3130a8f0c30f0, type: 2}
+  - {fileID: 11400000, guid: e45b888964a5a1a5fa4fbde534a2cff6, type: 2}
+  - {fileID: 11400000, guid: eb930759855fb5d2dbb7f4432bb21ad2, type: 2}
+  - {fileID: 11400000, guid: e7a7be4222a812a8a93316dc3e0b4da5, type: 2}
+  - {fileID: 11400000, guid: 282894139715263f88d81ab19f6a3b85, type: 2}
+  - {fileID: 11400000, guid: d9166971023f0ce6081d6db7f4a70a54, type: 2}
+  - {fileID: 11400000, guid: 6fd56782c52549fab8052a046ffc5217, type: 2}
+  - {fileID: 11400000, guid: 7938f291a3e025b7a8770182e019a87e, type: 2}
+  - {fileID: 11400000, guid: 5123c292e6eb1ce3bbfb3098b90e050d, type: 2}
+  - {fileID: 11400000, guid: 36871de89d4febce09ce8cbfa9808d48, type: 2}
+  - {fileID: 11400000, guid: 079b8f89011dc5b1481904bab20156fb, type: 2}
+  - {fileID: 11400000, guid: f054d14cf85cd66edbb9862d272283e8, type: 2}
+  - {fileID: 11400000, guid: 834e0baf4b2fea3e0b92954239f64a38, type: 2}
+  - {fileID: 11400000, guid: b2c3ccfa91b1326f68b0e89cee01969a, type: 2}
+  - {fileID: 11400000, guid: aa8423c718359aceeb543ede30cf075a, type: 2}
+  - {fileID: 11400000, guid: 5e60a188461558eca8324d2c5d2c943b, type: 2}
+  - {fileID: 11400000, guid: 1b84d5022869f370bbe9a89fb576bd88, type: 2}
+  - {fileID: 11400000, guid: 62839817fc5343133b717a5124de1753, type: 2}
+  - {fileID: 11400000, guid: 30460543683bdf16185e48a9f87e99c6, type: 2}
+  - {fileID: 11400000, guid: 58f33a84738cf50c7bc098db9d600a9e, type: 2}
+  - {fileID: 11400000, guid: d2804aefa06dcdea7b1d7be8b4b5322b, type: 2}
+  - {fileID: 11400000, guid: b1a1f217a1dd5b49690b0d93a049ca67, type: 2}
+  - {fileID: 11400000, guid: bf609663cc7027a88a6649ae2ff1d695, type: 2}
+  - {fileID: 11400000, guid: 6ee6a48d4932348ec9c423213fb226a7, type: 2}
+  - {fileID: 11400000, guid: 2297c24c3052dbfde878e4256e43d157, type: 2}
+  - {fileID: 11400000, guid: faf3f34b0e8308de9b4087d4357e1917, type: 2}
+  - {fileID: 11400000, guid: 26050e2f513886d0380ad3b8cdd90572, type: 2}
+  - {fileID: 11400000, guid: 55d4b0987a504326b88ba44a1a6e11e7, type: 2}
+  - {fileID: 11400000, guid: aa9ef1ca9491161a6af22fae60205936, type: 2}
+  - {fileID: 11400000, guid: 9f7b7a2b70f9c3d2587273fe38e3ac7f, type: 2}
+  - {fileID: 11400000, guid: 53ae0becf8d3ebbc2a059928664e784a, type: 2}
+  - {fileID: 11400000, guid: cc9feebd4369fea268b1e46bde930caf, type: 2}
+  - {fileID: 11400000, guid: 8bc1c8ba879cf7df98994fe991949fe5, type: 2}
+  - {fileID: 11400000, guid: a9c35e933c1937a998c50721273b4d7a, type: 2}
+  - {fileID: 11400000, guid: 327c41c4b432fbe44a6227d7c76e0fbe, type: 2}
+  - {fileID: 11400000, guid: 7e9ca97c960ffea6ea0a45970c31ad8a, type: 2}
+  - {fileID: 11400000, guid: b72df5f4d97f100908402d3ed06f6c33, type: 2}
+  - {fileID: 11400000, guid: fc15e95a5180128eaa6cccf8084a2229, type: 2}
+  - {fileID: 11400000, guid: e1c95716e03cf0988b2a6b1a8d3442e7, type: 2}
+  - {fileID: 11400000, guid: ee16394efceac1b8bb83cf250f03302f, type: 2}
+  - {fileID: 11400000, guid: b6ac5d3418307c1c4ab4a3166ad14011, type: 2}
+  - {fileID: 11400000, guid: 7757fc6e39d6ef12ea4359b4d5025d42, type: 2}
+  - {fileID: 11400000, guid: 528e75a9b8c0d4699b969cc5d2fb4c5a, type: 2}
+  - {fileID: 11400000, guid: 395b9540d015e7ab58fcb682e4200e80, type: 2}
+  - {fileID: 11400000, guid: a7af378a2f5726ccca2fbef37ec5d0fc, type: 2}
+  - {fileID: 11400000, guid: 60755f314b912a71480d7be5d76e5923, type: 2}
+  - {fileID: 11400000, guid: 9df595c457993f7fe98c2fdbc2c953d6, type: 2}
+  - {fileID: 11400000, guid: 00bdc6337130f8ffca69e19386b1be73, type: 2}
+  - {fileID: 11400000, guid: a247b5a86640487949a3e405de193dfa, type: 2}
+  - {fileID: 11400000, guid: 099073b1fe18fe574a87575eea57ffe8, type: 2}
+  - {fileID: 11400000, guid: 048a098319d3476f5ade1d546e16a6fc, type: 2}
+  - {fileID: 11400000, guid: 417d8e54a7992ef8899aa9c47332e58a, type: 2}
+  - {fileID: 11400000, guid: 5aed8a603bb336c9c9d5c2c616d46be9, type: 2}
+  supports:
+  - id: multishot
+    definition:
+      name: Multiple Projectiles
+      desc: +2 projectiles, 70% damage each
+      requires:
+      - projectile
+      ap: 0
+      range: 0
+      aoe: 0
+      projectiles: 2
+      duration: 0
+      damageMult: 0.7
+      addEffect:
+        type: 0
+        min: 0
+        max: 0
+        dur: 0
+        amount: 0
+        stat: 0
+        status: 
+  - id: ignite
+    definition:
+      name: Ignite
+      desc: Hits apply Burn
+      requires:
+      - spell
+      - attack
+      ap: 0
+      range: 0
+      aoe: 0
+      projectiles: 0
+      duration: 0
+      damageMult: 1
+      addEffect:
+        type: 2
+        min: 0
+        max: 0
+        dur: 2
+        amount: 0
+        stat: 0
+        status: burn
+  - id: reach
+    definition:
+      name: Extended Reach
+      desc: +2 range
+      requires:
+      - ranged
+      ap: 0
+      range: 2
+      aoe: 0
+      projectiles: 0
+      duration: 0
+      damageMult: 1
+      addEffect:
+        type: 0
+        min: 0
+        max: 0
+        dur: 0
+        amount: 0
+        stat: 0
+        status: 
+  - id: enfeeble
+    definition:
+      name: Enfeeble
+      desc: Hits apply Weakened
+      requires:
+      - attack
+      - spell
+      ap: 0
+      range: 0
+      aoe: 0
+      projectiles: 0
+      duration: 0
+      damageMult: 1
+      addEffect:
+        type: 2
+        min: 0
+        max: 0
+        dur: 2
+        amount: 0
+        stat: 0
+        status: weaken
+  - id: efficiency
+    definition:
+      name: Efficiency
+      desc: -1 AP cost, 85% damage
+      requires:
+      - attack
+      - spell
+      ap: -1
+      range: 0
+      aoe: 0
+      projectiles: 0
+      duration: 0
+      damageMult: 0.85
+      addEffect:
+        type: 0
+        min: 0
+        max: 0
+        dur: 0
+        amount: 0
+        stat: 0
+        status: 
+  - id: amplify
+    definition:
+      name: Amplify
+      desc: +1 area radius, +1 AP cost
+      requires:
+      - aoe
+      ap: 1
+      range: 0
+      aoe: 1
+      projectiles: 0
+      duration: 0
+      damageMult: 1
+      addEffect:
+        type: 0
+        min: 0
+        max: 0
+        dur: 0
+        amount: 0
+        stat: 0
+        status: 
+  - id: lingering
+    definition:
+      name: Lingering
+      desc: Statuses last 1 turn longer
+      requires:
+      - control
+      - buff
+      ap: 0
+      range: 0
+      aoe: 0
+      projectiles: 0
+      duration: 1
+      damageMult: 1
+      addEffect:
+        type: 0
+        min: 0
+        max: 0
+        dur: 0
+        amount: 0
+        stat: 0
+        status: 
+  abilityOrbs:
+  - id: orb_fireball
+    name: Fireball Orb
+    desc: Grants Fireball, a ranged area damage spell.
+    abilityId: s3_fireball
+    maxSupports: 4
+  - id: orb_heavy_strike
+    name: Heavy Strike Orb
+    desc: Grants Heavy Strike, a high-damage melee attack.
+    abilityId: s3_heavy_strike
+    maxSupports: 4
+  - id: orb_healing_light
+    name: Healing Light Orb
+    desc: Grants Healing Light, a single-target heal.
+    abilityId: s3_healing_light
+    maxSupports: 4
+  - id: orb_frost_nova
+    name: Frost Nova Orb
+    desc: Grants Frost Nova, area damage and crowd control.
+    abilityId: s3_frost_nova
+    maxSupports: 4
+  - id: orb_shield_wall
+    name: Shield Wall Orb
+    desc: Grants Shield Wall, a warrior tank defensive brace.
+    abilityId: s3_shield_wall
+    maxSupports: 4
+  - id: orb_shadowstep
+    name: Shadowstep Orb
+    desc: Grants Shadowstep, a teleport to reposition.
+    abilityId: s3_shadowstep
+    maxSupports: 4
+  - id: orb_taunt
+    name: Taunt Orb
+    desc: Grants Taunt, forcing nearby enemies to attack you.
+    abilityId: taunt
+    maxSupports: 4
+  - id: orb_blessing
+    name: Blessing Orb
+    desc: Grants Blessing, shielding allies in an area.
+    abilityId: blessing
+    maxSupports: 4
+  - id: orb_backstab
+    name: Backstab Orb
+    desc: Grants Backstab, a precise high-damage stab.
+    abilityId: stab
+    maxSupports: 4
+  - id: orb_kidney_shot
+    name: Kidney Shot Orb
+    desc: Grants Kidney Shot, a melee stun.
+    abilityId: kidney_shot
+    maxSupports: 4
+  - id: orb_cleave
+    name: Cleave Orb
+    desc: Grants Cleave, a melee sweep through adjacent enemies.
+    abilityId: cleave
+    maxSupports: 4
+  - id: orb_shield_bash
+    name: Shield Bash Orb
+    desc: Grants Shield Bash, a stunning melee blow.
+    abilityId: shield_bash
+    maxSupports: 4
+  - id: orb_charge
+    name: Charge Orb
+    desc: Grants Charge, a short rush to reposition.
+    abilityId: charge
+    maxSupports: 4
+  - id: orb_prayer_of_healing
+    name: Prayer of Healing Orb
+    desc: Grants Prayer of Healing, an area heal.
+    abilityId: prayer_of_healing
+    maxSupports: 4
+  - id: orb_mass_ward
+    name: Mass Ward Orb
+    desc: Grants Mass Ward, protecting nearby allies.
+    abilityId: mass_ward
+    maxSupports: 4
+  - id: orb_sanctuary
+    name: Sanctuary Orb
+    desc: Grants Sanctuary, a holy shield for an ally.
+    abilityId: sanctuary
+    maxSupports: 4
+  - id: orb_throwing_knives
+    name: Throwing Knives Orb
+    desc: Grants Throwing Knives, a ranged rogue attack.
+    abilityId: knives
+    maxSupports: 4
+  - id: orb_hamstring
+    name: Hamstring Orb
+    desc: Grants Hamstring, a melee cut that roots the target.
+    abilityId: s2_hamstring
+    maxSupports: 4
+  - id: orb_stealth
+    name: Stealth Orb
+    desc: Grants Stealth, hiding from enemies until you attack.
+    abilityId: stealth
+    maxSupports: 4
+  - id: orb_smoke_bomb
+    name: Smoke Bomb Orb
+    desc: Grants Smoke Bomb, a rogue defensive vanish.
+    abilityId: smoke_bomb
+    maxSupports: 4
+  - id: orb_firebolt
+    name: Firebolt Orb
+    desc: Grants Firebolt, a single-target fire spell.
+    abilityId: firebolt
+    maxSupports: 4
+  - id: orb_frost_snare
+    name: Frost Snare Orb
+    desc: Grants Frost Snare, rooting a distant enemy.
+    abilityId: chill
+    maxSupports: 4
+  - id: orb_blink
+    name: Blink Orb
+    desc: Grants Blink, a mage teleport to reposition.
+    abilityId: blink
+    maxSupports: 4
+  - id: orb_ice_block
+    name: Ice Block Orb
+    desc: Grants Ice Block, a mage defensive freeze.
+    abilityId: ice_block
+    maxSupports: 4
+  - id: orb_challenge
+    name: Challenge Orb
+    desc: Grants Challenge, forcing nearby enemies to attack you.
+    abilityId: s2_challenge
+    maxSupports: 4
+  - id: orb_ward
+    name: Ward Orb
+    desc: Grants Ward, protecting an ally with Defending.
+    abilityId: s2_ward
+    maxSupports: 4
+  supportOrbs:
+  - id: support_increased_area
+    name: Increased Area
+    desc: Expands the ability's affected area by 1.
+    requiresAnyTag: []
+    requiresAllTags: []
+    forbidsTags: []
+    requiresArea: 1
+    requiresDamage: 0
+    requiresHeal: 0
+    requiresPositiveRange: 0
+    requiresRepeatableEffects: 0
+    uniquePerAbility: 0
+    ap: 0
+    range: 0
+    aoe: 1
+    extraCasts: 0
+    duration: 0
+    damageMult: 1
+    addEffect:
+      type: 0
+      min: 0
+      max: 0
+      dur: 0
+      amount: 0
+      stat: 0
+      status: 
+  - id: support_increased_damage
+    name: Increased Damage
+    desc: Increases damage dealt by 30%.
+    requiresAnyTag: []
+    requiresAllTags: []
+    forbidsTags: []
+    requiresArea: 0
+    requiresDamage: 1
+    requiresHeal: 0
+    requiresPositiveRange: 0
+    requiresRepeatableEffects: 0
+    uniquePerAbility: 0
+    ap: 0
+    range: 0
+    aoe: 0
+    extraCasts: 0
+    duration: 0
+    damageMult: 1.3
+    addEffect:
+      type: 0
+      min: 0
+      max: 0
+      dur: 0
+      amount: 0
+      stat: 0
+      status: 
+  - id: support_multicast
+    name: Multicast
+    desc: Repeats the ability once at 70% effectiveness.
+    requiresAnyTag: []
+    requiresAllTags: []
+    forbidsTags: []
+    requiresArea: 0
+    requiresDamage: 0
+    requiresHeal: 0
+    requiresPositiveRange: 0
+    requiresRepeatableEffects: 1
+    uniquePerAbility: 1
+    ap: 0
+    range: 0
+    aoe: 0
+    extraCasts: 1
+    duration: 0
+    damageMult: 0.7
+    addEffect:
+      type: 0
+      min: 0
+      max: 0
+      dur: 0
+      amount: 0
+      stat: 0
+      status: 
+  - id: support_burning
+    name: Burning
+    desc: Hits apply Burn for 2 turns.
+    requiresAnyTag: []
+    requiresAllTags: []
+    forbidsTags: []
+    requiresArea: 0
+    requiresDamage: 1
+    requiresHeal: 0
+    requiresPositiveRange: 0
+    requiresRepeatableEffects: 0
+    uniquePerAbility: 1
+    ap: 0
+    range: 0
+    aoe: 0
+    extraCasts: 0
+    duration: 0
+    damageMult: 1
+    addEffect:
+      type: 2
+      min: 0
+      max: 0
+      dur: 2
+      amount: 0
+      stat: 0
+      status: burn
+  - id: support_extended_range
+    name: Extended Range
+    desc: Increases targeting range by 2.
+    requiresAnyTag: []
+    requiresAllTags: []
+    forbidsTags: []
+    requiresArea: 0
+    requiresDamage: 0
+    requiresHeal: 0
+    requiresPositiveRange: 1
+    requiresRepeatableEffects: 0
+    uniquePerAbility: 0
+    ap: 0
+    range: 2
+    aoe: 0
+    extraCasts: 0
+    duration: 0
+    damageMult: 1
+    addEffect:
+      type: 0
+      min: 0
+      max: 0
+      dur: 0
+      amount: 0
+      stat: 0
+      status: 
+  - id: support_reduced_cost
+    name: Reduced Cost
+    desc: Reduces AP cost by 1, to a minimum of 1.
+    requiresAnyTag: []
+    requiresAllTags: []
+    forbidsTags: []
+    requiresArea: 0
+    requiresDamage: 0
+    requiresHeal: 0
+    requiresPositiveRange: 0
+    requiresRepeatableEffects: 0
+    uniquePerAbility: 0
+    ap: -1
+    range: 0
+    aoe: 0
+    extraCasts: 0
+    duration: 0
+    damageMult: 1
+    addEffect:
+      type: 0
+      min: 0
+      max: 0
+      dur: 0
+      amount: 0
+      stat: 0
+      status: 

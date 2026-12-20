@@ -478,6 +478,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f597cda512ccf9be787530b301ab20ac, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Combat.CombatEncounter
+  cam: {fileID: 330585545}
+  inputActions: {fileID: -944628639613478452, guid: fd5e438a7b3276675b4d57e680864cee, type: 3}
+  hud: {fileID: 901000005}
+  unitPrefab: {fileID: 985535980651592532, guid: 99d92340a4fac48fa8934e752e3ebde1, type: 3}
+  tilePrefab: {fileID: 2546438482266788538, guid: e81d246109d6052cb82d7a3cebb25aff, type: 3}
+  rockPrefab: {fileID: 3730254244018149874, guid: 0161ab08825fbda62972219ead1ffc5c, type: 3}
+  cameraRigPrefab: {fileID: 3070563287325742487, guid: d9404cc42c53e57ecbc2e538ed493513, type: 3}
+  floatingTextPrefab: {fileID: 349681451676465660, guid: 6a6368672290c445f93084408775b218, type: 3}
+  sun: {fileID: 410087040}
+  catalogAsset: {fileID: 11400000, guid: 0299ce78da7790a6a95bd2e6c13f4ca9, type: 2}
   encounterId: slice1
   showEncounterSelect: 1
   rules:
@@ -492,15 +502,6 @@ MonoBehaviour:
     armorScale: 1
     rangedNeedsLineOfSight: 1
   enemyStepDelay: 0.35
-  cam: {fileID: 330585545}
-  inputActions: {fileID: -944628639613478452, guid: fd5e438a7b3276675b4d57e680864cee, type: 3}
-  hud: {fileID: 901000005}
-  unitPrefab: {fileID: 985535980651592532, guid: 99d92340a4fac48fa8934e752e3ebde1, type: 3}
-  tilePrefab: {fileID: 2546438482266788538, guid: e81d246109d6052cb82d7a3cebb25aff, type: 3}
-  rockPrefab: {fileID: 3730254244018149874, guid: 0161ab08825fbda62972219ead1ffc5c, type: 3}
-  cameraRigPrefab: {fileID: 3070563287325742487, guid: d9404cc42c53e57ecbc2e538ed493513, type: 3}
-  floatingTextPrefab: {fileID: 349681451676465660, guid: 6a6368672290c445f93084408775b218, type: 3}
-  sun: {fileID: 410087040}
 --- !u!1931382934 &901000004
 PanelRenderer:
   m_ObjectHideFlags: 0

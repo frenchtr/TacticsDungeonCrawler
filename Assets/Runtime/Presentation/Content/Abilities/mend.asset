@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 620c09e75f6238ebd8bfec8d1087de71, type: 3}
+  m_Name: mend
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.AbilityTemplate
+  id: mend
+  displayName: Mend
+  iconId: first-aid
+  description: Heal a wounded ally.
+  icon: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
+  actionPoints: 3
+  range: 4
+  areaRadius: 0
+  cooldown: 0
+  target: 1
+  affects: 0
+  areaShape: 0
+  isTelegraphed: 0
+  tags:
+  - heal
+  - spell
+  projectiles: 1
+  casts: 1
+  durationBonus: 0
+  damageMultiplier: 1
+  effects:
+  - {fileID: 11400000, guid: e7a7be4222a812a8a93316dc3e0b4da5, type: 2}
