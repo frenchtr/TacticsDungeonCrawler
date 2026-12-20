@@ -123,7 +123,7 @@ The outcome of a **Combat Encounter** in which every **Party** member falls. The
 _Avoid_: Loss, wipe, TPK
 
 **Reward**:
-What the **Party** gains after an **Encounter** that offers one. Not every **Encounter** has a **Reward**.
+What the **Party** gains after an **Encounter** or **Event** that offers one. Not every **Encounter** or **Event** has a **Reward**.
 _Avoid_: Spoils, loot, drop
 
 **Grid**:
