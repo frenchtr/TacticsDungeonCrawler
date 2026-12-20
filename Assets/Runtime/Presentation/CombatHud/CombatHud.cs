@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Application.Combat;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Orbs;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Input;
@@ -11,7 +12,7 @@ using UnityEngine.UIElements;
 
 namespace Tactics.Runtime.Presentation.Hud
 {
-    public class CombatHud : MonoBehaviour
+    public class CombatHud : MonoBehaviour, IHudIconSurface
     {
         [Header("Dependencies")]
         [SerializeField] private Camera cam;
@@ -23,6 +24,9 @@ namespace Tactics.Runtime.Presentation.Hud
         private TacticsInput input;
         private Dictionary<int, UnitView> views;
         public System.Action UiClicked;
+        private int uiClickFrame = -1;
+
+        public bool ConsumedUiClick => this.uiClickFrame == Time.frameCount;
 
         public Camera Cam => this.cam;
 
@@ -54,7 +58,16 @@ namespace Tactics.Runtime.Presentation.Hud
         private VisualElement combatLog;
         private VisualElement encounterSelect;
         private VisualElement orbWorkshop;
+        private VisualElement titleScreen;
+        private VisualElement prepareScreen;
+        private VisualElement partyBuild;
+        private VisualElement pauseOverlay;
+        private VisualElement rewardsOverlay;
         private OrbWorkshopView orbWorkshopView;
+        private PartyBuildView partyBuildView;
+        private HudInteractionHost iconHost;
+        private CombatReward shownReward;
+        private GameCatalog shownRewardCatalog;
         private Label flashText;
         private Label actorName;
         private Label actorApText;
@@ -74,17 +87,60 @@ namespace Tactics.Runtime.Presentation.Hud
         private Button pickSlice2A;
         private Button pickSlice2B;
         private Button pickSlice3;
+        private Button pickSlice4;
+        private Button encounterBack;
         private Button orbStartCombat;
         private Button orbBack;
+        private Button titleStart;
+        private Button titleContinue;
+        private Button hudParty;
+        private Button prepareStartCombat;
+        private Button prepareTitle;
+        private Button buildClose;
+        private Button buildTitle;
+        private Button buildOrbs;
+        private Button buildEncounters;
+        private Button buildStartCombat;
+        private Button collectRewards;
+        private Button returnParty;
+        private Button pauseResume;
+        private Button pauseTitle;
+        private Button rewardsInspect;
+        private Button rewardsTitle;
+        private Label rewardsTitleLabel;
+        private Label rewardsBody;
+        private VisualElement rewardsIcons;
         private System.Action<string> encounterChosen;
         private bool wantsEncounterSelect;
         private bool wantsOrbWorkshop;
+        private bool wantsTitle;
+        private bool wantsPrepare;
+        private bool wantsPartyBuild;
+        private bool wantsPause;
+        private bool wantsRewards;
+        private bool continueEnabled;
+        private GameCatalog partyCatalog;
+        private PartyLoadout partyLoadout;
+        private string rewardsText;
         private GameCatalog workshopCatalog;
         private PartyOrbLoadout workshopLoadout;
         private System.Action orbWorkshopStarted;
         private System.Action orbWorkshopCancelled;
         public System.Action ChooseEncounterRequested;
         public System.Action ReplayRequested;
+        public System.Action StartRequested;
+        public System.Action ContinueRequested;
+        public System.Action PartyTitleRequested;
+        public System.Action PartyOrbsRequested;
+        public System.Action PartyEncountersRequested;
+        public System.Action PartyFightRequested;
+        public System.Action EncounterBackRequested;
+        public System.Action CollectRewardsRequested;
+        public System.Action ReturnPartyRequested;
+        public System.Action PauseResumeRequested;
+        public System.Action PauseTitleRequested;
+        public System.Action RewardsInspectRequested;
+        public System.Action RewardsTitleRequested;
         private readonly Dictionary<int, VisualElement> plateByUid = new Dictionary<int, VisualElement>();
         private readonly Dictionary<int, Texture2D> portraits = new Dictionary<int, Texture2D>();
         private readonly List<Button> abilityButtons = new List<Button>();
@@ -93,6 +149,9 @@ namespace Tactics.Runtime.Presentation.Hud
         private int builtHeroCount = -1;
         private int builtAbilityUid = -1;
         private int builtAbilityCount = -1;
+        private string builtPrepareHeroId;
+        private int builtPrepareAbilityCount = -1;
+        private int builtPrepareItemCount = -1;
         private string lastLog = "";
         private string lastTimeline = "";
         private string lastSide = "";
@@ -197,6 +256,30 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.ShowOrbWorkshop(this.workshopCatalog, this.workshopLoadout, this.orbWorkshopStarted, this.orbWorkshopCancelled);
             }
 
+            if (this.wantsTitle)
+            {
+                this.ShowTitle(this.continueEnabled);
+            }
+
+            if (this.wantsPrepare)
+            {
+                this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.wantsPartyBuild);
+            }
+            else if (this.wantsPartyBuild)
+            {
+                this.ShowPartyBuild(this.partyCatalog, this.partyLoadout);
+            }
+
+            if (this.wantsPause)
+            {
+                this.ShowPause();
+            }
+
+            if (this.wantsRewards)
+            {
+                this.ShowRewards(this.rewardsText);
+            }
+
             this.builtHeroCount = -1;
             this.builtAbilityUid = -1;
             this.lastLog = "";
@@ -223,9 +306,23 @@ namespace Tactics.Runtime.Presentation.Hud
             this.combatLog = this.Root.Q("combat-log");
             this.encounterSelect = this.Root.Q("encounter-select");
             this.orbWorkshop = this.Root.Q("orb-workshop");
+            this.titleScreen = this.Root.Q("title-screen");
+            this.prepareScreen = this.Root.Q("prepare-screen");
+            this.partyBuild = this.Root.Q("party-build");
+            this.pauseOverlay = this.Root.Q("pause-overlay");
+            this.rewardsOverlay = this.Root.Q("rewards-overlay");
+            this.iconHost = this.Root != null ? new HudInteractionHost(this.Root) : null;
             this.orbWorkshopView = this.orbWorkshop != null
-                ? new OrbWorkshopView(this.orbWorkshop, this.art, this.NotifyUiClicked)
+                ? new OrbWorkshopView(this.orbWorkshop, this.art, this.iconHost, this.NotifyUiClicked)
                 : null;
+            this.partyBuildView = this.partyBuild != null
+                ? new PartyBuildView(this.partyBuild, this.art, this.iconHost, this.NotifyUiClicked)
+                : null;
+            if (this.partyBuildView != null)
+            {
+                this.partyBuildView.HeroChanged += this.OnPartyHeroChanged;
+                this.partyBuildView.LoadoutChanged += this.OnPartyLoadoutChanged;
+            }
             this.logCaret = this.Root.Q<Label>("log-caret");
             this.actorName = this.Root.Q<Label>("actor-name");
             this.actorApText = this.Root.Q<Label>("actor-ap-text");
@@ -242,8 +339,29 @@ namespace Tactics.Runtime.Presentation.Hud
             this.pickSlice2A = this.Root.Q<Button>("pick-slice2a");
             this.pickSlice2B = this.Root.Q<Button>("pick-slice2b");
             this.pickSlice3 = this.Root.Q<Button>("pick-slice3");
+            this.pickSlice4 = this.Root.Q<Button>("pick-slice4");
+            this.encounterBack = this.Root.Q<Button>("encounter-back");
             this.orbStartCombat = this.Root.Q<Button>("orb-start-combat");
             this.orbBack = this.Root.Q<Button>("orb-back");
+            this.titleStart = this.Root.Q<Button>("title-start");
+            this.titleContinue = this.Root.Q<Button>("title-continue");
+            this.hudParty = this.Root.Q<Button>("hud-party");
+            this.prepareStartCombat = this.Root.Q<Button>("prepare-start-combat");
+            this.prepareTitle = this.Root.Q<Button>("prepare-title");
+            this.buildClose = this.Root.Q<Button>("build-close");
+            this.buildTitle = this.Root.Q<Button>("build-title");
+            this.buildOrbs = this.Root.Q<Button>("build-orbs");
+            this.buildEncounters = this.Root.Q<Button>("build-encounters");
+            this.buildStartCombat = this.Root.Q<Button>("build-start-combat");
+            this.collectRewards = this.Root.Q<Button>("collect-rewards");
+            this.returnParty = this.Root.Q<Button>("return-party");
+            this.pauseResume = this.Root.Q<Button>("pause-resume");
+            this.pauseTitle = this.Root.Q<Button>("pause-title");
+            this.rewardsInspect = this.Root.Q<Button>("rewards-inspect");
+            this.rewardsTitle = this.Root.Q<Button>("rewards-title-btn");
+            this.rewardsTitleLabel = this.Root.Q<Label>("rewards-title");
+            this.rewardsBody = this.Root.Q<Label>("rewards-body");
+            this.rewardsIcons = this.Root.Q("rewards-icons");
             if (this.tooltipBody != null)
             {
                 this.tooltipBody.enableRichText = true;
@@ -285,8 +403,26 @@ namespace Tactics.Runtime.Presentation.Hud
             this.BindEncounterPick(this.pickSlice2A, this.OnPickSlice2A);
             this.BindEncounterPick(this.pickSlice2B, this.OnPickSlice2B);
             this.BindEncounterPick(this.pickSlice3, this.OnPickSlice3);
+            this.BindEncounterPick(this.pickSlice4, this.OnPickSlice4);
+            this.BindEncounterPick(this.encounterBack, this.OnEncounterBack);
             this.BindEncounterPick(this.orbStartCombat, this.OnOrbStartCombat);
             this.BindEncounterPick(this.orbBack, this.OnOrbBack);
+            this.BindEncounterPick(this.titleStart, this.OnTitleStart);
+            this.BindEncounterPick(this.titleContinue, this.OnTitleContinue);
+            this.BindEncounterPick(this.hudParty, this.OnHudParty);
+            this.BindEncounterPick(this.prepareStartCombat, this.OnBuildStartCombat);
+            this.BindEncounterPick(this.prepareTitle, this.OnBuildTitle);
+            this.BindEncounterPick(this.buildClose, this.OnPartyClose);
+            this.BindEncounterPick(this.buildTitle, this.OnBuildTitle);
+            this.BindEncounterPick(this.buildOrbs, this.OnBuildOrbs);
+            this.BindEncounterPick(this.buildEncounters, this.OnBuildEncounters);
+            this.BindEncounterPick(this.buildStartCombat, this.OnBuildStartCombat);
+            this.BindEncounterPick(this.collectRewards, this.OnCollectRewards);
+            this.BindEncounterPick(this.returnParty, this.OnReturnParty);
+            this.BindEncounterPick(this.pauseResume, this.OnPauseResume);
+            this.BindEncounterPick(this.pauseTitle, this.OnPauseTitle);
+            this.BindEncounterPick(this.rewardsInspect, this.OnRewardsInspect);
+            this.BindEncounterPick(this.rewardsTitle, this.OnRewardsTitle);
 
             if (this.logToggle != null)
             {
@@ -299,20 +435,20 @@ namespace Tactics.Runtime.Presentation.Hud
 
         private void OnEndTurn()
         {
-            this.UiClicked?.Invoke();
+            this.NotifyUiClicked();
             this.session?.EndTurn();
         }
 
         private void OnPlayAgain()
         {
-            this.UiClicked?.Invoke();
+            this.NotifyUiClicked();
             this.ReplayRequested?.Invoke();
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
         private void OnChooseEncounter()
         {
-            this.UiClicked?.Invoke();
+            this.NotifyUiClicked();
             this.ChooseEncounterRequested?.Invoke();
         }
 
@@ -348,21 +484,128 @@ namespace Tactics.Runtime.Presentation.Hud
             this.ChooseEncounter("slice3");
         }
 
+        private void OnPickSlice4()
+        {
+            this.ChooseEncounter("slice4");
+        }
+
+        private void OnEncounterBack()
+        {
+            this.NotifyUiClicked();
+            this.EncounterBackRequested?.Invoke();
+        }
+
+        private void OnTitleStart()
+        {
+            this.NotifyUiClicked();
+            this.StartRequested?.Invoke();
+        }
+
+        private void OnTitleContinue()
+        {
+            this.NotifyUiClicked();
+            this.ContinueRequested?.Invoke();
+        }
+
+        private void OnBuildTitle()
+        {
+            this.NotifyUiClicked();
+            this.PartyTitleRequested?.Invoke();
+        }
+
+        private void OnBuildOrbs()
+        {
+            this.NotifyUiClicked();
+            this.PartyOrbsRequested?.Invoke();
+        }
+
+        private void OnBuildEncounters()
+        {
+            this.NotifyUiClicked();
+            this.PartyEncountersRequested?.Invoke();
+        }
+
+        private void OnBuildStartCombat()
+        {
+            this.NotifyUiClicked();
+            this.PartyFightRequested?.Invoke();
+        }
+
+        private void OnHudParty()
+        {
+            this.NotifyUiClicked();
+            this.TogglePartyBuild();
+        }
+
+        private void OnPartyClose()
+        {
+            this.NotifyUiClicked();
+            this.ClosePartyBuild();
+        }
+
+        private void OnPartyHeroChanged()
+        {
+            this.builtPrepareHeroId = null;
+            this.RefreshPrepareActionBar();
+        }
+
+        private void OnPartyLoadoutChanged()
+        {
+            this.builtPrepareHeroId = null;
+            this.RefreshPrepareActionBar();
+        }
+
+        private void OnCollectRewards()
+        {
+            this.NotifyUiClicked();
+            this.CollectRewardsRequested?.Invoke();
+        }
+
+        private void OnReturnParty()
+        {
+            this.NotifyUiClicked();
+            this.ReturnPartyRequested?.Invoke();
+        }
+
+        private void OnPauseResume()
+        {
+            this.NotifyUiClicked();
+            this.PauseResumeRequested?.Invoke();
+        }
+
+        private void OnPauseTitle()
+        {
+            this.NotifyUiClicked();
+            this.PauseTitleRequested?.Invoke();
+        }
+
+        private void OnRewardsInspect()
+        {
+            this.NotifyUiClicked();
+            this.RewardsInspectRequested?.Invoke();
+        }
+
+        private void OnRewardsTitle()
+        {
+            this.NotifyUiClicked();
+            this.RewardsTitleRequested?.Invoke();
+        }
+
         private void OnOrbStartCombat()
         {
-            this.UiClicked?.Invoke();
+            this.NotifyUiClicked();
             this.orbWorkshopStarted?.Invoke();
         }
 
         private void OnOrbBack()
         {
-            this.UiClicked?.Invoke();
+            this.NotifyUiClicked();
             this.orbWorkshopCancelled?.Invoke();
         }
 
         private void ChooseEncounter(string encounterId)
         {
-            this.UiClicked?.Invoke();
+            this.NotifyUiClicked();
             this.encounterChosen?.Invoke(encounterId);
         }
 
@@ -428,6 +671,258 @@ namespace Tactics.Runtime.Presentation.Hud
             }
         }
 
+        public void ShowTitle(bool canContinue)
+        {
+            this.continueEnabled = canContinue;
+            this.wantsTitle = true;
+            this.ShowShellRoot();
+            this.SetVisible(this.titleScreen, true);
+            this.SetCombatChromeVisible(false);
+            this.SetPartyToggleVisible(false);
+            if (this.titleContinue != null)
+            {
+                this.titleContinue.style.display = canContinue ? DisplayStyle.Flex : DisplayStyle.None;
+                this.titleContinue.SetEnabled(canContinue);
+            }
+        }
+
+        public void HideTitle()
+        {
+            this.wantsTitle = false;
+            this.SetVisible(this.titleScreen, false);
+        }
+
+        public void ShowPrepare(GameCatalog catalog, PartyLoadout loadout, bool openParty)
+        {
+            this.partyCatalog = catalog;
+            this.partyLoadout = loadout;
+            this.wantsPrepare = true;
+            this.wantsPartyBuild = openParty;
+            this.ShowShellRoot();
+            this.SetVisible(this.prepareScreen, true);
+            this.SetVisible(this.partyBuild, openParty);
+            this.SetPrepareChromeVisible();
+            if (openParty)
+            {
+                this.partyBuildView?.Show(catalog, loadout);
+            }
+            else
+            {
+                this.iconHost?.BeginSurface(this);
+            }
+
+            this.builtPrepareHeroId = null;
+            this.RefreshPrepareActionBar();
+        }
+
+        public void HidePrepare()
+        {
+            this.wantsPrepare = false;
+            this.SetVisible(this.prepareScreen, false);
+        }
+
+        public void SetRunParty(GameCatalog catalog, PartyLoadout loadout)
+        {
+            this.partyCatalog = catalog;
+            this.partyLoadout = loadout;
+        }
+
+        public bool IsPartyOpen => this.wantsPartyBuild;
+
+        public void TogglePartyBuild()
+        {
+            if (this.wantsPartyBuild)
+            {
+                this.ClosePartyBuild();
+                return;
+            }
+
+            this.ShowPartyBuild(this.partyCatalog, this.partyLoadout);
+        }
+
+        public void ShowPartyBuild(GameCatalog catalog, PartyLoadout loadout)
+        {
+            if (catalog == null || loadout == null)
+            {
+                return;
+            }
+
+            this.partyCatalog = catalog;
+            this.partyLoadout = loadout;
+            this.wantsPartyBuild = true;
+            this.ShowShellRoot();
+            this.SetVisible(this.partyBuild, true);
+            if (this.wantsPrepare)
+            {
+                this.SetPrepareChromeVisible();
+            }
+
+            this.partyBuildView?.Show(catalog, loadout);
+            this.builtPrepareHeroId = null;
+            this.RefreshPrepareActionBar();
+            this.RefreshPartyToggle();
+        }
+
+        public void HidePartyBuild()
+        {
+            this.wantsPartyBuild = false;
+            this.SetVisible(this.partyBuild, false);
+            this.RefreshPartyToggle();
+        }
+
+        public void ClosePartyBuild()
+        {
+            this.HidePartyBuild();
+            if (this.wantsPrepare)
+            {
+                this.iconHost?.BeginSurface(this);
+                this.builtPrepareHeroId = null;
+                this.RefreshPrepareActionBar();
+                return;
+            }
+
+            this.builtAbilityUid = -1;
+            this.builtAbilityCount = -1;
+        }
+
+        public void ShowPause()
+        {
+            this.wantsPause = true;
+            this.ShowShellRoot();
+            if (this.pauseOverlay != null)
+            {
+                this.pauseOverlay.AddToClassList("visible");
+            }
+        }
+
+        public void HidePause()
+        {
+            this.wantsPause = false;
+            if (this.pauseOverlay != null)
+            {
+                this.pauseOverlay.RemoveFromClassList("visible");
+            }
+        }
+
+        public void ShowRewards(string body)
+        {
+            this.ShowRewards(body, null, null);
+        }
+
+        public void ShowRewards(string body, CombatReward reward, GameCatalog catalog)
+        {
+            this.rewardsText = body;
+            this.shownReward = reward;
+            this.shownRewardCatalog = catalog;
+            this.wantsRewards = true;
+            this.ShowShellRoot();
+            this.iconHost?.BeginSurface(this);
+            if (this.result != null)
+            {
+                this.result.RemoveFromClassList("visible");
+            }
+
+            if (this.rewardsOverlay != null)
+            {
+                this.rewardsOverlay.AddToClassList("visible");
+            }
+
+            if (this.rewardsBody != null)
+            {
+                this.rewardsBody.text = body ?? "";
+            }
+
+            this.RebuildRewardIcons(reward, catalog);
+        }
+
+        private void RebuildRewardIcons(CombatReward reward, GameCatalog catalog)
+        {
+            if (this.rewardsIcons == null)
+            {
+                return;
+            }
+
+            this.rewardsIcons.Clear();
+            if (reward == null || catalog == null)
+            {
+                return;
+            }
+
+            foreach (var itemId in reward.EquipmentIds)
+            {
+                if (!catalog.Items.TryGetValue(itemId, out var item))
+                {
+                    continue;
+                }
+
+                var sprite = this.art != null ? this.art.ItemIcon(itemId) : null;
+                var tile = new HudIconTile(item.name, sprite, 0, false, false, true);
+                tile.AddToClassList("reward-icon-slot");
+                this.rewardsIcons.Add(tile);
+                var kind = item.IsConsumable ? HudIconKind.Consumable : HudIconKind.Equipment;
+                this.iconHost?.BindIcon(tile, new HudIconPayload(kind, itemId, "rewards", true, sprite, item.name), false);
+            }
+
+            foreach (var passiveId in reward.PassiveOrbIds)
+            {
+                if (!catalog.Passives.TryGetValue(passiveId, out var passive))
+                {
+                    continue;
+                }
+
+                var sprite = this.art != null ? this.art.PassiveIcon(passiveId) : null;
+                var tile = new HudIconTile(passive.name, sprite, 0, false, false, true);
+                tile.AddToClassList("reward-icon-slot");
+                this.rewardsIcons.Add(tile);
+                this.iconHost?.BindIcon(tile, new HudIconPayload(HudIconKind.Passive, passiveId, "rewards", true, sprite, passive.name), false);
+            }
+        }
+
+        public void HideRewards()
+        {
+            this.wantsRewards = false;
+            if (this.rewardsOverlay != null)
+            {
+                this.rewardsOverlay.RemoveFromClassList("visible");
+            }
+        }
+
+        public void HideAllShellScreens()
+        {
+            this.HideTitle();
+            this.HidePrepare();
+            this.HidePartyBuild();
+            this.HideEncounterSelect();
+            this.HideOrbWorkshop();
+            this.HidePause();
+            this.HideRewards();
+        }
+
+        private void ShowShellRoot()
+        {
+            if (this.Root != null)
+            {
+                this.Root.style.display = DisplayStyle.Flex;
+            }
+        }
+
+        private void SetVisible(VisualElement element, bool visible)
+        {
+            if (element == null)
+            {
+                return;
+            }
+
+            if (visible)
+            {
+                element.AddToClassList("visible");
+            }
+            else
+            {
+                element.RemoveFromClassList("visible");
+            }
+        }
+
         private void SetCombatChromeVisible(bool visible)
         {
             if (this.Root == null)
@@ -443,6 +938,21 @@ namespace Tactics.Runtime.Presentation.Hud
             this.SetDisplay(this.Root.Q("context-panel"), display);
         }
 
+        private void SetPrepareChromeVisible()
+        {
+            if (this.Root == null)
+            {
+                return;
+            }
+
+            this.SetDisplay(this.Root.Q("top-row"), DisplayStyle.None);
+            this.SetDisplay(this.party, DisplayStyle.None);
+            this.SetDisplay(this.Root.Q("action-bar"), DisplayStyle.Flex);
+            this.SetDisplay(this.combatLog, DisplayStyle.None);
+            this.SetDisplay(this.Root.Q("context-panel"), DisplayStyle.None);
+            this.RefreshPartyToggle();
+        }
+
         private void SetDisplay(VisualElement element, DisplayStyle display)
         {
             if (element != null)
@@ -451,9 +961,38 @@ namespace Tactics.Runtime.Presentation.Hud
             }
         }
 
+        private void RefreshPartyToggle()
+        {
+            bool inRun = this.wantsPrepare || (this.session != null && this.session.isReady && !this.session.isOver);
+            bool blocked = this.wantsTitle || this.wantsPause || this.wantsRewards;
+            this.SetPartyToggleVisible(inRun && !blocked);
+            if (this.hudParty != null)
+            {
+                this.hudParty.text = this.wantsPartyBuild ? "Close Party" : "Party";
+                this.hudParty.EnableInClassList("combat", this.session != null && this.session.isReady);
+            }
+        }
+
+        private void SetPartyToggleVisible(bool visible)
+        {
+            if (this.hudParty == null)
+            {
+                return;
+            }
+
+            if (visible)
+            {
+                this.hudParty.AddToClassList("visible");
+            }
+            else
+            {
+                this.hudParty.RemoveFromClassList("visible");
+            }
+        }
+
         private void OnLogToggle()
         {
-            this.UiClicked?.Invoke();
+            this.NotifyUiClicked();
             this.logCollapsed = !this.logCollapsed;
             this.ApplyLogCollapsed();
         }
@@ -493,17 +1032,54 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
-            if (this.session == null || !this.session.isReady)
+            if (this.wantsTitle)
             {
-                bool selecting = this.encounterSelect != null && this.encounterSelect.ClassListContains("visible");
-                bool workshop = this.orbWorkshop != null && this.orbWorkshop.ClassListContains("visible");
-                this.Root.style.display = selecting || workshop ? DisplayStyle.Flex : DisplayStyle.None;
-                this.SetCombatChromeVisible(!selecting && !workshop);
+                this.ShowShellRoot();
+                this.SetVisible(this.titleScreen, true);
+                this.SetCombatChromeVisible(false);
+                this.SetPartyToggleVisible(false);
                 this.hoverAbility = -1;
                 return;
             }
 
+            if (this.session == null || !this.session.isReady)
+            {
+                bool selecting = this.encounterSelect != null && this.encounterSelect.ClassListContains("visible");
+                bool workshop = this.orbWorkshop != null && this.orbWorkshop.ClassListContains("visible");
+                bool title = this.titleScreen != null && this.titleScreen.ClassListContains("visible");
+                bool prepare = this.prepareScreen != null && this.prepareScreen.ClassListContains("visible");
+                bool party = this.partyBuild != null && this.partyBuild.ClassListContains("visible");
+                bool rewards = this.rewardsOverlay != null && this.rewardsOverlay.ClassListContains("visible");
+                bool shell = selecting || workshop || title || prepare || party || rewards;
+                this.Root.style.display = shell ? DisplayStyle.Flex : DisplayStyle.None;
+                if (prepare)
+                {
+                    this.SetPrepareChromeVisible();
+                    this.RefreshPrepareActionBar();
+                    this.SetVisible(this.partyBuild, this.wantsPartyBuild);
+                }
+                else
+                {
+                    this.SetCombatChromeVisible(!shell);
+                    this.SetPartyToggleVisible(false);
+                }
+
+                this.hoverAbility = -1;
+                return;
+            }
+
+            if (this.wantsPause)
+            {
+                this.ShowPause();
+            }
+
             this.SetCombatChromeVisible(true);
+            this.SetVisible(this.partyBuild, this.wantsPartyBuild);
+            this.RefreshPartyToggle();
+            if (this.endTurn != null)
+            {
+                this.endTurn.style.display = DisplayStyle.Flex;
+            }
 
             this.Root.style.display = DisplayStyle.Flex;
             this.EnsureArt();
@@ -677,7 +1253,7 @@ namespace Tactics.Runtime.Presentation.Hud
             int captured = index;
             card.RegisterCallback<ClickEvent>(_ =>
             {
-                this.UiClicked?.Invoke();
+                this.NotifyUiClicked();
                 this.session?.PartyClicked(captured);
             });
             return card;
@@ -921,7 +1497,16 @@ namespace Tactics.Runtime.Presentation.Hud
             this.inspect.style.display = DisplayStyle.Flex;
             this.inspect.EnableInClassList("ally", c.IsHero);
             this.inspectName.text = c.displayName;
-            string body = $"{c.className}  ·  {c.roles}\nHP {c.hp}/{c.maxHp}   AP {c.ap}/{c.maxAp}   Armor {c.ArmorValue()}\nSTR {c.str}  DEX {c.dex}  INT {c.intl}  CON {c.con}";
+            string body = $"{c.className}  ·  {c.roles}\nHP {c.hp}/{c.maxHp}   AP {c.ap}/{c.maxAp}   Armor {c.ArmorValue()}   Crit {c.critChance}%\nSTR {c.str}  DEX {c.dex}  INT {c.intl}  CON {c.con}  WIS {c.wis}";
+            if (c.gearIds.Count > 0)
+            {
+                body += "\nGear: " + string.Join(", ", c.gearIds);
+            }
+
+            foreach (var passive in c.passives)
+            {
+                body += "\n" + passive.name + ": " + passive.desc;
+            }
             var status = c.StatusLine();
             if (!string.IsNullOrEmpty(status))
             {
@@ -1071,6 +1656,100 @@ namespace Tactics.Runtime.Presentation.Hud
             this.session.HoverAction = this.hoverAbility;
         }
 
+        private void RefreshPrepareActionBar()
+        {
+            if (!this.wantsPrepare || this.partyCatalog == null || this.partyLoadout == null || this.abilities == null)
+            {
+                return;
+            }
+
+            var bar = this.Root.Q("action-bar");
+            if (bar != null)
+            {
+                bar.style.display = DisplayStyle.Flex;
+            }
+
+            if (this.endTurn != null)
+            {
+                this.endTurn.style.display = DisplayStyle.None;
+            }
+
+            string heroId = this.partyBuildView != null ? this.partyBuildView.SelectedHeroId : "brakka_s4";
+            var build = this.partyLoadout.Evaluate(heroId);
+            int abilityCount = build.Abilities.Count;
+            int itemCount = this.partyLoadout.ActionBarItems.Count;
+            bool rebuild = this.builtPrepareHeroId != heroId || this.builtPrepareAbilityCount != abilityCount || this.builtPrepareItemCount != itemCount;
+            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false, heroId));
+            this.iconHost?.RegisterDropTarget(bar, new HudDropTarget("action-bar", false, heroId));
+            if (!rebuild)
+            {
+                return;
+            }
+
+            this.builtPrepareHeroId = heroId;
+            this.builtPrepareAbilityCount = abilityCount;
+            this.builtPrepareItemCount = itemCount;
+            this.builtAbilityUid = -1;
+            this.builtAbilityCount = -1;
+            if (this.actorName != null)
+            {
+                this.actorName.text = build.DisplayName;
+            }
+
+            if (this.actorApText != null)
+            {
+                int maxAp = new CombatRules().maxAp;
+                this.actorApText.text = maxAp + " / " + maxAp + " AP";
+            }
+
+            if (this.actorPortraitIcon != null)
+            {
+                var portrait = this.art != null ? this.art.Portrait(heroId) : null;
+                this.actorPortraitIcon.style.backgroundImage = portrait != null ? new StyleBackground(portrait) : StyleKeyword.None;
+            }
+
+            if (!this.wantsPartyBuild)
+            {
+                this.iconHost?.BeginSurface(this);
+            }
+
+            this.abilities.Clear();
+            this.abilityButtons.Clear();
+            for (int i = 0; i < abilityCount; i++)
+            {
+                var ability = build.Abilities[i].Ability;
+                var sprite = this.art != null ? this.art.AbilityIcon(ability.id) : null;
+                var tile = new HudIconTile(ability.name, sprite, 0, false, false, true);
+                this.abilities.Add(tile);
+                var payload = new HudIconPayload(HudIconKind.Ability, ability.id, "action-bar", false, sprite, ability.name, i.ToString(), heroId);
+                this.iconHost?.BindIcon(tile, payload, true);
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, heroId));
+            }
+
+            foreach (var itemId in this.partyLoadout.ActionBarItems)
+            {
+                if (!this.partyCatalog.Items.TryGetValue(itemId, out var item))
+                {
+                    continue;
+                }
+
+                var sprite = this.art != null ? this.art.ItemIcon(itemId) : null;
+                int count = this.partyLoadout.EquipmentCount(itemId);
+                var tile = new HudIconTile(item.name, sprite, count, false, false, true);
+                this.abilities.Add(tile);
+                var payload = new HudIconPayload(HudIconKind.Consumable, itemId, "action-bar", false, sprite, item.name, null, heroId);
+                this.iconHost?.BindIcon(tile, payload, true);
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, heroId));
+            }
+
+            for (int empty = itemCount; empty < PartyLoadout.MaxActionBarItems; empty++)
+            {
+                var tile = new HudIconTile("Item", null, 0, false, true, true);
+                this.abilities.Add(tile);
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", true, heroId));
+            }
+        }
+
         private void RebuildAbilities(int n)
         {
             this.abilities.Clear();
@@ -1078,6 +1757,11 @@ namespace Tactics.Runtime.Presentation.Hud
             this.builtAbilityUid = this.session.Selected;
             this.builtAbilityCount = n;
             this.hoverAbility = -1;
+            if (!this.wantsPartyBuild)
+            {
+                this.iconHost?.BeginSurface(this);
+            }
+            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false));
             for (int i = 0; i < n; i++)
             {
                 int index = i;
@@ -1104,11 +1788,6 @@ namespace Tactics.Runtime.Presentation.Hud
                 btn.Add(cdOverlay);
                 btn.Add(key);
                 btn.Add(cost);
-                btn.clicked += () =>
-                {
-                    this.UiClicked?.Invoke();
-                    this.session?.ChooseAbility(index);
-                };
                 btn.RegisterCallback<PointerEnterEvent>(_ => this.hoverAbility = index);
                 btn.RegisterCallback<PointerLeaveEvent>(_ =>
                 {
@@ -1117,6 +1796,11 @@ namespace Tactics.Runtime.Presentation.Hud
                         this.hoverAbility = -1;
                     }
                 });
+                var spec = this.session.Actions.Spec(this.session.Selected, index);
+                var sprite = this.art != null && spec != null ? this.art.AbilityIcon(spec.id) : null;
+                var payload = new HudIconPayload(HudIconKind.Ability, spec != null ? spec.id : "", "action-bar", false, sprite, spec != null ? spec.name : "", index.ToString());
+                this.iconHost?.BindIcon(btn, payload, true);
+                this.iconHost?.RegisterDropTarget(btn, new HudDropTarget("action-bar", false));
                 this.abilities.Add(btn);
                 this.abilityButtons.Add(btn);
             }
@@ -1154,7 +1838,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
-            bool show = this.session.ResultTitle != null;
+            bool show = this.session.ResultTitle != null && !this.wantsRewards;
             this.result.EnableInClassList("visible", show);
             if (!show)
             {
@@ -1498,7 +2182,112 @@ namespace Tactics.Runtime.Presentation.Hud
 
         private void NotifyUiClicked()
         {
+            this.uiClickFrame = Time.frameCount;
             this.UiClicked?.Invoke();
+        }
+
+        public string TooltipFor(HudIconPayload payload)
+        {
+            if (payload == null)
+            {
+                return "";
+            }
+
+            if (this.wantsRewards && this.shownRewardCatalog != null)
+            {
+                if ((payload.Kind == HudIconKind.Equipment || payload.Kind == HudIconKind.Consumable) && this.shownRewardCatalog.Items.TryGetValue(payload.Id, out var item))
+                {
+                    return BuildInspector.DescribeItem(item, null);
+                }
+
+                if (payload.Kind == HudIconKind.Passive && this.shownRewardCatalog.Passives.TryGetValue(payload.Id, out var passive))
+                {
+                    return BuildInspector.DescribePassive(passive);
+                }
+            }
+
+            if (payload.Kind == HudIconKind.Ability && this.session != null && int.TryParse(payload.SourceId, out int index))
+            {
+                return this.session.Actions.Describe(this.session.Selected, index);
+            }
+
+            if (this.wantsPrepare && this.partyCatalog != null && this.partyLoadout != null)
+            {
+                if (payload.Kind == HudIconKind.Ability && this.partyCatalog.Abilities.TryGetValue(payload.Id, out var ability))
+                {
+                    return BuildInspector.DescribeAbility(ability);
+                }
+
+                if ((payload.Kind == HudIconKind.Equipment || payload.Kind == HudIconKind.Consumable) && this.partyCatalog.Items.TryGetValue(payload.Id, out var item))
+                {
+                    return BuildInspector.DescribeItem(item, null);
+                }
+            }
+
+            return payload.Caption ?? "";
+        }
+
+        public void PerformDefault(HudIconPayload payload)
+        {
+            this.NotifyUiClicked();
+            if (payload != null && payload.Kind == HudIconKind.Ability && this.session != null && int.TryParse(payload.SourceId, out int index))
+            {
+                this.session.ChooseAbility(index);
+            }
+
+            if (payload != null && payload.Kind == HudIconKind.Consumable && this.wantsPrepare && this.partyLoadout != null)
+            {
+                this.partyLoadout.TryUseItem(payload.Id);
+                this.partyBuildView?.Refresh();
+                this.builtPrepareHeroId = null;
+                this.RefreshPrepareActionBar();
+            }
+        }
+
+        public IReadOnlyList<HudMenuAction> MenuFor(HudIconPayload payload)
+        {
+            var actions = new List<HudMenuAction>();
+            if (payload != null && payload.Kind == HudIconKind.Ability && !this.wantsRewards)
+            {
+                actions.Add(new HudMenuAction("Use", () => this.PerformDefault(payload)));
+            }
+
+            return actions;
+        }
+
+        public bool CanDrop(HudIconPayload payload, HudDropTarget target)
+        {
+            if (payload == null || target == null || target.Kind != "action-bar")
+            {
+                return false;
+            }
+
+            return payload.Kind == HudIconKind.Ability || payload.Kind == HudIconKind.Consumable;
+        }
+
+        public void ApplyDrop(HudIconPayload payload, HudDropTarget target)
+        {
+            if (!this.CanDrop(payload, target))
+            {
+                return;
+            }
+
+            if (payload.Kind == HudIconKind.Consumable && this.partyLoadout != null)
+            {
+                this.partyLoadout.TryPlaceActionBarItem(payload.Id);
+                this.builtPrepareHeroId = null;
+                this.RefreshPrepareActionBar();
+            }
+        }
+
+        public Sprite GhostSprite(HudIconPayload payload)
+        {
+            return payload != null ? payload.Sprite : null;
+        }
+
+        public string GhostLabel(HudIconPayload payload)
+        {
+            return payload != null ? payload.Caption : "";
         }
     }
 }

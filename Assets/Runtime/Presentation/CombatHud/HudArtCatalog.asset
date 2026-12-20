@@ -56,6 +56,10 @@ MonoBehaviour:
   - defId: orin_s3
     texture: {fileID: 2800000, guid: 4a72f5b56602d264fa3838e8b2f2c528, type: 3}
   abilityIcons:
+  - abilityId: attack
+    sprite: {fileID: 21300000, guid: 0597f54c28a314f45b756bfd90e63689, type: 3}
+  - abilityId: defend
+    sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
   - abilityId: melee_attack
     sprite: {fileID: 21300000, guid: 0597f54c28a314f45b756bfd90e63689, type: 3}
   - abilityId: ranged_attack
@@ -155,5 +159,67 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 9cdeb3e197c54f947845812367c10737, type: 3}
   - supportId: support_reduced_cost
     sprite: {fileID: 21300000, guid: ead0a84c6c9777944ab888d66b7e9d6c, type: 3}
+  itemIcons:
+  - itemId: iron_sword
+    sprite: {fileID: 21300000, guid: c8a1c475403aa7e46bd3f9b23b7e3508, type: 3}
+  - itemId: serrated_blade
+    sprite: {fileID: 21300000, guid: d180fad2a3f2ff64988207d3fc585b47, type: 3}
+  - itemId: hunter_edge
+    sprite: {fileID: 21300000, guid: c8c2cc35e6752b948ad2a8d33914857f, type: 3}
+  - itemId: blessed_mace
+    sprite: {fileID: 21300000, guid: a8d5322758cc42045a87daf4b1980c34, type: 3}
+  - itemId: viper_fang
+    sprite: {fileID: 21300000, guid: 33c38c013a626144795b4f9f32318e58, type: 3}
+  - itemId: emberwood_staff
+    sprite: {fileID: 21300000, guid: aaaf4452dacfc704795acdc0c6f90e4c, type: 3}
+  - itemId: executioner_axe
+    sprite: {fileID: 21300000, guid: a577a5b3d09f9c34fac1412e0a0f9b0f, type: 3}
+  - itemId: oak_bow
+    sprite: {fileID: 21300000, guid: 15715d98366802a4b99852328cdb06ae, type: 3}
+  - itemId: war_hammer
+    sprite: {fileID: 21300000, guid: 7a1bba80465a3ad409805a62cf61f763, type: 3}
+  - itemId: chain_vest
+    sprite: {fileID: 21300000, guid: f57785237cf5df4419ae6385cc6f0e54, type: 3}
+  - itemId: bulwark_plate
+    sprite: {fileID: 21300000, guid: 7f1e6c7a724fa834c94ac9e7595d991a, type: 3}
+  - itemId: aegis_mail
+    sprite: {fileID: 21300000, guid: f74cf6050df73d64e93ce9baa9749304, type: 3}
+  - itemId: leather_coat
+    sprite: {fileID: 21300000, guid: 5cc1fcc8a18f79342b7c8fef65089231, type: 3}
+  - itemId: silk_robe
+    sprite: {fileID: 21300000, guid: 1e44cae2744e90747bbbab2f93047edf, type: 3}
+  - itemId: scout_cloak
+    sprite: {fileID: 21300000, guid: 451cbd2b39e23204ba5ed85041d4eb5a, type: 3}
+  - itemId: iron_ring
+    sprite: {fileID: 21300000, guid: 1cc0776585a6ffa4a9c2663c1cd994a9, type: 3}
+  - itemId: pendant_mercy
+    sprite: {fileID: 21300000, guid: b3b976254640dad4abff028d5cca4e92, type: 3}
+  - itemId: focus_band
+    sprite: {fileID: 21300000, guid: 45cb7528b6419864391d5cadb9da7c39, type: 3}
+  - itemId: luck_charm
+    sprite: {fileID: 21300000, guid: 3af432681662bba4c9f3fe7392126d66, type: 3}
+  - itemId: health_potion
+    sprite: {fileID: 21300000, guid: efe8b468950f8a641b1314685a129e4c, type: 3}
+  passiveIcons:
+  - passiveId: passive_vitality
+    sprite: {fileID: 21300000, guid: 0910744aa682384469e9726c19a42e9e, type: 3}
+  - passiveId: passive_precision
+    sprite: {fileID: 21300000, guid: 9588a59213097a94da98448bc148fdbe, type: 3}
+  - passiveId: passive_retaliation
+    sprite: {fileID: 21300000, guid: b2146da42d6e1b0409eed22eea4954de, type: 3}
+  - passiveId: passive_executioner
+    sprite: {fileID: 21300000, guid: 85c575590133e5a4cb0b31b0a07638b5, type: 3}
+  - passiveId: passive_momentum
+    sprite: {fileID: 21300000, guid: 30489e6121e4a3d4da895859ab886073, type: 3}
+  - passiveId: passive_bulwark
+    sprite: {fileID: 21300000, guid: 2516c901d105c74468003519721d598e, type: 3}
+  - passiveId: passive_opportunist
+    sprite: {fileID: 21300000, guid: e4c0aa8377a34c94b8f74b6a72ce3589, type: 3}
+  - passiveId: passive_renewal
+    sprite: {fileID: 21300000, guid: 2bc0fc460aceca04689a1d5b2021b3c1, type: 3}
+  - passiveId: passive_focus
+    sprite: {fileID: 21300000, guid: 81e3d7f6fb209df4ebca973609cc448d, type: 3}
+  - passiveId: passive_ironhide
+    sprite: {fileID: 21300000, guid: 27aca80703bd8ec4da550ed7a6fbb813, type: 3}
   endTurnIcon: {fileID: 21300000, guid: a049e92b7fb73784da5ed6da8fa99fc7, type: 3}
   logIcon: {fileID: 0}

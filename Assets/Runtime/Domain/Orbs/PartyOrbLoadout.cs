@@ -9,8 +9,8 @@ namespace Tactics.Runtime.Domain.Orbs
     /// </summary>
     public sealed class PartyOrbLoadout
     {
-        public const int MaxAbilityOrbsPerCharacter = 3;
-        public const int MaxSupportOrbsPerAbility = 3;
+        public const int MaxAbilityOrbsPerCharacter = 4;
+        public const int MaxSupportOrbsPerAbility = 4;
 
         private readonly GameCatalog catalog;
         private readonly AbilityComposer composer = new AbilityComposer();
@@ -26,7 +26,7 @@ namespace Tactics.Runtime.Domain.Orbs
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         }
 
-        public static PartyOrbLoadout CreateSandbox(GameCatalog catalog)
+        public static PartyOrbLoadout CreateWithPools(GameCatalog catalog)
         {
             var loadout = new PartyOrbLoadout(catalog);
             foreach (var id in catalog.AbilityOrbs.Keys)
@@ -41,17 +41,25 @@ namespace Tactics.Runtime.Domain.Orbs
 
             loadout.abilityOrbPool.Sort(StringComparer.Ordinal);
             loadout.supportOrbPool.Sort(StringComparer.Ordinal);
+            return loadout;
+        }
+
+        public static PartyOrbLoadout CreateSandbox(GameCatalog catalog)
+        {
+            var loadout = CreateWithPools(catalog);
             loadout.EnsureCharacter("brakka_s3");
             loadout.EnsureCharacter("iona_s3");
             loadout.EnsureCharacter("vex_s3");
             loadout.EnsureCharacter("orin_s3");
 
             loadout.TryAssignAbility("brakka_s3", "orb_heavy_strike");
-            loadout.TryAssignAbility("brakka_s3", "orb_shield_wall");
+            loadout.TryAssignAbility("brakka_s3", "orb_challenge");
             loadout.TryLinkSupport("brakka_s3", "orb_heavy_strike", "support_increased_damage");
             loadout.TryAssignAbility("iona_s3", "orb_healing_light");
+            loadout.TryAssignAbility("iona_s3", "orb_ward");
             loadout.TryLinkSupport("iona_s3", "orb_healing_light", "support_extended_range");
             loadout.TryAssignAbility("vex_s3", "orb_shadowstep");
+            loadout.TryAssignAbility("vex_s3", "orb_hamstring");
             loadout.TryAssignAbility("orin_s3", "orb_fireball");
             loadout.TryAssignAbility("orin_s3", "orb_frost_nova");
             loadout.TryLinkSupport("orin_s3", "orb_fireball", "support_increased_area");
@@ -91,7 +99,7 @@ namespace Tactics.Runtime.Domain.Orbs
             var character = this.EnsureCharacter(heroDefId);
             if (character.AbilityOrbs.Count >= MaxAbilityOrbsPerCharacter)
             {
-                return CompatibilityResult.Incompatible("This character already has 3 Ability Orbs.");
+                return CompatibilityResult.Incompatible("This character already has " + MaxAbilityOrbsPerCharacter + " Ability Orbs.");
             }
 
             this.abilityOrbPool.Remove(abilityOrbId);

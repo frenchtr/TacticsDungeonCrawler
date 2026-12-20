@@ -5,6 +5,7 @@ using System.Linq;
 using Tactics.Runtime.Domain.AI;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Orbs;
 using Tactics.Runtime.Domain.Turns;
 using UnityEngine;
@@ -19,6 +20,7 @@ namespace Tactics.Runtime.Application.Combat
         public float EnemyStepDelay { get; }
         public GameCatalog Catalog { get; }
         public PartyOrbLoadout OrbLoadout { get; }
+        public PartyLoadout PartyLoadout { get; }
         public GridBoard Board { get; private set; }
         public ActionSystem Actions { get; private set; }
         public TurnFlow Turns { get; private set; }
@@ -64,6 +66,11 @@ namespace Tactics.Runtime.Application.Combat
         }
 
         public CombatSession(string encounterId, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout)
+            : this(encounterId, rules, enemyStepDelay, catalog, random, orbLoadout, null)
+        {
+        }
+
+        public CombatSession(string encounterId, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout, PartyLoadout partyLoadout)
         {
             this.EncounterId = encounterId;
             this.Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -76,7 +83,13 @@ namespace Tactics.Runtime.Application.Combat
             this.Encounter = enc;
             this.Rules = rules ?? new CombatRules();
             this.EnemyStepDelay = enemyStepDelay;
-            if (enc.orbs)
+            this.PartyLoadout = partyLoadout;
+            if (enc.builds)
+            {
+                this.PartyLoadout = partyLoadout ?? PartyLoadout.CreateSandbox(this.Catalog);
+                this.OrbLoadout = this.PartyLoadout.Orbs;
+            }
+            else if (enc.orbs)
             {
                 this.OrbLoadout = orbLoadout ?? PartyOrbLoadout.CreateSandbox(this.Catalog);
             }
@@ -104,7 +117,12 @@ namespace Tactics.Runtime.Application.Combat
             {
                 uid++;
                 var unit = this.Spawn("hero", h.id, new HexCoord(h.x, h.z), uid);
-                if (this.OrbLoadout != null)
+                if (this.PartyLoadout != null)
+                {
+                    unit.ApplyBuild(this.PartyLoadout.Evaluate(h.id), this.Rules);
+                    unit.ReplaceAbilities(this.PartyLoadout.BuildAbilities(h.id));
+                }
+                else if (this.OrbLoadout != null)
                 {
                     unit.ReplaceAbilities(this.OrbLoadout.BuildAbilities(h.id));
                 }
@@ -343,6 +361,12 @@ namespace Tactics.Runtime.Application.Combat
             this.Turns.Stop();
             this.Selected = 0;
             this.Pending = -1;
+            var passives = new PassiveResolver();
+            foreach (int heroUid in this.HeroUids)
+            {
+                passives.OnEncounterEnd(this.Units[heroUid]);
+                this.DrainFloats(heroUid);
+            }
             if (e == 0)
             {
                 this.ResultTitle = "Victory";

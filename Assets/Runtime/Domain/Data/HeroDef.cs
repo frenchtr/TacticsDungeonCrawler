@@ -13,9 +13,11 @@ namespace Tactics.Runtime.Domain.Data
         public int dex;
         public int intl;
         public int con;
+        public int wis;
         public int armor;
         public int moveRange;
         public int initiative;
+        public int attackRange = 1;
         public string[] equipment = Array.Empty<string>();
         public string[] passives = Array.Empty<string>();
         public AbilityLoadout[] abilities = Array.Empty<AbilityLoadout>();

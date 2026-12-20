@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using Tactics.Runtime.Application.Combat;
+using Tactics.Runtime.Domain.Builds;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Orbs;
@@ -32,12 +33,17 @@ namespace Tactics.Runtime.Presentation.Combat
         [SerializeField] private CombatRules rules = new CombatRules();
         [SerializeField] private float enemyStepDelay = 0.35f;
 
+        private static string pendingScreen;
         private static string replayEncounterId;
-        private static bool openPickerOnLoad;
         private static bool replayPending;
         private static PartyOrbLoadout replayOrbLoadout;
+        private static PartyLoadout partyLoadout;
+        private static bool runStarted;
         private GameCatalog catalog;
         private PartyOrbLoadout pendingOrbLoadout;
+        private bool isPaused;
+        private bool rewardsGranted;
+        private CombatReward pendingReward;
 
         private CombatSession session;
         private TacticsInput tacticsInput;
@@ -57,19 +63,9 @@ namespace Tactics.Runtime.Presentation.Combat
             this.tacticsInput = new TacticsInput(this.inputActions);
             this.tacticsInput.Enable();
             this.hud.Bind(null, this.tacticsInput);
-            this.hud.ChooseEncounterRequested -= this.ReturnToEncounterSelect;
-            this.hud.ChooseEncounterRequested += this.ReturnToEncounterSelect;
-            this.hud.ReplayRequested -= this.MarkReplayPending;
-            this.hud.ReplayRequested += this.MarkReplayPending;
-
-            if (openPickerOnLoad)
-            {
-                openPickerOnLoad = false;
-                replayPending = false;
-                replayEncounterId = null;
-                this.hud.ShowEncounterSelect(this.BeginEncounter);
-                return;
-            }
+            this.BindHud();
+            this.cam.clearFlags = CameraClearFlags.SolidColor;
+            this.cam.backgroundColor = ColorUtil.Hex("23201C");
 
             if (replayPending && !string.IsNullOrEmpty(replayEncounterId))
             {
@@ -80,24 +76,150 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             replayPending = false;
-            if (this.showEncounterSelect)
+            if (pendingScreen == "party")
             {
-                this.hud.ShowEncounterSelect(this.BeginEncounter);
+                pendingScreen = null;
+                this.ShowPrepare(true);
                 return;
             }
 
-            this.BeginEncounter(this.encounterId);
+            if (pendingScreen == "rewards")
+            {
+                pendingScreen = null;
+                this.ShowRewards();
+                return;
+            }
+
+            pendingScreen = null;
+            this.ShowTitle();
+        }
+
+        private void BindHud()
+        {
+            this.hud.ChooseEncounterRequested -= this.ReturnToTitle;
+            this.hud.ChooseEncounterRequested += this.ReturnToTitle;
+            this.hud.ReplayRequested -= this.MarkReplayPending;
+            this.hud.ReplayRequested += this.MarkReplayPending;
+            this.hud.StartRequested -= this.StartRun;
+            this.hud.StartRequested += this.StartRun;
+            this.hud.ContinueRequested -= this.ContinueRun;
+            this.hud.ContinueRequested += this.ContinueRun;
+            this.hud.PartyTitleRequested -= this.ReturnToTitle;
+            this.hud.PartyTitleRequested += this.ReturnToTitle;
+            this.hud.PartyOrbsRequested -= this.ShowPartyOrbs;
+            this.hud.PartyOrbsRequested += this.ShowPartyOrbs;
+            this.hud.PartyEncountersRequested -= this.ShowEncounterSelectFromParty;
+            this.hud.PartyEncountersRequested += this.ShowEncounterSelectFromParty;
+            this.hud.PartyFightRequested -= this.StartSlice4Fight;
+            this.hud.PartyFightRequested += this.StartSlice4Fight;
+            this.hud.EncounterBackRequested -= this.ReturnToPrepare;
+            this.hud.EncounterBackRequested += this.ReturnToPrepare;
+            this.hud.CollectRewardsRequested -= this.ShowRewards;
+            this.hud.CollectRewardsRequested += this.ShowRewards;
+            this.hud.ReturnPartyRequested -= this.ReloadToParty;
+            this.hud.ReturnPartyRequested += this.ReloadToParty;
+            this.hud.PauseResumeRequested -= this.ResumeCombat;
+            this.hud.PauseResumeRequested += this.ResumeCombat;
+            this.hud.PauseTitleRequested -= this.ReturnToTitle;
+            this.hud.PauseTitleRequested += this.ReturnToTitle;
+            this.hud.RewardsInspectRequested -= this.ReloadToParty;
+            this.hud.RewardsInspectRequested += this.ReloadToParty;
+            this.hud.RewardsTitleRequested -= this.ReturnToTitle;
+            this.hud.RewardsTitleRequested += this.ReturnToTitle;
+        }
+
+        private void ShowTitle()
+        {
+            this.hud.HideAllShellScreens();
+            this.hud.ShowTitle(runStarted && partyLoadout != null);
+        }
+
+        private void StartRun()
+        {
+            partyLoadout = PartyLoadout.CreateSandbox(this.catalog);
+            runStarted = true;
+            this.ShowPrepare(false);
+        }
+
+        private void ContinueRun()
+        {
+            if (partyLoadout == null)
+            {
+                this.StartRun();
+                return;
+            }
+
+            this.ShowPrepare(false);
+        }
+
+        private void ShowPrepare(bool openParty)
+        {
+            if (partyLoadout == null)
+            {
+                partyLoadout = PartyLoadout.CreateSandbox(this.catalog);
+                runStarted = true;
+            }
+
+            this.hud.HideAllShellScreens();
+            this.hud.ShowPrepare(this.catalog, partyLoadout, openParty);
+        }
+
+        private void ReturnToPrepare()
+        {
+            this.ShowPrepare(false);
+        }
+
+        private void ShowParty()
+        {
+            this.ShowPrepare(true);
+        }
+
+        private void ShowPartyOrbs()
+        {
+            this.ShowPrepare(true);
+        }
+
+        private void ReturnFromOrbsToParty()
+        {
+            this.ShowPrepare(true);
+        }
+
+        private void ShowEncounterSelectFromParty()
+        {
+            this.hud.HidePartyBuild();
+            this.hud.HidePrepare();
+            this.hud.ShowEncounterSelect(this.BeginEncounter);
+        }
+
+        private void StartSlice4Fight()
+        {
+            this.BeginEncounter("slice4");
         }
 
         private void BeginEncounter(string selectedEncounterId)
         {
             this.hud.HideEncounterSelect();
+            this.hud.HidePartyBuild();
+            this.hud.HidePrepare();
             replayEncounterId = selectedEncounterId;
             this.encounterId = selectedEncounterId;
-            if (this.catalog.Encounters.TryGetValue(selectedEncounterId, out var encounter) && encounter.orbs)
+            if (this.catalog.Encounters.TryGetValue(selectedEncounterId, out var encounter) && encounter.builds)
             {
-                this.pendingOrbLoadout = PartyOrbLoadout.CreateSandbox(this.catalog);
-                this.hud.ShowOrbWorkshop(this.catalog, this.pendingOrbLoadout, this.StartPendingCombat, this.ReturnToEncounterSelect);
+                if (partyLoadout == null)
+                {
+                    partyLoadout = PartyLoadout.CreateSandbox(this.catalog);
+                    runStarted = true;
+                }
+
+                this.pendingOrbLoadout = partyLoadout.Orbs;
+                this.StartCombat(selectedEncounterId);
+                return;
+            }
+
+            if (this.catalog.Encounters.TryGetValue(selectedEncounterId, out encounter) && encounter.orbs)
+            {
+                this.pendingOrbLoadout = partyLoadout != null ? partyLoadout.Orbs : PartyOrbLoadout.CreateSandbox(this.catalog);
+                this.StartCombat(selectedEncounterId);
                 return;
             }
 
@@ -116,7 +238,17 @@ namespace Tactics.Runtime.Presentation.Combat
         {
             replayEncounterId = selectedEncounterId;
             this.encounterId = selectedEncounterId;
-            this.session = new CombatSession(selectedEncounterId, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout);
+            this.rewardsGranted = false;
+            this.pendingReward = null;
+            this.hud.HideAllShellScreens();
+            PartyLoadout builds = null;
+            if (this.catalog.Encounters.TryGetValue(selectedEncounterId, out var encounter) && encounter.builds)
+            {
+                builds = partyLoadout ?? PartyLoadout.CreateSandbox(this.catalog);
+                partyLoadout = builds;
+            }
+
+            this.session = new CombatSession(selectedEncounterId, this.rules, this.enemyStepDelay, this.catalog, new CombatRandom(UnityEngine.Random.Range), this.pendingOrbLoadout, builds);
             this.session.Build();
             this.session.Moved += this.OnMoved;
             this.session.AbilityUsed += this.OnAbilityUsed;
@@ -124,6 +256,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.session.UnitDefeated += this.OnUnitDefeated;
 
             this.hud.Bind(this.session, this.tacticsInput);
+            this.hud.SetRunParty(this.catalog, partyLoadout);
 
             this.boardView = new BoardView(this.tilePrefab, this.rockPrefab);
             this.boardView.Build(this.session);
@@ -133,18 +266,78 @@ namespace Tactics.Runtime.Presentation.Combat
             this.StartCoroutine(this.session.RunFight());
         }
 
-        private void ReturnToEncounterSelect()
+        private void ShowRewards()
         {
+            if (partyLoadout == null)
+            {
+                partyLoadout = PartyLoadout.CreateSandbox(this.catalog);
+            }
+
+            bool victory = this.session != null && this.session.ResultTitle == "Victory";
+            if (this.pendingReward == null)
+            {
+                var random = new CombatRandom((min, max) => UnityEngine.Random.Range(min, max));
+                this.pendingReward = CombatReward.Roll(this.catalog, victory, random);
+            }
+
+            var reward = this.pendingReward;
+            if (!this.rewardsGranted)
+            {
+                partyLoadout.Grant(reward);
+                this.rewardsGranted = true;
+            }
+
+            string body = reward.Title + "\nThese spoils were rolled from the loot table and added to the party bags.";
+            this.hud.HidePause();
+            this.hud.ShowRewards(body, reward, this.catalog);
+        }
+
+        private void ReloadToParty()
+        {
+            if (this.session != null && this.session.isOver)
+            {
+                this.ShowRewards();
+                this.hud.HideRewards();
+            }
+
+            pendingScreen = "party";
+            replayPending = false;
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+        }
+
+        private void ReturnToTitle()
+        {
+            pendingScreen = null;
             replayEncounterId = null;
             replayOrbLoadout = null;
             replayPending = false;
-            openPickerOnLoad = true;
+            Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
         private void MarkReplayPending()
         {
             replayPending = true;
+        }
+
+        private void PauseCombat()
+        {
+            if (this.session == null || !this.session.isReady || this.session.isOver || this.isPaused)
+            {
+                return;
+            }
+
+            this.isPaused = true;
+            Time.timeScale = 0f;
+            this.hud.ShowPause();
+        }
+
+        private void ResumeCombat()
+        {
+            this.isPaused = false;
+            Time.timeScale = 1f;
+            this.hud.HidePause();
         }
 
         private void ValidateDependencies()
@@ -177,10 +370,24 @@ namespace Tactics.Runtime.Presentation.Combat
 
         private void OnDestroy()
         {
+            Time.timeScale = 1f;
             if (this.hud != null)
             {
-                this.hud.ChooseEncounterRequested -= this.ReturnToEncounterSelect;
+                this.hud.ChooseEncounterRequested -= this.ReturnToTitle;
                 this.hud.ReplayRequested -= this.MarkReplayPending;
+                this.hud.StartRequested -= this.StartRun;
+                this.hud.ContinueRequested -= this.ContinueRun;
+                this.hud.PartyTitleRequested -= this.ReturnToTitle;
+                this.hud.PartyOrbsRequested -= this.ShowPartyOrbs;
+                this.hud.PartyEncountersRequested -= this.ShowEncounterSelectFromParty;
+                this.hud.PartyFightRequested -= this.StartSlice4Fight;
+                this.hud.EncounterBackRequested -= this.ShowParty;
+                this.hud.CollectRewardsRequested -= this.ShowRewards;
+                this.hud.ReturnPartyRequested -= this.ReloadToParty;
+                this.hud.PauseResumeRequested -= this.ResumeCombat;
+                this.hud.PauseTitleRequested -= this.ReturnToTitle;
+                this.hud.RewardsInspectRequested -= this.ReloadToParty;
+                this.hud.RewardsTitleRequested -= this.ReturnToTitle;
             }
 
             this.tacticsInput?.Disable();
@@ -367,7 +574,23 @@ namespace Tactics.Runtime.Presentation.Combat
 
         private void Update()
         {
-            if (this.session == null || !this.session.isReady || this.session.isOver)
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                if (this.hud != null && this.hud.IsPartyOpen)
+                {
+                    this.hud.ClosePartyBuild();
+                }
+                else if (this.isPaused)
+                {
+                    this.ResumeCombat();
+                }
+                else
+                {
+                    this.PauseCombat();
+                }
+            }
+
+            if (this.isPaused || this.session == null || !this.session.isReady || this.session.isOver)
             {
                 return;
             }
@@ -407,7 +630,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.session.Cancel();
             }
 
-            if (this.tacticsInput.WasClickPressed && !this.hud.IsMouseOverUI)
+            if (this.tacticsInput.WasClickPressed && !this.hud.IsMouseOverUI && !this.hud.ConsumedUiClick && !this.hud.IsPartyOpen)
             {
                 int uid = this.session.ConfirmWorld();
                 if (uid != 0)

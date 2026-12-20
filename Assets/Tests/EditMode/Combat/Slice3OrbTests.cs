@@ -21,7 +21,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(encounter.orbs);
             Assert.IsTrue(encounter.statuses);
             Assert.AreEqual(4, encounter.heroes.Length);
-            Assert.AreEqual(6, catalog.AbilityOrbs.Count);
+            Assert.AreEqual(9, catalog.AbilityOrbs.Count);
             Assert.AreEqual(6, catalog.SupportOrbs.Count);
             Assert.AreEqual("s3_fireball", catalog.AbilityOrbs["orb_fireball"].abilityId);
             Assert.AreEqual(0, catalog.Heroes["orin_s3"].abilities.Length);
@@ -249,11 +249,12 @@ namespace Tactics.Tests.EditMode.Combat
             var brakka = world.Hero("brakka_s3");
 
             // Then
-            Assert.AreEqual(2, orin.abilities.Count);
-            Assert.AreEqual("s3_fireball", orin.abilities[0].id);
-            Assert.AreEqual(2, orin.abilities[0].aoe);
-            Assert.AreEqual("s3_heavy_strike", brakka.abilities[0].id);
-            Assert.AreEqual(1.3f, brakka.abilities[0].damageMult, 0.001f);
+            Assert.AreEqual("attack", orin.abilities[0].id);
+            Assert.AreEqual("defend", orin.abilities[1].id);
+            int fireball = world.AbilityIndex(orin, "s3_fireball");
+            Assert.AreEqual(2, orin.abilities[fireball].aoe);
+            int heavy = world.AbilityIndex(brakka, "s3_heavy_strike");
+            Assert.AreEqual(1.3f, brakka.abilities[heavy].damageMult, 0.001f);
         }
 
         [Test]
@@ -263,7 +264,7 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("slice3");
             var orin = world.Hero("orin_s3");
             world.Place(orin, new HexCoord(-2, 0));
-            var fireball = orin.abilities[0];
+            var fireball = orin.abilities[world.AbilityIndex(orin, "s3_fireball")];
             var disk = new HashSet<HexCoord>();
 
             // When

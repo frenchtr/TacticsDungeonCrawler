@@ -14,10 +14,12 @@ namespace Tactics.Runtime.Domain.Data
         public int armor;
         public int moveRange;
         public int initiative;
+        public int attackRange = 1;
         public int str;
         public int dex;
         public int intl;
         public int con;
+        public int wis;
         public string[] abilities = Array.Empty<string>();
     }
 }
