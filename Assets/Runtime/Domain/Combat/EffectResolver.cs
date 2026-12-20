@@ -457,9 +457,16 @@ namespace Tactics.Runtime.Domain.Combat
 
             if (context.TargetUnit != null)
             {
-                if (context.TargetUnit.isAlive)
+                if (!context.TargetUnit.isAlive)
                 {
-                    context.TargetUnit.TrueDamage(amount);
+                    return;
+                }
+
+                context.TargetUnit.TrueDamage(amount);
+                if (context.Result != null)
+                {
+                    UnitState source = context.SourceUnit ?? context.TargetUnit;
+                    context.Result.logs.Add($"{source.Tag} {this.ResolveHostName(context)} hits {context.TargetUnit.Tag} for {amount}.");
                 }
 
                 return;
@@ -468,6 +475,11 @@ namespace Tactics.Runtime.Domain.Combat
             if (context.Target != null && context.Target.IsAlive)
             {
                 context.Target.TrueDamage(amount);
+                if (context.Result != null)
+                {
+                    Actor source = context.Source ?? context.Target;
+                    context.Result.logs.Add($"{source.DisplayName} {this.ResolveHostName(context)} hits {context.Target.DisplayName} for {amount}.");
+                }
             }
         }
 
