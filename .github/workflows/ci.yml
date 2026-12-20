@@ -768,7 +768,7 @@ jobs:
           retention-days: 3
 
       - name: Save the ${{ matrix.target }} Library cache
-        if: always() && steps.library-cache.outputs.cache-hit != 'true'
+        if: success() && steps.library-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
