@@ -18,6 +18,10 @@
 #
 # Main only accepts squash merges from pull requests that already passed these
 # jobs, so this workflow does not run again on push to main.
+#
+# Pull requests that only change .github/workflows skip lint, tests, and the
+# player build. The workflow still starts so the required checks can report
+# success. Path filters would leave those checks pending and block the merge.
 
 name: CI
 
@@ -40,22 +44,61 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    outputs:
+      run_ci: ${{ steps.detect.outputs.run_ci }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: false
+
+      - name: Detect whether CI should run
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          run_ci=true
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            mapfile -t changed_files < <(git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA")
+            if [[ ${#changed_files[@]} -gt 0 ]]; then
+              run_ci=false
+              for path in "${changed_files[@]}"; do
+                case "$path" in
+                  .github/workflows/*) ;;
+                  *)
+                    run_ci=true
+                    break
+                    ;;
+                esac
+              done
+            fi
+            echo "Changed files:"
+            printf '  %s\n' "${changed_files[@]}"
+          fi
+          echo "run_ci=$run_ci" >> "$GITHUB_OUTPUT"
+          if [[ "$run_ci" == "true" ]]; then
+            echo "Running CI because this change is not limited to GitHub workflows."
+          else
+            echo "Skipping CI because only GitHub workflow files changed."
+          fi
 
       - name: Set up .NET
+        if: steps.detect.outputs.run_ci == 'true'
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "9.0.x"
 
       - name: Run lint
+        if: steps.detect.outputs.run_ci == 'true'
         run: bash Tools/Lint/lint.sh
 
   editmode:
     name: EditMode
     needs: lint
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: needs.lint.outputs.run_ci == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -296,7 +339,7 @@ jobs:
   playmode:
     name: PlayMode
     needs: lint
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: needs.lint.outputs.run_ci == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -537,7 +580,7 @@ jobs:
   build:
     name: Build (${{ matrix.target }})
     needs: lint
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: needs.lint.outputs.run_ci == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     env:
