@@ -6,7 +6,9 @@ using Tactics.Runtime.Domain.AI;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Data;
 using Tactics.Runtime.Domain.Builds;
+using Tactics.Runtime.Domain.Entities;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Templates;
 using Tactics.Runtime.Domain.Turns;
 using UnityEngine;
 
@@ -26,6 +28,7 @@ namespace Tactics.Runtime.Application.Combat
         public TurnFlow Turns { get; private set; }
         public EnemyTurn Ai { get; private set; }
         public readonly Dictionary<int, UnitState> Units = new Dictionary<int, UnitState>();
+        public readonly Dictionary<int, Actor> Actors = new Dictionary<int, Actor>();
         public readonly List<int> HeroUids = new List<int>();
         public readonly List<int> EnemyUids = new List<int>();
 
@@ -112,31 +115,34 @@ namespace Tactics.Runtime.Application.Combat
             var planner = new EnemyPlanner(this.Board, this.Actions, this.Units);
             this.Ai = new EnemyTurn(this, planner, this.Actions, this.Units);
 
+            EncounterDefinition encounterDefinition = this.ResolveEncounterDefinition();
             int uid = 0;
-            foreach (var h in this.Encounter.heroes)
+            foreach (var h in encounterDefinition.Heroes)
             {
                 uid++;
-                var unit = this.Spawn("hero", h.id, new HexCoord(h.x, h.z), uid);
+                var unit = this.Spawn("hero", h.ActorId, new HexCoord(h.X, h.Z), uid);
                 if (this.PartyLoadout != null)
                 {
-                    unit.ApplyBuild(this.PartyLoadout.Evaluate(h.id), this.Rules);
-                    unit.ReplaceAbilities(this.PartyLoadout.BuildAbilities(h.id));
+                    unit.ApplyBuild(this.PartyLoadout.Evaluate(h.ActorId), this.Rules);
+                    unit.ReplaceAbilities(this.PartyLoadout.BuildAbilities(h.ActorId));
                 }
                 else if (this.OrbLoadout != null)
                 {
-                    unit.AppendAbilities(this.OrbLoadout.BuildAbilities(h.id));
+                    unit.AppendAbilities(this.OrbLoadout.BuildAbilities(h.ActorId));
                 }
 
                 this.HeroUids.Add(uid);
                 this.Units[uid] = unit;
+                this.Actors[uid] = unit.Runtime;
             }
 
-            foreach (var e in this.Encounter.enemies)
+            foreach (var e in encounterDefinition.Enemies)
             {
                 uid++;
-                var unit = this.Spawn("enemy", e.id, new HexCoord(e.x, e.z), uid);
+                var unit = this.Spawn("enemy", e.ActorId, new HexCoord(e.X, e.Z), uid);
                 this.EnemyUids.Add(uid);
                 this.Units[uid] = unit;
+                this.Actors[uid] = unit.Runtime;
             }
 
             var counts = this.EnemyUids.GroupBy(u => this.Units[u].displayName).ToDictionary(g => g.Key, g => g.Count());
@@ -159,6 +165,16 @@ namespace Tactics.Runtime.Application.Combat
                 this.Board.Register(c);
                 this.Turns.Register(c);
             }
+        }
+
+        private EncounterDefinition ResolveEncounterDefinition()
+        {
+            if (this.Catalog.EncounterTemplates.TryGetValue(this.EncounterId, out IEncounterTemplate template))
+            {
+                return template.Definition;
+            }
+
+            return EncounterDefinition.FromDef(this.EncounterId, this.Encounter);
         }
 
         private UnitState Spawn(string team, string defId, HexCoord cell, int uid)
@@ -362,9 +378,10 @@ namespace Tactics.Runtime.Application.Combat
             this.Selected = 0;
             this.Pending = -1;
             var passives = new PassiveResolver();
+            var effects = new EffectResolver(this.Encounter, this.Catalog, this.random);
             foreach (int heroUid in this.HeroUids)
             {
-                passives.OnEncounterEnd(this.Units[heroUid]);
+                passives.OnEncounterEnd(this.Units[heroUid], effects);
                 this.DrainFloats(heroUid);
             }
             if (e == 0)

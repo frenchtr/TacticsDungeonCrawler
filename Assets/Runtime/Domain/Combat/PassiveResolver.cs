@@ -1,5 +1,7 @@
 using System;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Effects;
+using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Combat
 {
@@ -59,6 +61,17 @@ namespace Tactics.Runtime.Domain.Combat
             AbilityResult result,
             Action<UnitState, UnitState, AbilityResult> onKilled)
         {
+            this.AfterDamage(target, source, dealt, result, onKilled, null);
+        }
+
+        public void AfterDamage(
+            UnitState target,
+            UnitState source,
+            int dealt,
+            AbilityResult result,
+            Action<UnitState, UnitState, AbilityResult> onKilled,
+            EffectResolver effects)
+        {
             if (target == null || source == null || dealt <= 0 || !target.isAlive || !source.isAlive)
             {
                 return;
@@ -66,6 +79,34 @@ namespace Tactics.Runtime.Domain.Combat
 
             if (target.retaliationDamage <= 0)
             {
+                return;
+            }
+
+            if (effects != null)
+            {
+                var retaliation = new EffectDefinition(
+                    "retaliation",
+                    EffectKind.Damage,
+                    target.retaliationDamage,
+                    target.retaliationDamage,
+                    0,
+                    target.retaliationDamage,
+                    StatKind.None,
+                    string.Empty);
+                EffectContext context = EffectContext.ForUnits(
+                    target,
+                    source,
+                    "Retaliation",
+                    EffectTrigger.OnDamageReceived,
+                    1f,
+                    result,
+                    HexCoord.None,
+                    false,
+                    effects.Board,
+                    0,
+                    "Retaliation",
+                    onKilled);
+                effects.ApplyEffects(new[] { retaliation }, context);
                 return;
             }
 
@@ -98,6 +139,11 @@ namespace Tactics.Runtime.Domain.Combat
 
         public void AfterAbility(UnitState source, AbilityDef ability, AbilityResult result)
         {
+            this.AfterAbility(source, ability, result, null);
+        }
+
+        public void AfterAbility(UnitState source, AbilityDef ability, AbilityResult result, EffectResolver effects)
+        {
             if (source == null || ability == null || !source.isAlive || !ability.HasTag("heal"))
             {
                 return;
@@ -105,7 +151,39 @@ namespace Tactics.Runtime.Domain.Combat
 
             if (source.afterHealSelf > 0)
             {
-                int restored = source.HealBy(source.afterHealSelf);
+                int before = source.hp;
+                if (effects != null)
+                {
+                    var heal = new EffectDefinition(
+                        "focus-band:after-heal",
+                        EffectKind.Heal,
+                        source.afterHealSelf,
+                        source.afterHealSelf,
+                        0,
+                        0,
+                        StatKind.None,
+                        string.Empty);
+                    EffectContext context = EffectContext.ForUnits(
+                        source,
+                        source,
+                        "Focus Band",
+                        EffectTrigger.OnAfterHeal,
+                        1f,
+                        result,
+                        HexCoord.None,
+                        false,
+                        effects.Board,
+                        0,
+                        "Focus Band",
+                        null);
+                    effects.ApplyEffects(new[] { heal }, context);
+                }
+                else
+                {
+                    source.HealBy(source.afterHealSelf);
+                }
+
+                int restored = source.hp - before;
                 if (result != null)
                 {
                     result.logs.Add($"{source.Tag} Focus Band restores {restored} health.");
@@ -114,7 +192,37 @@ namespace Tactics.Runtime.Domain.Combat
 
             if (source.afterHealAp > 0)
             {
-                source.GainAP(source.afterHealAp);
+                if (effects != null)
+                {
+                    var gainAp = new EffectDefinition(
+                        "focus-band:after-heal-ap",
+                        EffectKind.GainAP,
+                        0,
+                        0,
+                        0,
+                        source.afterHealAp,
+                        StatKind.None,
+                        string.Empty);
+                    EffectContext context = EffectContext.ForUnits(
+                        source,
+                        source,
+                        "Focus Band",
+                        EffectTrigger.OnAfterHeal,
+                        1f,
+                        null,
+                        HexCoord.None,
+                        false,
+                        effects.Board,
+                        0,
+                        "Focus Band",
+                        null);
+                    effects.ApplyEffects(new[] { gainAp }, context);
+                }
+                else
+                {
+                    source.GainAP(source.afterHealAp);
+                }
+
                 if (result != null)
                 {
                     result.logs.Add($"{source.Tag} Focus Band: +{source.afterHealAp} AP.");
@@ -132,8 +240,41 @@ namespace Tactics.Runtime.Domain.Combat
 
         public void OnEncounterEnd(UnitState unit)
         {
+            this.OnEncounterEnd(unit, null);
+        }
+
+        public void OnEncounterEnd(UnitState unit, EffectResolver effects)
+        {
             if (unit == null || !unit.isAlive || unit.renewalHeal <= 0)
             {
+                return;
+            }
+
+            if (effects != null)
+            {
+                var heal = new EffectDefinition(
+                    "renewal:encounter-end",
+                    EffectKind.Heal,
+                    unit.renewalHeal,
+                    unit.renewalHeal,
+                    0,
+                    0,
+                    StatKind.None,
+                    string.Empty);
+                EffectContext context = EffectContext.ForUnits(
+                    unit,
+                    unit,
+                    "Renewal",
+                    EffectTrigger.OnEncounterEnd,
+                    1f,
+                    null,
+                    HexCoord.None,
+                    false,
+                    effects.Board,
+                    0,
+                    "Renewal",
+                    null);
+                effects.ApplyEffects(new[] { heal }, context);
                 return;
             }
 

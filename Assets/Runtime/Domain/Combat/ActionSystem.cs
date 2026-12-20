@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Tactics.Runtime.Domain.Data;
+using Tactics.Runtime.Domain.Effects;
+using Tactics.Runtime.Domain.Templates;
 
 namespace Tactics.Runtime.Domain.Combat
 {
@@ -176,7 +178,29 @@ namespace Tactics.Runtime.Domain.Combat
                 int n = src.PassiveValue(p => p.onKillAP);
                 if (n > 0)
                 {
-                    src.GainAP(n);
+                    var gainAp = new EffectDefinition(
+                        "bloodlust:on-kill",
+                        EffectKind.GainAP,
+                        0,
+                        0,
+                        0,
+                        n,
+                        StatKind.None,
+                        string.Empty);
+                    EffectContext context = EffectContext.ForUnits(
+                        src,
+                        src,
+                        src.PassiveName(p => p.onKillAP),
+                        EffectTrigger.OnEnemyDefeated,
+                        1f,
+                        null,
+                        HexCoord.None,
+                        false,
+                        this.board,
+                        0,
+                        src.PassiveName(p => p.onKillAP),
+                        null);
+                    this.effects.ApplyEffects(new[] { gainAp }, context);
                     result.logs.Add($"{src.Tag} {src.PassiveName(p => p.onKillAP)}: +{n} AP");
                 }
             }

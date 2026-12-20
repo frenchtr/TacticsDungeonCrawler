@@ -248,6 +248,12 @@ namespace Tactics.Runtime.Domain.Combat
                 return;
             }
 
+            if (context.Trigger == EffectTrigger.OnDamageReceived)
+            {
+                this.ApplyRetaliationDamage(definition, context);
+                return;
+            }
+
             if (context.TargetUnit != null)
             {
                 this.ApplyDamageToUnit(definition, context);
@@ -483,6 +489,42 @@ namespace Tactics.Runtime.Domain.Combat
             }
         }
 
+        private void ApplyRetaliationDamage(EffectDefinition definition, EffectContext context)
+        {
+            int amount = definition.Amount > 0 ? definition.Amount : definition.Min;
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            if (context.TargetUnit != null)
+            {
+                if (!context.TargetUnit.isAlive)
+                {
+                    return;
+                }
+
+                int dealt = context.TargetUnit.TakeDamage(amount, true);
+                if (context.Result != null)
+                {
+                    UnitState source = context.SourceUnit ?? context.TargetUnit;
+                    context.Result.logs.Add($"{source.Tag} Retaliation hits {context.TargetUnit.Tag} for {dealt}.");
+                }
+
+                if (!context.TargetUnit.isAlive)
+                {
+                    context.OnKilled?.Invoke(context.TargetUnit, context.SourceUnit, context.Result);
+                }
+
+                return;
+            }
+
+            if (context.Target != null && context.Target.IsAlive)
+            {
+                context.Target.TakeDamage(amount);
+            }
+        }
+
         private void ApplyDamageToUnit(EffectDefinition definition, EffectContext context)
         {
             UnitState source = context.SourceUnit;
@@ -507,7 +549,7 @@ namespace Tactics.Runtime.Domain.Combat
                 context.Result.logs.Add($"{source.Tag} {hostName} hits {target.Tag} for {dealt}{(critical ? " (critical)" : "")}.");
             }
 
-            this.passives.AfterDamage(target, source, dealt, context.Result, context.OnKilled);
+            this.passives.AfterDamage(target, source, dealt, context.Result, context.OnKilled, this);
             if (!target.isAlive)
             {
                 context.OnKilled?.Invoke(target, source, context.Result);
@@ -535,7 +577,7 @@ namespace Tactics.Runtime.Domain.Combat
             AbilityDef ability = this.ResolveAbilityAdapter(context);
             if (ability != null)
             {
-                this.passives.AfterAbility(source, ability, context.Result);
+                this.passives.AfterAbility(source, ability, context.Result, this);
             }
         }
 
