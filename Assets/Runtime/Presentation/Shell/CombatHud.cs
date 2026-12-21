@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Abilities;
@@ -11,6 +12,7 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Application.Adventure;
 using Tactics.Runtime.Application.Session;
+using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Combat.Hud;
@@ -92,6 +94,8 @@ namespace Tactics.Runtime.Presentation.Shell
         private VisualElement titleScreen;
         private VisualElement townScreen;
         private VisualElement summaryScreen;
+        private VisualElement outsetScreen;
+        private VisualElement campsiteScreen;
         private VisualElement prepareScreen;
         private VisualElement partyBuild;
         private VisualElement pauseOverlay;
@@ -141,6 +145,16 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button summaryTown;
         private Label summaryTitle;
         private Label summaryBody;
+        private Button outsetDoor0;
+        private Button outsetDoor1;
+        private Button outsetTitle;
+        private Label outsetQuest;
+        private Button campsiteTitle;
+        private Label campsiteName;
+        private Label campsiteQuest;
+        private AdventureDoor[] shownDoors;
+        private Quest shownQuest;
+        private string shownCampsiteName;
         private Button hudParty;
         private Button prepareStartCombat;
         private Button prepareTitle;
@@ -165,6 +179,8 @@ namespace Tactics.Runtime.Presentation.Shell
         private bool wantsTitle;
         private bool wantsTown;
         private bool wantsSummary;
+        private bool wantsOutset;
+        private bool wantsCampsite;
         private bool wantsPrepare;
         internal bool WantsParty => this.wantsParty;
         private bool wantsParty;
@@ -187,6 +203,9 @@ namespace Tactics.Runtime.Presentation.Shell
         public System.Action TownPrepareRequested;
         public System.Action TownTitleRequested;
         public System.Action SummaryTownRequested;
+        public System.Action OutsetTitleRequested;
+        public System.Action CampsiteTitleRequested;
+        public System.Action<int> DoorChosen;
         public System.Action PartyTitleRequested;
         public System.Action PartyOrbsRequested;
         public System.Action PartyEncountersRequested;
@@ -346,6 +365,16 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.ShowSummary(this.shownSummary, this.partyCatalog);
             }
 
+            if (this.wantsOutset)
+            {
+                this.ShowOutset(this.shownDoors, this.shownQuest);
+            }
+
+            if (this.wantsCampsite)
+            {
+                this.ShowCampsite(this.shownCampsiteName, this.shownQuest);
+            }
+
             if (this.wantsPrepare)
             {
                 this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.partyGame, this.wantsParty);
@@ -394,6 +423,8 @@ namespace Tactics.Runtime.Presentation.Shell
             this.titleScreen = this.Root.Q("title-screen");
             this.townScreen = this.Root.Q("town-screen");
             this.summaryScreen = this.Root.Q("summary-screen");
+            this.outsetScreen = this.Root.Q("outset-screen");
+            this.campsiteScreen = this.Root.Q("campsite-screen");
             this.prepareScreen = this.Root.Q("prepare-screen");
             this.partyBuild = this.Root.Q("party-build");
             this.pauseOverlay = this.Root.Q("pause-overlay");
@@ -434,6 +465,13 @@ namespace Tactics.Runtime.Presentation.Shell
             this.summaryTown = this.Root.Q<Button>("summary-town");
             this.summaryTitle = this.Root.Q<Label>("summary-title");
             this.summaryBody = this.Root.Q<Label>("summary-body");
+            this.outsetDoor0 = this.Root.Q<Button>("outset-door-0");
+            this.outsetDoor1 = this.Root.Q<Button>("outset-door-1");
+            this.outsetTitle = this.Root.Q<Button>("outset-title");
+            this.outsetQuest = this.Root.Q<Label>("outset-quest");
+            this.campsiteTitle = this.Root.Q<Button>("campsite-title");
+            this.campsiteName = this.Root.Q<Label>("campsite-name");
+            this.campsiteQuest = this.Root.Q<Label>("campsite-quest");
             this.hudParty = this.Root.Q<Button>("hud-party");
             this.prepareStartCombat = this.Root.Q<Button>("prepare-start-combat");
             this.prepareTitle = this.Root.Q<Button>("prepare-title");
@@ -496,6 +534,10 @@ namespace Tactics.Runtime.Presentation.Shell
             this.BindEncounterPick(this.townPrepare, this.OnTownPrepare);
             this.BindEncounterPick(this.townTitle, this.OnTownTitle);
             this.BindEncounterPick(this.summaryTown, this.OnSummaryTown);
+            this.BindEncounterPick(this.outsetDoor0, this.OnOutsetDoor0);
+            this.BindEncounterPick(this.outsetDoor1, this.OnOutsetDoor1);
+            this.BindEncounterPick(this.outsetTitle, this.OnOutsetTitle);
+            this.BindEncounterPick(this.campsiteTitle, this.OnCampsiteTitle);
             this.BindEncounterPick(this.hudParty, this.OnHudParty);
             this.BindEncounterPick(this.prepareStartCombat, this.OnBuildStartCombat);
             this.BindEncounterPick(this.prepareTitle, this.OnBuildTitle);
@@ -608,6 +650,30 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.NotifyUiClicked();
             this.SummaryTownRequested?.Invoke();
+        }
+
+        private void OnOutsetDoor0()
+        {
+            this.NotifyUiClicked();
+            this.DoorChosen?.Invoke(0);
+        }
+
+        private void OnOutsetDoor1()
+        {
+            this.NotifyUiClicked();
+            this.DoorChosen?.Invoke(1);
+        }
+
+        private void OnOutsetTitle()
+        {
+            this.NotifyUiClicked();
+            this.OutsetTitleRequested?.Invoke();
+        }
+
+        private void OnCampsiteTitle()
+        {
+            this.NotifyUiClicked();
+            this.CampsiteTitleRequested?.Invoke();
         }
 
         private void OnBuildTitle()
@@ -836,6 +902,100 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.wantsSummary = false;
             this.SetVisible(this.summaryScreen, false);
+        }
+
+        public void ShowOutset(IReadOnlyList<AdventureDoor> doors, Quest quest)
+        {
+            this.shownDoors = CopyDoors(doors);
+            this.shownQuest = quest;
+            this.wantsOutset = true;
+            this.wantsCampsite = false;
+            this.ShowShellRoot();
+            this.SetVisible(this.outsetScreen, true);
+            this.SetVisible(this.campsiteScreen, false);
+            this.SetCombatChromeVisible(false);
+            this.SetPartyToggleVisible(false);
+            ApplyQuestProgress(this.outsetQuest, quest);
+            ApplyDoor(this.outsetDoor0, doors, 0);
+            ApplyDoor(this.outsetDoor1, doors, 1);
+        }
+
+        public void HideOutset()
+        {
+            this.wantsOutset = false;
+            this.SetVisible(this.outsetScreen, false);
+        }
+
+        public void ShowCampsite(string campsiteName, Quest quest)
+        {
+            this.shownCampsiteName = campsiteName ?? string.Empty;
+            this.shownQuest = quest;
+            this.wantsCampsite = true;
+            this.wantsOutset = false;
+            this.ShowShellRoot();
+            this.SetVisible(this.campsiteScreen, true);
+            this.SetVisible(this.outsetScreen, false);
+            this.SetCombatChromeVisible(false);
+            this.SetPartyToggleVisible(false);
+            if (this.campsiteName != null)
+            {
+                this.campsiteName.text = this.shownCampsiteName;
+            }
+
+            ApplyQuestProgress(this.campsiteQuest, quest);
+        }
+
+        public void HideCampsite()
+        {
+            this.wantsCampsite = false;
+            this.SetVisible(this.campsiteScreen, false);
+        }
+
+        private static AdventureDoor[] CopyDoors(IReadOnlyList<AdventureDoor> doors)
+        {
+            if (doors == null || doors.Count == 0)
+            {
+                return Array.Empty<AdventureDoor>();
+            }
+
+            var copy = new AdventureDoor[doors.Count];
+            for (int i = 0; i < doors.Count; i++)
+            {
+                copy[i] = doors[i];
+            }
+
+            return copy;
+        }
+
+        private static void ApplyDoor(Button button, IReadOnlyList<AdventureDoor> doors, int index)
+        {
+            if (button == null)
+            {
+                return;
+            }
+
+            AdventureDoor door = doors != null && index >= 0 && index < doors.Count ? doors[index] : null;
+            if (door == null)
+            {
+                button.text = "Door";
+                button.SetEnabled(false);
+                return;
+            }
+
+            button.SetEnabled(true);
+            button.text = string.IsNullOrEmpty(door.StopName) ? door.ShownType : door.ShownType + "\n" + door.StopName;
+        }
+
+        private static void ApplyQuestProgress(Label label, Quest quest)
+        {
+            if (label == null)
+            {
+                return;
+            }
+
+            int completed = quest != null ? quest.CompletedSkirmishCount : 0;
+            int required = quest != null ? quest.RequiredSkirmishes : Quest.RequiredSkirmishCount;
+            label.text = "Quest: Complete 3 Skirmishes. " + completed + " / " + required;
         }
 
         private string BuildSummaryBody(Summary summary)
@@ -1082,6 +1242,8 @@ namespace Tactics.Runtime.Presentation.Shell
             this.HideTitle();
             this.HideTown();
             this.HideSummary();
+            this.HideOutset();
+            this.HideCampsite();
             this.HidePrepare();
             this.HidePartyBuild();
             this.HideEncounterSelect();
@@ -1157,7 +1319,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private void RefreshPartyToggle()
         {
             bool inRun = this.wantsPrepare || (this.session != null && this.session.isReady && !this.session.isOver);
-            bool blocked = this.wantsTitle || this.wantsTown || this.wantsSummary || this.wantsPause || this.wantsRewards;
+            bool blocked = this.wantsTitle || this.wantsTown || this.wantsSummary || this.wantsOutset || this.wantsCampsite || this.wantsPause || this.wantsRewards;
             this.SetPartyToggleVisible(inRun && !blocked);
             if (this.hudParty != null)
             {
@@ -1255,6 +1417,26 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
+            if (this.wantsOutset)
+            {
+                this.ShowShellRoot();
+                this.SetVisible(this.outsetScreen, true);
+                this.SetCombatChromeVisible(false);
+                this.SetPartyToggleVisible(false);
+                this.hoverAbility = -1;
+                return;
+            }
+
+            if (this.wantsCampsite)
+            {
+                this.ShowShellRoot();
+                this.SetVisible(this.campsiteScreen, true);
+                this.SetCombatChromeVisible(false);
+                this.SetPartyToggleVisible(false);
+                this.hoverAbility = -1;
+                return;
+            }
+
             if (this.session == null || !this.session.isReady)
             {
                 bool selecting = this.encounterSelect != null && this.encounterSelect.ClassListContains("visible");
@@ -1262,10 +1444,12 @@ namespace Tactics.Runtime.Presentation.Shell
                 bool title = this.titleScreen != null && this.titleScreen.ClassListContains("visible");
                 bool town = this.townScreen != null && this.townScreen.ClassListContains("visible");
                 bool summary = this.summaryScreen != null && this.summaryScreen.ClassListContains("visible");
+                bool outset = this.outsetScreen != null && this.outsetScreen.ClassListContains("visible");
+                bool campsite = this.campsiteScreen != null && this.campsiteScreen.ClassListContains("visible");
                 bool prepare = this.prepareScreen != null && this.prepareScreen.ClassListContains("visible");
                 bool party = this.partyBuild != null && this.partyBuild.ClassListContains("visible");
                 bool rewards = this.rewardsOverlay != null && this.rewardsOverlay.ClassListContains("visible");
-                bool shell = selecting || workshop || title || town || summary || prepare || party || rewards;
+                bool shell = selecting || workshop || title || town || summary || outset || campsite || prepare || party || rewards;
                 this.Root.style.display = shell ? DisplayStyle.Flex : DisplayStyle.None;
                 if (prepare)
                 {

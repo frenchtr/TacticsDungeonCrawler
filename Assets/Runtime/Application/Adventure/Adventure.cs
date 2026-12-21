@@ -1,18 +1,17 @@
 using System;
+using System.Collections.Generic;
 using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
-using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Party;
-using Tactics.Runtime.Domain.Party.Inventory;
-using Inventory = Tactics.Runtime.Domain.Party.Inventory.Inventory;
+using Tactics.Runtime.Domain.Party.Loadouts;
 
 namespace Tactics.Runtime.Application.Adventure
 {
     /// <summary>
-    /// Owns Party, outing state, current Encounter, and the stub Quest.
+    /// Owns Party, outing state, current Stop, doors, and Quest.
     /// </summary>
     public sealed class Adventure
     {
@@ -20,7 +19,9 @@ namespace Tactics.Runtime.Application.Adventure
 
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
-        private readonly StubQuest quest = new StubQuest();
+        private readonly Quest quest = new Quest();
+        private readonly StubQuest stubQuest = new StubQuest();
+        private AdventureDoor[] doors = Array.Empty<AdventureDoor>();
         private bool rewardsGranted;
 
         public Adventure(GameCatalog catalog, CombatRandom random, Party party)
@@ -29,7 +30,6 @@ namespace Tactics.Runtime.Application.Adventure
             this.random = random ?? throw new ArgumentNullException(nameof(random));
             this.Party = party ?? throw new ArgumentNullException(nameof(party));
             this.CurrentEvent = new EventStop();
-            this.CurrentCampsite = new CampsiteStop();
             this.CurrentShop = new ShopStop();
             this.StopPool = catalog.StopPool;
         }
@@ -38,9 +38,13 @@ namespace Tactics.Runtime.Application.Adventure
 
         public AdventureStopPool StopPool { get; }
 
+        public Quest Quest => this.quest;
+
         public IEncounterTemplate CurrentEncounter { get; private set; }
 
         public CombatSession CurrentCombat { get; private set; }
+
+        public OutsetStop CurrentOutset { get; private set; }
 
         public EventStop CurrentEvent { get; private set; }
 
@@ -48,11 +52,19 @@ namespace Tactics.Runtime.Application.Adventure
 
         public ShopStop CurrentShop { get; private set; }
 
+        public IReadOnlyList<AdventureDoor> Doors => this.doors;
+
         public bool IsStarted { get; private set; }
+
+        public bool IsAtOutset { get; private set; }
 
         public bool IsOver { get; private set; }
 
         public Summary Summary { get; private set; }
+
+        public event Action OutsetRequested;
+
+        public event Action CampsiteRequested;
 
         public event Action<CombatSession> CombatEncounterRequested;
 
@@ -66,7 +78,26 @@ namespace Tactics.Runtime.Application.Adventure
             }
 
             this.IsStarted = true;
-            this.StartStubCombatEncounter();
+            this.EnterOutset();
+        }
+
+        public void ChooseDoor(int doorIndex)
+        {
+            if (!this.IsStarted || this.IsOver || !this.IsAtOutset)
+            {
+                throw new InvalidOperationException("The Outset has no door to choose.");
+            }
+
+            if (doorIndex < 0 || doorIndex >= this.doors.Length)
+            {
+                throw new ArgumentOutOfRangeException(nameof(doorIndex), "That door is not at the Outset.");
+            }
+
+            AdventureDoor chosen = this.doors[doorIndex];
+            this.doors = Array.Empty<AdventureDoor>();
+            this.IsAtOutset = false;
+            this.CurrentOutset = null;
+            this.StartStop(chosen);
         }
 
         public void CompleteCombatEncounter(bool victory)
@@ -82,17 +113,44 @@ namespace Tactics.Runtime.Application.Adventure
                 return;
             }
 
-            this.quest.CompleteAfterVictory();
+            this.quest.RecordSkirmishVictory();
+            this.stubQuest.CompleteAfterVictory();
             this.GrantVictoryRewards();
             this.EndWithSummary(false);
         }
 
-        private void StartStubCombatEncounter()
+        private void EnterOutset()
         {
-            IEncounterTemplate encounter = CatalogFind.Encounter(this.catalog, StubEncounterId);
+            this.CurrentOutset = new OutsetStop();
+            this.IsAtOutset = true;
+            this.CurrentEncounter = null;
+            this.CurrentCombat = null;
+            this.CurrentCampsite = null;
+            this.doors = AdventureDoorDraw.DrawPair(this.StopPool, this.random);
+            this.OutsetRequested?.Invoke();
+        }
+
+        private void StartStop(AdventureDoor door)
+        {
+            if (door == null)
+            {
+                throw new InvalidOperationException("The chosen door has no Stop.");
+            }
+
+            if (door.Kind == AdventureStopKind.Campsite)
+            {
+                this.StartCampsite(door.Campsite);
+                return;
+            }
+
+            this.StartSkirmish(door.Skirmish);
+        }
+
+        private void StartSkirmish(IEncounterTemplate encounter)
+        {
             if (encounter == null)
             {
-                throw new InvalidOperationException("Stub Quest is missing the Buildcraft Ambush Combat Encounter.");
+                throw new InvalidOperationException("The chosen door is missing its Skirmish.");
             }
 
             this.CurrentEncounter = encounter;
@@ -105,6 +163,17 @@ namespace Tactics.Runtime.Application.Adventure
                 this.Party);
             this.CurrentCombat.Build();
             this.CombatEncounterRequested?.Invoke(this.CurrentCombat);
+        }
+
+        private void StartCampsite(ICampsiteTemplate campsite)
+        {
+            if (campsite == null)
+            {
+                throw new InvalidOperationException("The chosen door is missing its Campsite.");
+            }
+
+            this.CurrentCampsite = new CampsiteStop(campsite);
+            this.CampsiteRequested?.Invoke();
         }
 
         private void GrantVictoryRewards()
@@ -140,6 +209,9 @@ namespace Tactics.Runtime.Application.Adventure
         private void EndWithSummary(bool isDefeat)
         {
             this.IsOver = true;
+            this.IsAtOutset = false;
+            this.doors = Array.Empty<AdventureDoor>();
+            this.CurrentOutset = null;
             this.CurrentEncounter = null;
             this.CurrentCombat = null;
             this.CurrentEvent = null;

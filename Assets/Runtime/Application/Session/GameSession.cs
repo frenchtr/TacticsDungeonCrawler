@@ -115,6 +115,11 @@ namespace Tactics.Runtime.Application.Session
             this.Adventure.Begin();
         }
 
+        public void ChooseDoor(int doorIndex)
+        {
+            this.Adventure.ChooseDoor(doorIndex);
+        }
+
         public void CompleteCombatEncounter(bool victory)
         {
             this.Adventure.CompleteCombatEncounter(victory);

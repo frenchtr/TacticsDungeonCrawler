@@ -209,6 +209,28 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <ui:VisualElement name="outset-screen" class="outset-screen">
+            <ui:VisualElement class="title-stack">
+                <ui:Label class="title-name" text="Outset" picking-mode="Ignore" />
+                <ui:Label class="town-copy" text="Choose one door. The other door is discarded." picking-mode="Ignore" />
+                <ui:Label name="outset-quest" class="quest-progress" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" />
+                <ui:VisualElement class="outset-doors">
+                    <ui:Button name="outset-door-0" class="outset-door" text="Skirmish" />
+                    <ui:Button name="outset-door-1" class="outset-door" text="Campsite" />
+                </ui:VisualElement>
+                <ui:Button name="outset-title" class="title-action" text="Return to Title" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="campsite-screen" class="campsite-screen">
+            <ui:VisualElement class="title-stack">
+                <ui:Label class="title-name" text="Campsite" picking-mode="Ignore" />
+                <ui:Label name="campsite-name" class="town-copy" text="" picking-mode="Ignore" />
+                <ui:Label name="campsite-quest" class="quest-progress" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" />
+                <ui:Button name="campsite-title" class="title-action" text="Return to Title" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <ui:VisualElement name="pause-overlay" class="result-overlay">
             <ui:VisualElement class="result-card">
                 <ui:Label class="result-title" text="Paused" picking-mode="Ignore" />
