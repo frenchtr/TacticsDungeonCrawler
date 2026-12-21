@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Bulwark
   slot: passive
   description: Takes 25% less damage while above 60% health.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: fea71b53284870047b14bbf214fef59a, type: 3}
   power: 0
   toughness: 0
   speed: 0

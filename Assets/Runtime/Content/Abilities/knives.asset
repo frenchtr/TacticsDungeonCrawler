@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Throwing Knives
   iconId: crosshair
   description: Hurl a knife at a distant foe.
-  icon: {fileID: 21300000, guid: 9f4e2b7d41118cb4a84964ad89d52016, type: 3}
+  icon: {fileID: 21300000, guid: 44f2d5d5123cc804c88cf7af6c874790, type: 3}
   actionPoints: 2
   range: 4
   areaRadius: 0
@@ -29,6 +29,7 @@ MonoBehaviour:
   - attack
   - ranged
   - projectile
+  - knives
   projectiles: 1
   casts: 1
   durationBonus: 0

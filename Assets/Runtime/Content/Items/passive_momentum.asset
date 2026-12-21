@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Momentum
   slot: passive
   description: After defeating an enemy, gain +3 damage until the end of the turn.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: f82dc05e3b4bc9a4aa81ebfc8fab9353, type: 3}
   power: 0
   toughness: 0
   speed: 0

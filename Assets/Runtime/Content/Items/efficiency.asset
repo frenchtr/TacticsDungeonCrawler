@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Efficiency
   slot: support
   description: -1 AP cost, 85% damage
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 3438e8aa268eac544a16fd6ca76dab91, type: 3}
   power: 0
   toughness: 0
   speed: 0

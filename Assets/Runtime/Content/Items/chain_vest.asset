@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Chain Vest
   slot: armor
   description: +1 armor, +1 Toughness.
-  icon: {fileID: 21300000, guid: f57785237cf5df4419ae6385cc6f0e54, type: 3}
+  icon: {fileID: 21300000, guid: dac8f31c751735c4d8b32e1d68e0c6b7, type: 3}
   power: 0
   toughness: 1
   speed: 0

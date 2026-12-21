@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Blink Orb
   slot: ability
   description: Grants Blink, a mage teleport to reposition.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: bb9c57cdad3e43a49ac0b0876dd66d04, type: 3}
   power: 0
   toughness: 0
   speed: 0

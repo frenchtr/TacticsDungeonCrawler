@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Reduced Cost
   slot: support
   description: Reduces AP cost by 1, to a minimum of 1.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 958c3c04577c20b498d46541bb46e4cb, type: 3}
   power: 0
   toughness: 0
   speed: 0

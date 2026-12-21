@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Hamstring Orb
   slot: ability
   description: Grants Hamstring, a melee cut that roots the target.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: d5474dba5fbd02742b378240843d3917, type: 3}
   power: 0
   toughness: 0
   speed: 0

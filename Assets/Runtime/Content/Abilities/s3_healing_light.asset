@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Healing Light
   iconId: heart
   description: Restore health to an ally.
-  icon: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
+  icon: {fileID: 21300000, guid: a7baee22fdecd334aabd518ecd4e57db, type: 3}
   actionPoints: 2
   range: 4
   areaRadius: 0
@@ -28,6 +28,7 @@ MonoBehaviour:
   tags:
   - heal
   - ability
+  - s3_healing_light
   projectiles: 1
   casts: 1
   durationBonus: 0

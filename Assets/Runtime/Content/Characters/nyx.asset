@@ -19,8 +19,8 @@ MonoBehaviour:
   ai: 
   color:
     r: 0.24705882
-    g: 0.63921569
-    b: 0.41568627
+    g: 0.6392157
+    b: 0.41568628
     a: 1
   bodyScale: 1
   portrait: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}

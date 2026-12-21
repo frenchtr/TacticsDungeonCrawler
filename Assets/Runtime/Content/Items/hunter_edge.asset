@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Hunter's Edge
   slot: weapon
   description: +1 Speed, +1 damage. +40% damage to controlled enemies. Attack range 1.
-  icon: {fileID: 21300000, guid: c8c2cc35e6752b948ad2a8d33914857f, type: 3}
+  icon: {fileID: 21300000, guid: c8a1c475403aa7e46bd3f9b23b7e3508, type: 3}
   power: 0
   toughness: 0
   speed: 1

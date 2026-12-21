@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Focus Band
   slot: accessory
   description: +1 Power. After using a healing ability, restore 3 health and gain 1 AP.
-  icon: {fileID: 21300000, guid: 45cb7528b6419864391d5cadb9da7c39, type: 3}
+  icon: {fileID: 21300000, guid: a63de6e713b97744896224b40d478603, type: 3}
   power: 1
   toughness: 0
   speed: 0

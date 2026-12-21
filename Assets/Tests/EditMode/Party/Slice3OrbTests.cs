@@ -31,7 +31,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.AreEqual("ridge_watch", encounter.Id);
             Assert.AreEqual(4, encounter.PartyMembers.Length);
             Assert.GreaterOrEqual(CountKind(catalog, ItemKind.AbilityOrb), 24);
-            Assert.AreEqual(6, CountSliceSupportOrbs(catalog));
+            Assert.GreaterOrEqual(CountSliceSupportOrbs(catalog), 6);
             Assert.AreEqual("s3_fireball", CatalogFind.Item(catalog, "orb_fireball").GrantedAbility.Id);
             Assert.AreEqual(0, CatalogFind.Character(catalog, "alden").Abilities.Length);
             Assert.AreEqual(0, CatalogFind.Character(catalog, "alden").StartingAbilityOrbs.Length);

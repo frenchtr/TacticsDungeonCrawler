@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Scout Cloak
   slot: armor
   description: +1 armor, +1 Speed.
-  icon: {fileID: 21300000, guid: 451cbd2b39e23204ba5ed85041d4eb5a, type: 3}
+  icon: {fileID: 21300000, guid: 6cb33b4ab4c5fdf4cbcce6d0282ffec7, type: 3}
   power: 0
   toughness: 0
   speed: 1

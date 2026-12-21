@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Challenge Orb
   slot: ability
   description: Grants Challenge, forcing nearby enemies to attack you.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 19ec2391a81e01a45a9ce34fb72f72d5, type: 3}
   power: 0
   toughness: 0
   speed: 0

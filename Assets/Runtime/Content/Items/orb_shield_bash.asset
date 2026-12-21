@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Shield Bash Orb
   slot: ability
   description: Grants Shield Bash, a stunning melee blow.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 67bfca3e79341a742ac39a966cbb6f51, type: 3}
   power: 0
   toughness: 0
   speed: 0

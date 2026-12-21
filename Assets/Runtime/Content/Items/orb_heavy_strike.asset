@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Heavy Strike Orb
   slot: ability
   description: Grants Heavy Strike, a high-damage melee attack.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 0d9a65cd05c5c794bbba410a7f4da85f, type: 3}
   power: 0
   toughness: 0
   speed: 0

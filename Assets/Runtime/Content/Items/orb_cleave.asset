@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Cleave Orb
   slot: ability
   description: Grants Cleave, a melee sweep through adjacent enemies.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 7aec95fa138adeb40ae8f4dc71c2f3ea, type: 3}
   power: 0
   toughness: 0
   speed: 0

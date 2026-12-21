@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Leather Coat
   slot: armor
   description: +1 armor, +1 Speed.
-  icon: {fileID: 21300000, guid: 5cc1fcc8a18f79342b7c8fef65089231, type: 3}
+  icon: {fileID: 21300000, guid: c2eab42ca064b7149a0761875bc8d32f, type: 3}
   power: 0
   toughness: 0
   speed: 1

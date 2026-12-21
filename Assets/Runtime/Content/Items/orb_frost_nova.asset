@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Frost Nova Orb
   slot: ability
   description: Grants Frost Nova, area damage and crowd control.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: b6546bf44baa72e419c7482756f33d57, type: 3}
   power: 0
   toughness: 0
   speed: 0

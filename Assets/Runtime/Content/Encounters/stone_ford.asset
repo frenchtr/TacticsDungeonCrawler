@@ -64,6 +64,24 @@ MonoBehaviour:
   - scout_cloak
   - luck_charm
   - silk_robe
+  - knight_lance
+  - hunting_spear
+  - ritual_dagger
+  - crystal_wand
+  - iron_flail
+  - pilgrim_mace
+  - throwing_hatchet
+  - oak_staff
+  - scale_mail
+  - padded_jack
+  - hooded_cloak
+  - plate_harness
+  - pilgrim_vestments
+  - warden_torc
+  - assassin_signet
+  - sage_circlet
+  - traveler_boots
+  - holy_symbol
   victoryPassiveIds:
   - passive_executioner
   - passive_opportunist
@@ -72,12 +90,21 @@ MonoBehaviour:
   - passive_ironhide
   - passive_focus
   - passive_precision
+  - passive_bloodlust
+  - passive_regeneration
+  - passive_thick_hide
+  - passive_deadeye
+  - passive_guardian
+  - passive_second_wind
   defeatEquipmentIds:
   - leather_coat
   - scout_cloak
   - iron_ring
   - luck_charm
+  - padded_jack
+  - traveler_boots
   defeatPassiveIds:
   - passive_renewal
   - passive_vitality
   - passive_ironhide
+  - passive_second_wind

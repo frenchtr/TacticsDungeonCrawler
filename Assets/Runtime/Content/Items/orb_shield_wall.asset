@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Shield Wall Orb
   slot: ability
   description: Grants Shield Wall, a warrior tank defensive brace.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 11fe7159107a91549a40c8c5c6763c5b, type: 3}
   power: 0
   toughness: 0
   speed: 0

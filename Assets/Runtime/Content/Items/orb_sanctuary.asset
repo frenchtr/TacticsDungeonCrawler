@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Sanctuary Orb
   slot: ability
   description: Grants Sanctuary, a holy shield for an ally.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: bb7090c4a4c682e4bb09e02b0079ed9e, type: 3}
   power: 0
   toughness: 0
   speed: 0

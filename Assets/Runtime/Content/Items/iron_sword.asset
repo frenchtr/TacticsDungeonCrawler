@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Iron Sword
   slot: weapon
   description: +1 Power, +1 damage. Attack range 1.
-  icon: {fileID: 21300000, guid: c8a1c475403aa7e46bd3f9b23b7e3508, type: 3}
+  icon: {fileID: 21300000, guid: 7d4d695a6d2b7994daaec14f59abbc20, type: 3}
   power: 1
   toughness: 0
   speed: 0

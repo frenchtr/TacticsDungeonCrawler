@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Mass Ward Orb
   slot: ability
   description: Grants Mass Ward, protecting nearby allies.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 5314ad4dd70376541b79a1d94a6c0739, type: 3}
   power: 0
   toughness: 0
   speed: 0

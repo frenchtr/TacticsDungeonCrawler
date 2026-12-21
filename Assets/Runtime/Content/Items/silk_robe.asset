@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Silk Robe
   slot: armor
   description: +2 Power.
-  icon: {fileID: 21300000, guid: 1e44cae2744e90747bbbab2f93047edf, type: 3}
+  icon: {fileID: 21300000, guid: 0d4fb392edb53dd409b2f7461f71e203, type: 3}
   power: 2
   toughness: 0
   speed: 0

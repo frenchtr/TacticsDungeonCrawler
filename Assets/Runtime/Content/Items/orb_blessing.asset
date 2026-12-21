@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Blessing Orb
   slot: ability
   description: Grants Blessing, shielding allies in an area.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: c112b191ee9970a4db6450df8f889ca0, type: 3}
   power: 0
   toughness: 0
   speed: 0

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Challenge
   iconId: megaphone
   description: Enemies within 2 Cells must attack you on their next turn.
-  icon: {fileID: 21300000, guid: fbd632ef653a6f243919fcd15e305313, type: 3}
+  icon: {fileID: 21300000, guid: 19ec2391a81e01a45a9ce34fb72f72d5, type: 3}
   actionPoints: 2
   range: 0
   areaRadius: 2
@@ -27,6 +27,7 @@ MonoBehaviour:
   isTelegraphed: 0
   tags:
   - control
+  - s2_challenge
   projectiles: 1
   casts: 1
   durationBonus: 0

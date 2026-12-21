@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Multicast
   slot: support
   description: Repeats the ability once at 70% effectiveness.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 78bde767c37a2ad41abc77f3ea6a4ed5, type: 3}
   power: 0
   toughness: 0
   speed: 0

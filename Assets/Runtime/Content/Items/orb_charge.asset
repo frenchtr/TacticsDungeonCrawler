@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Charge Orb
   slot: ability
   description: Grants Charge, a short rush to reposition.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 7cb18397ca9eb5148be2d163bb66f995, type: 3}
   power: 0
   toughness: 0
   speed: 0

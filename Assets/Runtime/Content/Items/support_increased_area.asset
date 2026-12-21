@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Increased Area
   slot: support
   description: Expands the ability's affected area by 1.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: d727d11b4e86b834284e5ec910d02617, type: 3}
   power: 0
   toughness: 0
   speed: 0
