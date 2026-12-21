@@ -20,6 +20,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 79e0c3df4fe3edf6589ba85aecb27742, type: 2}
   - {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
   - {fileID: 11400000, guid: 63be7d7866f682ac3af802c8e49c6e02, type: 2}
+  - {fileID: 11400000, guid: 84f61a4385214a639bbb1b36894d3ec7, type: 2}
+  - {fileID: 11400000, guid: 2376ef51a5224233be76d385c590d705, type: 2}
+  - {fileID: 11400000, guid: bbe0b117582f4905854ab5e78813aeb7, type: 2}
+  - {fileID: 11400000, guid: 26233644223941cdb8037fe198f4fb92, type: 2}
   abilities:
   - {fileID: 11400000, guid: 25dcb2a9b469f23228fe0d989beba83d, type: 2}
   - {fileID: 11400000, guid: ddf6d1ff837f5b5f1831d7eab22ae057, type: 2}
@@ -146,6 +150,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ff2361741a72cddaca926c03d5eec2ce, type: 2}
   encounters:
   - {fileID: 11400000, guid: cc1d1db3d77b6da03b09d90800e0c845, type: 2}
+  - {fileID: 11400000, guid: 92c64bf172ca42ae8b0ebddf2aa1e878, type: 2}
+  - {fileID: 11400000, guid: 7523624b5bc84720a28e0b0be63ac8bf, type: 2}
+  - {fileID: 11400000, guid: 9c9b04bb96094c288b7d229060aa5198, type: 2}
   effects:
   - {fileID: 11400000, guid: 55a902f8e84b20f5287f8f2ac95daae4, type: 2}
   - {fileID: 11400000, guid: 3d7f74b5740655eb8b76caf4bb230421, type: 2}
@@ -190,3 +197,78 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 099073b1fe18fe574a87575eea57ffe8, type: 2}
   - {fileID: 11400000, guid: 3f8a1c6d9e2b47a0b5c8d1e4f7a0b3c6, type: 2}
   - {fileID: 11400000, guid: 5aed8a603bb336c9c9d5c2c616d46be9, type: 2}
+  campsites:
+  - {fileID: 11400000, guid: e43f90ff460c4117aeb5427e3966e8ca, type: 2}
+  startingStash:
+  - item: {fileID: 11400000, guid: 3ae3e2c9584ce093695079621abcd104, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: c879332f3e79309f892f959675b70712, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 4ba7c29bdeb94ff05bb134c3659e505e, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 71f2d9f5dd2f945d3a81335ef8b2ddaa, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 0981d455ae888e8b6be51f722a25c054, type: 2}
+    count: 2
+  - item: {fileID: 11400000, guid: 2f8e40e46ea68c542b6e55de8be38255, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: b6b6c98a87ffd7ed095168ce010f9043, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 7bb98f077bcad9f0bb14495d600d9897, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: ed69497abe56523eba30edad5e1fadc9, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 74e893cc7aa686928802cdd2a8268b56, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: a3a61bce4a549c83e9e58e3f72972d77, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 76e1eb300427b62e7b67ed27e07056ba, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 6382a57b25f479a68bb9280da33c584f, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 2d7b900e6c526518eac92ba02c9d99c8, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: d4bf7f8c40273039ba585e5268bfa6a2, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: fd49eb06015a02c9ba7abb120fd3369d, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 894d4fc50bf204e38ab8546ae4b930e9, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 4ee27f986b5900abdb234362a7f9d4dd, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: ae107edfb3a83f186afbb9e2ac6356f7, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: eb85884a6749e5990b0f6a1ff4332a05, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: aa30232c83ff67750a28e0b1969d21e8, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 8fac57724c15ad2ed9bd1bdb05a08dd1, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 930554b6b35c0234b9749896a029a3da, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 99f7b97f6a3bb89ab8fabbfc8a9dd2dc, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: ca532e7feb56774c0b12be6752e86485, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 3ef2507b6c3a11dce8710e527229661d, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 1eec1b9d37b5ad6ce8455f48a3818614, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 2d43cd22217651f57bb944d62894d1ac, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: e2d74ffd5b1e558c996631a1742cf069, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 7039eca24f6710d86b49b3dd803611c9, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: e653b73f5514792aa9dc619f84e120f9, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 5aca93eefc879bde686a81f6c5061ac8, type: 2}
+    count: 1
+  - item: {fileID: 11400000, guid: 1a13f49cb4d772b6ba5bc91f38a58267, type: 2}
+    count: 2
+  stopPoolSkirmishIds:
+  - ridge_watch
+  - stone_ford
+  - caster_hollow
+  stopPoolCampsiteIds:
+  - trail_campsite

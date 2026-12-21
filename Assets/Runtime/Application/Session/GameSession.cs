@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Tactics.Runtime.Application.Adventure;
 using Tactics.Runtime.Application.Town;
 using Tactics.Runtime.Domain.Catalog;
@@ -23,8 +24,9 @@ namespace Tactics.Runtime.Application.Session
         {
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
-            this.Party = Party.CreateSandbox(this.catalog);
+            this.Party = Party.CreateStartingParty(this.catalog);
             this.Town = new ApplicationTown(new DomainTown());
+            this.FillStartingStash();
             this.Adventure = this.CreateAdventure();
         }
 
@@ -80,6 +82,24 @@ namespace Tactics.Runtime.Application.Session
             }
 
             this.EnterTown();
+        }
+
+        private void FillStartingStash()
+        {
+            IReadOnlyList<Tactics.Runtime.Domain.Town.StartingStashItem> startingStash = this.catalog.StartingStash;
+            for (int i = 0; i < startingStash.Count; i++)
+            {
+                Tactics.Runtime.Domain.Town.StartingStashItem entry = startingStash[i];
+                if (entry == null || entry.Item == null)
+                {
+                    continue;
+                }
+
+                for (int copy = 0; copy < entry.Count; copy++)
+                {
+                    this.Town.Stash.Add(entry.Item);
+                }
+            }
         }
 
         private AdventureOuting CreateAdventure()

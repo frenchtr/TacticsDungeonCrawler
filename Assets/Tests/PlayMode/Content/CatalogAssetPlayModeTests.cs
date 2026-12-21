@@ -37,7 +37,7 @@ namespace Tactics.Tests.PlayMode.Content
             Assert.IsTrue(CatalogFind.Item(catalog, "orb_fireball") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
             Assert.AreEqual(4, CatalogFind.Encounter(catalog, "buildcraft_ambush").PartyMembers.Length);
-            Assert.AreEqual(1, catalog.EncounterTemplates.Count);
+            Assert.IsTrue(CatalogFind.Encounter(catalog, "buildcraft_ambush") != null);
         }
 
         [Test]

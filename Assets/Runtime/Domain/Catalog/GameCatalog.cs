@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
@@ -9,6 +10,7 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party.Loadouts;
+using Tactics.Runtime.Domain.Town;
 
 namespace Tactics.Runtime.Domain.Catalog
 {
@@ -21,6 +23,9 @@ namespace Tactics.Runtime.Domain.Catalog
         public IReadOnlyList<IEncounterTemplate> EncounterTemplates { get; }
         public IReadOnlyList<IEffectTemplate> EffectTemplates { get; }
         public IReadOnlyList<IAbilityModifierTemplate> ModifierTemplates { get; }
+        public IReadOnlyList<ICampsiteTemplate> CampsiteTemplates { get; }
+        public IReadOnlyList<StartingStashItem> StartingStash { get; }
+        public AdventureStopPool StopPool { get; }
         public IAbilityTemplate AttackAbility { get; }
         public IAbilityTemplate DefendAbility { get; }
 
@@ -45,6 +50,9 @@ namespace Tactics.Runtime.Domain.Catalog
             this.ModifierTemplates = templates.Modifiers.Count > 0
                 ? Copy(templates.Modifiers)
                 : BuildModifiersFromItems(this.ItemTemplates);
+            this.CampsiteTemplates = Copy(templates.Campsites);
+            this.StartingStash = CopyStartingStash(templates.StartingStash);
+            this.StopPool = BuildStopPool(this.EncounterTemplates, this.CampsiteTemplates, templates.StopPoolSkirmishIds, templates.StopPoolCampsiteIds);
             this.AttackAbility = FindAbilityById(this.AbilityTemplates, InnateAbilities.AttackId);
             this.DefendAbility = FindAbilityById(this.AbilityTemplates, InnateAbilities.DefendId);
         }
@@ -71,7 +79,11 @@ namespace Tactics.Runtime.Domain.Catalog
                 this.ConditionTemplates,
                 this.EncounterTemplates,
                 this.EffectTemplates,
-                this.ModifierTemplates);
+                this.ModifierTemplates,
+                this.CampsiteTemplates,
+                this.StartingStash,
+                StopPoolIds(this.StopPool.Skirmishes),
+                StopPoolCampsiteIds(this.StopPool.Campsites));
         }
 
         public bool Contains(IItemTemplate item)
@@ -127,6 +139,8 @@ namespace Tactics.Runtime.Domain.Catalog
             List<ICharacterTemplate> characters = BuildCharacters(abilityById, itemById);
             Dictionary<string, ICharacterTemplate> characterById = Index(characters, template => template.Id);
             List<IEncounterTemplate> encounters = BuildEncounters(characterById);
+            List<ICampsiteTemplate> campsites = BuildCampsites();
+            List<StartingStashItem> startingStash = BuildStartingStash(itemById);
             return new CatalogTemplateSet(
                 characters,
                 abilities,
@@ -134,7 +148,11 @@ namespace Tactics.Runtime.Domain.Catalog
                 conditions,
                 encounters,
                 effects,
-                modifiers);
+                modifiers,
+                campsites,
+                startingStash,
+                new[] { "ridge_watch", "stone_ford", "caster_hollow" },
+                new[] { "trail_campsite" });
         }
 
         private static string[] T(params string[] t)
@@ -230,7 +248,95 @@ namespace Tactics.Runtime.Domain.Catalog
                     new[] { V(7, 7), V(8, 6), V(8, 9) },
                     new[] { S(characters, "brakka_s4", 2, 6), S(characters, "iona_s4", 2, 8), S(characters, "vex_s4", 3, 5), S(characters, "orin_s4", 3, 9) },
                     new[] { S(characters, "bruiser", 12, 7), S(characters, "skirmisher", 13, 5), S(characters, "skirmisher", 13, 9) }),
+                Encounter(
+                    "ridge_watch",
+                    "Ridge Watch",
+                    16,
+                    16,
+                    new[] { V(6, 7), V(7, 8), V(9, 6) },
+                    StartingPartySpawns(characters),
+                    new[] { S(characters, "bruiser", 12, 8), S(characters, "skirmisher", 13, 4), S(characters, "skirmisher", 13, 11) }),
+                Encounter(
+                    "stone_ford",
+                    "Stone Ford",
+                    16,
+                    16,
+                    new[] { V(5, 4), V(8, 8), V(10, 5), V(7, 11) },
+                    StartingPartySpawns(characters),
+                    new[] { S(characters, "skirmisher", 12, 4), S(characters, "skirmisher", 12, 8), S(characters, "skirmisher", 13, 12), S(characters, "caster", 14, 7) }),
+                Encounter(
+                    "caster_hollow",
+                    "Caster Hollow",
+                    16,
+                    16,
+                    new[] { V(6, 5), V(6, 10), V(9, 7) },
+                    StartingPartySpawns(characters),
+                    new[] { S(characters, "bruiser", 12, 7), S(characters, "caster", 14, 5), S(characters, "skirmisher", 13, 10) }),
             };
+        }
+
+        private static IEncounterSpawn[] StartingPartySpawns(Dictionary<string, ICharacterTemplate> characters)
+        {
+            return new[]
+            {
+                S(characters, "rowan", 2, 6),
+                S(characters, "sera", 2, 8),
+                S(characters, "nyx", 3, 5),
+                S(characters, "alden", 3, 9)
+            };
+        }
+
+        private static List<ICampsiteTemplate> BuildCampsites()
+        {
+            return new List<ICampsiteTemplate>
+            {
+                new CatalogCampsiteTemplate("trail_campsite", "Trail Campsite")
+            };
+        }
+
+        private static List<StartingStashItem> BuildStartingStash(Dictionary<string, IItemTemplate> items)
+        {
+            return new List<StartingStashItem>
+            {
+                StashItem(items, "war_hammer", 1),
+                StashItem(items, "chain_vest", 1),
+                StashItem(items, "iron_ring", 1),
+                StashItem(items, "blessed_mace", 1),
+                StashItem(items, "silk_robe", 2),
+                StashItem(items, "pendant_mercy", 1),
+                StashItem(items, "viper_fang", 1),
+                StashItem(items, "leather_coat", 1),
+                StashItem(items, "luck_charm", 1),
+                StashItem(items, "emberwood_staff", 1),
+                StashItem(items, "focus_band", 1),
+                StashItem(items, "iron_sword", 1),
+                StashItem(items, "oak_bow", 1),
+                StashItem(items, "scout_cloak", 1),
+                StashItem(items, "orb_shield_wall", 1),
+                StashItem(items, "orb_challenge", 1),
+                StashItem(items, "orb_healing_light", 1),
+                StashItem(items, "orb_ward", 1),
+                StashItem(items, "orb_shadowstep", 1),
+                StashItem(items, "orb_hamstring", 1),
+                StashItem(items, "orb_fireball", 1),
+                StashItem(items, "orb_frost_nova", 1),
+                StashItem(items, "support_increased_damage", 1),
+                StashItem(items, "support_extended_range", 1),
+                StashItem(items, "support_increased_area", 1),
+                StashItem(items, "support_burning", 1),
+                StashItem(items, "support_reduced_cost", 1),
+                StashItem(items, "passive_vitality", 1),
+                StashItem(items, "passive_bulwark", 1),
+                StashItem(items, "passive_renewal", 1),
+                StashItem(items, "passive_precision", 1),
+                StashItem(items, "passive_focus", 1),
+                StashItem(items, "health_potion", 2)
+            };
+        }
+
+        private static StartingStashItem StashItem(Dictionary<string, IItemTemplate> items, string id, int count)
+        {
+            return new StartingStashItem(items[id], count);
         }
 
         private static CatalogEncounterTemplate Encounter(
@@ -768,6 +874,10 @@ namespace Tactics.Runtime.Domain.Catalog
                 PartyMember("iona_s4", "Iona", "Cleric", "Healer / Support", Hex("E8C55A"), 6, 5, 2, 1, 4, 2, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
                 PartyMember("vex_s4", "Vex", "Rogue", "Damage / Controller", Hex("4FB477"), 7, 4, 7, 0, 5, 7, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
                 PartyMember("orin_s4", "Orin", "Mage", "Damage / Controller", Hex("9B6BE0"), 7, 3, 3, 0, 4, 4, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
+                PartyMember("rowan", "Rowan", "Warrior", "Tank / Frontline", Hex("3D6FBF"), 6, 7, 3, 2, 4, 3, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
+                PartyMember("sera", "Sera", "Cleric", "Healer / Support", Hex("E0B84A"), 6, 6, 3, 1, 4, 3, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
+                PartyMember("nyx", "Nyx", "Rogue", "Damage / Control", Hex("3FA36A"), 6, 4, 6, 0, 5, 6, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
+                PartyMember("alden", "Alden", "Mage", "Ranged / Control", Hex("8B5AD6"), 7, 4, 4, 0, 4, 4, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
                 Enemy("bruiser", "Bruiser", "Ogre Bruiser", "bruiser", Hex("8E2B2B"), 1.2f, 30, 2, 3, 2, 6, 5, 1, abilities, Array.Empty<string>()),
                 Enemy("skirmisher", "Skirmisher", "Goblin Skirmisher", "skirmisher", Hex("D9863A"), 0.82f, 14, 0, 5, 6, 6, 2, 6, abilities, Array.Empty<string>()),
                 Enemy("caster", "Caster", "Goblin Caster", "caster", Hex("A15CC2"), 0.85f, 16, 0, 3, 4, 5, 2, 3, abilities, new[] { "s2_hexbolt", "s2_cinder" }),
@@ -927,6 +1037,119 @@ namespace Tactics.Runtime.Domain.Catalog
                 item.SupportDuration,
                 item.SupportDamageMultiplier,
                 added);
+        }
+
+        private static IReadOnlyList<StartingStashItem> CopyStartingStash(IReadOnlyList<StartingStashItem> source)
+        {
+            var list = new List<StartingStashItem>();
+            if (source == null)
+            {
+                return list;
+            }
+
+            for (int i = 0; i < source.Count; i++)
+            {
+                StartingStashItem entry = source[i];
+                if (entry != null && entry.Item != null && entry.Count > 0)
+                {
+                    list.Add(entry);
+                }
+            }
+
+            return list;
+        }
+
+        private static AdventureStopPool BuildStopPool(
+            IReadOnlyList<IEncounterTemplate> encounters,
+            IReadOnlyList<ICampsiteTemplate> campsites,
+            IReadOnlyList<string> skirmishIds,
+            IReadOnlyList<string> campsiteIds)
+        {
+            var skirmishes = new List<IEncounterTemplate>();
+            if (skirmishIds != null)
+            {
+                for (int i = 0; i < skirmishIds.Count; i++)
+                {
+                    IEncounterTemplate encounter = FindEncounterById(encounters, skirmishIds[i]);
+                    if (encounter != null)
+                    {
+                        skirmishes.Add(encounter);
+                    }
+                }
+            }
+
+            var poolCampsites = new List<ICampsiteTemplate>();
+            if (campsiteIds != null)
+            {
+                for (int i = 0; i < campsiteIds.Count; i++)
+                {
+                    ICampsiteTemplate campsite = FindCampsiteById(campsites, campsiteIds[i]);
+                    if (campsite != null)
+                    {
+                        poolCampsites.Add(campsite);
+                    }
+                }
+            }
+
+            return new AdventureStopPool(skirmishes, poolCampsites);
+        }
+
+        private static string[] StopPoolIds(IReadOnlyList<IEncounterTemplate> encounters)
+        {
+            var ids = new string[encounters == null ? 0 : encounters.Count];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                ids[i] = encounters[i] != null ? encounters[i].Id : string.Empty;
+            }
+
+            return ids;
+        }
+
+        private static string[] StopPoolCampsiteIds(IReadOnlyList<ICampsiteTemplate> campsites)
+        {
+            var ids = new string[campsites == null ? 0 : campsites.Count];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                ids[i] = campsites[i] != null ? campsites[i].Id : string.Empty;
+            }
+
+            return ids;
+        }
+
+        private static IEncounterTemplate FindEncounterById(IReadOnlyList<IEncounterTemplate> encounters, string id)
+        {
+            if (encounters == null || string.IsNullOrEmpty(id))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < encounters.Count; i++)
+            {
+                if (encounters[i] != null && encounters[i].Id == id)
+                {
+                    return encounters[i];
+                }
+            }
+
+            return null;
+        }
+
+        private static ICampsiteTemplate FindCampsiteById(IReadOnlyList<ICampsiteTemplate> campsites, string id)
+        {
+            if (campsites == null || string.IsNullOrEmpty(id))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < campsites.Count; i++)
+            {
+                if (campsites[i] != null && campsites[i].Id == id)
+                {
+                    return campsites[i];
+                }
+            }
+
+            return null;
         }
 
         private static IReadOnlyList<TTemplate> Copy<TTemplate>(IReadOnlyList<TTemplate> source)

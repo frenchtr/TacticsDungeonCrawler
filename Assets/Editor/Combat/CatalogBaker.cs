@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Conditions;
+using Tactics.Runtime.Domain.Town;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Shell;
@@ -27,6 +29,7 @@ namespace Tactics.Editor.Combat
         private const string ConditionsFolder = ContentFolder + "/Conditions";
         private const string EncountersFolder = ContentFolder + "/Encounters";
         private const string EffectsFolder = ContentFolder + "/Effects";
+        private const string AdventureFolder = ContentFolder + "/Adventure";
         private const string CatalogPath = ContentFolder + "/GameCatalogAsset.asset";
         private const string ArtPath = "Assets/Runtime/Content/Hud/HudArtCatalog.asset";
         private const string CharacterPrefabPath = "Assets/Runtime/Content/Combat/Character.prefab";
@@ -42,6 +45,7 @@ namespace Tactics.Editor.Combat
             EnsureFolder(ContentFolder, "Conditions");
             EnsureFolder(ContentFolder, "Encounters");
             EnsureFolder(ContentFolder, "Effects");
+            EnsureFolder(ContentFolder, "Adventure");
 
             var catalog = new GameCatalog();
             var art = AssetDatabase.LoadAssetAtPath<HudArtCatalog>(ArtPath);
@@ -53,6 +57,7 @@ namespace Tactics.Editor.Combat
             Dictionary<string, ConditionTemplate> conditions = BakeConditions(catalog, effects);
             Dictionary<string, CharacterTemplate> characters = BakeCharacters(catalog, art, characterPrefab);
             Dictionary<string, EncounterTemplate> encounters = BakeEncounters(catalog);
+            Dictionary<string, CampsiteTemplate> campsites = BakeCampsites(catalog);
 
             WireEffectConditions(catalog, effects, conditions);
             WireConditionGrants(catalog, conditions);
@@ -66,7 +71,11 @@ namespace Tactics.Editor.Combat
                 ToArray(items),
                 ToArray(conditions),
                 ToArray(encounters),
-                ToArray(effects));
+                ToArray(effects),
+                ToArray(campsites),
+                BakeStartingStash(catalog, items),
+                StopPoolSkirmishIds(catalog),
+                StopPoolCampsiteIds(catalog));
             WireScene(catalogAsset);
 
             AssetDatabase.SaveAssets();
@@ -302,16 +311,85 @@ namespace Tactics.Editor.Combat
             }
         }
 
+        private static Dictionary<string, CampsiteTemplate> BakeCampsites(GameCatalog catalog)
+        {
+            var baked = new Dictionary<string, CampsiteTemplate>();
+            for (int i = 0; i < catalog.CampsiteTemplates.Count; i++)
+            {
+                ICampsiteTemplate template = catalog.CampsiteTemplates[i];
+                string path = AdventureFolder + "/" + Sanitize(template.Id) + ".asset";
+                CampsiteTemplate asset = LoadOrCreate<CampsiteTemplate>(path);
+                asset.SetData(template);
+                EditorUtility.SetDirty(asset);
+                baked[template.Id] = asset;
+            }
+
+            return baked;
+        }
+
+        private static StartingStashItemData[] BakeStartingStash(GameCatalog catalog, Dictionary<string, ItemTemplate> items)
+        {
+            var baked = new List<StartingStashItemData>();
+            for (int i = 0; i < catalog.StartingStash.Count; i++)
+            {
+                StartingStashItem entry = catalog.StartingStash[i];
+                if (entry == null || entry.Item == null || !items.TryGetValue(entry.Item.Id, out ItemTemplate item))
+                {
+                    continue;
+                }
+
+                baked.Add(new StartingStashItemData(item, entry.Count));
+            }
+
+            return baked.ToArray();
+        }
+
+        private static string[] StopPoolSkirmishIds(GameCatalog catalog)
+        {
+            var ids = new string[catalog.StopPool.Skirmishes.Count];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                ids[i] = catalog.StopPool.Skirmishes[i] != null ? catalog.StopPool.Skirmishes[i].Id : string.Empty;
+            }
+
+            return ids;
+        }
+
+        private static string[] StopPoolCampsiteIds(GameCatalog catalog)
+        {
+            var ids = new string[catalog.StopPool.Campsites.Count];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                ids[i] = catalog.StopPool.Campsites[i] != null ? catalog.StopPool.Campsites[i].Id : string.Empty;
+            }
+
+            return ids;
+        }
+
         private static GameCatalogAsset BakeCatalogAsset(
             CharacterTemplate[] characters,
             AbilityTemplate[] abilities,
             ItemTemplate[] items,
             ConditionTemplate[] conditions,
             EncounterTemplate[] encounters,
-            EffectTemplate[] effects)
+            EffectTemplate[] effects,
+            CampsiteTemplate[] campsites,
+            StartingStashItemData[] startingStash,
+            string[] stopPoolSkirmishIds,
+            string[] stopPoolCampsiteIds)
         {
             GameCatalogAsset asset = LoadOrCreate<GameCatalogAsset>(CatalogPath);
-            asset.SetData(characters, abilities, items, conditions, encounters, effects);
+            asset.SetData(
+                characters,
+                abilities,
+                items,
+                conditions,
+                encounters,
+                effects,
+                campsites,
+                startingStash,
+                stopPoolSkirmishIds,
+                stopPoolCampsiteIds);
             EditorUtility.SetDirty(asset);
             return asset;
         }
