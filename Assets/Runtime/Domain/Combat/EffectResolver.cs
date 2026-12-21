@@ -208,11 +208,6 @@ namespace Tactics.Runtime.Domain.Combat
                 throw new ArgumentNullException("Condition resolution requires a definition and context.");
             }
 
-            if (!this.encounter.Conditions)
-            {
-                return;
-            }
-
             this.ApplyConditionToCharacter(definition, context);
         }
 

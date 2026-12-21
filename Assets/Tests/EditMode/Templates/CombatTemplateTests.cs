@@ -18,7 +18,7 @@ namespace Tactics.Tests.EditMode.Templates
         {
             // Given
             var catalog = new GameCatalog();
-            ICharacterTemplate template = CatalogFind.Character(catalog, "brakka_s2");
+            ICharacterTemplate template = CatalogFind.Character(catalog, "brakka_s4");
             CharacterSpawn firstSpawn = CreateSpawn(1, "party", catalog);
             CharacterSpawn secondSpawn = CreateSpawn(2, "party", catalog);
 
@@ -39,7 +39,7 @@ namespace Tactics.Tests.EditMode.Templates
         {
             // Given
             var catalog = new GameCatalog();
-            ICharacterTemplate template = CatalogFind.Character(catalog, "grunt");
+            ICharacterTemplate template = CatalogFind.Character(catalog, "bruiser");
             int templateHp = template.BaseHealth;
             int templatePower = template.Power;
             Character character = template.Create(CreateSpawn(7, "enemy", catalog));
@@ -166,15 +166,15 @@ namespace Tactics.Tests.EditMode.Templates
             GameCatalog catalog = GameCatalog.FromTemplates(templates);
 
             // Then
-            Assert.IsTrue(CatalogFind.Character(catalog, "brakka_s1") != null);
-            Assert.IsTrue(CatalogFind.Character(catalog, "grunt") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "brakka_s4") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "bruiser") != null);
             Assert.AreEqual("Attack", CatalogFind.Ability(catalog, "attack").Name);
             Assert.AreEqual("weapon", CatalogFind.Item(catalog, "iron_sword").Slot);
             Assert.AreEqual(1, CatalogFind.Item(catalog, "iron_sword").Range);
             Assert.AreEqual(EquipmentPerkKind.AbilityMod, CatalogFind.Item(catalog, "serrated_blade").PerkKind);
             Assert.AreEqual(PassiveTrigger.Always, CatalogFind.Passive(catalog, "passive_vitality").Trigger);
             Assert.AreEqual(PassiveEffectKind.MaxHealth, CatalogFind.Passive(catalog, "passive_vitality").Effect);
-            Assert.IsTrue(CatalogFind.Encounter(catalog, "slice1").PartyMembers.Length == 2);
+            Assert.IsTrue(CatalogFind.Encounter(catalog, "buildcraft_ambush").PartyMembers.Length == 4);
             Assert.IsTrue(CatalogFind.Character(catalog, "brakka_s4") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "orb_fireball") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "support_increased_area") != null);
@@ -191,14 +191,15 @@ namespace Tactics.Tests.EditMode.Templates
             // When
             IItemTemplate bow = CatalogFind.Item(catalog, "oak_bow");
             IPassiveTemplate bloodlust = CatalogFind.Passive(catalog, "bloodlust");
-            IEncounterTemplate slice4 = CatalogFind.Encounter(catalog, "slice4");
+            IEncounterTemplate encounter = CatalogFind.Encounter(catalog, "buildcraft_ambush");
 
             // Then
             Assert.AreEqual(5, bow.Range);
             Assert.AreEqual(EquipmentSlot.Weapon, bow.SlotKind);
             Assert.AreEqual(2, bloodlust.OnKillActionPoints);
-            Assert.IsTrue(slice4.Loadouts);
-            Assert.IsTrue(CatalogFind.Encounter(catalog, "slice1") != null);
+            Assert.AreEqual("Buildcraft Ambush", encounter.Name);
+            Assert.Greater(encounter.VictoryEquipmentIds.Count, 0);
+            Assert.Greater(encounter.DefeatEquipmentIds.Count, 0);
         }
 
         private static CharacterSpawn CreateSpawn(int uid, string team, GameCatalog catalog)
@@ -208,7 +209,7 @@ namespace Tactics.Tests.EditMode.Templates
                 team,
                 new CellCoord(0, 0),
                 new CombatRules(),
-                CatalogFind.Encounter(catalog, "slice1"),
+                CatalogFind.Encounter(catalog, "buildcraft_ambush"),
                 new CombatRandom((min, max) => min),
                 catalog);
         }

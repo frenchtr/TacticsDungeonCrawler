@@ -20,7 +20,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
             world.Session.Turns.Begin();
 
             // When
@@ -56,7 +56,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var world = new CombatTestWorld("slice1", catalog, null, null);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, null, null);
             world.Session.Turns.Begin();
 
             // When
@@ -89,8 +89,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenACharacterWithArmor_WhenCombatStarts_ThenCurrentArmorEqualsMaximumArmor()
         {
             // Given
-            var world = new CombatTestWorld("slice1");
-            Character warrior = world.PartyMember("brakka_s1");
+            var world = new CombatTestWorld("buildcraft_ambush");
+            Character warrior = world.PartyMember("brakka_s4");
 
             // Then
             Assert.Greater(warrior.MaxArmor, 0);
@@ -101,8 +101,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenCurrentArmor_WhenIncomingDamageIsLessThanArmor_ThenArmorFallsAndHealthStays()
         {
             // Given
-            var world = new CombatTestWorld("slice1");
-            Character warrior = world.PartyMember("brakka_s1");
+            var world = CreateWorldWithoutBulwark();
+            Character warrior = world.PartyMember("brakka_s4");
             int healthBefore = warrior.Health;
             int armorBefore = warrior.Armor;
             Assert.Greater(armorBefore, 0);
@@ -120,8 +120,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenCurrentArmor_WhenIncomingDamageExceedsArmor_ThenLeftoverDamageReducesHealth()
         {
             // Given
-            var world = new CombatTestWorld("slice1");
-            Character warrior = world.PartyMember("brakka_s1");
+            var world = CreateWorldWithoutBulwark();
+            Character warrior = world.PartyMember("brakka_s4");
             int healthBefore = warrior.Health;
             int armorBefore = warrior.Armor;
             int incoming = armorBefore + 3;
@@ -139,8 +139,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenZeroArmor_WhenDamaged_ThenTheFullDamageAmountIsTaken()
         {
             // Given
-            var world = new CombatTestWorld("slice1");
-            Character warrior = world.PartyMember("brakka_s1");
+            var world = CreateWorldWithoutBulwark();
+            Character warrior = world.PartyMember("brakka_s4");
             warrior.TakeDamage(warrior.Armor);
             Assert.AreEqual(0, warrior.Armor);
             int healthBefore = warrior.Health;
@@ -158,8 +158,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenDepletedArmor_WhenArmorIsRefilled_ThenCurrentArmorReturnsToMaximum()
         {
             // Given
-            var world = new CombatTestWorld("slice1");
-            Character warrior = world.PartyMember("brakka_s1");
+            var world = CreateWorldWithoutBulwark();
+            Character warrior = world.PartyMember("brakka_s4");
             warrior.TakeDamage(warrior.Armor);
             Assert.AreEqual(0, warrior.Armor);
 
@@ -213,7 +213,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
             Character character = this.BeginPartyTurn(world);
             character.SetHealth(character.MaxHealth - 8);
             int hpBefore = character.Health;
@@ -237,7 +237,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
             Character character = this.BeginPartyTurn(world);
             character.SetActionPoints(0);
             IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
@@ -274,7 +274,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
             for (int i = 0; i < world.Session.PartyMemberUids.Count; i++)
             {
                 world.Session.Characters[world.Session.PartyMemberUids[i]].SetHealth(0);
@@ -307,7 +307,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
             for (int i = 0; i < world.Session.EnemyUids.Count; i++)
             {
                 world.Session.Characters[world.Session.EnemyUids[i]].SetHealth(0);
@@ -332,10 +332,20 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            string type = CatalogFind.Encounter(catalog, "slice4").Type;
+            string type = CatalogFind.Encounter(catalog, "buildcraft_ambush").Type;
 
             // Then
             Assert.AreEqual("Skirmish", type);
+        }
+
+        private static CombatTestWorld CreateWorldWithoutBulwark()
+        {
+            var catalog = new GameCatalog();
+            var party = Party.CreateSandbox(catalog);
+            ICharacterTemplate warrior = CatalogFind.Character(catalog, "brakka_s4");
+            var unequipped = party.TryUnequipPassiveOrb(warrior, CatalogFind.Passive(catalog, "passive_bulwark"));
+            Assert.IsTrue(unequipped.IsCompatible, unequipped.Reason);
+            return new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
         }
 
         private Character BeginPartyTurn(CombatTestWorld world)

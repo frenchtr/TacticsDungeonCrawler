@@ -34,7 +34,7 @@ namespace Tactics.Runtime.Domain.Party
         public IReadOnlyList<IItemTemplate> EquipmentPool => this.equipmentPool;
         public IReadOnlyList<IPassiveTemplate> PassivePool => this.passivePool;
         public IReadOnlyList<IItemTemplate> ActionBarItems => this.actionBarItems;
-        public IReadOnlyList<ICharacterTemplate> PartyMembers => this.catalog.Slice4PartyMembers;
+        public IReadOnlyList<ICharacterTemplate> PartyMembers { get; }
 
         public Party(GameCatalog catalog)
         {
@@ -42,13 +42,14 @@ namespace Tactics.Runtime.Domain.Party
             this.evaluator = new LoadoutEvaluator(this.catalog);
             this.Inventory = new Tactics.Runtime.Domain.Party.Inventory.Inventory();
             this.Orbs = PartyOrbLoadout.CreateWithPools(this.catalog);
+            this.PartyMembers = ResolvePartyMembers(this.catalog);
             this.AddOrbPoolsToInventory();
         }
 
         public static Party CreateSandbox(GameCatalog catalog)
         {
             var loadout = new Party(catalog);
-            IReadOnlyList<ICharacterTemplate> partyMembers = catalog.Slice4PartyMembers;
+            IReadOnlyList<ICharacterTemplate> partyMembers = loadout.PartyMembers;
             for (int i = 0; i < partyMembers.Count; i++)
             {
                 loadout.EnsureCharacter(partyMembers[i]);
@@ -513,6 +514,17 @@ namespace Tactics.Runtime.Domain.Party
             this.Inventory.Clear();
             this.actionBarItems.Clear();
             this.RebuildAvailablePools();
+        }
+
+        private static IReadOnlyList<ICharacterTemplate> ResolvePartyMembers(GameCatalog catalog)
+        {
+            return new ICharacterTemplate[]
+            {
+                CatalogFind.Character(catalog, "brakka_s4"),
+                CatalogFind.Character(catalog, "iona_s4"),
+                CatalogFind.Character(catalog, "vex_s4"),
+                CatalogFind.Character(catalog, "orin_s4")
+            };
         }
 
         private void AddOrbPoolsToInventory()

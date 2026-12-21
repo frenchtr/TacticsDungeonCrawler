@@ -60,24 +60,7 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 
         public static PartyOrbLoadout CreateSandbox(GameCatalog catalog)
         {
-            PartyOrbLoadout loadout = CreateWithPools(catalog);
-            IReadOnlyList<ICharacterTemplate> partyMembers = catalog.Slice3PartyMembers;
-            for (int i = 0; i < partyMembers.Count; i++)
-            {
-                ICharacterTemplate partyMember = partyMembers[i];
-                loadout.EnsureCharacter(partyMember);
-                if (partyMember.StartingAbilityOrbs == null)
-                {
-                    continue;
-                }
-
-                for (int o = 0; o < partyMember.StartingAbilityOrbs.Length; o++)
-                {
-                    loadout.TryEquipAbilityOrb(partyMember, partyMember.StartingAbilityOrbs[o]);
-                }
-            }
-
-            return loadout;
+            return Party.CreateSandbox(catalog).Orbs;
         }
 
         public CharacterOrbLoadout EnsureCharacter(ICharacterTemplate partyMember)

@@ -828,9 +828,9 @@ namespace Tactics.Runtime.Domain.Characters
                 return;
             }
 
-            bool applySupports = spawn.Encounter != null && spawn.Encounter.Supports;
-            bool grantEquipment = spawn.Encounter == null || spawn.Encounter.Equipment;
-            bool grantPassives = spawn.Encounter != null && spawn.Encounter.Passives && (spawn.Encounter == null || !spawn.Encounter.Loadouts);
+            bool applySupports = false;
+            bool grantEquipment = true;
+            bool grantPassives = false;
 
             for (int i = 0; i < definition.Abilities.Length; i++)
             {

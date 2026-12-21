@@ -80,6 +80,33 @@ namespace Tactics.Tests.EditMode.Combat
             return list;
         }
 
+        public Character SpawnEnemy(string defId, CellCoord cell)
+        {
+            ICharacterTemplate template = CatalogFind.Character(this.Session.Catalog, defId);
+            int uid = 1;
+            foreach (int existing in this.Session.Characters.Keys)
+            {
+                if (existing >= uid)
+                {
+                    uid = existing + 1;
+                }
+            }
+
+            Character character = template.Create(new CharacterSpawn(
+                uid,
+                "enemy",
+                cell,
+                this.Session.Rules,
+                this.Session.Encounter,
+                new CombatRandom((min, max) => min),
+                this.Session.Catalog));
+            this.Session.Characters[uid] = character;
+            this.Session.EnemyUids.Add(uid);
+            this.Session.Grid.Register(character);
+            this.Session.Turns.Register(character);
+            return character;
+        }
+
         public void Place(Character character, CellCoord cell)
         {
             this.Session.Grid.Remove(character.Uid);

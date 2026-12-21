@@ -87,16 +87,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             IEncounterTemplate enc = encounter;
             this.Rules = rules ?? new CombatRules();
             this.EnemyStepDelay = enemyStepDelay;
-            this.Party = partyLoadout;
-            if (enc.Loadouts)
-            {
-                this.Party = partyLoadout ?? Party.CreateSandbox(this.Catalog);
-                this.OrbLoadout = this.Party.Orbs;
-            }
-            else if (enc.Orbs)
-            {
-                this.OrbLoadout = orbLoadout ?? PartyOrbLoadout.CreateSandbox(this.Catalog);
-            }
+            this.Party = partyLoadout ?? Party.CreateSandbox(this.Catalog);
+            this.OrbLoadout = this.Party.Orbs;
         }
 
         public void Build()

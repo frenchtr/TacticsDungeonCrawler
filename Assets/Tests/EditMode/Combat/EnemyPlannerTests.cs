@@ -12,15 +12,15 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenWoundedAndHealthyPartyMembers_WhenSkirmisherPlans_ThenItTargetsTheWoundedPartyMember()
         {
             // Given
-            var world = new CombatTestWorld("slice2a");
+            var world = new CombatTestWorld("buildcraft_ambush");
             var skirmisher = world.Enemy("skirmisher");
-            var warrior = world.PartyMember("brakka_s2");
-            var mage = world.PartyMember("orin_s2");
+            var warrior = world.PartyMember("brakka_s4");
+            var mage = world.PartyMember("orin_s4");
             world.Place(skirmisher, new CellCoord(0, 0));
             world.Place(warrior, new CellCoord(1, 0));
             world.Place(mage, new CellCoord(-1, 0));
-            world.Place(world.PartyMember("iona_s2"), new CellCoord(-2, 2));
-            world.Place(world.PartyMember("vex_s2"), new CellCoord(-2, -2));
+            world.Place(world.PartyMember("iona_s4"), new CellCoord(-2, 2));
+            world.Place(world.PartyMember("vex_s4"), new CellCoord(-2, -2));
             world.Place(world.Enemy("bruiser"), new CellCoord(3, 2));
             world.Place(world.Enemies("skirmisher")[1], new CellCoord(3, -2));
             world.Ready(skirmisher);
@@ -40,13 +40,12 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenClusteredPartyMembers_WhenCasterPlans_ThenItPrefersTheAreaBurst()
         {
             // Given
-            var world = new CombatTestWorld("slice2b");
-            var caster = world.Enemy("caster");
-            world.Place(caster, new CellCoord(4, -1));
-            world.Place(world.PartyMember("brakka_s2"), new CellCoord(1, -1));
-            world.Place(world.PartyMember("iona_s2"), new CellCoord(1, 0));
-            world.Place(world.PartyMember("vex_s2"), new CellCoord(2, -1));
-            world.Place(world.PartyMember("orin_s2"), new CellCoord(-3, 2));
+            var world = new CombatTestWorld("buildcraft_ambush");
+            var caster = world.SpawnEnemy("caster", new CellCoord(4, -1));
+            world.Place(world.PartyMember("brakka_s4"), new CellCoord(1, -1));
+            world.Place(world.PartyMember("iona_s4"), new CellCoord(1, 0));
+            world.Place(world.PartyMember("vex_s4"), new CellCoord(2, -1));
+            world.Place(world.PartyMember("orin_s4"), new CellCoord(-3, 2));
             world.Place(world.Enemy("bruiser"), new CellCoord(4, -3));
             world.Place(world.Enemy("skirmisher"), new CellCoord(3, 2));
             world.Ready(caster);
@@ -64,13 +63,12 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenSeparatedPartyMembers_WhenCasterPlans_ThenItPrefersTheSingleTargetBolt()
         {
             // Given
-            var world = new CombatTestWorld("slice2b");
-            var caster = world.Enemy("caster");
-            world.Place(caster, new CellCoord(4, -4));
-            world.Place(world.PartyMember("brakka_s2"), new CellCoord(0, -4));
-            world.Place(world.PartyMember("iona_s2"), new CellCoord(-4, 3));
-            world.Place(world.PartyMember("vex_s2"), new CellCoord(-4, 1));
-            world.Place(world.PartyMember("orin_s2"), new CellCoord(-2, 4));
+            var world = new CombatTestWorld("buildcraft_ambush");
+            var caster = world.SpawnEnemy("caster", new CellCoord(4, -4));
+            world.Place(world.PartyMember("brakka_s4"), new CellCoord(0, -4));
+            world.Place(world.PartyMember("iona_s4"), new CellCoord(-4, 3));
+            world.Place(world.PartyMember("vex_s4"), new CellCoord(-4, 1));
+            world.Place(world.PartyMember("orin_s4"), new CellCoord(-2, 4));
             world.Place(world.Enemy("bruiser"), new CellCoord(3, 2));
             world.Place(world.Enemy("skirmisher"), new CellCoord(4, 2));
             world.Ready(caster);
@@ -88,15 +86,15 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenTauntedBruiser_WhenPlanning_ThenOnlyTheTauntingPartyMemberIsTargeted()
         {
             // Given
-            var world = new CombatTestWorld("slice2a");
+            var world = new CombatTestWorld("buildcraft_ambush");
             var bruiser = world.Enemy("bruiser");
-            var warrior = world.PartyMember("brakka_s2");
-            var mage = world.PartyMember("orin_s2");
+            var warrior = world.PartyMember("brakka_s4");
+            var mage = world.PartyMember("orin_s4");
             world.Place(bruiser, new CellCoord(0, 0));
             world.Place(warrior, new CellCoord(1, 0));
             world.Place(mage, new CellCoord(-1, 0));
-            world.Place(world.PartyMember("iona_s2"), new CellCoord(-2, 2));
-            world.Place(world.PartyMember("vex_s2"), new CellCoord(-2, -2));
+            world.Place(world.PartyMember("iona_s4"), new CellCoord(-2, 2));
+            world.Place(world.PartyMember("vex_s4"), new CellCoord(-2, -2));
             world.Place(world.Enemies("skirmisher")[0], new CellCoord(3, 2));
             world.Place(world.Enemies("skirmisher")[1], new CellCoord(3, -2));
             world.Ready(bruiser);
@@ -115,20 +113,27 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenSlice1Archer_WhenPlanning_ThenLegacyRangedAiStillSelectsATarget()
+        public void GivenSkirmisher_WhenPlanning_ThenTheEnemyStillSelectsATarget()
         {
             // Given
-            var world = new CombatTestWorld("slice1");
-            var archer = world.Enemy("archer");
-            world.Ready(archer);
+            var world = new CombatTestWorld("buildcraft_ambush");
+            var skirmisher = world.Enemy("skirmisher");
+            world.Place(skirmisher, new CellCoord(0, 0));
+            world.Place(world.PartyMember("brakka_s4"), new CellCoord(1, 0));
+            world.Place(world.PartyMember("orin_s4"), new CellCoord(-1, 0));
+            world.Place(world.PartyMember("iona_s4"), new CellCoord(-2, 2));
+            world.Place(world.PartyMember("vex_s4"), new CellCoord(-2, -2));
+            world.Place(world.Enemy("bruiser"), new CellCoord(3, 2));
+            world.Place(world.Enemies("skirmisher")[1], new CellCoord(3, -2));
+            world.Ready(skirmisher);
             var planner = new EnemyPlanner(world.Session.Grid, world.Session.Actions, world.Session.Characters);
 
             // When
-            var plan = planner.MakePlan(archer.Uid);
+            var plan = planner.MakePlan(skirmisher.Uid);
 
             // Then
             Assert.IsNotNull(plan);
-            Assert.AreEqual("attack", world.Session.Actions.Spec(archer.Uid, plan.abilityIndex).TemplateId);
+            Assert.AreEqual("attack", world.Session.Actions.Spec(skirmisher.Uid, plan.abilityIndex).TemplateId);
         }
     }
 }

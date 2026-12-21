@@ -62,7 +62,7 @@ namespace Tactics.Runtime.Domain.Combat
                 n = CombatMath.Max(1, CombatRules.RoundHalfUp(n * this.rules.abilityCostScale));
             }
 
-            if (this.enc.Passives && sp.HasTag("ability") && !c.HasUsedAbility)
+            if (sp.HasTag("ability") && !c.HasUsedAbility)
             {
                 int d = c.PassiveValue(p => p.FirstAbilityDiscount);
                 if (d > 0)
@@ -178,7 +178,7 @@ namespace Tactics.Runtime.Domain.Combat
         {
             result.logs.Add($"{t.Tag} is killed.");
             this.onDefeated?.Invoke(t.Uid);
-            if (this.enc.Passives && src != null && src.IsAlive)
+            if (src != null && src.IsAlive)
             {
                 int n = src.PassiveValue(p => p.OnKillActionPoints);
                 if (n > 0)
@@ -216,10 +216,7 @@ namespace Tactics.Runtime.Domain.Combat
         private float DamageMult(Character src, Character t, Ability sp)
         {
             float m = sp.DamageMultiplier * src.DamageMultiplier();
-            if (this.enc.Passives)
-            {
-                m *= src.PassiveBonusVs(t);
-            }
+            m *= src.PassiveBonusVs(t);
 
             return m;
         }
@@ -253,7 +250,7 @@ namespace Tactics.Runtime.Domain.Combat
 
             sp.StartCooldown();
 
-            if (sp.IsTelegraphed && this.enc.Telegraphs)
+            if (sp.IsTelegraphed)
             {
                 this.telegraphs.Add(new Telegraph { cell = t, radius = sp.AreaRadius, owner = uid, index = i });
                 c.IsTelegraphPending = true;
@@ -403,7 +400,7 @@ namespace Tactics.Runtime.Domain.Combat
                 {
                     sb.Append($"\nHeal {e.Min + b}-{e.Max + b}");
                 }
-                else if (e.Kind == EffectKind.Condition && this.enc.Conditions)
+                else if (e.Kind == EffectKind.Condition)
                 {
                     sb.Append($"\nApplies {(e.Condition != null ? e.Condition.Name : "condition")} ({e.Duration + sp.DurationBonus} turns)");
                 }

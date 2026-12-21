@@ -10,9 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e0eaa4280a477a56e86c7ad3361df6ef, type: 3}
-  m_Name: slice4
+  m_Name: buildcraft_ambush
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.EncounterTemplate
-  id: slice4
+  id: buildcraft_ambush
   displayName: Buildcraft Ambush
   type: Skirmish
   radius: 5
@@ -23,13 +23,6 @@ MonoBehaviour:
     r: 1
   - q: 1
     r: -2
-  conditions: 1
-  supports: 0
-  passives: 1
-  equipment: 1
-  telegraphs: 0
-  orbs: 1
-  loadouts: 1
   partyMembers:
   - character: {fileID: 11400000, guid: 22e96d500e33dd2228c82fa32767e85b, type: 2}
     x: -4
@@ -53,3 +46,32 @@ MonoBehaviour:
   - character: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
     x: 3
     z: 2
+  victoryEquipmentIds:
+  - hunter_edge
+  - aegis_mail
+  - focus_band
+  - serrated_blade
+  - executioner_axe
+  - oak_bow
+  - war_hammer
+  - bulwark_plate
+  - scout_cloak
+  - luck_charm
+  - silk_robe
+  victoryPassiveIds:
+  - passive_executioner
+  - passive_opportunist
+  - passive_momentum
+  - passive_retaliation
+  - passive_ironhide
+  - passive_focus
+  - passive_precision
+  defeatEquipmentIds:
+  - leather_coat
+  - scout_cloak
+  - iron_ring
+  - luck_charm
+  defeatPassiveIds:
+  - passive_renewal
+  - passive_vitality
+  - passive_ironhide

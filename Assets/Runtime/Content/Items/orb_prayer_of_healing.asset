@@ -46,6 +46,7 @@ MonoBehaviour:
   perkEffect: {fileID: 0}
   perkEffects: []
   useEffects: []
+  useActionPoints: 0
   grantedAbility: {fileID: 11400000, guid: b86896908e87cc1f099ca0ff2ed9c694, type: 2}
   maxLinkedSupportOrbs: 4
   passive: {fileID: 0}

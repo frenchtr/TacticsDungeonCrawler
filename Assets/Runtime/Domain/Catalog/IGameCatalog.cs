@@ -24,12 +24,6 @@ namespace Tactics.Runtime.Domain.Catalog
         IReadOnlyList<IAbilityModifierTemplate> ModifierTemplates { get; }
         IAbilityTemplate AttackAbility { get; }
         IAbilityTemplate DefendAbility { get; }
-        IReadOnlyList<ICharacterTemplate> Slice3PartyMembers { get; }
-        IReadOnlyList<ICharacterTemplate> Slice4PartyMembers { get; }
-        IReadOnlyList<IItemTemplate> VictoryEquipment { get; }
-        IReadOnlyList<IPassiveTemplate> VictoryPassives { get; }
-        IReadOnlyList<IItemTemplate> DefeatEquipment { get; }
-        IReadOnlyList<IPassiveTemplate> DefeatPassives { get; }
 
         bool Contains(IItemTemplate item);
         bool Contains(IPassiveTemplate passive);

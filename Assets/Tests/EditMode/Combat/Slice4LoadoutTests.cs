@@ -19,11 +19,10 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            var encounter = CatalogFind.Encounter(catalog, "slice4");
+            var encounter = CatalogFind.Encounter(catalog, "buildcraft_ambush");
 
             // Then
-            Assert.IsTrue(encounter.Loadouts);
-            Assert.IsTrue(encounter.Orbs);
+            Assert.AreEqual("buildcraft_ambush", encounter.Id);
             Assert.AreEqual(4, encounter.PartyMembers.Length);
             Assert.GreaterOrEqual(catalog.ItemTemplates.Count, 12);
             Assert.IsTrue(CatalogFind.Passive(catalog, "passive_vitality") != null);
@@ -129,7 +128,7 @@ namespace Tactics.Tests.EditMode.Combat
             var expected = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
 
             // When
-            var world = new CombatTestWorld("slice4", catalog, loadout.Orbs, loadout);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout.Orbs, loadout);
             var warrior = world.PartyMember("brakka_s4");
 
             // Then
@@ -147,7 +146,7 @@ namespace Tactics.Tests.EditMode.Combat
             var loadout = Party.CreateSandbox(catalog);
             var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "iona_s4"), CatalogFind.Passive(catalog, "passive_retaliation"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
-            var world = new CombatTestWorld("slice4", catalog, loadout.Orbs, loadout);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout.Orbs, loadout);
             var cleric = world.PartyMember("iona_s4");
             var attackers = world.Enemies("skirmisher");
             var skirmisher = attackers[0];
@@ -175,7 +174,7 @@ namespace Tactics.Tests.EditMode.Combat
             var loadout = Party.CreateSandbox(catalog);
             var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Passive(catalog, "passive_opportunist"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
-            var world = new CombatTestWorld("slice4", catalog, loadout.Orbs, loadout);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout.Orbs, loadout);
             var mage = world.PartyMember("orin_s4");
             var bruiser = world.Enemy("bruiser");
             world.Place(mage, new CellCoord(0, 0));
@@ -202,7 +201,7 @@ namespace Tactics.Tests.EditMode.Combat
             loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Passive(catalog, "passive_bulwark"));
             var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Passive(catalog, "passive_renewal"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
-            var world = new CombatTestWorld("slice4", catalog, loadout.Orbs, loadout);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout.Orbs, loadout);
             var warrior = world.PartyMember("brakka_s4");
             warrior.SetHealth(warrior.MaxHealth - 10);
             int before = warrior.Health;
@@ -228,20 +227,18 @@ namespace Tactics.Tests.EditMode.Combat
             var loadout = PartyOrbLoadout.CreateSandbox(catalog);
 
             // When
-            var linked = loadout.TryLinkSupport(CatalogFind.Character(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_area"));
-            Assert.IsTrue(linked.IsCompatible, linked.Reason);
-            var fireball = loadout.Compose(CatalogFind.Character(catalog, "orin_s3"), CatalogFind.Item(catalog, "orb_fireball"));
+            var fireball = loadout.Compose(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_fireball"));
 
             // Then
             Assert.AreEqual(2, fireball.Runtime.AreaRadius);
-            Assert.AreEqual(1, fireball.LinkedSupports.Count);
+            Assert.AreEqual(2, fireball.LinkedSupports.Count);
         }
 
         [Test]
         public void GivenAnyCombatant_WhenTheEncounterStarts_ThenAttackAndDefendAreInnate()
         {
             // Given
-            var world = new CombatTestWorld("slice4");
+            var world = new CombatTestWorld("buildcraft_ambush");
 
             // When
             var warrior = world.PartyMember("brakka_s4");
@@ -540,7 +537,7 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenStaffEquipped_WhenAttackIsResolved_ThenWeaponRangeIsUsed()
         {
             // Given
-            var world = new CombatTestWorld("slice4");
+            var world = new CombatTestWorld("buildcraft_ambush");
             var mage = world.PartyMember("orin_s4");
 
             // When

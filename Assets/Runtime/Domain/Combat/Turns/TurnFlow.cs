@@ -129,7 +129,7 @@ namespace Tactics.Runtime.Domain.Combat.Turns
         public bool BeginTurnOf(int uid)
         {
             var c = this.characters[uid];
-            bool isOk = c.BeginTurn(this.enc.Conditions);
+            bool isOk = c.BeginTurn(true);
             if (!isOk && !c.IsAlive)
             {
                 this.onDefeated?.Invoke(uid);

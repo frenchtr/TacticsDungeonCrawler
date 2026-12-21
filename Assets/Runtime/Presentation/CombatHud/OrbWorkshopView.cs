@@ -91,9 +91,10 @@ namespace Tactics.Runtime.Presentation.Hud
         {
             this.catalog = workshopCatalog;
             this.loadout = workshopLoadout;
-            if (this.partyMember == null && this.catalog != null && this.catalog.Slice3PartyMembers.Count > 0)
+            IReadOnlyList<ICharacterTemplate> partyMembers = this.PartyMembers();
+            if (this.partyMember == null && partyMembers.Count > 0)
             {
-                this.partyMember = this.catalog.Slice3PartyMembers[this.catalog.Slice3PartyMembers.Count - 1];
+                this.partyMember = partyMembers[partyMembers.Count - 1];
             }
 
             this.Refresh();
@@ -146,7 +147,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private void FillPartyMembers()
         {
             this.heroRow.Clear();
-            foreach (ICharacterTemplate listedPartyMember in this.catalog.Slice3PartyMembers)
+            foreach (ICharacterTemplate listedPartyMember in this.PartyMembers())
             {
                 ICharacterTemplate captured = listedPartyMember;
                 var partyMember = listedPartyMember;
@@ -1315,6 +1316,16 @@ namespace Tactics.Runtime.Presentation.Hud
         private void Click()
         {
             this.uiClicked?.Invoke();
+        }
+
+        private IReadOnlyList<ICharacterTemplate> PartyMembers()
+        {
+            if (this.catalog == null)
+            {
+                return System.Array.Empty<ICharacterTemplate>();
+            }
+
+            return Party.CreateSandbox(this.catalog).PartyMembers;
         }
     }
 }

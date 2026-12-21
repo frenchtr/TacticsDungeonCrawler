@@ -14,7 +14,7 @@ namespace Tactics.Runtime.Application.Adventure
     /// </summary>
     public sealed class Adventure
     {
-        public const string StubEncounterId = "slice4";
+        public const string StubEncounterId = "buildcraft_ambush";
 
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
@@ -76,7 +76,7 @@ namespace Tactics.Runtime.Application.Adventure
             IEncounterTemplate encounter = CatalogFind.Encounter(this.catalog, StubEncounterId);
             if (encounter == null)
             {
-                throw new InvalidOperationException("Stub Quest is missing the slice4 Combat Encounter.");
+                throw new InvalidOperationException("Stub Quest is missing the Buildcraft Ambush Combat Encounter.");
             }
 
             this.CurrentEncounter = encounter;
