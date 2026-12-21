@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Party.Orbs;
-using Tactics.Runtime.Domain.Passives;
+using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Domain.Party.Loadouts;
 
@@ -40,7 +40,7 @@ namespace Tactics.Runtime.Domain.Items
         public ItemPerk Perk { get; }
         public IAbilityTemplate GrantedAbility { get; }
         public int MaxLinkedSupportOrbs { get; }
-        public IPassiveTemplate Passive { get; }
+        public IConditionTemplate GrantedCondition { get; }
         public int StackCount { get; private set; }
         public IReadOnlyList<Item> LinkedSupports => this.linkedSupports;
         public IReadOnlyList<IEffectTemplate> UseEffects => this.useEffects;
@@ -70,7 +70,7 @@ namespace Tactics.Runtime.Domain.Items
             this.Perk = ItemPerk.FromTemplate(definition);
             this.GrantedAbility = definition.GrantedAbility;
             this.MaxLinkedSupportOrbs = definition.MaxLinkedSupportOrbs;
-            this.Passive = definition.Passive;
+            this.GrantedCondition = definition.GrantedCondition;
             this.useEffects = CopyEffects(definition.UseEffects);
             this.StackCount = 1;
         }

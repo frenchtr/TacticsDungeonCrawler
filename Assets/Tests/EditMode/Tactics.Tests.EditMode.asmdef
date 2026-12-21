@@ -4,6 +4,7 @@
     "references": [
         "Tactics.Domain",
         "Tactics.Application",
+        "Tactics.Presentation",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -132,21 +132,20 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9050644d4d339d2ce89e115d901cb81f, type: 2}
   - {fileID: 11400000, guid: 9d30be0f3f7bb397883f8a263191e3d7, type: 2}
   - {fileID: 11400000, guid: f045463bce2cb93408dc9030e0ff4a36, type: 2}
+  - {fileID: 11400000, guid: c9a9ae37b5b27cd67b5f3c4f0846fb6e, type: 2}
+  - {fileID: 11400000, guid: 2d1fdd4c5fe426fc0a37a656e8deec50, type: 2}
+  - {fileID: 11400000, guid: a2ebfe138b6fbdb8aa5626236456380e, type: 2}
+  - {fileID: 11400000, guid: 376fb64c287821b53a8abc1f1e2f7775, type: 2}
+  - {fileID: 11400000, guid: 9633bbf4bdbd00f8eb0444107957672a, type: 2}
+  - {fileID: 11400000, guid: b763582a6d78e5b49893f6da622f3e7c, type: 2}
+  - {fileID: 11400000, guid: ce617a6376a50db4290fcfcba45ffdba, type: 2}
+  - {fileID: 11400000, guid: 0af502368fc16b279a5536f2e0a20ff0, type: 2}
+  - {fileID: 11400000, guid: 470efa538e67321f09f26d703e1e59d3, type: 2}
+  - {fileID: 11400000, guid: fc2fb13966f60d0e7bc1e7f7a6fbf953, type: 2}
+  - {fileID: 11400000, guid: 740bf846f496033179a14eb5fab646e6, type: 2}
+  - {fileID: 11400000, guid: ff2361741a72cddaca926c03d5eec2ce, type: 2}
   encounters:
   - {fileID: 11400000, guid: cc1d1db3d77b6da03b09d90800e0c845, type: 2}
-  passives:
-  - {fileID: 11400000, guid: c1795db41fbbf84bab7e99e5896a70eb, type: 2}
-  - {fileID: 11400000, guid: bd6ae6c90412f0438aa1be7768452abd, type: 2}
-  - {fileID: 11400000, guid: e44469665336dd6a2a76cc2e0b69e4e5, type: 2}
-  - {fileID: 11400000, guid: 3d65ece72667b25718652fddee952ffa, type: 2}
-  - {fileID: 11400000, guid: c5566d15a52305528862ced0c8c98c6f, type: 2}
-  - {fileID: 11400000, guid: 7245ee55845a5f990a4b465689d311c8, type: 2}
-  - {fileID: 11400000, guid: 66223f9bfe2ee7ebda7d54aef8fb5c11, type: 2}
-  - {fileID: 11400000, guid: 773dc8356b3fd3dccb33cf75cd81f8a1, type: 2}
-  - {fileID: 11400000, guid: 223c40accd9e36e729e7773410bd5f9a, type: 2}
-  - {fileID: 11400000, guid: e30886e8d1e6714b990c406026c70622, type: 2}
-  - {fileID: 11400000, guid: 0c9e65d35276c7c73b1db26542dcb326, type: 2}
-  - {fileID: 11400000, guid: 97099dc30a0542b13bfe6b8b82cbcadb, type: 2}
   effects:
   - {fileID: 11400000, guid: 55a902f8e84b20f5287f8f2ac95daae4, type: 2}
   - {fileID: 11400000, guid: 3d7f74b5740655eb8b76caf4bb230421, type: 2}

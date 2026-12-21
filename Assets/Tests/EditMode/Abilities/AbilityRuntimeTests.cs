@@ -204,7 +204,7 @@ namespace Tactics.Tests.EditMode.Abilities
             var loadout = Party.CreateSandbox(catalog);
 
             // When
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, null, loadout);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout);
             var warrior = world.PartyMember("brakka_s4");
             var mage = world.PartyMember("orin_s4");
 

@@ -64,7 +64,7 @@ namespace Tactics.Runtime.Domain.Combat
 
             if (sp.HasTag("ability") && !c.HasUsedAbility)
             {
-                int d = c.PassiveValue(p => p.FirstAbilityDiscount);
+                int d = c.GrantedConditionValue(condition => condition.FirstAbilityDiscount);
                 if (d > 0)
                 {
                     n = CombatMath.Max(1, n - d);
@@ -180,7 +180,7 @@ namespace Tactics.Runtime.Domain.Combat
             this.onDefeated?.Invoke(t.Uid);
             if (src != null && src.IsAlive)
             {
-                int n = src.PassiveValue(p => p.OnKillActionPoints);
+                int n = src.GrantedConditionValue(condition => condition.OnKillActionPoints);
                 if (n > 0)
                 {
                     var gainAp = new CatalogEffectTemplate(
@@ -195,7 +195,7 @@ namespace Tactics.Runtime.Domain.Combat
                     EffectContext context = EffectContext.ForCharacter(
                         src,
                         src,
-                        src.PassiveName(p => p.OnKillActionPoints),
+                        src.GrantedConditionName(condition => condition.OnKillActionPoints),
                         EffectTrigger.OnEnemyDefeated,
                         1f,
                         null,
@@ -203,10 +203,10 @@ namespace Tactics.Runtime.Domain.Combat
                         false,
                         this.grid,
                         0,
-                        src.PassiveName(p => p.OnKillActionPoints),
+                        src.GrantedConditionName(condition => condition.OnKillActionPoints),
                         null);
                     this.effects.ApplyEffects(new IEffectTemplate[] { gainAp }, context);
-                    result.logs.Add($"{src.Tag} {src.PassiveName(p => p.OnKillActionPoints)}: +{n} AP");
+                    result.logs.Add($"{src.Tag} {src.GrantedConditionName(condition => condition.OnKillActionPoints)}: +{n} AP");
                 }
             }
 
@@ -216,7 +216,7 @@ namespace Tactics.Runtime.Domain.Combat
         private float DamageMult(Character src, Character t, Ability sp)
         {
             float m = sp.DamageMultiplier * src.DamageMultiplier();
-            m *= src.PassiveBonusVs(t);
+            m *= src.GrantedConditionBonusVs(t);
 
             return m;
         }

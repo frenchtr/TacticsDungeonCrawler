@@ -3,25 +3,24 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Runtime.Domain.Party.Loadouts
 {
     /// <summary>
-    /// Post-combat Reward rolled from the Encounter item and Passive Orb tables.
+    /// Post-combat Reward rolled from the Encounter Item and Passive Orb tables.
     /// </summary>
     public sealed class Reward
     {
         public string Title { get; }
         public List<IItemTemplate> Equipment { get; }
-        public List<IPassiveTemplate> PassiveOrbs { get; }
+        public List<IItemTemplate> PassiveOrbs { get; }
 
-        public Reward(string title, List<IItemTemplate> equipment, List<IPassiveTemplate> passiveOrbs)
+        public Reward(string title, List<IItemTemplate> equipment, List<IItemTemplate> passiveOrbs)
         {
             this.Title = title;
             this.Equipment = equipment ?? new List<IItemTemplate>();
-            this.PassiveOrbs = passiveOrbs ?? new List<IPassiveTemplate>();
+            this.PassiveOrbs = passiveOrbs ?? new List<IItemTemplate>();
         }
 
         public static Reward VictoryGrant(GameCatalog catalog)
@@ -31,7 +30,7 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
 
         public static Reward DefeatGrant(GameCatalog catalog)
         {
-            return new Reward("Defeat", new List<IItemTemplate>(), new List<IPassiveTemplate>());
+            return new Reward("Defeat", new List<IItemTemplate>(), new List<IItemTemplate>());
         }
 
         public static Reward Roll(GameCatalog catalog, bool victory, CombatRandom random)
@@ -44,7 +43,7 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
             var rng = random ?? new CombatRandom((min, max) => min);
             IEncounterTemplate encounter = GrantingEncounter(catalog);
             IReadOnlyList<IItemTemplate> victoryEquipment = ResolveItems(catalog, encounter != null ? encounter.VictoryEquipmentIds : null);
-            IReadOnlyList<IPassiveTemplate> victoryPassives = ResolvePassives(catalog, encounter != null ? encounter.VictoryPassiveIds : null);
+            IReadOnlyList<IItemTemplate> victoryPassiveOrbs = ResolveItems(catalog, encounter != null ? encounter.VictoryPassiveIds : null);
             var equipment = new List<IItemTemplate>();
             int equipmentCount = 2 + (rng.Range(0, 100) < 40 ? 1 : 0);
             for (int i = 0; i < equipmentCount; i++)
@@ -56,23 +55,23 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
                 }
             }
 
-            var passives = new List<IPassiveTemplate>();
-            IPassiveTemplate firstPassive = Pick(victoryPassives, rng);
-            if (firstPassive != null)
+            var passiveOrbs = new List<IItemTemplate>();
+            IItemTemplate firstPassiveOrb = Pick(victoryPassiveOrbs, rng);
+            if (firstPassiveOrb != null)
             {
-                passives.Add(firstPassive);
+                passiveOrbs.Add(firstPassiveOrb);
             }
 
             if (rng.Range(0, 100) < 35)
             {
-                IPassiveTemplate extraPassive = Pick(victoryPassives, rng);
-                if (extraPassive != null)
+                IItemTemplate extraPassiveOrb = Pick(victoryPassiveOrbs, rng);
+                if (extraPassiveOrb != null)
                 {
-                    passives.Add(extraPassive);
+                    passiveOrbs.Add(extraPassiveOrb);
                 }
             }
 
-            return new Reward("Victory Reward", equipment, passives);
+            return new Reward("Victory Reward", equipment, passiveOrbs);
         }
 
         private static IEncounterTemplate GrantingEncounter(GameCatalog catalog)
@@ -103,26 +102,6 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
             }
 
             return items;
-        }
-
-        private static IReadOnlyList<IPassiveTemplate> ResolvePassives(GameCatalog catalog, IReadOnlyList<string> ids)
-        {
-            var passives = new List<IPassiveTemplate>();
-            if (catalog == null || ids == null)
-            {
-                return passives;
-            }
-
-            for (int i = 0; i < ids.Count; i++)
-            {
-                IPassiveTemplate passive = CatalogFind.Passive(catalog, ids[i]);
-                if (passive != null)
-                {
-                    passives.Add(passive);
-                }
-            }
-
-            return passives;
         }
 
         private static TTemplate Pick<TTemplate>(IReadOnlyList<TTemplate> table, CombatRandom random)

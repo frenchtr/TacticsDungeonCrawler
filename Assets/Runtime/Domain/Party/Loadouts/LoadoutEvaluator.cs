@@ -5,8 +5,8 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Party.Orbs;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Runtime.Domain.Party.Loadouts
@@ -58,9 +58,9 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
                 this.ApplyItem(build, loadout.Equipment.Weapon);
                 this.ApplyItem(build, loadout.Equipment.Armor);
                 this.ApplyItem(build, loadout.Equipment.Accessory);
-                foreach (IPassiveTemplate passive in loadout.PassiveOrbs)
+                foreach (Item passiveOrb in loadout.PassiveOrbs)
                 {
-                    this.ApplyPassive(build, passive);
+                    this.ApplyPassiveOrb(build, passiveOrb);
                 }
             }
 
@@ -120,92 +120,100 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
             build.Abilities.Add(new ModifiedAbility(this.catalog.DefendAbility, defend, noSupports, noSupportNames, compatible));
         }
 
-        private void ApplyItem(EvaluatedLoadout build, IItemTemplate item)
+        private void ApplyItem(EvaluatedLoadout build, Item item)
         {
-            if (item == null)
+            if (item == null || item.Template == null)
             {
                 return;
             }
 
-            build.EquippedItems.Add(item);
-            this.AddStat(build, item.Name, "Power", item.Power, _ => build.Power += item.Power);
-            this.AddStat(build, item.Name, "Toughness", item.Toughness, _ => build.Toughness += item.Toughness);
-            this.AddStat(build, item.Name, "Speed", item.Speed, _ => build.Speed += item.Speed);
-            this.AddStat(build, item.Name, "Armor", item.Armor, _ => build.Armor += item.Armor);
-            this.AddStat(build, item.Name, "Max Health", item.MaxHealth, _ => { });
-            this.AddStat(build, item.Name, "Damage", item.Damage, _ => build.DamageBonus += item.Damage);
-            this.AddStat(build, item.Name, "Crit", item.CritChance, _ => { });
-            if (item.SlotKind == EquipmentSlot.Weapon && item.Range > 0)
+            IItemTemplate template = item.Template;
+            build.EquippedItems.Add(template);
+            this.AddStat(build, template.Name, "Power", template.Power, _ => build.Power += template.Power);
+            this.AddStat(build, template.Name, "Toughness", template.Toughness, _ => build.Toughness += template.Toughness);
+            this.AddStat(build, template.Name, "Speed", template.Speed, _ => build.Speed += template.Speed);
+            this.AddStat(build, template.Name, "Armor", template.Armor, _ => build.Armor += template.Armor);
+            this.AddStat(build, template.Name, "Max Health", template.MaxHealth, _ => { });
+            this.AddStat(build, template.Name, "Damage", template.Damage, _ => build.DamageBonus += template.Damage);
+            this.AddStat(build, template.Name, "Crit", template.CritChance, _ => { });
+            if (template.SlotKind == EquipmentSlot.Weapon && template.Range > 0)
             {
-                this.AddContribution(build, item.Name, "Attack Range", item.Range);
+                this.AddContribution(build, template.Name, "Attack Range", template.Range);
             }
 
-            if (item.PerkKind == EquipmentPerkKind.AbilityMod)
+            if (template.PerkKind == EquipmentPerkKind.AbilityMod)
             {
-                build.AbilityPerks.Add(ToModifier(item));
+                build.AbilityPerks.Add(ToModifier(template));
             }
 
-            if (item.PerkKind == EquipmentPerkKind.BonusVsControlled && item.PerkMultiplier > 1f)
+            if (template.PerkKind == EquipmentPerkKind.BonusVsControlled && template.PerkMultiplier > 1f)
             {
-                build.ControlledDamageMult *= item.PerkMultiplier;
+                build.ControlledDamageMult *= template.PerkMultiplier;
             }
-            else if (item.PerkKind == EquipmentPerkKind.BonusVsLowHealth && item.PerkMultiplier > 1f)
+            else if (template.PerkKind == EquipmentPerkKind.BonusVsLowHealth && template.PerkMultiplier > 1f)
             {
-                build.LowHealthDamageMult *= item.PerkMultiplier;
+                build.LowHealthDamageMult *= template.PerkMultiplier;
             }
-            else if (item.PerkKind == EquipmentPerkKind.DefensiveAbilityBonus)
+            else if (template.PerkKind == EquipmentPerkKind.DefensiveAbilityBonus)
             {
-                build.DefensiveArmorBonus += item.PerkAmount;
+                build.DefensiveArmorBonus += template.PerkAmount;
             }
-            else if (item.PerkKind == EquipmentPerkKind.AfterHealBonus)
+            else if (template.PerkKind == EquipmentPerkKind.AfterHealBonus)
             {
-                build.AfterHealSelf += item.PerkAmount;
-                build.AfterHealAp += item.PerkActionPoints;
+                build.AfterHealSelf += template.PerkAmount;
+                build.AfterHealAp += template.PerkActionPoints;
             }
         }
 
-        private void ApplyPassive(EvaluatedLoadout build, IPassiveTemplate passive)
+        private void ApplyPassiveOrb(EvaluatedLoadout build, Item passiveOrb)
         {
-            if (passive == null)
+            if (passiveOrb == null || passiveOrb.Template == null)
             {
                 return;
             }
 
-            build.PassiveOrbs.Add(passive);
-            build.Passives.Add(passive);
-            if (passive.Effect == PassiveEffectKind.MaxHealth)
+            IItemTemplate template = passiveOrb.Template;
+            IConditionTemplate granted = template.GrantedCondition;
+            build.PassiveOrbs.Add(template);
+            if (granted == null)
             {
-                this.AddContribution(build, passive.Name, "Max Health", passive.Amount);
+                return;
             }
-            else if (passive.Effect == PassiveEffectKind.CritChance)
+
+            build.GrantedConditions.Add(granted);
+            if (granted.GrantKind == ConditionGrantKind.MaxHealth)
             {
-                this.AddContribution(build, passive.Name, "Crit", passive.Amount);
+                this.AddContribution(build, granted.Name, "Max Health", granted.Amount);
             }
-            else if (passive.Effect == PassiveEffectKind.Retaliate)
+            else if (granted.GrantKind == ConditionGrantKind.CritChance)
             {
-                build.RetaliationDamage += passive.Amount;
+                this.AddContribution(build, granted.Name, "Crit", granted.Amount);
             }
-            else if (passive.Effect == PassiveEffectKind.BonusVsLowHealth)
+            else if (granted.GrantKind == ConditionGrantKind.Retaliate)
             {
-                build.ExecutionerThreshold = passive.HealthThreshold;
-                build.ExecutionerMult *= passive.Multiplier;
+                build.RetaliationDamage += granted.Amount;
             }
-            else if (passive.Effect == PassiveEffectKind.Momentum)
+            else if (granted.GrantKind == ConditionGrantKind.BonusVsLowHealth)
             {
-                build.MomentumBonus += passive.Amount;
+                build.ExecutionerThreshold = granted.HealthThreshold;
+                build.ExecutionerMult *= granted.Multiplier;
             }
-            else if (passive.Effect == PassiveEffectKind.DamageReductionAboveThreshold)
+            else if (granted.GrantKind == ConditionGrantKind.Momentum)
             {
-                build.BulwarkThreshold = passive.HealthThreshold;
-                build.BulwarkMult *= passive.Multiplier;
+                build.MomentumBonus += granted.Amount;
             }
-            else if (passive.Effect == PassiveEffectKind.BonusVsControlled)
+            else if (granted.GrantKind == ConditionGrantKind.DamageReductionAboveThreshold)
             {
-                build.OpportunistMult *= passive.Multiplier;
+                build.BulwarkThreshold = granted.HealthThreshold;
+                build.BulwarkMult *= granted.Multiplier;
             }
-            else if (passive.Effect == PassiveEffectKind.RestoreHealth)
+            else if (granted.GrantKind == ConditionGrantKind.BonusVsControlled)
             {
-                build.RenewalHeal += passive.Amount;
+                build.OpportunistMult *= granted.Multiplier;
+            }
+            else if (granted.GrantKind == ConditionGrantKind.RestoreHealth)
+            {
+                build.RenewalHeal += granted.Amount;
             }
         }
 

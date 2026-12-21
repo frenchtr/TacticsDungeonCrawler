@@ -6,7 +6,6 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Presentation.Content;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -140,9 +139,9 @@ namespace Tactics.Runtime.Presentation.Hud
                 return LoadoutInspector.DescribeItem(item, equipped);
             }
 
-            if (payload.Kind == HudIconKind.Passive && payload.Passive != null)
+            if (payload.Kind == HudIconKind.Passive && payload.Item != null)
             {
-                return LoadoutInspector.DescribePassive(payload.Passive);
+                return LoadoutInspector.DescribePassiveOrb(payload.Item);
             }
 
             if (payload.Kind == HudIconKind.AbilityOrb && payload.Item != null)
@@ -209,11 +208,11 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 if (payload.FromPool)
                 {
-                    this.SetFeedback(this.loadout.TryEquipPassiveOrb(this.partyMember, payload.Passive));
+                    this.SetFeedback(this.loadout.TryEquipPassiveOrb(this.partyMember, payload.Item));
                 }
                 else
                 {
-                    this.SetFeedback(this.loadout.TryUnequipPassiveOrb(this.partyMember, payload.Passive));
+                    this.SetFeedback(this.loadout.TryUnequipPassiveOrb(this.partyMember, payload.Item));
                 }
 
                 this.Refresh();
@@ -224,13 +223,13 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 if (payload.FromPool)
                 {
-                    this.SetFeedback(this.loadout.Orbs.TryEquipAbilityOrb(this.partyMember, payload.Item));
+                    this.SetFeedback(this.loadout.TryEquipAbilityOrb(this.partyMember, payload.Item));
                     this.selectedAbilityOrb = payload.Item;
                 }
                 else
                 {
                     this.selectedAbilityOrb = payload.Item;
-                    this.SetFeedback(this.loadout.Orbs.TryUnequipAbilityOrb(this.partyMember, payload.Item));
+                    this.SetFeedback(this.loadout.TryUnequipAbilityOrb(this.partyMember, payload.Item));
                 }
 
                 this.Refresh();
@@ -245,7 +244,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 }
                 else
                 {
-                    this.SetFeedback(this.loadout.Orbs.TryUnlinkSupport(this.partyMember, payload.SourceItem, payload.Item));
+                    this.SetFeedback(this.loadout.TryUnlinkSupport(this.partyMember, payload.SourceItem, payload.Item));
                 }
 
                 this.Refresh();
@@ -423,7 +422,7 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 if (!payload.FromPool)
                 {
-                    var unassign = this.loadout.TryUnequipPassiveOrb(sourcePartyMember, payload.Passive);
+                    var unassign = this.loadout.TryUnequipPassiveOrb(sourcePartyMember, payload.Item);
                     if (!unassign.IsCompatible)
                     {
                         this.SetFeedback(unassign);
@@ -432,7 +431,7 @@ namespace Tactics.Runtime.Presentation.Hud
                     }
                 }
 
-                this.SetFeedback(this.loadout.TryEquipPassiveOrb(destinationPartyMember, payload.Passive));
+                this.SetFeedback(this.loadout.TryEquipPassiveOrb(destinationPartyMember, payload.Item));
                 this.Refresh();
                 return;
             }
@@ -441,7 +440,7 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 if (!payload.FromPool)
                 {
-                    var unassign = this.loadout.Orbs.TryUnequipAbilityOrb(sourcePartyMember, payload.Item);
+                    var unassign = this.loadout.TryUnequipAbilityOrb(sourcePartyMember, payload.Item);
                     if (!unassign.IsCompatible)
                     {
                         this.SetFeedback(unassign);
@@ -450,7 +449,7 @@ namespace Tactics.Runtime.Presentation.Hud
                     }
                 }
 
-                this.SetFeedback(this.loadout.Orbs.TryEquipAbilityOrb(destinationPartyMember, payload.Item));
+                this.SetFeedback(this.loadout.TryEquipAbilityOrb(destinationPartyMember, payload.Item));
                 this.selectedAbilityOrb = payload.Item;
                 this.Refresh();
                 return;
@@ -458,7 +457,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
             if (!payload.FromPool)
             {
-                var unlink = this.loadout.Orbs.TryUnlinkSupport(sourcePartyMember, payload.SourceItem, payload.Item);
+                var unlink = this.loadout.TryUnlinkSupport(sourcePartyMember, payload.SourceItem, payload.Item);
                 if (!unlink.IsCompatible)
                 {
                     this.SetFeedback(unlink);
@@ -467,7 +466,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 }
             }
 
-            this.SetFeedback(this.loadout.Orbs.TryLinkSupport(this.partyMember, target.AbilityOrb, payload.Item));
+            this.SetFeedback(this.loadout.TryLinkSupport(this.partyMember, target.AbilityOrb, payload.Item));
             this.selectedAbilityOrb = target.AbilityOrb;
             this.Refresh();
         }
@@ -490,15 +489,15 @@ namespace Tactics.Runtime.Presentation.Hud
             }
             else if (payload.Kind == HudIconKind.Passive)
             {
-                this.SetFeedback(this.loadout.TryUnequipPassiveOrb(this.partyMember, payload.Passive));
+                this.SetFeedback(this.loadout.TryUnequipPassiveOrb(this.partyMember, payload.Item));
             }
             else if (payload.Kind == HudIconKind.AbilityOrb)
             {
-                this.SetFeedback(this.loadout.Orbs.TryUnequipAbilityOrb(this.partyMember, payload.Item));
+                this.SetFeedback(this.loadout.TryUnequipAbilityOrb(this.partyMember, payload.Item));
             }
             else
             {
-                this.SetFeedback(this.loadout.Orbs.TryUnlinkSupport(this.partyMember, payload.SourceItem, payload.Item));
+                this.SetFeedback(this.loadout.TryUnlinkSupport(this.partyMember, payload.SourceItem, payload.Item));
             }
 
             this.Refresh();
@@ -507,7 +506,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private CompatibilityResult LinkSupportToSelection(IItemTemplate supportOrb)
         {
             IItemTemplate abilityOrb = this.selectedAbilityOrb;
-            var character = this.loadout.Orbs.Character(this.partyMember);
+            var character = this.loadout.CharacterOrbs(this.partyMember);
             if (abilityOrb == null && character.AbilityOrbs.Count > 0)
             {
                 abilityOrb = character.AbilityOrbs[0].AbilityOrb;
@@ -518,7 +517,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 return CompatibilityResult.Incompatible("Equip an Ability Orb before linking Support Orbs.");
             }
 
-            return this.loadout.Orbs.TryLinkSupport(this.partyMember, abilityOrb, supportOrb);
+            return this.loadout.TryLinkSupport(this.partyMember, abilityOrb, supportOrb);
         }
 
         private void RebuildPartyMembers()
@@ -702,7 +701,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.host?.RegisterDropTarget(tile, new HudDropTarget("equipment", empty, this.partyMember, null, slot));
             if (!empty)
             {
-                var payload = new HudIconPayload(HudIconKind.Equipment, slot.ToString(), false, sprite, caption, item, null, null, null, this.partyMember);
+                var payload = new HudIconPayload(HudIconKind.Equipment, slot.ToString(), false, sprite, caption, item, null, null, this.partyMember);
                 this.host?.BindIcon(tile, payload, true);
             }
         }
@@ -715,7 +714,7 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             this.abilityOrbSlots.Clear();
-            var character = this.loadout.Orbs.Character(this.partyMember);
+            var character = this.loadout.CharacterOrbs(this.partyMember);
             if (this.selectedAbilityOrb != null && character.FindAbility(this.selectedAbilityOrb) == null)
             {
                 this.selectedAbilityOrb = null;
@@ -734,7 +733,7 @@ namespace Tactics.Runtime.Presentation.Hud
                     tile.AddToClassList("build-ability-link");
                     row.Add(tile);
                     this.host?.RegisterDropTarget(tile, new HudDropTarget("ability-orb", false, this.partyMember, equipped.AbilityOrb));
-                    var payload = new HudIconPayload(HudIconKind.AbilityOrb, "assigned", false, sprite, orb.Name, orb, null, null, null, this.partyMember);
+                    var payload = new HudIconPayload(HudIconKind.AbilityOrb, "assigned", false, sprite, orb.Name, orb, null, null, this.partyMember);
                     this.host?.BindIcon(tile, payload, true);
                     tile.RegisterCallback<ClickEvent>(_ => this.selectedAbilityOrb = equipped.AbilityOrb);
 
@@ -751,7 +750,7 @@ namespace Tactics.Runtime.Presentation.Hud
                             supportTile.AddToClassList("build-support-link");
                             supportGroup.Add(supportTile);
                             this.host?.RegisterDropTarget(supportTile, new HudDropTarget("support-orb", false, this.partyMember, equipped.AbilityOrb));
-                            var supportPayload = new HudIconPayload(HudIconKind.SupportOrb, "assigned", false, supportSprite, support.Name, support, null, null, equipped.AbilityOrb, this.partyMember);
+                            var supportPayload = new HudIconPayload(HudIconKind.SupportOrb, "assigned", false, supportSprite, support.Name, support, null, equipped.AbilityOrb, this.partyMember);
                             this.host?.BindIcon(supportTile, supportPayload, true);
                         }
                         else
@@ -790,12 +789,12 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 if (i < assigned.Count)
                 {
-                    IPassiveTemplate passive = assigned[i];
-                    var sprite = this.PassiveSprite(passive);
+                    IItemTemplate passive = assigned[i].Template;
+                    var sprite = this.PassiveOrbSprite(passive);
                     var tile = new HudIconTile(passive.Name, sprite, 0, false, false, false);
                     this.passiveSlots.Add(tile);
                     this.host?.RegisterDropTarget(tile, new HudDropTarget("passive", false, this.partyMember));
-                    var payload = new HudIconPayload(HudIconKind.Passive, "assigned", false, sprite, passive.Name, null, passive, null, null, this.partyMember);
+                    var payload = new HudIconPayload(HudIconKind.Passive, "assigned", false, sprite, passive.Name, passive, null, null, this.partyMember);
                     this.host?.BindIcon(tile, payload, true);
                 }
                 else
@@ -822,7 +821,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 var sprite = this.AbilitySprite(ability.Template);
                 var tile = new HudIconTile(ability.Name, sprite, 0, false, false, true);
                 this.abilitySlots.Add(tile);
-                var payload = new HudIconPayload(HudIconKind.Ability, "action-bar", false, sprite, ability.Name, null, null, ability.Template, null, this.partyMember);
+                var payload = new HudIconPayload(HudIconKind.Ability, "action-bar", false, sprite, ability.Name, null, ability.Template, null, this.partyMember);
                 this.host?.BindIcon(tile, payload, true);
             }
         }
@@ -848,17 +847,17 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.host?.BindIcon(tile, payload, true);
             }
 
-            foreach (IPassiveTemplate passive in this.loadout.PassivePool)
+            foreach (IItemTemplate passive in this.loadout.PassiveOrbPool)
             {
                 int count = this.loadout.PassiveCount(passive);
-                var sprite = this.PassiveSprite(passive);
+                var sprite = this.PassiveOrbSprite(passive);
                 var tile = new HudIconTile(passive.Name, sprite, count, false, false, false);
                 grid.Add(tile);
-                var payload = new HudIconPayload(HudIconKind.Passive, "inventory", true, sprite, passive.Name, null, passive);
+                var payload = new HudIconPayload(HudIconKind.Passive, "inventory", true, sprite, passive.Name, passive);
                 this.host?.BindIcon(tile, payload, true);
             }
 
-            foreach (IItemTemplate orb in this.loadout.Orbs.AbilityOrbPool)
+            foreach (IItemTemplate orb in this.loadout.AbilityOrbPool)
             {
                 var sprite = this.AbilitySprite(orb.GrantedAbility);
                 var tile = new HudIconTile(orb.Name, sprite, 0, false, false, false);
@@ -867,7 +866,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.host?.BindIcon(tile, payload, true);
             }
 
-            foreach (IItemTemplate support in this.loadout.Orbs.SupportOrbPool)
+            foreach (IItemTemplate support in this.loadout.SupportOrbPool)
             {
                 var sprite = this.SupportSprite(support);
                 var tile = new HudIconTile(support.Name, sprite, 0, false, false, false);
@@ -928,11 +927,11 @@ namespace Tactics.Runtime.Presentation.Hud
             {
                 if (payload.FromPool)
                 {
-                    this.SetFeedback(this.loadout.TryDropPassive(payload.Passive), "Dropped " + payload.Caption + ".");
+                    this.SetFeedback(this.loadout.TryDropPassive(payload.Item), "Dropped " + payload.Caption + ".");
                 }
                 else
                 {
-                    this.SetFeedback(this.loadout.TryDropAssignedPassive(this.partyMember, payload.Passive), "Dropped " + payload.Caption + ".");
+                    this.SetFeedback(this.loadout.TryDropAssignedPassive(this.partyMember, payload.Item), "Dropped " + payload.Caption + ".");
                 }
             }
             else if (payload.FromPool)
@@ -982,14 +981,14 @@ namespace Tactics.Runtime.Presentation.Hud
             return this.art != null && ability != null ? this.art.AbilityIcon(ability.Id) : null;
         }
 
-        private Sprite PassiveSprite(IPassiveTemplate passive)
+        private Sprite PassiveOrbSprite(IItemTemplate passiveOrb)
         {
-            if (passive is IPassivePresentation presentation && presentation.Icon != null)
+            if (passiveOrb is IItemPresentation presentation && presentation.Icon != null)
             {
                 return presentation.Icon;
             }
 
-            return this.art != null && passive != null ? this.art.PassiveIcon(passive.Id) : null;
+            return this.art != null && passiveOrb != null ? this.art.PassiveIcon(passiveOrb.Id) : null;
         }
 
         private Sprite SupportSprite(IItemTemplate support)

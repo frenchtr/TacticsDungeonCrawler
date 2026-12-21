@@ -1,7 +1,6 @@
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Hud
@@ -14,7 +13,6 @@ namespace Tactics.Runtime.Presentation.Hud
         public HudIconKind Kind { get; }
         public string Id { get; }
         public IItemTemplate Item { get; }
-        public IPassiveTemplate Passive { get; }
         public IAbilityTemplate Ability { get; }
         public IItemTemplate SourceItem { get; }
         public ICharacterTemplate PartyMember { get; }
@@ -32,7 +30,6 @@ namespace Tactics.Runtime.Presentation.Hud
             Sprite sprite,
             string caption,
             IItemTemplate item = null,
-            IPassiveTemplate passive = null,
             IAbilityTemplate ability = null,
             IItemTemplate sourceItem = null,
             ICharacterTemplate partyMember = null,
@@ -40,11 +37,10 @@ namespace Tactics.Runtime.Presentation.Hud
         {
             this.Kind = kind;
             this.Item = item;
-            this.Passive = passive;
             this.Ability = ability;
             this.SourceItem = sourceItem;
             this.PartyMember = partyMember;
-            this.Id = ReadId(item, passive, ability);
+            this.Id = ReadId(item, ability);
             this.Location = location;
             this.FromPool = fromPool;
             this.Sprite = sprite;
@@ -54,16 +50,11 @@ namespace Tactics.Runtime.Presentation.Hud
                 : (sourceItem != null ? sourceItem.Id : string.Empty);
         }
 
-        private static string ReadId(IItemTemplate item, IPassiveTemplate passive, IAbilityTemplate ability)
+        private static string ReadId(IItemTemplate item, IAbilityTemplate ability)
         {
             if (item != null)
             {
                 return item.Id;
-            }
-
-            if (passive != null)
-            {
-                return passive.Id;
             }
 
             if (ability != null)

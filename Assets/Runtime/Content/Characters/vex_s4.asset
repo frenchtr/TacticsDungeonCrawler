@@ -17,7 +17,6 @@ MonoBehaviour:
   presetName: Rogue
   roles: Damage / Controller
   ai: 
-  isPartyMember: 1
   color:
     r: 0.30980393
     g: 0.7058824
@@ -35,6 +34,6 @@ MonoBehaviour:
   initiative: 7
   attackRange: 1
   equipment: []
-  passives: []
+  conditions: []
   startingAbilityOrbs: []
   abilities: []

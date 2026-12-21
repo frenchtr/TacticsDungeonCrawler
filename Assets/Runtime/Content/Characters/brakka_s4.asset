@@ -17,7 +17,6 @@ MonoBehaviour:
   presetName: Warrior
   roles: Tank / Damage
   ai: 
-  isPartyMember: 1
   color:
     r: 0.2901961
     g: 0.48235294
@@ -35,6 +34,6 @@ MonoBehaviour:
   initiative: 3
   attackRange: 1
   equipment: []
-  passives: []
+  conditions: []
   startingAbilityOrbs: []
   abilities: []

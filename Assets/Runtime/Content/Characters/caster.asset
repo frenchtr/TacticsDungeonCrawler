@@ -17,7 +17,6 @@ MonoBehaviour:
   presetName: Goblin Caster
   roles: caster
   ai: caster
-  isPartyMember: 0
   color:
     r: 0.6313726
     g: 0.36078432
@@ -35,7 +34,7 @@ MonoBehaviour:
   initiative: 4
   attackRange: 1
   equipment: []
-  passives: []
+  conditions: []
   startingAbilityOrbs: []
   abilities:
   - ability: {fileID: 11400000, guid: 2fcfd0153b26deebbb9cbbbb3b9d4e0f, type: 2}

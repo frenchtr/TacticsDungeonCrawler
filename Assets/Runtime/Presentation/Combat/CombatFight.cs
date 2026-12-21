@@ -94,7 +94,6 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.enemyStepDelay,
                 this.catalog,
                 new CombatRandom(UnityEngine.Random.Range),
-                party != null ? party.Orbs : null,
                 party);
             this.session.Build();
             this.session.Moved += this.OnMoved;
@@ -212,7 +211,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 {
                     ring = ColorUtil.Hex("E09040");
                 }
-                else if (snapshot.IsPartyMember)
+                else if (snapshot.Side == "party")
                 {
                     ring = this.session.Turns.CurrentSide == "party" && !this.session.Turns.CanAct(snapshot.Uid)
                         ? ColorUtil.Hex("3E5A70")

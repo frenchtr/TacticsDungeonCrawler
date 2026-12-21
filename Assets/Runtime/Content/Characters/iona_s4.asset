@@ -17,7 +17,6 @@ MonoBehaviour:
   presetName: Cleric
   roles: Healer / Support
   ai: 
-  isPartyMember: 1
   color:
     r: 0.9098039
     g: 0.77254903
@@ -35,6 +34,6 @@ MonoBehaviour:
   initiative: 2
   attackRange: 1
   equipment: []
-  passives: []
+  conditions: []
   startingAbilityOrbs: []
   abilities: []

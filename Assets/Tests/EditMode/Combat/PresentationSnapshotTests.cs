@@ -26,7 +26,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(7, snapshot.Health);
             Assert.AreEqual(warrior.MaxHealth, snapshot.MaxHealth);
             Assert.AreEqual(warrior.Cell, snapshot.Cell);
-            Assert.IsTrue(snapshot.IsPartyMember);
+            Assert.AreEqual("party", snapshot.Side);
             Assert.Greater(snapshot.Abilities.Count, 0);
             Assert.AreEqual("attack", snapshot.Abilities[0].TemplateId);
         }

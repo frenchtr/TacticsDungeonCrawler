@@ -1,15 +1,15 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
+using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Runtime.Domain.Party.Loadouts
 {
     /// <summary>
-    /// Inspectable result of evaluating a character from base attributes, equipment, orbs, and passives.
+    /// Inspectable result of evaluating a character from base attributes, equipment, orbs, and granted Conditions.
     /// </summary>
     public sealed class EvaluatedLoadout
     {
@@ -32,8 +32,8 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
         public int Initiative { get; set; }
         public int AttackRange { get; set; } = 1;
         public List<StatContribution> Contributions { get; } = new List<StatContribution>();
-        public List<IPassiveTemplate> PassiveOrbs { get; } = new List<IPassiveTemplate>();
-        public List<IPassiveTemplate> Passives { get; } = new List<IPassiveTemplate>();
+        public List<IItemTemplate> PassiveOrbs { get; } = new List<IItemTemplate>();
+        public List<IConditionTemplate> GrantedConditions { get; } = new List<IConditionTemplate>();
         public List<IAbilityModifierTemplate> AbilityPerks { get; } = new List<IAbilityModifierTemplate>();
         public List<IItemTemplate> EquippedItems { get; } = new List<IItemTemplate>();
         public List<ModifiedAbility> Abilities { get; } = new List<ModifiedAbility>();

@@ -7,7 +7,6 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party;
@@ -17,13 +16,13 @@ namespace Tactics.Runtime.Domain.Characters
     /// <summary>
     /// Runtime character instance. Owns live combat state copied from a template at spawn.
     /// </summary>
-    public sealed class Character
+    public sealed class Character : IGridOccupant
     {
         private readonly List<Ability> abilities = new List<Ability>();
         private readonly List<Item> items = new List<Item>();
         private readonly List<Condition> conditions = new List<Condition>();
         private readonly List<IAbilityModifierTemplate> perks = new List<IAbilityModifierTemplate>();
-        private readonly List<IPassiveTemplate> passives = new List<IPassiveTemplate>();
+        private readonly List<IConditionTemplate> grantedConditions = new List<IConditionTemplate>();
         private readonly List<IItemTemplate> equipment = new List<IItemTemplate>();
         private readonly List<FloatCue> pendingFloats = new List<FloatCue>();
         private readonly ConditionRuntime conditionRuntime = new ConditionRuntime();
@@ -68,7 +67,6 @@ namespace Tactics.Runtime.Domain.Characters
         public float BulwarkMultiplier { get; private set; }
         public bool IsAlive { get; private set; }
         public bool IsKilled => !this.IsAlive;
-        public bool IsPartyMember { get; }
         public bool IsDone { get; set; }
         public bool IsStunnedNow { get; private set; }
         public bool IsRootedNow { get; private set; }
@@ -80,7 +78,7 @@ namespace Tactics.Runtime.Domain.Characters
         public IReadOnlyList<Ability> Abilities => this.abilities;
         public IReadOnlyList<Item> Items => this.items;
         public IReadOnlyList<Condition> Conditions => this.conditions;
-        public IReadOnlyList<IPassiveTemplate> Passives => this.passives;
+        public IReadOnlyList<IConditionTemplate> GrantedConditions => this.grantedConditions;
         public IReadOnlyList<IItemTemplate> Equipment => this.equipment;
         public string Tag => $"<color=#{this.Color.ToHtmlRgb()}>{this.DisplayName}</color>";
 
@@ -104,7 +102,6 @@ namespace Tactics.Runtime.Domain.Characters
             this.Color = definition.Color;
             this.BodyScale = definition.BodyScale;
             this.Cell = spawn.Cell;
-            this.IsPartyMember = definition.IsPartyMember;
             this.Power = definition.Power;
             this.Toughness = definition.Toughness;
             this.Speed = definition.Speed;
@@ -124,7 +121,7 @@ namespace Tactics.Runtime.Domain.Characters
             this.random = spawn.Random;
             this.encounter = spawn.Encounter;
             this.armorScale = spawn.Rules.armorScale;
-            this.damageScale = this.IsPartyMember ? spawn.Rules.partyMemberDamageScale : spawn.Rules.enemyStrength;
+            this.damageScale = this.Side == "party" ? spawn.Rules.partyMemberDamageScale : spawn.Rules.enemyStrength;
 
             int initiative = definition.Initiative + this.Speed;
             if (spawn.Random != null)
@@ -306,8 +303,8 @@ namespace Tactics.Runtime.Domain.Characters
             this.LowHealthDamageMultiplier = evaluated.LowHealthDamageMult;
             this.BulwarkThreshold = evaluated.BulwarkThreshold;
             this.BulwarkMultiplier = evaluated.BulwarkMult;
-            this.passives.Clear();
-            this.passives.AddRange(evaluated.Passives);
+            this.grantedConditions.Clear();
+            this.grantedConditions.AddRange(evaluated.GrantedConditions);
             this.perks.Clear();
             this.perks.AddRange(evaluated.AbilityPerks);
             this.equipment.Clear();
@@ -320,11 +317,11 @@ namespace Tactics.Runtime.Domain.Characters
             this.RefillArmor();
         }
 
-        public int PassiveValue(Func<IPassiveTemplate, int> selector)
+        public int GrantedConditionValue(Func<IConditionTemplate, int> selector)
         {
-            for (int i = 0; i < this.passives.Count; i++)
+            for (int i = 0; i < this.grantedConditions.Count; i++)
             {
-                int value = selector(this.passives[i]);
+                int value = selector(this.grantedConditions[i]);
                 if (value != 0)
                 {
                     return value;
@@ -334,39 +331,39 @@ namespace Tactics.Runtime.Domain.Characters
             return 0;
         }
 
-        public string PassiveName(Func<IPassiveTemplate, int> selector)
+        public string GrantedConditionName(Func<IConditionTemplate, int> selector)
         {
-            for (int i = 0; i < this.passives.Count; i++)
+            for (int i = 0; i < this.grantedConditions.Count; i++)
             {
-                if (selector(this.passives[i]) != 0)
+                if (selector(this.grantedConditions[i]) != 0)
                 {
-                    return this.passives[i].Name;
+                    return this.grantedConditions[i].Name;
                 }
             }
 
             return string.Empty;
         }
 
-        public float PassiveBonusVs(Character target)
+        public float GrantedConditionBonusVs(Character target)
         {
             if (target == null)
             {
                 return 1f;
             }
 
-            for (int i = 0; i < this.passives.Count; i++)
+            for (int i = 0; i < this.grantedConditions.Count; i++)
             {
-                IPassiveTemplate passive = this.passives[i];
-                if (passive.BonusVsConditions == null)
+                IConditionTemplate granted = this.grantedConditions[i];
+                if (granted.BonusVsConditions == null)
                 {
                     continue;
                 }
 
-                for (int j = 0; j < passive.BonusVsConditions.Length; j++)
+                for (int j = 0; j < granted.BonusVsConditions.Length; j++)
                 {
-                    if (target.HasCondition(passive.BonusVsConditions[j]))
+                    if (target.HasCondition(granted.BonusVsConditions[j]))
                     {
-                        return passive.BonusMultiplier;
+                        return granted.BonusMultiplier;
                     }
                 }
             }
@@ -400,10 +397,10 @@ namespace Tactics.Runtime.Domain.Characters
                 this.abilities[i].TickCooldown();
             }
 
-            int regen = this.PassiveValue(passive => passive.TurnStartHeal);
+            int regen = this.GrantedConditionValue(condition => condition.TurnStartHeal);
             if (regen > 0 && this.Health < this.MaxHealth)
             {
-                this.ApplyHostHeal(regen, EffectTrigger.OnTurnStart, this.PassiveName(passive => passive.TurnStartHeal));
+                this.ApplyHostHeal(regen, EffectTrigger.OnTurnStart, this.GrantedConditionName(condition => condition.TurnStartHeal));
             }
 
             this.IsStunnedNow = false;
@@ -518,7 +515,7 @@ namespace Tactics.Runtime.Domain.Characters
 
             this.Health -= damage;
             this.Float((damage > 0 ? "-" + damage : "Blocked") + (absorbed > 0 ? $" ({absorbed} absorbed)" : string.Empty),
-                this.IsPartyMember ? GameCatalog.Hex("FF5A5A") : ColorRgba.White);
+                this.Side == "party" ? GameCatalog.Hex("FF5A5A") : ColorRgba.White);
             if (this.Health <= 0)
             {
                 this.Die();
@@ -723,10 +720,10 @@ namespace Tactics.Runtime.Domain.Characters
                 text += "\n<color=#B8B0A0>Equipment: " + string.Join(", ", names) + "</color>";
             }
 
-            for (int i = 0; i < this.passives.Count; i++)
+            for (int i = 0; i < this.grantedConditions.Count; i++)
             {
-                IPassiveTemplate passive = this.passives[i];
-                text += $"\n<color=#FFD54A>{passive.Name}</color>: {passive.Description}";
+                IConditionTemplate granted = this.grantedConditions[i];
+                text += $"\n<color=#FFD54A>{granted.Name}</color>: {granted.Description}";
             }
 
             return text;
@@ -759,10 +756,10 @@ namespace Tactics.Runtime.Domain.Characters
                 statusSnapshots[i] = this.conditions[i].CreateSnapshot();
             }
 
-            var passiveNames = new string[this.passives.Count];
-            for (int i = 0; i < this.passives.Count; i++)
+            var grantedConditionNames = new string[this.grantedConditions.Count];
+            for (int i = 0; i < this.grantedConditions.Count; i++)
             {
-                passiveNames[i] = this.passives[i].Name;
+                grantedConditionNames[i] = this.grantedConditions[i].Name;
             }
 
             return new CharacterSnapshot(
@@ -802,10 +799,9 @@ namespace Tactics.Runtime.Domain.Characters
                 this.BulwarkThreshold,
                 this.BulwarkMultiplier,
                 this.IsAlive,
-                this.IsPartyMember,
                 this.IsDone,
                 this.ConditionLine(),
-                passiveNames,
+                grantedConditionNames,
                 abilitySnapshots,
                 itemSnapshots,
                 statusSnapshots);
@@ -813,7 +809,7 @@ namespace Tactics.Runtime.Domain.Characters
 
         private int ResolveMaxHealth(ICharacterTemplate definition, CombatRules rules)
         {
-            if (definition.IsPartyMember)
+            if (this.Side == "party")
             {
                 return CombatMath.Max(1, CombatRules.RoundHalfUp((12 + this.Toughness * 4) * rules.partyMemberHealthScale));
             }
@@ -830,7 +826,7 @@ namespace Tactics.Runtime.Domain.Characters
 
             bool applySupports = false;
             bool grantEquipment = true;
-            bool grantPassives = false;
+            bool grantInnateConditions = false;
 
             for (int i = 0; i < definition.Abilities.Length; i++)
             {
@@ -884,14 +880,14 @@ namespace Tactics.Runtime.Domain.Characters
                 }
             }
 
-            if (grantPassives)
+            if (grantInnateConditions)
             {
-                for (int i = 0; i < definition.Passives.Length; i++)
+                for (int i = 0; i < definition.Conditions.Length; i++)
                 {
-                    IPassiveTemplate passive = definition.Passives[i];
-                    if (passive != null)
+                    IConditionTemplate condition = definition.Conditions[i];
+                    if (condition != null)
                     {
-                        this.passives.Add(passive);
+                        this.grantedConditions.Add(condition);
                     }
                 }
             }

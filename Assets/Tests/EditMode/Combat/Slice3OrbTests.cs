@@ -9,6 +9,8 @@ using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party;
 
+using Tactics.Runtime.Presentation.Hud;
+
 namespace Tactics.Tests.EditMode.Combat
 {
     public class Slice3OrbTests
@@ -283,7 +285,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual("s3_heavy_strike", brakka.Abilities[2].TemplateId);
             Assert.AreEqual("s2_challenge", brakka.Abilities[3].TemplateId);
             CollectionAssert.AreEqual(new[] { "iron_sword", "chain_vest" }, new[] { brakka.Equipment[0].Id, brakka.Equipment[1].Id });
-            Assert.Greater(brakka.Passives.Count, 0);
+            Assert.Greater(brakka.GrantedConditions.Count, 0);
         }
 
         [Test]
@@ -366,11 +368,11 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var loadout = party.Orbs;
-            var linked = loadout.TryLinkSupport(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_multicast"));
+            var loadout = party;
+            var linked = party.TryLinkSupport(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_multicast"));
             Assert.IsTrue(linked.IsCompatible, linked.Reason);
 
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             var orin = world.PartyMember("orin_s4");
             var target = world.Enemy("bruiser");
             world.Place(orin, new CellCoord(-2, 0));

@@ -19,12 +19,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
         }
 
-        public CombatTestWorld(string encounterId, GameCatalog catalog, PartyOrbLoadout loadout)
-            : this(encounterId, catalog, loadout, null)
-        {
-        }
-
-        public CombatTestWorld(string encounterId, GameCatalog catalog, PartyOrbLoadout orbLoadout, Party partyLoadout)
+        public CombatTestWorld(string encounterId, GameCatalog catalog, Party partyLoadout)
         {
             this.Session = new CombatSession(
                 CatalogFind.Encounter(catalog, encounterId),
@@ -32,7 +27,6 @@ namespace Tactics.Tests.EditMode.Combat
                 0f,
                 catalog,
                 new CombatRandom((minInclusive, maxExclusive) => minInclusive),
-                orbLoadout,
                 partyLoadout);
             this.Session.Build();
         }

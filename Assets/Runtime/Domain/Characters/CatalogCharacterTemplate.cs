@@ -2,7 +2,7 @@ using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
+using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Characters
 {
@@ -16,7 +16,6 @@ namespace Tactics.Runtime.Domain.Characters
         public string PresetName { get; }
         public string Roles { get; }
         public string Ai { get; }
-        public bool IsPartyMember { get; }
         public ColorRgba Color { get; }
         public float BodyScale { get; }
         public int BaseHealth { get; }
@@ -28,7 +27,7 @@ namespace Tactics.Runtime.Domain.Characters
         public int Initiative { get; }
         public int AttackRange { get; }
         public IItemTemplate[] Equipment { get; }
-        public IPassiveTemplate[] Passives { get; }
+        public IConditionTemplate[] Conditions { get; }
         public IItemTemplate[] StartingAbilityOrbs { get; }
         public IAbilityLoadout[] Abilities { get; }
 
@@ -38,7 +37,6 @@ namespace Tactics.Runtime.Domain.Characters
             string presetName,
             string roles,
             string ai,
-            bool isPartyMember,
             ColorRgba color,
             float bodyScale,
             int baseHealth,
@@ -50,7 +48,7 @@ namespace Tactics.Runtime.Domain.Characters
             int initiative,
             int attackRange,
             IItemTemplate[] equipment,
-            IPassiveTemplate[] passives,
+            IConditionTemplate[] conditions,
             IItemTemplate[] startingAbilityOrbs,
             IAbilityLoadout[] abilities)
         {
@@ -59,7 +57,6 @@ namespace Tactics.Runtime.Domain.Characters
             this.PresetName = presetName ?? string.Empty;
             this.Roles = roles ?? string.Empty;
             this.Ai = ai ?? string.Empty;
-            this.IsPartyMember = isPartyMember;
             this.Color = color;
             this.BodyScale = bodyScale;
             this.BaseHealth = baseHealth;
@@ -71,7 +68,7 @@ namespace Tactics.Runtime.Domain.Characters
             this.Initiative = initiative;
             this.AttackRange = attackRange;
             this.Equipment = TemplateLists.Copy(equipment);
-            this.Passives = TemplateLists.Copy(passives);
+            this.Conditions = TemplateLists.Copy(conditions);
             this.StartingAbilityOrbs = TemplateLists.Copy(startingAbilityOrbs);
             this.Abilities = TemplateLists.Copy(abilities);
         }

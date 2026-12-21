@@ -50,10 +50,9 @@ namespace Tactics.Runtime.Domain.Characters
         public float BulwarkMultiplier { get; }
         public bool IsAlive { get; }
         public bool IsKilled => !this.IsAlive;
-        public bool IsPartyMember { get; }
         public bool IsDone { get; }
         public string ConditionLine { get; }
-        public IReadOnlyList<string> PassiveNames { get; }
+        public IReadOnlyList<string> GrantedConditionNames { get; }
         public IReadOnlyList<AbilitySnapshot> Abilities { get; }
         public IReadOnlyList<ItemSnapshot> Items { get; }
         public IReadOnlyList<ConditionSnapshot> Conditions { get; }
@@ -95,10 +94,9 @@ namespace Tactics.Runtime.Domain.Characters
             float bulwarkThreshold,
             float bulwarkMultiplier,
             bool isAlive,
-            bool isPartyMember,
             bool isDone,
             string statusLine,
-            IReadOnlyList<string> passiveNames,
+            IReadOnlyList<string> grantedConditionNames,
             IReadOnlyList<AbilitySnapshot> abilities,
             IReadOnlyList<ItemSnapshot> items,
             IReadOnlyList<ConditionSnapshot> conditions)
@@ -139,10 +137,9 @@ namespace Tactics.Runtime.Domain.Characters
             this.BulwarkThreshold = bulwarkThreshold;
             this.BulwarkMultiplier = bulwarkMultiplier;
             this.IsAlive = isAlive;
-            this.IsPartyMember = isPartyMember;
             this.IsDone = isDone;
             this.ConditionLine = statusLine ?? string.Empty;
-            this.PassiveNames = passiveNames ?? Array.Empty<string>();
+            this.GrantedConditionNames = grantedConditionNames ?? Array.Empty<string>();
             this.Abilities = abilities;
             this.Items = items;
             this.Conditions = conditions;

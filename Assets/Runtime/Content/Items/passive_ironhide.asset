@@ -49,7 +49,7 @@ MonoBehaviour:
   useActionPoints: 0
   grantedAbility: {fileID: 0}
   maxLinkedSupportOrbs: 0
-  passive: {fileID: 11400000, guid: 97099dc30a0542b13bfe6b8b82cbcadb, type: 2}
+  grantedCondition: {fileID: 11400000, guid: ff2361741a72cddaca926c03d5eec2ce, type: 2}
   supportRequiresAnyTags: []
   supportRequiresAllTags: []
   supportForbidsTags: []

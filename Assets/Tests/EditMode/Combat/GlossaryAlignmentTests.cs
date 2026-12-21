@@ -20,7 +20,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             world.Session.Turns.Begin();
 
             // When
@@ -36,7 +36,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.Greater(entry.characters.Count, 1);
             for (int i = 0; i < entry.characters.Count; i++)
             {
-                Assert.IsTrue(world.Session.Characters[entry.characters[i]].IsPartyMember);
+                Assert.AreEqual("party", world.Session.Characters[entry.characters[i]].Side);
             }
 
             foreach (int uid in world.Session.Turns.AliveCharacters(entry))
@@ -56,7 +56,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, null, null);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, null);
             world.Session.Turns.Begin();
 
             // When
@@ -213,7 +213,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             Character character = this.BeginPartyTurn(world);
             character.SetHealth(character.MaxHealth - 8);
             int hpBefore = character.Health;
@@ -237,7 +237,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             Character character = this.BeginPartyTurn(world);
             character.SetActionPoints(0);
             IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
@@ -274,7 +274,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             for (int i = 0; i < world.Session.PartyMemberUids.Count; i++)
             {
                 world.Session.Characters[world.Session.PartyMemberUids[i]].SetHealth(0);
@@ -294,10 +294,10 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(0, reward.PassiveOrbs.Count);
             Assert.IsTrue(adventure.IsOver);
             Assert.IsTrue(party.Inventory.IsEmpty);
-            Assert.AreEqual(0, party.Orbs.AbilityOrbPool.Count);
-            Assert.AreEqual(0, party.Orbs.SupportOrbPool.Count);
+            Assert.AreEqual(0, party.AbilityOrbPool.Count);
+            Assert.AreEqual(0, party.SupportOrbPool.Count);
             ICharacterTemplate brakka = CatalogFind.Character(catalog, "brakka_s4");
-            Assert.AreEqual(0, party.Orbs.Character(brakka).AbilityOrbs.Count);
+            Assert.AreEqual(0, party.CharacterOrbs(brakka).AbilityOrbs.Count);
             Assert.IsNull(party.EquippedItem(brakka, EquipmentSlot.Weapon));
         }
 
@@ -307,7 +307,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             for (int i = 0; i < world.Session.EnemyUids.Count; i++)
             {
                 world.Session.Characters[world.Session.EnemyUids[i]].SetHealth(0);
@@ -343,9 +343,9 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
             ICharacterTemplate warrior = CatalogFind.Character(catalog, "brakka_s4");
-            var unequipped = party.TryUnequipPassiveOrb(warrior, CatalogFind.Passive(catalog, "passive_bulwark"));
+            var unequipped = party.TryUnequipPassiveOrb(warrior, CatalogFind.Item(catalog, "passive_bulwark"));
             Assert.IsTrue(unequipped.IsCompatible, unequipped.Reason);
-            return new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
+            return new CombatTestWorld("buildcraft_ambush", catalog, party);
         }
 
         private Character BeginPartyTurn(CombatTestWorld world)

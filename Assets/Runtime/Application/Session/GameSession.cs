@@ -1,16 +1,18 @@
 using System;
 using Tactics.Runtime.Application.Adventure;
+using Tactics.Runtime.Application.Town;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Party.Loadouts;
 using AdventureOuting = Tactics.Runtime.Application.Adventure.Adventure;
+using ApplicationTown = Tactics.Runtime.Application.Town.Town;
+using DomainTown = Tactics.Runtime.Domain.Town.Town;
 using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Runtime.Application.Session
 {
     /// <summary>
-    /// Owns Town, Prepare, and Embark after a game has started.
+    /// Owns the current Adventure. Town is a referenced module, not owned solely here.
     /// </summary>
     public sealed class GameSession
     {
@@ -22,6 +24,7 @@ namespace Tactics.Runtime.Application.Session
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
             this.Party = Party.CreateSandbox(this.catalog);
+            this.Town = new ApplicationTown(new DomainTown());
             this.Adventure = this.CreateAdventure();
         }
 
@@ -29,18 +32,21 @@ namespace Tactics.Runtime.Application.Session
 
         public Party Party { get; }
 
+        public ApplicationTown Town { get; }
+
         public GameCatalog Catalog => this.catalog;
 
         public event Action TownRequested;
 
         public event Action PrepareRequested;
 
-        public event Action<IEncounterTemplate> CombatEncounterRequested;
+        public event Action AdventureChanged;
 
         public event Action<Summary> SummaryRequested;
 
         public void EnterTown()
         {
+            this.Town.Enter();
             this.TownRequested?.Invoke();
         }
 
@@ -70,6 +76,7 @@ namespace Tactics.Runtime.Application.Session
             {
                 this.UnbindAdventure();
                 this.Adventure = this.CreateAdventure();
+                this.AdventureChanged?.Invoke();
             }
 
             this.EnterTown();
@@ -78,20 +85,13 @@ namespace Tactics.Runtime.Application.Session
         private AdventureOuting CreateAdventure()
         {
             AdventureOuting adventure = new AdventureOuting(this.catalog, this.random, this.Party);
-            adventure.CombatEncounterRequested += this.OnCombatEncounterRequested;
             adventure.SummaryReady += this.OnSummaryReady;
             return adventure;
         }
 
         private void UnbindAdventure()
         {
-            this.Adventure.CombatEncounterRequested -= this.OnCombatEncounterRequested;
             this.Adventure.SummaryReady -= this.OnSummaryReady;
-        }
-
-        private void OnCombatEncounterRequested(IEncounterTemplate encounter)
-        {
-            this.CombatEncounterRequested?.Invoke(encounter);
         }
 
         private void OnSummaryReady(Summary summary)

@@ -10,7 +10,6 @@ using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Application.Adventure;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Input;
@@ -991,18 +990,18 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.iconHost?.BindIcon(tile, new HudIconPayload(kind, "rewards", true, sprite, item.Name, item), false);
             }
 
-            foreach (IPassiveTemplate passive in reward.PassiveOrbs)
+            foreach (IItemTemplate passiveOrb in reward.PassiveOrbs)
             {
-                if (passive == null)
+                if (passiveOrb == null)
                 {
                     continue;
                 }
 
-                var sprite = this.PassiveSprite(passive);
-                var tile = new HudIconTile(passive.Name, sprite, 0, false, false, true);
+                var sprite = this.PassiveOrbSprite(passiveOrb);
+                var tile = new HudIconTile(passiveOrb.Name, sprite, 0, false, false, true);
                 tile.AddToClassList("reward-icon-slot");
                 this.rewardsIcons.Add(tile);
-                this.iconHost?.BindIcon(tile, new HudIconPayload(HudIconKind.Passive, "rewards", true, sprite, passive.Name, null, passive), false);
+                this.iconHost?.BindIcon(tile, new HudIconPayload(HudIconKind.Passive, "rewards", true, sprite, passiveOrb.Name, passiveOrb), false);
             }
         }
 
@@ -1507,12 +1506,12 @@ namespace Tactics.Runtime.Presentation.Hud
                 bool current = round == 0 && (c.Uid == this.session.Selected || c.Uid == this.session.Turns.ActingUid);
                 child.EnableInClassList("selected", current);
                 child.EnableInClassList("upcoming", round > 0);
-                child.EnableInClassList("spent", round == 0 && c.IsDone && c.IsPartyMember);
+                child.EnableInClassList("spent", round == 0 && c.IsDone && c.Side == "party");
                 this.ApplyPortrait(child.Q(className: "portrait-icon"), child.Q<Label>(className: "portrait-initial"), c);
                 var fill = child.Q(className: "chip-hp-fill");
                 if (fill != null)
                 {
-                    fill.EnableInClassList("enemy", !c.IsPartyMember);
+                    fill.EnableInClassList("enemy", c.Side != "party");
                     var forecast = this.ForecastFor(c.Uid);
                     SetHpBar(fill, child.Q(className: "chip-hp-preview"), c, forecast.dmg, forecast.heal, 0f);
                 }
@@ -1540,7 +1539,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
                 if (a.Side != b.Side)
                 {
-                    return a.IsPartyMember ? -1 : 1;
+                    return a.Side == "party" ? -1 : 1;
                 }
 
                 return a.Uid.CompareTo(b.Uid);
@@ -1678,7 +1677,7 @@ namespace Tactics.Runtime.Presentation.Hud
             }
 
             this.inspect.style.display = DisplayStyle.Flex;
-            this.inspect.EnableInClassList("ally", snapshot.IsPartyMember);
+            this.inspect.EnableInClassList("ally", snapshot.Side == "party");
             this.inspectName.text = snapshot.DisplayName;
             string body = $"{snapshot.PresetName}  ·  {snapshot.Roles}\nHealth {snapshot.Health}/{snapshot.MaxHealth}   AP {snapshot.Ap}/{snapshot.MaxAp}   Armor {snapshot.Armor}/{snapshot.MaxArmor}   Crit {snapshot.CritChance}%\nPower {snapshot.Power}  Toughness {snapshot.Toughness}  Speed {snapshot.Speed}";
             if (snapshot.Items.Count > 0)
@@ -1692,9 +1691,9 @@ namespace Tactics.Runtime.Presentation.Hud
                 body += "\nEquipment: " + string.Join(", ", equipmentNames);
             }
 
-            for (int i = 0; i < snapshot.PassiveNames.Count; i++)
+            for (int i = 0; i < snapshot.GrantedConditionNames.Count; i++)
             {
-                body += "\n" + snapshot.PassiveNames[i];
+                body += "\n" + snapshot.GrantedConditionNames[i];
             }
 
             var condition = snapshot.ConditionLine;
@@ -1917,7 +1916,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 var sprite = this.AbilitySprite(ability.Template);
                 var tile = new HudIconTile(ability.Name, sprite, 0, false, false, true);
                 this.abilities.Add(tile);
-                var payload = new HudIconPayload(HudIconKind.Ability, "action-bar", false, sprite, ability.Name, null, null, ability.Template, null, partyMember, i.ToString());
+                var payload = new HudIconPayload(HudIconKind.Ability, "action-bar", false, sprite, ability.Name, null, ability.Template, null, partyMember, i.ToString());
                 this.iconHost?.BindIcon(tile, payload, true);
                 this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, partyMember));
             }
@@ -1933,7 +1932,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 int count = this.partyLoadout.EquipmentCount(item);
                 var tile = new HudIconTile(item.Name, sprite, count, false, false, true);
                 this.abilities.Add(tile);
-                var payload = new HudIconPayload(HudIconKind.Consumable, "action-bar", false, sprite, item.Name, item, null, null, null, partyMember);
+                var payload = new HudIconPayload(HudIconKind.Consumable, "action-bar", false, sprite, item.Name, item, null, null, partyMember);
                 this.iconHost?.BindIcon(tile, payload, true);
                 this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, partyMember));
             }
@@ -1994,7 +1993,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 });
                 var spec = this.session.Actions.Spec(this.session.Selected, index);
                 var sprite = spec != null ? this.AbilitySprite(spec.Template) : null;
-                var payload = new HudIconPayload(HudIconKind.Ability, "action-bar", false, sprite, spec != null ? spec.Name : "", null, null, spec != null ? spec.Template : null, null, null, index.ToString());
+                var payload = new HudIconPayload(HudIconKind.Ability, "action-bar", false, sprite, spec != null ? spec.Name : "", null, spec != null ? spec.Template : null, null, null, index.ToString());
                 this.iconHost?.BindIcon(btn, payload, true);
                 this.iconHost?.RegisterDropTarget(btn, new HudDropTarget("action-bar", false));
                 this.abilities.Add(btn);
@@ -2117,7 +2116,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 Vector2 panelPos = this.ScreenToHud(new Vector2(sp.x, sp.y));
                 plate.style.left = panelPos.x - 74f;
                 plate.style.top = panelPos.y - 34f;
-                plate.EnableInClassList("enemy", !c.IsPartyMember);
+                plate.EnableInClassList("enemy", c.Side != "party");
                 plate.EnableInClassList("selected", c.Uid == this.session.Selected || c.Uid == this.session.Turns.ActingUid);
                 plate.Q<Label>("plate-name").text = c.DisplayName;
                 var fill = plate.Q("plate-hp-fill");
@@ -2436,9 +2435,9 @@ namespace Tactics.Runtime.Presentation.Hud
                     return LoadoutInspector.DescribeItem(payload.Item, null);
                 }
 
-                if (payload.Kind == HudIconKind.Passive && payload.Passive != null)
+                if (payload.Kind == HudIconKind.Passive && payload.Item != null)
                 {
-                    return LoadoutInspector.DescribePassive(payload.Passive);
+                    return LoadoutInspector.DescribePassiveOrb(payload.Item);
                 }
             }
 
@@ -2551,14 +2550,14 @@ namespace Tactics.Runtime.Presentation.Hud
             return this.art != null && ability != null ? this.art.AbilityIcon(ability.Id) : null;
         }
 
-        private Sprite PassiveSprite(IPassiveTemplate passive)
+        private Sprite PassiveOrbSprite(IItemTemplate passiveOrb)
         {
-            if (passive is IPassivePresentation presentation && presentation.Icon != null)
+            if (passiveOrb is IItemPresentation presentation && presentation.Icon != null)
             {
                 return presentation.Icon;
             }
 
-            return this.art != null && passive != null ? this.art.PassiveIcon(passive.Id) : null;
+            return this.art != null && passiveOrb != null ? this.art.PassiveIcon(passiveOrb.Id) : null;
         }
 
         private Texture2D PortraitTexture(ICharacterTemplate character)

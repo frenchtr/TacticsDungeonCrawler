@@ -17,7 +17,6 @@ MonoBehaviour:
   presetName: Ogre Bruiser
   roles: bruiser
   ai: bruiser
-  isPartyMember: 0
   color:
     r: 0.5568628
     g: 0.16862746
@@ -35,6 +34,6 @@ MonoBehaviour:
   initiative: 2
   attackRange: 1
   equipment: []
-  passives: []
+  conditions: []
   startingAbilityOrbs: []
   abilities: []

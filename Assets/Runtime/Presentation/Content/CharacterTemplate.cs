@@ -3,7 +3,7 @@ using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
+using Tactics.Runtime.Domain.Conditions;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -19,8 +19,6 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private string presetName;
         [SerializeField] private string roles;
         [SerializeField] private string ai;
-        [FormerlySerializedAs("isHero")]
-        [SerializeField] private bool isPartyMember;
 
         [Header("Presentation")]
         [SerializeField] private ColorRgba color;
@@ -41,7 +39,7 @@ namespace Tactics.Runtime.Presentation.Content
 
         [Header("Loadout")]
         [SerializeField] private ItemTemplate[] equipment;
-        [SerializeField] private PassiveTemplate[] passives;
+        [SerializeField] private ConditionTemplate[] conditions;
         [SerializeField] private ItemTemplate[] startingAbilityOrbs;
         [SerializeField] private AbilityLoadoutData[] abilities;
 
@@ -50,7 +48,6 @@ namespace Tactics.Runtime.Presentation.Content
         public string PresetName => this.presetName;
         public string Roles => this.roles;
         public string Ai => this.ai;
-        public bool IsPartyMember => this.isPartyMember;
         public ColorRgba Color => this.color;
         public float BodyScale => this.bodyScale;
         public int BaseHealth => this.baseHealth;
@@ -62,7 +59,7 @@ namespace Tactics.Runtime.Presentation.Content
         public int Initiative => this.initiative;
         public int AttackRange => this.attackRange;
         public IItemTemplate[] Equipment => this.CopyItems(this.equipment);
-        public IPassiveTemplate[] Passives => this.CopyPassives();
+        public IConditionTemplate[] Conditions => this.CopyConditions();
         public IItemTemplate[] StartingAbilityOrbs => this.CopyItems(this.startingAbilityOrbs);
         public IAbilityLoadout[] Abilities => this.CopyLoadouts();
         public Texture2D Portrait => this.portrait;
@@ -80,7 +77,6 @@ namespace Tactics.Runtime.Presentation.Content
             this.presetName = template.PresetName;
             this.roles = template.Roles;
             this.ai = template.Ai;
-            this.isPartyMember = template.IsPartyMember;
             this.color = template.Color;
             this.bodyScale = template.BodyScale;
             this.baseHealth = template.BaseHealth;
@@ -97,12 +93,12 @@ namespace Tactics.Runtime.Presentation.Content
 
         public void SetLoadout(
             ItemTemplate[] equipmentAssets,
-            PassiveTemplate[] passiveAssets,
+            ConditionTemplate[] conditionAssets,
             ItemTemplate[] startingAbilityOrbAssets,
             AbilityLoadoutData[] abilityLoadouts)
         {
             this.equipment = equipmentAssets ?? Array.Empty<ItemTemplate>();
-            this.passives = passiveAssets ?? Array.Empty<PassiveTemplate>();
+            this.conditions = conditionAssets ?? Array.Empty<ConditionTemplate>();
             this.startingAbilityOrbs = startingAbilityOrbAssets ?? Array.Empty<ItemTemplate>();
             this.abilities = abilityLoadouts ?? Array.Empty<AbilityLoadoutData>();
         }
@@ -139,17 +135,17 @@ namespace Tactics.Runtime.Presentation.Content
             return copy;
         }
 
-        private IPassiveTemplate[] CopyPassives()
+        private IConditionTemplate[] CopyConditions()
         {
-            if (this.passives == null || this.passives.Length == 0)
+            if (this.conditions == null || this.conditions.Length == 0)
             {
-                return Array.Empty<IPassiveTemplate>();
+                return Array.Empty<IConditionTemplate>();
             }
 
-            var copy = new IPassiveTemplate[this.passives.Length];
-            for (int i = 0; i < this.passives.Length; i++)
+            var copy = new IConditionTemplate[this.conditions.Length];
+            for (int i = 0; i < this.conditions.Length; i++)
             {
-                copy[i] = this.passives[i];
+                copy[i] = this.conditions[i];
             }
 
             return copy;

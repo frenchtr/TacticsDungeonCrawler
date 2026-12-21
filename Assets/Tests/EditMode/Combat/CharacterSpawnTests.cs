@@ -3,6 +3,7 @@ using Tactics.Runtime.Domain.Combat.AI;
 using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party;
 
@@ -37,7 +38,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             var cleric = world.PartyMember("iona_s4");
             var build = party.Evaluate(CatalogFind.Character(catalog, "iona_s4"));
             int expectedHealth = CombatRules.RoundHalfUp(build.MaxHealth * new CombatRules().partyMemberHealthScale);
@@ -82,10 +83,10 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             var cleric = world.PartyMember("iona_s4");
             var build = party.Evaluate(CatalogFind.Character(catalog, "iona_s4"));
-            build.Passives.Add(CatalogFind.Passive(catalog, "regen"));
+            build.GrantedConditions.Add(CatalogFind.Condition(catalog, "regen"));
             cleric.ApplyLoadout(build, world.Session.Rules);
             cleric.SetHealth(cleric.MaxHealth - 5);
             int before = cleric.Health;
@@ -104,11 +105,11 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, party.Orbs, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             var warrior = world.PartyMember("brakka_s4");
             var grunt = world.Enemies("bruiser")[0];
             var build = party.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
-            build.Passives.Add(CatalogFind.Passive(catalog, "bloodlust"));
+            build.GrantedConditions.Add(CatalogFind.Condition(catalog, "bloodlust"));
             warrior.ApplyLoadout(build, world.Session.Rules);
             world.Place(warrior, new CellCoord(-2, 2));
             world.Place(grunt, new CellCoord(-1, 1));
@@ -135,7 +136,7 @@ namespace Tactics.Tests.EditMode.Combat
             var loadout = Party.CreateSandbox(catalog);
 
             // When
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout.Orbs, loadout);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout);
             var warrior = world.PartyMember("brakka_s4");
 
             // Then

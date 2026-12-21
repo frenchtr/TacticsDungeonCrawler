@@ -19,7 +19,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var loadout = party.Orbs;
+            var loadout = party;
 
             // When
             var encounter = CatalogFind.Encounter(catalog, "buildcraft_ambush");
@@ -31,7 +31,7 @@ namespace Tactics.Tests.EditMode.Combat
             AssertStartingKit(catalog, party, "vex_s4", "viper_fang", "leather_coat", "orb_shadowstep", "orb_hamstring");
             AssertStartingKit(catalog, party, "orin_s4", "emberwood_staff", "silk_robe", "orb_fireball", "orb_frost_nova");
 
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             foreach (var heroId in new[] { "brakka_s4", "iona_s4", "vex_s4", "orin_s4" })
             {
                 var partyMember = world.PartyMember(heroId);
@@ -46,16 +46,16 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var loadout = party.Orbs;
+            var loadout = party;
 
             // When
             foreach (var heroId in new[] { "brakka_s4", "iona_s4", "vex_s4", "orin_s4" })
             {
                 ICharacterTemplate partyMember = CatalogFind.Character(catalog, heroId);
-                var character = loadout.Character(partyMember);
+                var character = loadout.CharacterOrbs(partyMember);
 
                 // Then
-                Assert.AreEqual(0, partyMember.Passives.Length);
+                Assert.AreEqual(0, partyMember.Conditions.Length);
                 Assert.AreEqual(0, partyMember.Equipment.Length);
                 Assert.AreEqual(2, character.AbilityOrbs.Count);
             }
@@ -111,10 +111,10 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var loadout = party.Orbs;
+            var loadout = party;
             var assigned = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_ice_block"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             var mage = world.PartyMember("orin_s4");
             world.Ready(mage);
             int iceBlock = world.AbilityIndex(mage, "ice_block");
@@ -134,10 +134,10 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var party = Party.CreateSandbox(catalog);
-            var loadout = party.Orbs;
+            var loadout = party;
             var assigned = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "vex_s4"), CatalogFind.Item(catalog, "orb_hide"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout, party);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             var rogue = world.PartyMember("vex_s4");
             var warrior = world.PartyMember("brakka_s4");
             var skirmisher = world.Enemy("skirmisher");
@@ -190,9 +190,9 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(weaponId, party.EquippedItem(partyMember, EquipmentSlot.Weapon).Id);
             Assert.AreEqual(armorId, party.EquippedItem(partyMember, EquipmentSlot.Armor).Id);
             Assert.AreEqual(0, partyMember.Abilities.Length);
-            Assert.AreEqual(2, party.Orbs.Character(partyMember).AbilityOrbs.Count);
-            Assert.AreEqual(firstOrbId, party.Orbs.Character(partyMember).AbilityOrbs[0].AbilityOrb.Id);
-            Assert.AreEqual(secondOrbId, party.Orbs.Character(partyMember).AbilityOrbs[1].AbilityOrb.Id);
+            Assert.AreEqual(2, party.CharacterOrbs(partyMember).AbilityOrbs.Count);
+            Assert.AreEqual(firstOrbId, party.CharacterOrbs(partyMember).AbilityOrbs[0].AbilityOrb.Id);
+            Assert.AreEqual(secondOrbId, party.CharacterOrbs(partyMember).AbilityOrbs[1].AbilityOrb.Id);
         }
 
         private static void AssertObtainable(GameCatalog catalog, string orbId, string abilityId)

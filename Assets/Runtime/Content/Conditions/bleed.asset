@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ConditionTemplate
   id: bleed
   displayName: Bleed
+  description: 
   color:
     r: 0.8784314
     g: 0.28235295
@@ -30,4 +31,14 @@ MonoBehaviour:
   grantsHide: 0
   modifiesOutgoingDamage: 0
   appliesDefensiveArmorBonus: 0
+  grantTrigger: 0
+  grantKind: 0
+  amount: 0
+  multiplier: 1
+  healthThreshold: 0
+  onKillActionPoints: 0
+  turnStartHeal: 0
+  firstAbilityDiscount: 0
+  bonusVsConditions: []
+  bonusMultiplier: 1
   tickEffect: {fileID: 0}

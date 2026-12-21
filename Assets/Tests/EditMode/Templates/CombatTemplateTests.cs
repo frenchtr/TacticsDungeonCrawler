@@ -5,7 +5,6 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Grid;
 
@@ -172,8 +171,8 @@ namespace Tactics.Tests.EditMode.Templates
             Assert.AreEqual("weapon", CatalogFind.Item(catalog, "iron_sword").Slot);
             Assert.AreEqual(1, CatalogFind.Item(catalog, "iron_sword").Range);
             Assert.AreEqual(EquipmentPerkKind.AbilityMod, CatalogFind.Item(catalog, "serrated_blade").PerkKind);
-            Assert.AreEqual(PassiveTrigger.Always, CatalogFind.Passive(catalog, "passive_vitality").Trigger);
-            Assert.AreEqual(PassiveEffectKind.MaxHealth, CatalogFind.Passive(catalog, "passive_vitality").Effect);
+            Assert.AreEqual(ConditionGrantTrigger.Always, CatalogFind.Condition(catalog, "passive_vitality").GrantTrigger);
+            Assert.AreEqual(ConditionGrantKind.MaxHealth, CatalogFind.Condition(catalog, "passive_vitality").GrantKind);
             Assert.IsTrue(CatalogFind.Encounter(catalog, "buildcraft_ambush").PartyMembers.Length == 4);
             Assert.IsTrue(CatalogFind.Character(catalog, "brakka_s4") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "orb_fireball") != null);
@@ -190,7 +189,7 @@ namespace Tactics.Tests.EditMode.Templates
 
             // When
             IItemTemplate bow = CatalogFind.Item(catalog, "oak_bow");
-            IPassiveTemplate bloodlust = CatalogFind.Passive(catalog, "bloodlust");
+            IConditionTemplate bloodlust = CatalogFind.Condition(catalog, "bloodlust");
             IEncounterTemplate encounter = CatalogFind.Encounter(catalog, "buildcraft_ambush");
 
             // Then

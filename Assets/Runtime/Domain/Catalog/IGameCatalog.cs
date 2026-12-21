@@ -4,7 +4,6 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Catalog
@@ -19,14 +18,12 @@ namespace Tactics.Runtime.Domain.Catalog
         IReadOnlyList<IItemTemplate> ItemTemplates { get; }
         IReadOnlyList<IConditionTemplate> ConditionTemplates { get; }
         IReadOnlyList<IEncounterTemplate> EncounterTemplates { get; }
-        IReadOnlyList<IPassiveTemplate> PassiveTemplates { get; }
         IReadOnlyList<IEffectTemplate> EffectTemplates { get; }
         IReadOnlyList<IAbilityModifierTemplate> ModifierTemplates { get; }
         IAbilityTemplate AttackAbility { get; }
         IAbilityTemplate DefendAbility { get; }
 
         bool Contains(IItemTemplate item);
-        bool Contains(IPassiveTemplate passive);
         bool Contains(ICharacterTemplate character);
         bool Contains(IEncounterTemplate encounter);
         IAbilityModifierTemplate ModifierFor(IItemTemplate support);

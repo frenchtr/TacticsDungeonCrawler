@@ -52,7 +52,7 @@ MonoBehaviour:
   useActionPoints: 0
   grantedAbility: {fileID: 0}
   maxLinkedSupportOrbs: 0
-  passive: {fileID: 0}
+  grantedCondition: {fileID: 0}
   supportRequiresAnyTags:
   - attack
   - ability

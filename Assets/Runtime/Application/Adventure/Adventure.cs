@@ -26,11 +26,20 @@ namespace Tactics.Runtime.Application.Adventure
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
             this.Party = party ?? throw new ArgumentNullException(nameof(party));
+            this.CurrentEvent = new EventStop();
+            this.CurrentCampsite = new CampsiteStop();
+            this.CurrentShop = new ShopStop();
         }
 
         public Party Party { get; }
 
         public IEncounterTemplate CurrentEncounter { get; private set; }
+
+        public EventStop CurrentEvent { get; private set; }
+
+        public CampsiteStop CurrentCampsite { get; private set; }
+
+        public ShopStop CurrentShop { get; private set; }
 
         public bool IsStarted { get; private set; }
 
@@ -117,6 +126,9 @@ namespace Tactics.Runtime.Application.Adventure
         {
             this.IsOver = true;
             this.CurrentEncounter = null;
+            this.CurrentEvent = null;
+            this.CurrentCampsite = null;
+            this.CurrentShop = null;
             if (this.Summary == null)
             {
                 this.Summary = new Summary(isDefeat, string.Empty, null, null);

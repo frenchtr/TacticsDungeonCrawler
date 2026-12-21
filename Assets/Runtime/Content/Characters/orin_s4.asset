@@ -17,7 +17,6 @@ MonoBehaviour:
   presetName: Mage
   roles: Damage / Controller
   ai: 
-  isPartyMember: 1
   color:
     r: 0.60784316
     g: 0.41960785
@@ -35,6 +34,6 @@ MonoBehaviour:
   initiative: 4
   attackRange: 1
   equipment: []
-  passives: []
+  conditions: []
   startingAbilityOrbs: []
   abilities: []

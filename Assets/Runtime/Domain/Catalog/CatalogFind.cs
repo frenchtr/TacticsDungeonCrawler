@@ -4,7 +4,6 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Catalog
@@ -39,11 +38,6 @@ namespace Tactics.Runtime.Domain.Catalog
             return Find(catalog != null ? catalog.EncounterTemplates : null, id, template => template.Id);
         }
 
-        public static IPassiveTemplate Passive(IGameCatalog catalog, string id)
-        {
-            return Find(catalog != null ? catalog.PassiveTemplates : null, id, template => template.Id);
-        }
-
         public static IEffectTemplate Effect(IGameCatalog catalog, string id)
         {
             return Find(catalog != null ? catalog.EffectTemplates : null, id, template => template.Id);
@@ -54,9 +48,9 @@ namespace Tactics.Runtime.Domain.Catalog
             return Find(catalog != null ? catalog.ModifierTemplates : null, id, template => template.Id);
         }
 
-        public static IItemTemplate ItemForPassive(IGameCatalog catalog, IPassiveTemplate passive)
+        public static IItemTemplate ItemForCondition(IGameCatalog catalog, IConditionTemplate condition)
         {
-            if (catalog == null || passive == null)
+            if (catalog == null || condition == null)
             {
                 return null;
             }
@@ -64,7 +58,7 @@ namespace Tactics.Runtime.Domain.Catalog
             for (int i = 0; i < catalog.ItemTemplates.Count; i++)
             {
                 IItemTemplate item = catalog.ItemTemplates[i];
-                if (item != null && TemplateIdentity<IPassiveTemplate>.Same(item.Passive, passive))
+                if (item != null && TemplateIdentity<IConditionTemplate>.Same(item.GrantedCondition, condition))
                 {
                     return item;
                 }

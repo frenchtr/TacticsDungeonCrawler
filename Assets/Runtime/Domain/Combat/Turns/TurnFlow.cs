@@ -50,7 +50,7 @@ namespace Tactics.Runtime.Domain.Combat.Turns
 
             if (ca.Side != cb.Side)
             {
-                return ca.IsPartyMember ? -1 : 1;
+                return ca.Side == "party" ? -1 : 1;
             }
 
             return a.CompareTo(b);
@@ -64,7 +64,7 @@ namespace Tactics.Runtime.Domain.Combat.Turns
             foreach (var u in sorted)
             {
                 var c = this.characters[u];
-                string side = c.IsPartyMember ? "party" : "enemy";
+                string side = c.Side;
                 var last = this.order.Count > 0 ? this.order[this.order.Count - 1] : null;
                 if (last != null && last.side == side)
                 {

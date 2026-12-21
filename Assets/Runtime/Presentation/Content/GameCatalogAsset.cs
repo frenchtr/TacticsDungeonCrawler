@@ -6,7 +6,6 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Conditions;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -27,7 +26,6 @@ namespace Tactics.Runtime.Presentation.Content
         [FormerlySerializedAs("statuses")]
         [SerializeField] private ConditionTemplate[] conditions;
         [SerializeField] private EncounterTemplate[] encounters;
-        [SerializeField] private PassiveTemplate[] passives;
         [SerializeField] private EffectTemplate[] effects;
 
         public GameCatalog Create()
@@ -43,7 +41,6 @@ namespace Tactics.Runtime.Presentation.Content
                 CopyItems(),
                 CopyConditions(),
                 CopyEncounters(),
-                CopyPassives(),
                 CopyEffects());
         }
 
@@ -53,7 +50,6 @@ namespace Tactics.Runtime.Presentation.Content
             ItemTemplate[] itemTemplates,
             ConditionTemplate[] conditionTemplates,
             EncounterTemplate[] encounterTemplates,
-            PassiveTemplate[] passiveTemplates,
             EffectTemplate[] effectTemplates)
         {
             this.characters = characterTemplates ?? Array.Empty<CharacterTemplate>();
@@ -61,7 +57,6 @@ namespace Tactics.Runtime.Presentation.Content
             this.items = itemTemplates ?? Array.Empty<ItemTemplate>();
             this.conditions = conditionTemplates ?? Array.Empty<ConditionTemplate>();
             this.encounters = encounterTemplates ?? Array.Empty<EncounterTemplate>();
-            this.passives = passiveTemplates ?? Array.Empty<PassiveTemplate>();
             this.effects = effectTemplates ?? Array.Empty<EffectTemplate>();
         }
 
@@ -88,11 +83,6 @@ namespace Tactics.Runtime.Presentation.Content
         private IReadOnlyList<IEncounterTemplate> CopyEncounters()
         {
             return Copy(this.encounters);
-        }
-
-        private IReadOnlyList<IPassiveTemplate> CopyPassives()
-        {
-            return Copy(this.passives);
         }
 
         private IReadOnlyList<IEffectTemplate> CopyEffects()

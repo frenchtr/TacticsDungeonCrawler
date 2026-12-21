@@ -28,7 +28,6 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public CombatRules Rules { get; }
         public float EnemyStepDelay { get; }
         public GameCatalog Catalog { get; }
-        public PartyOrbLoadout OrbLoadout { get; }
         public Party Party { get; }
         public Grid Grid { get; private set; }
         public ActionSystem Actions { get; private set; }
@@ -69,12 +68,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         {
         }
 
-        public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout)
-            : this(encounter, rules, enemyStepDelay, catalog, random, orbLoadout, null)
-        {
-        }
-
-        public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, PartyOrbLoadout orbLoadout, Party partyLoadout)
+        public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random, Party partyLoadout)
         {
             this.Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
@@ -84,16 +78,14 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             this.Encounter = encounter;
-            IEncounterTemplate enc = encounter;
             this.Rules = rules ?? new CombatRules();
             this.EnemyStepDelay = enemyStepDelay;
             this.Party = partyLoadout ?? Party.CreateSandbox(this.Catalog);
-            this.OrbLoadout = this.Party.Orbs;
         }
 
         public void Build()
         {
-            this.Grid = new Grid(this.Encounter.Radius, this.Rules, this.Characters);
+            this.Grid = new Grid(this.Encounter.Radius, this.Rules);
             foreach (var r in this.Encounter.Rocks)
             {
                 this.Grid.AddRock(r);
@@ -113,15 +105,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             {
                 uid++;
                 var character = this.Spawn("party", h.Character, new CellCoord(h.X, h.Z), uid);
-                if (this.Party != null)
-                {
-                    character.ApplyLoadout(this.Party.Evaluate(h.Character), this.Rules);
-                    character.ReplaceAbilities(this.Party.LoadoutAbilities(h.Character));
-                }
-                else if (this.OrbLoadout != null)
-                {
-                    character.AppendAbilities(this.OrbLoadout.LoadoutAbilities(h.Character));
-                }
+                character.ApplyLoadout(this.Party.Evaluate(h.Character), this.Rules);
+                character.ReplaceAbilities(this.Party.LoadoutAbilities(h.Character));
 
                 this.PartyMemberUids.Add(uid);
                 this.Characters[uid] = character;

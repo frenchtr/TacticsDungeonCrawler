@@ -6,7 +6,6 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party.Loadouts;
@@ -20,7 +19,6 @@ namespace Tactics.Runtime.Domain.Catalog
         public IReadOnlyList<IItemTemplate> ItemTemplates { get; }
         public IReadOnlyList<IConditionTemplate> ConditionTemplates { get; }
         public IReadOnlyList<IEncounterTemplate> EncounterTemplates { get; }
-        public IReadOnlyList<IPassiveTemplate> PassiveTemplates { get; }
         public IReadOnlyList<IEffectTemplate> EffectTemplates { get; }
         public IReadOnlyList<IAbilityModifierTemplate> ModifierTemplates { get; }
         public IAbilityTemplate AttackAbility { get; }
@@ -43,7 +41,6 @@ namespace Tactics.Runtime.Domain.Catalog
             this.ItemTemplates = Copy(templates.Items);
             this.ConditionTemplates = Copy(templates.Conditions);
             this.EncounterTemplates = Copy(templates.Encounters);
-            this.PassiveTemplates = Copy(templates.Passives);
             this.EffectTemplates = Copy(templates.Effects);
             this.ModifierTemplates = templates.Modifiers.Count > 0
                 ? Copy(templates.Modifiers)
@@ -73,7 +70,6 @@ namespace Tactics.Runtime.Domain.Catalog
                 this.ItemTemplates,
                 this.ConditionTemplates,
                 this.EncounterTemplates,
-                this.PassiveTemplates,
                 this.EffectTemplates,
                 this.ModifierTemplates);
         }
@@ -81,11 +77,6 @@ namespace Tactics.Runtime.Domain.Catalog
         public bool Contains(IItemTemplate item)
         {
             return ContainsTemplate(this.ItemTemplates, item);
-        }
-
-        public bool Contains(IPassiveTemplate passive)
-        {
-            return ContainsTemplate(this.PassiveTemplates, passive);
         }
 
         public bool Contains(ICharacterTemplate character)
@@ -131,11 +122,9 @@ namespace Tactics.Runtime.Domain.Catalog
             List<IAbilityTemplate> abilities = LoadoutAbilities(effects, statusById);
             Dictionary<string, IAbilityTemplate> abilityById = Index(abilities, template => template.Id);
             List<IAbilityModifierTemplate> modifiers = BuildModifiers(effects, statusById);
-            List<IPassiveTemplate> passives = BuildPassives(statusById);
-            Dictionary<string, IPassiveTemplate> passiveById = Index(passives, template => template.Id);
-            List<IItemTemplate> items = BuildItems(effects, statusById, abilityById, passiveById);
+            List<IItemTemplate> items = BuildItems(effects, statusById, abilityById);
             Dictionary<string, IItemTemplate> itemById = Index(items, template => template.Id);
-            List<ICharacterTemplate> characters = BuildCharacters(abilityById, itemById, passiveById);
+            List<ICharacterTemplate> characters = BuildCharacters(abilityById, itemById);
             Dictionary<string, ICharacterTemplate> characterById = Index(characters, template => template.Id);
             List<IEncounterTemplate> encounters = BuildEncounters(characterById);
             return new CatalogTemplateSet(
@@ -144,7 +133,6 @@ namespace Tactics.Runtime.Domain.Catalog
                 items,
                 conditions,
                 encounters,
-                passives,
                 effects,
                 modifiers);
         }
@@ -288,7 +276,58 @@ namespace Tactics.Runtime.Domain.Catalog
                 new CatalogConditionTemplate("shield", "Shield", 0, 0, false, 1f, Hex("8FE3FF"), false, false, false, true, false, false),
                 new CatalogConditionTemplate("weaken", "Weakened", 0, 0, false, 0.75f, Hex("B58FD8"), false, false, false, false, false, true),
                 new CatalogConditionTemplate("hide", "Hide", 0, 0, false, 1f, Hex("8A8F9A"), false, false, false, false, true, false),
+                Granted("bloodlust", "Bloodlust", "Killing an enemy restores 2 AP", ConditionGrantTrigger.None, ConditionGrantKind.None, 0, 1f, 0f, 2, 0, 0),
+                Granted("regen", "Regeneration", "Heal 2 at the start of your turn", ConditionGrantTrigger.None, ConditionGrantKind.None, 0, 1f, 0f, 0, 2, 0),
+                Granted("passive_vitality", "Vitality", "Increases maximum health by 8.", ConditionGrantTrigger.Always, ConditionGrantKind.MaxHealth, 8, 1f, 0f, 0, 0, 0),
+                Granted("passive_precision", "Precision", "Increases critical hit chance by 10%.", ConditionGrantTrigger.Always, ConditionGrantKind.CritChance, 10, 1f, 0f, 0, 0, 0),
+                Granted("passive_retaliation", "Retaliation", "Deals 3 damage to an attacker that strikes this character.", ConditionGrantTrigger.DamageReceived, ConditionGrantKind.Retaliate, 3, 1f, 0f, 0, 0, 0),
+                Granted("passive_executioner", "Executioner", "Deals 40% more damage to enemies below 40% health.", ConditionGrantTrigger.AttackPerformed, ConditionGrantKind.BonusVsLowHealth, 0, 1.4f, 0.4f, 0, 0, 0),
+                Granted("passive_momentum", "Momentum", "After defeating an enemy, gain +3 damage until the end of the turn.", ConditionGrantTrigger.EnemyDefeated, ConditionGrantKind.Momentum, 3, 1f, 0f, 0, 0, 0),
+                Granted("passive_bulwark", "Bulwark", "Takes 25% less damage while above 60% health.", ConditionGrantTrigger.DamageReceived, ConditionGrantKind.DamageReductionAboveThreshold, 0, 0.75f, 0.6f, 0, 0, 0),
+                Granted("passive_opportunist", "Opportunist Orb", "Deals 35% more damage to stunned, rooted, or taunted enemies.", ConditionGrantTrigger.AttackPerformed, ConditionGrantKind.BonusVsControlled, 0, 1.35f, 0f, 0, 0, 0),
+                Granted("passive_renewal", "Renewal", "Restores 6 health after an encounter.", ConditionGrantTrigger.EncounterEnd, ConditionGrantKind.RestoreHealth, 6, 1f, 0f, 0, 0, 0),
+                Granted("passive_focus", "Focus", "Increases critical hit chance by 5%.", ConditionGrantTrigger.Always, ConditionGrantKind.CritChance, 5, 1f, 0f, 0, 0, 0),
+                Granted("passive_ironhide", "Ironhide", "Increases maximum health by 4.", ConditionGrantTrigger.Always, ConditionGrantKind.MaxHealth, 4, 1f, 0f, 0, 0, 0),
             };
+        }
+
+        private static CatalogConditionTemplate Granted(
+            string id,
+            string name,
+            string description,
+            ConditionGrantTrigger trigger,
+            ConditionGrantKind kind,
+            int amount,
+            float multiplier,
+            float healthThreshold,
+            int onKillActionPoints,
+            int turnStartHeal,
+            int firstAbilityDiscount)
+        {
+            return new CatalogConditionTemplate(
+                id,
+                name,
+                0,
+                0,
+                false,
+                1f,
+                Hex("FFD54A"),
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                description,
+                trigger,
+                kind,
+                amount,
+                multiplier,
+                healthThreshold,
+                onKillActionPoints,
+                turnStartHeal,
+                firstAbilityDiscount);
         }
 
         private static List<IAbilityTemplate> LoadoutAbilities(
@@ -350,61 +389,10 @@ namespace Tactics.Runtime.Domain.Catalog
             };
         }
 
-        private static List<IPassiveTemplate> BuildPassives(Dictionary<string, IConditionTemplate> conditions)
-        {
-            return new List<IPassiveTemplate>
-            {
-                Passive("bloodlust", "Bloodlust", "Killing an enemy restores 2 AP", PassiveTrigger.None, PassiveEffectKind.None, 0, 1f, 0f, 2, 0, 0, null, 1f),
-                Passive("regen", "Regeneration", "Heal 2 at the start of your turn", PassiveTrigger.None, PassiveEffectKind.None, 0, 1f, 0f, 0, 2, 0, null, 1f),
-                Passive("passive_vitality", "Vitality", "Increases maximum health by 8.", PassiveTrigger.Always, PassiveEffectKind.MaxHealth, 8, 1f, 0f, 0, 0, 0, null, 1f),
-                Passive("passive_precision", "Precision", "Increases critical hit chance by 10%.", PassiveTrigger.Always, PassiveEffectKind.CritChance, 10, 1f, 0f, 0, 0, 0, null, 1f),
-                Passive("passive_retaliation", "Retaliation", "Deals 3 damage to an attacker that strikes this character.", PassiveTrigger.DamageReceived, PassiveEffectKind.Retaliate, 3, 1f, 0f, 0, 0, 0, null, 1f),
-                Passive("passive_executioner", "Executioner", "Deals 40% more damage to enemies below 40% health.", PassiveTrigger.AttackPerformed, PassiveEffectKind.BonusVsLowHealth, 0, 1.4f, 0.4f, 0, 0, 0, null, 1f),
-                Passive("passive_momentum", "Momentum", "After defeating an enemy, gain +3 damage until the end of the turn.", PassiveTrigger.EnemyDefeated, PassiveEffectKind.Momentum, 3, 1f, 0f, 0, 0, 0, null, 1f),
-                Passive("passive_bulwark", "Bulwark", "Takes 25% less damage while above 60% health.", PassiveTrigger.DamageReceived, PassiveEffectKind.DamageReductionAboveThreshold, 0, 0.75f, 0.6f, 0, 0, 0, null, 1f),
-                Passive("passive_opportunist", "Opportunist Orb", "Deals 35% more damage to stunned, rooted, or taunted enemies.", PassiveTrigger.AttackPerformed, PassiveEffectKind.BonusVsControlled, 0, 1.35f, 0f, 0, 0, 0, null, 1f),
-                Passive("passive_renewal", "Renewal", "Restores 6 health after an encounter.", PassiveTrigger.EncounterEnd, PassiveEffectKind.RestoreHealth, 6, 1f, 0f, 0, 0, 0, null, 1f),
-                Passive("passive_focus", "Focus", "Increases critical hit chance by 5%.", PassiveTrigger.Always, PassiveEffectKind.CritChance, 5, 1f, 0f, 0, 0, 0, null, 1f),
-                Passive("passive_ironhide", "Ironhide", "Increases maximum health by 4.", PassiveTrigger.Always, PassiveEffectKind.MaxHealth, 4, 1f, 0f, 0, 0, 0, null, 1f),
-            };
-        }
-
-        private static CatalogPassiveTemplate Passive(
-            string id,
-            string name,
-            string description,
-            PassiveTrigger trigger,
-            PassiveEffectKind effect,
-            int amount,
-            float multiplier,
-            float healthThreshold,
-            int onKillActionPoints,
-            int turnStartHeal,
-            int firstAbilityDiscount,
-            IConditionTemplate[] bonusVsConditions,
-            float bonusMultiplier)
-        {
-            return new CatalogPassiveTemplate(
-                id,
-                name,
-                description,
-                trigger,
-                effect,
-                amount,
-                multiplier,
-                healthThreshold,
-                onKillActionPoints,
-                turnStartHeal,
-                firstAbilityDiscount,
-                bonusVsConditions,
-                bonusMultiplier);
-        }
-
         private static List<IItemTemplate> BuildItems(
             List<IEffectTemplate> effects,
             Dictionary<string, IConditionTemplate> conditions,
-            Dictionary<string, IAbilityTemplate> abilities,
-            Dictionary<string, IPassiveTemplate> passives)
+            Dictionary<string, IAbilityTemplate> abilities)
         {
             var items = new List<IItemTemplate>
             {
@@ -433,7 +421,7 @@ namespace Tactics.Runtime.Domain.Catalog
             AddAbilityOrbs(items, abilities);
             AddSupportOrbs(items, effects, conditions);
             AddLinkedSupports(items, effects, conditions);
-            AddPassiveOrbs(items, passives);
+            AddPassiveOrbs(items, conditions);
             return items;
         }
 
@@ -494,18 +482,18 @@ namespace Tactics.Runtime.Domain.Catalog
             items.Add(SupportOrb("support_reduced_cost", "Reduced Cost", "Reduces AP cost by 1, to a minimum of 1.", false, false, false, false, false, false, -1, 0, 0, 0, 0, 1f, null, null));
         }
 
-        private static void AddPassiveOrbs(List<IItemTemplate> items, Dictionary<string, IPassiveTemplate> passives)
+        private static void AddPassiveOrbs(List<IItemTemplate> items, Dictionary<string, IConditionTemplate> conditions)
         {
-            items.Add(PassiveOrb("passive_vitality", "Vitality", "Increases maximum health by 8.", passives["passive_vitality"]));
-            items.Add(PassiveOrb("passive_precision", "Precision", "Increases critical hit chance by 10%.", passives["passive_precision"]));
-            items.Add(PassiveOrb("passive_retaliation", "Retaliation", "Deals 3 damage to an attacker that strikes this character.", passives["passive_retaliation"]));
-            items.Add(PassiveOrb("passive_executioner", "Executioner", "Deals 40% more damage to enemies below 40% health.", passives["passive_executioner"]));
-            items.Add(PassiveOrb("passive_momentum", "Momentum", "After defeating an enemy, gain +3 damage until the end of the turn.", passives["passive_momentum"]));
-            items.Add(PassiveOrb("passive_bulwark", "Bulwark", "Takes 25% less damage while above 60% health.", passives["passive_bulwark"]));
-            items.Add(PassiveOrb("passive_opportunist", "Opportunist Orb", "Deals 35% more damage to stunned, rooted, or taunted enemies.", passives["passive_opportunist"]));
-            items.Add(PassiveOrb("passive_renewal", "Renewal", "Restores 6 health after an encounter.", passives["passive_renewal"]));
-            items.Add(PassiveOrb("passive_focus", "Focus", "Increases critical hit chance by 5%.", passives["passive_focus"]));
-            items.Add(PassiveOrb("passive_ironhide", "Ironhide", "Increases maximum health by 4.", passives["passive_ironhide"]));
+            items.Add(PassiveOrb("passive_vitality", "Vitality", "Increases maximum health by 8.", conditions["passive_vitality"]));
+            items.Add(PassiveOrb("passive_precision", "Precision", "Increases critical hit chance by 10%.", conditions["passive_precision"]));
+            items.Add(PassiveOrb("passive_retaliation", "Retaliation", "Deals 3 damage to an attacker that strikes this character.", conditions["passive_retaliation"]));
+            items.Add(PassiveOrb("passive_executioner", "Executioner", "Deals 40% more damage to enemies below 40% health.", conditions["passive_executioner"]));
+            items.Add(PassiveOrb("passive_momentum", "Momentum", "After defeating an enemy, gain +3 damage until the end of the turn.", conditions["passive_momentum"]));
+            items.Add(PassiveOrb("passive_bulwark", "Bulwark", "Takes 25% less damage while above 60% health.", conditions["passive_bulwark"]));
+            items.Add(PassiveOrb("passive_opportunist", "Opportunist Orb", "Deals 35% more damage to stunned, rooted, or taunted enemies.", conditions["passive_opportunist"]));
+            items.Add(PassiveOrb("passive_renewal", "Renewal", "Restores 6 health after an encounter.", conditions["passive_renewal"]));
+            items.Add(PassiveOrb("passive_focus", "Focus", "Increases critical hit chance by 5%.", conditions["passive_focus"]));
+            items.Add(PassiveOrb("passive_ironhide", "Ironhide", "Increases maximum health by 4.", conditions["passive_ironhide"]));
         }
 
         private static CatalogItemTemplate Equipment(string id, string name, string slot, string description, int power, int toughness, int speed, int armor, int maxHealth, int damage, int critChance, int range)
@@ -725,7 +713,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 damageMultiplier);
         }
 
-        private static CatalogItemTemplate PassiveOrb(string id, string name, string description, IPassiveTemplate passive)
+        private static CatalogItemTemplate PassiveOrb(string id, string name, string description, IConditionTemplate grantedCondition)
         {
             return new CatalogItemTemplate(
                 id,
@@ -751,7 +739,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 null,
                 null,
                 0,
-                passive);
+                grantedCondition);
         }
 
         private static IEffectTemplate ConditionEffect(
@@ -769,8 +757,7 @@ namespace Tactics.Runtime.Domain.Catalog
 
         private static List<ICharacterTemplate> BuildCharacters(
             Dictionary<string, IAbilityTemplate> abilities,
-            Dictionary<string, IItemTemplate> items,
-            Dictionary<string, IPassiveTemplate> passives)
+            Dictionary<string, IItemTemplate> items)
         {
             return new List<ICharacterTemplate>
             {
@@ -798,7 +785,7 @@ namespace Tactics.Runtime.Domain.Catalog
             int initiative,
             int attackRange,
             IItemTemplate[] equipment,
-            IPassiveTemplate[] passives,
+            IConditionTemplate[] conditions,
             IItemTemplate[] startingOrbs,
             IAbilityLoadout[] abilities)
         {
@@ -808,7 +795,6 @@ namespace Tactics.Runtime.Domain.Catalog
                 presetName,
                 roles,
                 string.Empty,
-                true,
                 color,
                 1f,
                 0,
@@ -820,7 +806,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 initiative,
                 attackRange,
                 equipment,
-                passives,
+                conditions,
                 startingOrbs,
                 abilities);
         }
@@ -855,7 +841,6 @@ namespace Tactics.Runtime.Domain.Catalog
                 presetName,
                 ai,
                 ai,
-                false,
                 color,
                 bodyScale,
                 baseHealth,
@@ -867,7 +852,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 initiative,
                 attackRange,
                 Array.Empty<IItemTemplate>(),
-                Array.Empty<IPassiveTemplate>(),
+                Array.Empty<IConditionTemplate>(),
                 Array.Empty<IItemTemplate>(),
                 loadouts);
         }

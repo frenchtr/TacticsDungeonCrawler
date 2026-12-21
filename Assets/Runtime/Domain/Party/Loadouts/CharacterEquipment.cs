@@ -5,11 +5,11 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
 {
     public sealed class CharacterEquipment
     {
-        public IItemTemplate Weapon { get; set; }
-        public IItemTemplate Armor { get; set; }
-        public IItemTemplate Accessory { get; set; }
+        public Item Weapon { get; set; }
+        public Item Armor { get; set; }
+        public Item Accessory { get; set; }
 
-        public IItemTemplate Get(EquipmentSlot slot)
+        public Item Get(EquipmentSlot slot)
         {
             if (slot == EquipmentSlot.Armor)
             {
@@ -24,7 +24,7 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
             return this.Weapon;
         }
 
-        public void Set(EquipmentSlot slot, IItemTemplate item)
+        public void Set(EquipmentSlot slot, Item item)
         {
             if (slot == EquipmentSlot.Armor)
             {

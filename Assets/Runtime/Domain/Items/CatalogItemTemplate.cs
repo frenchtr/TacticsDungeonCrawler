@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Passives;
+using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Items
 {
@@ -48,7 +48,7 @@ namespace Tactics.Runtime.Domain.Items
         public int UseActionPoints { get; }
         public IAbilityTemplate GrantedAbility { get; }
         public int MaxLinkedSupportOrbs { get; }
-        public IPassiveTemplate Passive { get; }
+        public IConditionTemplate GrantedCondition { get; }
         public string[] SupportRequiresAnyTags { get; }
         public string[] SupportRequiresAllTags { get; }
         public string[] SupportForbidsTags { get; }
@@ -101,7 +101,7 @@ namespace Tactics.Runtime.Domain.Items
             IReadOnlyList<IEffectTemplate> useEffects = null,
             IAbilityTemplate grantedAbility = null,
             int maxLinkedSupportOrbs = 0,
-            IPassiveTemplate passive = null,
+            IConditionTemplate grantedCondition = null,
             string[] supportRequiresAnyTags = null,
             string[] supportRequiresAllTags = null,
             string[] supportForbidsTags = null,
@@ -155,7 +155,7 @@ namespace Tactics.Runtime.Domain.Items
             this.UseActionPoints = useActionPoints < 0 ? 0 : useActionPoints;
             this.GrantedAbility = grantedAbility;
             this.MaxLinkedSupportOrbs = maxLinkedSupportOrbs < 0 ? 0 : maxLinkedSupportOrbs;
-            this.Passive = passive;
+            this.GrantedCondition = grantedCondition;
             this.SupportRequiresAnyTags = TemplateLists.Copy(supportRequiresAnyTags);
             this.SupportRequiresAllTags = TemplateLists.Copy(supportRequiresAllTags);
             this.SupportForbidsTags = TemplateLists.Copy(supportForbidsTags);

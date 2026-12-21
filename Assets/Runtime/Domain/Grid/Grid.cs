@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 
 namespace Tactics.Runtime.Domain.Grid
@@ -12,15 +11,14 @@ namespace Tactics.Runtime.Domain.Grid
         public readonly int moveCost;
         private readonly HashSet<CellCoord> rocks = new HashSet<CellCoord>();
         private readonly Dictionary<CellCoord, int> occ = new Dictionary<CellCoord, int>();
-        private readonly Dictionary<int, Character> characters;
+        private readonly Dictionary<int, IGridOccupant> occupants = new Dictionary<int, IGridOccupant>();
         private readonly CombatRules rules;
 
-        public Grid(int radius, CombatRules rules, Dictionary<int, Character> characters)
+        public Grid(int radius, CombatRules rules)
         {
             this.radius = radius;
             this.rules = rules;
             this.moveCost = CombatMath.Max(1, rules.moveApPerCell);
-            this.characters = characters;
         }
 
         public void AddRock(CellCoord c)
@@ -28,17 +26,27 @@ namespace Tactics.Runtime.Domain.Grid
             this.rocks.Add(c);
         }
 
-        public void Register(Character c)
+        public void Register(IGridOccupant occupant)
         {
-            this.occ[c.Cell] = c.Uid;
+            if (occupant == null)
+            {
+                return;
+            }
+
+            this.occupants[occupant.Uid] = occupant;
+            this.occ[occupant.Cell] = occupant.Uid;
         }
 
         public void Remove(int uid)
         {
-            if (this.characters.TryGetValue(uid, out var c) && this.occ.TryGetValue(c.Cell, out var o) && o == uid)
+            if (this.occupants.TryGetValue(uid, out IGridOccupant occupant)
+                && this.occ.TryGetValue(occupant.Cell, out int occupiedUid)
+                && occupiedUid == uid)
             {
-                this.occ.Remove(c.Cell);
+                this.occ.Remove(occupant.Cell);
             }
+
+            this.occupants.Remove(uid);
         }
 
         public bool InBounds(CellCoord c)
@@ -53,7 +61,7 @@ namespace Tactics.Runtime.Domain.Grid
 
         public int Occupant(CellCoord c)
         {
-            return this.occ.TryGetValue(c, out var u) ? u : 0;
+            return this.occ.TryGetValue(c, out int uid) ? uid : 0;
         }
 
         public bool IsFree(CellCoord c)
@@ -63,12 +71,12 @@ namespace Tactics.Runtime.Domain.Grid
 
         public int MaxSteps(int uid)
         {
-            if (!this.characters.TryGetValue(uid, out var c) || !c.IsAlive || c.IsRootedNow)
+            if (!this.occupants.TryGetValue(uid, out IGridOccupant occupant) || !occupant.IsAlive || occupant.IsRootedNow)
             {
                 return 0;
             }
 
-            return CombatMath.Max(0, CombatMath.Min(c.Ap / this.moveCost, c.MoveRange - c.MovedThisTurn));
+            return CombatMath.Max(0, CombatMath.Min(occupant.Ap / this.moveCost, occupant.MoveRange - occupant.MovedThisTurn));
         }
 
         private Dictionary<CellCoord, int> Bfs(CellCoord s, int steps, out Dictionary<CellCoord, CellCoord> prev)
@@ -79,16 +87,16 @@ namespace Tactics.Runtime.Domain.Grid
             q.Enqueue(s);
             while (q.Count > 0)
             {
-                var cur = q.Dequeue();
+                CellCoord cur = q.Dequeue();
                 int d = dist[cur];
                 if (d >= steps)
                 {
                     continue;
                 }
 
-                foreach (var dir in Hex.Neighbors)
+                foreach (CellCoord dir in Hex.Neighbors)
                 {
-                    var n = cur + dir;
+                    CellCoord n = cur + dir;
                     if (!dist.ContainsKey(n) && this.IsFree(n))
                     {
                         dist[n] = d + 1;
@@ -103,7 +111,7 @@ namespace Tactics.Runtime.Domain.Grid
 
         public Dictionary<CellCoord, int> Reachable(int uid, int steps = -1)
         {
-            if (!this.characters.TryGetValue(uid, out var c))
+            if (!this.occupants.TryGetValue(uid, out IGridOccupant occupant))
             {
                 return new Dictionary<CellCoord, int>();
             }
@@ -113,36 +121,36 @@ namespace Tactics.Runtime.Domain.Grid
                 steps = this.MaxSteps(uid);
             }
 
-            return this.Bfs(c.Cell, steps, out _);
+            return this.Bfs(occupant.Cell, steps, out _);
         }
 
         public int PathLength(int uid, CellCoord t)
         {
-            if (!this.characters.TryGetValue(uid, out var c) || !this.IsFree(t))
+            if (!this.occupants.TryGetValue(uid, out IGridOccupant occupant) || !this.IsFree(t))
             {
                 return -1;
             }
 
-            var d = this.Bfs(c.Cell, this.MaxSteps(uid), out _);
-            return d.TryGetValue(t, out var v) ? v : -1;
+            Dictionary<CellCoord, int> d = this.Bfs(occupant.Cell, this.MaxSteps(uid), out _);
+            return d.TryGetValue(t, out int v) ? v : -1;
         }
 
         public List<CellCoord> PathCells(int uid, CellCoord t)
         {
             var path = new List<CellCoord>();
-            if (!this.characters.TryGetValue(uid, out _))
+            if (!this.occupants.TryGetValue(uid, out IGridOccupant occupant))
             {
                 return path;
             }
 
-            var d = this.Bfs(this.characters[uid].Cell, this.MaxSteps(uid), out var prev);
+            Dictionary<CellCoord, int> d = this.Bfs(occupant.Cell, this.MaxSteps(uid), out Dictionary<CellCoord, CellCoord> prev);
             if (!d.ContainsKey(t))
             {
                 return path;
             }
 
-            var k = t;
-            while (prev.TryGetValue(k, out var p))
+            CellCoord k = t;
+            while (prev.TryGetValue(k, out CellCoord p))
             {
                 path.Insert(0, k);
                 k = p;
@@ -153,35 +161,35 @@ namespace Tactics.Runtime.Domain.Grid
 
         public List<CellCoord> Relocate(int uid, CellCoord t)
         {
-            var path = this.PathCells(uid, t);
+            List<CellCoord> path = this.PathCells(uid, t);
             if (path.Count == 0)
             {
                 return path;
             }
 
-            var c = this.characters[uid];
-            this.occ.Remove(c.Cell);
-            c.SetCell(t);
+            IGridOccupant occupant = this.occupants[uid];
+            this.occ.Remove(occupant.Cell);
+            occupant.SetCell(t);
             this.occ[t] = uid;
             return path;
         }
 
         public bool Teleport(int uid, CellCoord t)
         {
-            if (!this.characters.TryGetValue(uid, out var c) || !this.IsFree(t))
+            if (!this.occupants.TryGetValue(uid, out IGridOccupant occupant) || !this.IsFree(t))
             {
                 return false;
             }
 
-            this.occ.Remove(c.Cell);
-            c.SetCell(t);
+            this.occ.Remove(occupant.Cell);
+            occupant.SetCell(t);
             this.occ[t] = uid;
             return true;
         }
 
         public bool LineOfSight(CellCoord a, CellCoord b)
         {
-            foreach (var p in Hex.Line(a, b))
+            foreach (CellCoord p in Hex.Line(a, b))
             {
                 if (p != a && p != b && this.IsRock(p))
                 {
@@ -192,9 +200,9 @@ namespace Tactics.Runtime.Domain.Grid
             return true;
         }
 
-        public string ReasonFrom(Character c, Ability sp, CellCoord from, CellCoord t)
+        public string ReasonFrom(IGridOccupant occupant, Ability sp, CellCoord from, CellCoord t)
         {
-            if (c == null || sp == null)
+            if (occupant == null || sp == null)
             {
                 return "No such action";
             }
@@ -214,19 +222,19 @@ namespace Tactics.Runtime.Domain.Grid
                 return "Out of range";
             }
 
-            int o = this.Occupant(t);
-            this.characters.TryGetValue(o, out var tc);
-            if (sp.Target == TargetKind.Enemy && (tc == null || !tc.IsAlive || tc.Side == c.Side))
+            int occupiedUid = this.Occupant(t);
+            this.occupants.TryGetValue(occupiedUid, out IGridOccupant target);
+            if (sp.Target == TargetKind.Enemy && (target == null || !target.IsAlive || target.Side == occupant.Side))
             {
                 return "Pick an enemy";
             }
 
-            if (sp.Target == TargetKind.Ally && (tc == null || !tc.IsAlive || tc.Side != c.Side))
+            if (sp.Target == TargetKind.Ally && (target == null || !target.IsAlive || target.Side != occupant.Side))
             {
                 return "Pick an ally";
             }
 
-            if (sp.Target == TargetKind.Cell && (this.IsRock(t) || (o > 0 && o != c.Uid)))
+            if (sp.Target == TargetKind.Cell && (this.IsRock(t) || (occupiedUid > 0 && occupiedUid != occupant.Uid)))
             {
                 return "Cell is blocked";
             }
@@ -239,9 +247,9 @@ namespace Tactics.Runtime.Domain.Grid
             return "";
         }
 
-        public void Cells(Character c, Ability sp, HashSet<CellCoord> range, HashSet<CellCoord> valid)
+        public void Cells(IGridOccupant occupant, Ability sp, HashSet<CellCoord> range, HashSet<CellCoord> valid)
         {
-            if (c == null || sp == null)
+            if (occupant == null || sp == null)
             {
                 return;
             }
@@ -250,9 +258,9 @@ namespace Tactics.Runtime.Domain.Grid
             {
                 if (sp.AreaRadius > 0)
                 {
-                    foreach (var p in Hex.MapCells(this.radius))
+                    foreach (CellCoord p in Hex.MapCells(this.radius))
                     {
-                        if (Hex.Distance(c.Cell, p) <= sp.AreaRadius)
+                        if (Hex.Distance(occupant.Cell, p) <= sp.AreaRadius)
                         {
                             range.Add(p);
                             valid.Add(p);
@@ -263,53 +271,53 @@ namespace Tactics.Runtime.Domain.Grid
                 return;
             }
 
-            foreach (var p in Hex.MapCells(this.radius))
+            foreach (CellCoord p in Hex.MapCells(this.radius))
             {
-                if (Hex.Distance(c.Cell, p) > sp.Range)
+                if (Hex.Distance(occupant.Cell, p) > sp.Range)
                 {
                     continue;
                 }
 
                 range.Add(p);
-                if (this.ReasonFrom(c, sp, c.Cell, p) == "")
+                if (this.ReasonFrom(occupant, sp, occupant.Cell, p) == "")
                 {
                     valid.Add(p);
                 }
             }
         }
 
-        public List<int> Affected(Character c, Ability sp, CellCoord t)
+        public List<int> Affected(IGridOccupant occupant, Ability sp, CellCoord t)
         {
-            if (c == null)
+            if (occupant == null)
             {
                 return new List<int>();
             }
 
-            return this.AffectedFrom(c, sp, c.Cell, t);
+            return this.AffectedFrom(occupant, sp, occupant.Cell, t);
         }
 
-        public List<int> AffectedFrom(Character c, Ability sp, CellCoord origin, CellCoord t)
+        public List<int> AffectedFrom(IGridOccupant occupant, Ability sp, CellCoord origin, CellCoord t)
         {
             var list = new List<int>();
-            if (c == null || sp == null)
+            if (occupant == null || sp == null)
             {
                 return list;
             }
 
             if (sp.AreaShape == AreaShape.Line)
             {
-                var line = Hex.Line(origin, t);
-                foreach (var o in this.characters.Values.OrderBy(o => o.Uid))
+                List<CellCoord> line = Hex.Line(origin, t);
+                foreach (IGridOccupant other in this.occupants.Values.OrderBy(o => o.Uid))
                 {
-                    if (!o.IsAlive || o.Cell == origin || !line.Contains(o.Cell))
+                    if (!other.IsAlive || other.Cell == origin || !line.Contains(other.Cell))
                     {
                         continue;
                     }
 
-                    bool isHostile = o.Side != c.Side;
+                    bool isHostile = other.Side != occupant.Side;
                     if ((sp.Affects == AffectsKind.Enemy && isHostile) || (sp.Affects == AffectsKind.Ally && !isHostile) || sp.Affects == AffectsKind.None)
                     {
-                        list.Add(o.Uid);
+                        list.Add(other.Uid);
                     }
                 }
 
@@ -318,18 +326,18 @@ namespace Tactics.Runtime.Domain.Grid
 
             if (sp.AreaRadius > 0)
             {
-                var center = sp.Target == TargetKind.Self ? origin : t;
-                foreach (var o in this.characters.Values.OrderBy(o => o.Uid))
+                CellCoord center = sp.Target == TargetKind.Self ? origin : t;
+                foreach (IGridOccupant other in this.occupants.Values.OrderBy(o => o.Uid))
                 {
-                    if (!o.IsAlive || Hex.Distance(o.Cell, center) > sp.AreaRadius)
+                    if (!other.IsAlive || Hex.Distance(other.Cell, center) > sp.AreaRadius)
                     {
                         continue;
                     }
 
-                    bool isHostile = o.Side != c.Side;
+                    bool isHostile = other.Side != occupant.Side;
                     if ((sp.Affects == AffectsKind.Enemy && isHostile) || (sp.Affects == AffectsKind.Ally && !isHostile))
                     {
-                        list.Add(o.Uid);
+                        list.Add(other.Uid);
                     }
                 }
 
@@ -338,7 +346,7 @@ namespace Tactics.Runtime.Domain.Grid
 
             if (sp.Target == TargetKind.Self)
             {
-                list.Add(c.Uid);
+                list.Add(occupant.Uid);
                 return list;
             }
 
@@ -349,10 +357,10 @@ namespace Tactics.Runtime.Domain.Grid
             }
 
             list.Add(first);
-            var tgt = this.characters[first];
+            IGridOccupant tgt = this.occupants[first];
             if (sp.Projectiles > 1)
             {
-                var others = this.characters.Values
+                List<int> others = this.occupants.Values
                     .Where(o => o.IsAlive && o.Uid != first && o.Side == tgt.Side && Hex.Distance(o.Cell, tgt.Cell) <= 3)
                     .OrderBy(o => Hex.Distance(o.Cell, tgt.Cell)).Select(o => o.Uid).ToList();
                 for (int n = 0; n < sp.Projectiles - 1; n++)
