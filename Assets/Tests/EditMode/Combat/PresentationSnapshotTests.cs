@@ -32,7 +32,7 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenCatalogEncounters_WhenPickerIdsAreListed_ThenOnlyThePlayableEncounterIsIncluded()
+        public void GivenCatalogEncounters_WhenPickerIdsAreListed_ThenTheStubAndAuthoredSkirmishesAreIncluded()
         {
             // Given
             var catalog = new GameCatalog();
@@ -47,7 +47,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             CollectionAssert.AreEqual(
-                new[] { "buildcraft_ambush" },
+                new[] { "buildcraft_ambush", "ridge_watch", "stone_ford", "caster_hollow" },
                 ids);
             Assert.AreEqual("buildcraft_ambush: Buildcraft Ambush", EncounterPickerCatalog.ButtonLabel(CatalogFind.Encounter(catalog, "buildcraft_ambush")));
         }
