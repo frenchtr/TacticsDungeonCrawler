@@ -150,8 +150,13 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
             foreach (var c in this.Characters.Values.OrderBy(c => c.Uid))
             {
-                this.Grid.Register(c);
                 this.Turns.Register(c);
+                if (!c.IsAlive)
+                {
+                    continue;
+                }
+
+                this.Grid.Register(c);
             }
         }
 
