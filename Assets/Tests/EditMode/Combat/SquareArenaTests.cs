@@ -77,6 +77,82 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
+        public void GivenPrototype_WhenCombatStarts_ThenGridIs20By20()
+        {
+            // Given
+            var world = new CombatTestWorld("prototype");
+
+            // When
+            CombatBoardSnapshot board = world.Session.Board();
+
+            // Then
+            Assert.AreEqual(20, world.Session.Encounter.Width);
+            Assert.AreEqual(20, world.Session.Encounter.Height);
+            Assert.AreEqual(20, board.Width);
+            Assert.AreEqual(20, board.Height);
+        }
+
+        [Test]
+        public void GivenPrototype_WhenCombatStarts_ThenCurrentCastOccupiesValidFreeCells()
+        {
+            // Given
+            var world = new CombatTestWorld("prototype");
+
+            // When
+            IReadOnlyList<int> present = world.Session.PresentUids;
+
+            // Then
+            Assert.AreEqual("brakka_s4", world.PartyMember("brakka_s4").TemplateId);
+            Assert.AreEqual("iona_s4", world.PartyMember("iona_s4").TemplateId);
+            Assert.AreEqual("vex_s4", world.PartyMember("vex_s4").TemplateId);
+            Assert.AreEqual("orin_s4", world.PartyMember("orin_s4").TemplateId);
+            Assert.AreEqual("bruiser", world.Enemy("bruiser").TemplateId);
+            Assert.AreEqual(2, world.Enemies("skirmisher").Count);
+
+            var occupied = new HashSet<CellCoord>();
+            for (int i = 0; i < present.Count; i++)
+            {
+                CharacterSnapshot snapshot = world.Session.Snapshot(present[i]);
+                Assert.IsTrue(Square.InBounds(snapshot.Cell, 20, 20), snapshot.TemplateId + " is off the Grid.");
+                Assert.IsFalse(world.Grid.IsRock(snapshot.Cell), snapshot.TemplateId + " stands on a rock.");
+                Assert.IsTrue(occupied.Add(snapshot.Cell), snapshot.TemplateId + " shares a Cell.");
+            }
+        }
+
+        [Test]
+        public void GivenPrototype_WhenCombatStarts_ThenPartyIsLeftEnemiesAreRightAndRocksArePresent()
+        {
+            // Given
+            var world = new CombatTestWorld("prototype");
+
+            // When
+            CombatBoardSnapshot board = world.Session.Board();
+
+            // Then
+            int partyRightmost = int.MinValue;
+            int enemyLeftmost = int.MaxValue;
+            IReadOnlyList<int> present = world.Session.PresentUids;
+            for (int i = 0; i < present.Count; i++)
+            {
+                CharacterSnapshot snapshot = world.Session.Snapshot(present[i]);
+                if (snapshot.Side == "party")
+                {
+                    partyRightmost = snapshot.Cell.x > partyRightmost ? snapshot.Cell.x : partyRightmost;
+                }
+                else if (snapshot.Side == "enemy")
+                {
+                    enemyLeftmost = snapshot.Cell.x < enemyLeftmost ? snapshot.Cell.x : enemyLeftmost;
+                }
+            }
+
+            Assert.Less(partyRightmost, enemyLeftmost);
+            Assert.GreaterOrEqual(board.Rocks.Count, 3);
+            Assert.IsTrue(world.Grid.IsRock(new CellCoord(9, 9)));
+            Assert.IsTrue(world.Grid.IsRock(new CellCoord(10, 8)));
+            Assert.IsTrue(world.Grid.IsRock(new CellCoord(10, 11)));
+        }
+
+        [Test]
         public void GivenCharacterWithMovementRemaining_WhenNeighboringDiagonalIsFree_ThenStepCostsOneMovement()
         {
             // Given
