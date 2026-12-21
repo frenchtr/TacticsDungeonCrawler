@@ -30,7 +30,7 @@ namespace Tactics.Runtime.Domain.Catalog
         public IAbilityTemplate DefendAbility { get; }
 
         public GameCatalog()
-            : this(BuildSliceTemplates())
+            : this(BuildCatalogTemplates())
         {
         }
 
@@ -126,7 +126,7 @@ namespace Tactics.Runtime.Domain.Catalog
             return new ColorRgba(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
         }
 
-        private static CatalogTemplateSet BuildSliceTemplates()
+        private static CatalogTemplateSet BuildCatalogTemplates()
         {
             List<IConditionTemplate> conditions = BuildConditions();
             Dictionary<string, IConditionTemplate> statusById = Index(conditions, template => template.Id);
@@ -240,14 +240,6 @@ namespace Tactics.Runtime.Domain.Catalog
         {
             return new List<IEncounterTemplate>
             {
-                Encounter(
-                    "buildcraft_ambush",
-                    "Buildcraft Ambush",
-                    16,
-                    16,
-                    new[] { V(7, 7), V(8, 6), V(8, 9) },
-                    new[] { S(characters, "brakka_s4", 2, 6), S(characters, "iona_s4", 2, 8), S(characters, "vex_s4", 3, 5), S(characters, "orin_s4", 3, 9) },
-                    new[] { S(characters, "bruiser", 12, 7), S(characters, "skirmisher", 13, 5), S(characters, "skirmisher", 13, 9) }),
                 Encounter(
                     "ridge_watch",
                     "Ridge Watch",
@@ -870,10 +862,6 @@ namespace Tactics.Runtime.Domain.Catalog
         {
             return new List<ICharacterTemplate>
             {
-                PartyMember("brakka_s4", "Brakka", "Warrior", "Tank / Damage", Hex("4A7BD0"), 6, 7, 2, 2, 4, 3, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
-                PartyMember("iona_s4", "Iona", "Cleric", "Healer / Support", Hex("E8C55A"), 6, 5, 2, 1, 4, 2, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
-                PartyMember("vex_s4", "Vex", "Rogue", "Damage / Controller", Hex("4FB477"), 7, 4, 7, 0, 5, 7, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
-                PartyMember("orin_s4", "Orin", "Mage", "Damage / Controller", Hex("9B6BE0"), 7, 3, 3, 0, 4, 4, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
                 PartyMember("rowan", "Rowan", "Warrior", "Tank / Frontline", Hex("3D6FBF"), 6, 7, 3, 2, 4, 3, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
                 PartyMember("sera", "Sera", "Cleric", "Healer / Support", Hex("E0B84A"), 6, 6, 3, 1, 4, 3, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
                 PartyMember("nyx", "Nyx", "Rogue", "Damage / Control", Hex("3FA36A"), 6, 4, 6, 0, 5, 6, 1, null, null, null, Array.Empty<IAbilityLoadout>()),

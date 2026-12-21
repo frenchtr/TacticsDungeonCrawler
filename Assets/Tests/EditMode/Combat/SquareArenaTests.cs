@@ -12,10 +12,10 @@ namespace Tactics.Tests.EditMode.Combat
     public class SquareArenaTests
     {
         [Test]
-        public void GivenBuildcraftAmbush_WhenCombatStarts_ThenGridIs16By16AndCastOccupiesValidCells()
+        public void GivenRidgeWatch_WhenCombatStarts_ThenGridIs16By16AndCastOccupiesValidCells()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
+            var world = new CombatTestWorld("ridge_watch");
 
             // When
             CombatBoardSnapshot board = world.Session.Board();
@@ -25,10 +25,10 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(16, world.Session.Encounter.Height);
             Assert.AreEqual(16, board.Width);
             Assert.AreEqual(16, board.Height);
-            Assert.AreEqual("brakka_s4", world.PartyMember("brakka_s4").TemplateId);
-            Assert.AreEqual("iona_s4", world.PartyMember("iona_s4").TemplateId);
-            Assert.AreEqual("vex_s4", world.PartyMember("vex_s4").TemplateId);
-            Assert.AreEqual("orin_s4", world.PartyMember("orin_s4").TemplateId);
+            Assert.AreEqual("rowan", world.PartyMember("rowan").TemplateId);
+            Assert.AreEqual("sera", world.PartyMember("sera").TemplateId);
+            Assert.AreEqual("nyx", world.PartyMember("nyx").TemplateId);
+            Assert.AreEqual("alden", world.PartyMember("alden").TemplateId);
             Assert.AreEqual("bruiser", world.Enemy("bruiser").TemplateId);
             Assert.AreEqual(2, world.Enemies("skirmisher").Count);
 
@@ -44,10 +44,10 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenBuildcraftAmbush_WhenCombatStarts_ThenPartyIsLeftEnemiesAreRightAndRocksArePresent()
+        public void GivenRidgeWatch_WhenCombatStarts_ThenPartyIsLeftEnemiesAreRightAndRocksArePresent()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
+            var world = new CombatTestWorld("ridge_watch");
 
             // When
             CombatBoardSnapshot board = world.Session.Board();
@@ -71,17 +71,17 @@ namespace Tactics.Tests.EditMode.Combat
 
             Assert.Less(partyRightmost, enemyLeftmost);
             Assert.GreaterOrEqual(board.Rocks.Count, 3);
-            Assert.IsTrue(world.Grid.IsRock(new CellCoord(7, 7)));
-            Assert.IsTrue(world.Grid.IsRock(new CellCoord(8, 6)));
-            Assert.IsTrue(world.Grid.IsRock(new CellCoord(8, 9)));
+            Assert.IsTrue(world.Grid.IsRock(new CellCoord(6, 7)));
+            Assert.IsTrue(world.Grid.IsRock(new CellCoord(7, 8)));
+            Assert.IsTrue(world.Grid.IsRock(new CellCoord(9, 6)));
         }
 
         [Test]
         public void GivenCharacterWithMovementRemaining_WhenNeighboringDiagonalIsFree_ThenStepCostsOneMovement()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            Character warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            Character warrior = world.PartyMember("rowan");
             this.ClearCastFrom(world, warrior);
             world.Place(warrior, new CellCoord(4, 4));
             world.Ready(warrior);
@@ -101,8 +101,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenBothOrthogonalCellsBlocked_WhenSteppingDiagonallyThroughTheCorner_ThenTheStepIsRejected()
         {
             // Given
-            var rockWorld = new CombatTestWorld("buildcraft_ambush");
-            Character rockWarrior = rockWorld.PartyMember("brakka_s4");
+            var rockWorld = new CombatTestWorld("ridge_watch");
+            Character rockWarrior = rockWorld.PartyMember("rowan");
             this.ClearCastFrom(rockWorld, rockWarrior);
             rockWorld.Place(rockWarrior, new CellCoord(5, 5));
             rockWorld.Ready(rockWarrior);
@@ -110,10 +110,10 @@ namespace Tactics.Tests.EditMode.Combat
             rockWorld.Grid.AddRock(new CellCoord(6, 5));
             rockWorld.Grid.AddRock(new CellCoord(5, 6));
 
-            var occupiedWorld = new CombatTestWorld("buildcraft_ambush");
-            Character occupiedWarrior = occupiedWorld.PartyMember("brakka_s4");
-            Character cleric = occupiedWorld.PartyMember("iona_s4");
-            Character rogue = occupiedWorld.PartyMember("vex_s4");
+            var occupiedWorld = new CombatTestWorld("ridge_watch");
+            Character occupiedWarrior = occupiedWorld.PartyMember("rowan");
+            Character cleric = occupiedWorld.PartyMember("sera");
+            Character rogue = occupiedWorld.PartyMember("nyx");
             this.ClearCastFrom(occupiedWorld, occupiedWarrior, cleric, rogue);
             occupiedWorld.Place(occupiedWarrior, new CellCoord(5, 5));
             occupiedWorld.Place(cleric, new CellCoord(6, 5));
@@ -121,8 +121,8 @@ namespace Tactics.Tests.EditMode.Combat
             occupiedWorld.Ready(occupiedWarrior);
             occupiedWarrior.MovedThisTurn = occupiedWarrior.MoveRange - 1;
 
-            var edgeWorld = new CombatTestWorld("buildcraft_ambush");
-            Character edgeWarrior = edgeWorld.PartyMember("brakka_s4");
+            var edgeWorld = new CombatTestWorld("ridge_watch");
+            Character edgeWarrior = edgeWorld.PartyMember("rowan");
             this.ClearCastFrom(edgeWorld, edgeWarrior);
             edgeWorld.Place(edgeWarrior, new CellCoord(0, 0));
             edgeWorld.Ready(edgeWarrior);
@@ -146,8 +146,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenOnlyOneOrthogonalCellBlocked_WhenSteppingDiagonallyPastTheCorner_ThenTheStepIsAllowed()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            Character warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            Character warrior = world.PartyMember("rowan");
             this.ClearCastFrom(world, warrior);
             world.Place(warrior, new CellCoord(5, 5));
             world.Ready(warrior);
@@ -166,8 +166,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenAbilityWithRangeOrArea_WhenPlayerPreviewsATarget_ThenCellsFollowChebyshevDistance()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            Character mage = world.PartyMember("orin_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            Character mage = world.PartyMember("alden");
             this.ClearCastFrom(world, mage);
             world.Place(mage, new CellCoord(4, 4));
             world.Ready(mage);
@@ -203,8 +203,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenRockBetweenAttackerAndTarget_WhenLineOfSightIsChecked_ThenTheSquareLineIsBlocked()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            Character mage = world.PartyMember("orin_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            Character mage = world.PartyMember("alden");
             Character bruiser = world.Enemy("bruiser");
             this.ClearCastFrom(world, mage, bruiser);
             world.Place(mage, new CellCoord(4, 4));
@@ -228,10 +228,10 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenOccupiedCharacterBetweenAttackerAndTarget_WhenLineOfSightIsChecked_ThenTheLineStaysOpen()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            Character mage = world.PartyMember("orin_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            Character mage = world.PartyMember("alden");
             Character bruiser = world.Enemy("bruiser");
-            Character blocker = world.PartyMember("brakka_s4");
+            Character blocker = world.PartyMember("rowan");
             this.ClearCastFrom(world, mage, bruiser, blocker);
             world.Place(mage, new CellCoord(4, 4));
             world.Place(blocker, new CellCoord(5, 4));

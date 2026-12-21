@@ -175,8 +175,8 @@ namespace Tactics.Tests.EditMode.Abilities
         public void GivenAdjacentEnemy_WhenInnateAttackHits_ThenEffectResolverUsesTheRuntimeAbility()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var warrior = world.PartyMember("rowan");
             var bruiser = world.Enemy("bruiser");
             world.Place(warrior, new CellCoord(0, 0));
             world.Place(bruiser, new CellCoord(1, 0));
@@ -202,12 +202,12 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
 
             // When
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout);
-            var warrior = world.PartyMember("brakka_s4");
-            var mage = world.PartyMember("orin_s4");
+            var world = new CombatTestWorld("ridge_watch", catalog, loadout);
+            var warrior = world.PartyMember("rowan");
+            var mage = world.PartyMember("alden");
 
             // Then
             Assert.AreEqual("attack", warrior.Abilities[0].TemplateId);
@@ -215,7 +215,7 @@ namespace Tactics.Tests.EditMode.Abilities
             Assert.AreEqual(1, warrior.Abilities[0].Range);
             Assert.AreEqual(2, mage.Abilities[0].Range);
             Assert.Greater(world.AbilityIndex(warrior, "s2_challenge"), 1);
-            Assert.Greater(loadout.LoadoutAbilities(CatalogFind.Character(catalog, "brakka_s4")).Count, 2);
+            Assert.Greater(loadout.LoadoutAbilities(CatalogFind.Character(catalog, "rowan")).Count, 2);
         }
 
         [Test]

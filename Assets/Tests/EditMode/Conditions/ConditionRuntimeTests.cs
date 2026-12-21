@@ -159,7 +159,7 @@ namespace Tactics.Tests.EditMode.Conditions
             var recorder = new RecordingEffect();
             burn.BindTickEffects(new IEffect[] { recorder });
             character.AddCondition(burn);
-            var encounter = CatalogFind.Encounter(catalog, "buildcraft_ambush");
+            var encounter = CatalogFind.Encounter(catalog, "ridge_watch");
             var resolver = new EffectResolver(encounter, catalog, new CombatRandom((min, max) => min));
             var turns = new TurnFlow(encounter, new Dictionary<int, Character>());
 
@@ -182,7 +182,7 @@ namespace Tactics.Tests.EditMode.Conditions
             Character character = CreateCharacter(catalog, 4);
             IConditionTemplate shield = CatalogFind.Condition(catalog, "shield");
             var recorder = new RecordingEffect();
-            var resolver = new EffectResolver(CatalogFind.Encounter(catalog, "buildcraft_ambush"), catalog, new CombatRandom((min, max) => min));
+            var resolver = new EffectResolver(CatalogFind.Encounter(catalog, "ridge_watch"), catalog, new CombatRandom((min, max) => min));
             var runtime = new ConditionRuntime();
 
             // When
@@ -202,7 +202,7 @@ namespace Tactics.Tests.EditMode.Conditions
         {
             // Given
             var catalog = new GameCatalog();
-            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "buildcraft_ambush"));
+            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "ridge_watch"));
             int hpBefore = bruiser.Health;
             bruiser.AddCondition(CatalogFind.Condition(catalog, "burn"), 2, 0, 1);
 
@@ -221,7 +221,7 @@ namespace Tactics.Tests.EditMode.Conditions
         {
             // Given
             var catalog = new GameCatalog();
-            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "buildcraft_ambush"));
+            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "ridge_watch"));
             bruiser.AddCondition(CatalogFind.Condition(catalog, "stun"), 1, 0, 2);
             bruiser.AddCondition(CatalogFind.Condition(catalog, "root"), 1, 0, 2);
 
@@ -240,7 +240,7 @@ namespace Tactics.Tests.EditMode.Conditions
         {
             // Given
             var catalog = new GameCatalog();
-            Character rogue = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "buildcraft_ambush"));
+            Character rogue = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "ridge_watch"));
             rogue.AddCondition(CatalogFind.Condition(catalog, "hide"), 2, 0, rogue.Uid);
 
             // When
@@ -258,7 +258,7 @@ namespace Tactics.Tests.EditMode.Conditions
         {
             // Given
             var catalog = new GameCatalog();
-            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "buildcraft_ambush"));
+            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "ridge_watch"));
             int hpBefore = bruiser.Health;
             bruiser.AddCondition(CatalogFind.Condition(catalog, "burn"), 2, 0, 1);
 
@@ -278,7 +278,7 @@ namespace Tactics.Tests.EditMode.Conditions
         {
             // Given
             var catalog = new GameCatalog();
-            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "buildcraft_ambush"));
+            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "ridge_watch"));
             int hpBefore = bruiser.Health;
             bruiser.AddCondition(CatalogFind.Condition(catalog, "bleed"), 3, 0, 1);
             bruiser.AddCondition(CatalogFind.Condition(catalog, "bleed"), 3, 0, 1);
@@ -296,7 +296,7 @@ namespace Tactics.Tests.EditMode.Conditions
         {
             // Given
             var catalog = new GameCatalog();
-            IEncounterTemplate encounter = CatalogFind.Encounter(catalog, "buildcraft_ambush");
+            IEncounterTemplate encounter = CatalogFind.Encounter(catalog, "ridge_watch");
             Character bruiser = CreateEnemy(catalog, encounter);
             int hpBefore = bruiser.Health;
             bruiser.AddCondition(CatalogFind.Condition(catalog, "burn"), 2, 0, 1);
@@ -317,7 +317,7 @@ namespace Tactics.Tests.EditMode.Conditions
         private static Character CreateEnemy()
         {
             var catalog = new GameCatalog();
-            return CreateEnemy(catalog, CatalogFind.Encounter(catalog, "buildcraft_ambush"));
+            return CreateEnemy(catalog, CatalogFind.Encounter(catalog, "ridge_watch"));
         }
 
         private static Character CreateEnemy(GameCatalog catalog, IEncounterTemplate encounter)
@@ -340,7 +340,7 @@ namespace Tactics.Tests.EditMode.Conditions
                 "enemy",
                 new CellCoord(0, 0),
                 new CombatRules(),
-                CatalogFind.Encounter(catalog, "buildcraft_ambush"),
+                CatalogFind.Encounter(catalog, "ridge_watch"),
                 new CombatRandom((min, max) => min),
                 catalog);
             return template.Create(spawn);

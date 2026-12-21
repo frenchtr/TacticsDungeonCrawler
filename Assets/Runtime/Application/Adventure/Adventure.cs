@@ -20,8 +20,6 @@ namespace Tactics.Runtime.Application.Adventure
     /// </summary>
     public sealed class Adventure
     {
-        public const string StubEncounterId = "buildcraft_ambush";
-
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
         private readonly Quest quest = new Quest();

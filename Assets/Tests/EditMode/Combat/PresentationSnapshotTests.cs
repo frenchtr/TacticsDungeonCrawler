@@ -12,8 +12,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenSpawnedCharacter_WhenSnapshotIsRead_ThenLiveHealthAndTemplateMatch()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var warrior = world.PartyMember("rowan");
             warrior.SetHealth(7);
 
             // When
@@ -22,7 +22,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.IsNotNull(snapshot);
             Assert.AreEqual(warrior.Uid, snapshot.Uid);
-            Assert.AreEqual("brakka_s4", snapshot.TemplateId);
+            Assert.AreEqual("rowan", snapshot.TemplateId);
             Assert.AreEqual(7, snapshot.Health);
             Assert.AreEqual(warrior.MaxHealth, snapshot.MaxHealth);
             Assert.AreEqual(warrior.Cell, snapshot.Cell);
@@ -32,7 +32,7 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenCatalogEncounters_WhenPickerIdsAreListed_ThenTheStubAndAuthoredSkirmishesAreIncluded()
+        public void GivenCatalogEncounters_WhenPickerIdsAreListed_ThenOnlyThePlayableEncounterIsIncluded()
         {
             // Given
             var catalog = new GameCatalog();
@@ -47,9 +47,9 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             CollectionAssert.AreEqual(
-                new[] { "buildcraft_ambush", "ridge_watch", "stone_ford", "caster_hollow" },
+                new[] { "ridge_watch", "stone_ford", "caster_hollow" },
                 ids);
-            Assert.AreEqual("buildcraft_ambush: Buildcraft Ambush", EncounterPickerCatalog.ButtonLabel(CatalogFind.Encounter(catalog, "buildcraft_ambush")));
+            Assert.AreEqual("ridge_watch: Ridge Watch", EncounterPickerCatalog.ButtonLabel(CatalogFind.Encounter(catalog, "ridge_watch")));
         }
     }
 }

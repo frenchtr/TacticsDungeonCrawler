@@ -52,84 +52,6 @@ namespace Tactics.Runtime.Domain.Party
             this.PartyMembers = partyMembers ?? Array.Empty<ICharacterTemplate>();
         }
 
-        public static Party CreateSandbox(GameCatalog catalog)
-        {
-            var loadout = new Party(catalog, ResolvePlaceholderPartyMembers(catalog));
-            loadout.FillCatalogOrbPools();
-            IReadOnlyList<ICharacterTemplate> partyMembers = loadout.PartyMembers;
-            for (int i = 0; i < partyMembers.Count; i++)
-            {
-                loadout.EnsureCharacter(partyMembers[i]);
-            }
-
-            ICharacterTemplate brakka = CatalogFind.Character(catalog, "brakka_s4");
-            ICharacterTemplate iona = CatalogFind.Character(catalog, "iona_s4");
-            ICharacterTemplate vex = CatalogFind.Character(catalog, "vex_s4");
-            ICharacterTemplate orin = CatalogFind.Character(catalog, "orin_s4");
-
-            loadout.TryEquipAbilityOrb(brakka, CatalogFind.Item(catalog, "orb_heavy_strike"));
-            loadout.TryEquipAbilityOrb(brakka, CatalogFind.Item(catalog, "orb_challenge"));
-            loadout.TryLinkSupport(brakka, CatalogFind.Item(catalog, "orb_heavy_strike"), CatalogFind.Item(catalog, "support_increased_damage"));
-            loadout.TryEquipAbilityOrb(iona, CatalogFind.Item(catalog, "orb_healing_light"));
-            loadout.TryEquipAbilityOrb(iona, CatalogFind.Item(catalog, "orb_ward"));
-            loadout.TryLinkSupport(iona, CatalogFind.Item(catalog, "orb_healing_light"), CatalogFind.Item(catalog, "support_extended_range"));
-            loadout.TryEquipAbilityOrb(vex, CatalogFind.Item(catalog, "orb_shadowstep"));
-            loadout.TryEquipAbilityOrb(vex, CatalogFind.Item(catalog, "orb_hamstring"));
-            loadout.TryEquipAbilityOrb(orin, CatalogFind.Item(catalog, "orb_fireball"));
-            loadout.TryEquipAbilityOrb(orin, CatalogFind.Item(catalog, "orb_frost_nova"));
-            loadout.TryLinkSupport(orin, CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_area"));
-            loadout.TryLinkSupport(orin, CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_burning"));
-            loadout.TryLinkSupport(orin, CatalogFind.Item(catalog, "orb_frost_nova"), CatalogFind.Item(catalog, "support_reduced_cost"));
-
-            loadout.AddEquipment(CatalogFind.Item(catalog, "iron_sword"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "chain_vest"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "iron_ring"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "blessed_mace"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "silk_robe"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "silk_robe"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "pendant_mercy"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "viper_fang"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "leather_coat"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "emberwood_staff"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "serrated_blade"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "bulwark_plate"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "executioner_axe"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "oak_bow"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "war_hammer"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "scout_cloak"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "luck_charm"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "health_potion"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "health_potion"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_vitality"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_precision"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_retaliation"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_bulwark"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_momentum"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_executioner"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_opportunist"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_renewal"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_focus"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_ironhide"));
-
-            loadout.TryEquip(brakka, CatalogFind.Item(catalog, "iron_sword"));
-            loadout.TryEquip(brakka, CatalogFind.Item(catalog, "chain_vest"));
-            loadout.TryEquip(brakka, CatalogFind.Item(catalog, "iron_ring"));
-            loadout.TryEquipPassiveOrb(brakka, CatalogFind.Item(catalog, "passive_vitality"));
-            loadout.TryEquipPassiveOrb(brakka, CatalogFind.Item(catalog, "passive_bulwark"));
-            loadout.TryEquip(iona, CatalogFind.Item(catalog, "blessed_mace"));
-            loadout.TryEquip(iona, CatalogFind.Item(catalog, "silk_robe"));
-            loadout.TryEquip(iona, CatalogFind.Item(catalog, "pendant_mercy"));
-            loadout.TryEquipPassiveOrb(iona, CatalogFind.Item(catalog, "passive_renewal"));
-            loadout.TryEquip(vex, CatalogFind.Item(catalog, "viper_fang"));
-            loadout.TryEquip(vex, CatalogFind.Item(catalog, "leather_coat"));
-            loadout.TryEquipPassiveOrb(vex, CatalogFind.Item(catalog, "passive_precision"));
-            loadout.TryEquip(orin, CatalogFind.Item(catalog, "emberwood_staff"));
-            loadout.TryEquip(orin, CatalogFind.Item(catalog, "silk_robe"));
-            loadout.TryEquipPassiveOrb(orin, CatalogFind.Item(catalog, "passive_focus"));
-            loadout.TryPlaceActionBarItem(CatalogFind.Item(catalog, "health_potion"));
-            return loadout;
-        }
-
         /// <summary>
         /// New-game Party: four rebuilt Characters with empty Loadouts.
         /// Prepare moves chosen Stash Items into the Inventory.
@@ -687,39 +609,6 @@ namespace Tactics.Runtime.Domain.Party
                 CatalogFind.Character(catalog, "nyx"),
                 CatalogFind.Character(catalog, "alden")
             };
-        }
-
-        private static IReadOnlyList<ICharacterTemplate> ResolvePlaceholderPartyMembers(GameCatalog catalog)
-        {
-            return new ICharacterTemplate[]
-            {
-                CatalogFind.Character(catalog, "brakka_s4"),
-                CatalogFind.Character(catalog, "iona_s4"),
-                CatalogFind.Character(catalog, "vex_s4"),
-                CatalogFind.Character(catalog, "orin_s4")
-            };
-        }
-
-        private void FillCatalogOrbPools()
-        {
-            PartyOrbLoadout catalogPools = PartyOrbLoadout.CreateWithPools(this.catalog);
-            this.orbs.ReplacePools(catalogPools.AbilityOrbPool, catalogPools.SupportOrbPool);
-            for (int i = 0; i < this.orbs.AbilityOrbPool.Count; i++)
-            {
-                this.Inventory.Add(this.orbs.AbilityOrbPool[i]);
-            }
-
-            for (int i = 0; i < this.orbs.SupportOrbPool.Count; i++)
-            {
-                this.Inventory.Add(this.orbs.SupportOrbPool[i]);
-            }
-
-            this.RebuildAvailablePools();
-        }
-
-        private void AddEquipment(IItemTemplate item)
-        {
-            this.AddItem(item);
         }
 
         private void AddItem(IItemTemplate item)

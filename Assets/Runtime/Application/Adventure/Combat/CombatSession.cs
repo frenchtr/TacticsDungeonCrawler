@@ -84,7 +84,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.Encounter = encounter;
             this.Rules = rules ?? new CombatRules();
             this.EnemyStepDelay = enemyStepDelay;
-            this.Party = partyLoadout ?? Party.CreateSandbox(this.Catalog);
+            this.Party = partyLoadout ?? Party.CreateStartingParty(this.Catalog);
         }
 
         public void Build()
