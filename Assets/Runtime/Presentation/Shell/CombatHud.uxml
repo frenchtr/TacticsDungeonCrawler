@@ -246,6 +246,7 @@
                 <ui:VisualElement name="rewards-icons" class="rewards-icons" />
                 <ui:Label name="rewards-body" class="result-body" picking-mode="Ignore" />
                 <ui:Button name="rewards-inspect" class="play-again" text="Inspect &amp; equip" />
+                <ui:Button name="rewards-continue" class="play-again" text="Continue" style="display: none;" />
                 <ui:Button name="rewards-title-btn" class="play-again" text="Title" />
             </ui:VisualElement>
         </ui:VisualElement>

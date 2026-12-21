@@ -125,6 +125,11 @@ namespace Tactics.Runtime.Application.Session
             this.Adventure.CompleteCombatEncounter(victory);
         }
 
+        public void ContinueAfterOutfit()
+        {
+            this.Adventure.ContinueAfterOutfit();
+        }
+
         public void ReturnToTown()
         {
             if (this.Adventure.IsOver)

@@ -61,11 +61,17 @@ namespace Tactics.Runtime.Application.Adventure
 
         public bool IsOver { get; private set; }
 
+        public bool IsAwaitingOutfit { get; private set; }
+
+        public Reward LastEncounterReward { get; private set; }
+
         public Summary Summary { get; private set; }
 
         public event Action OutsetRequested;
 
         public event Action CampsiteRequested;
+
+        public event Action OutfitRequested;
 
         public event Action<CombatSession> CombatEncounterRequested;
 
@@ -103,7 +109,7 @@ namespace Tactics.Runtime.Application.Adventure
 
         public void CompleteCombatEncounter(bool victory)
         {
-            if (!this.IsStarted || this.IsOver)
+            if (!this.IsStarted || this.IsOver || this.IsAwaitingOutfit)
             {
                 throw new InvalidOperationException("Adventure has no Combat Encounter to complete.");
             }
@@ -116,9 +122,28 @@ namespace Tactics.Runtime.Application.Adventure
             }
 
             this.quest.RecordSkirmishVictory();
+            if (!this.quest.IsCompleted)
+            {
+                this.GrantEncounterReward();
+                this.BeginOutfitBeat();
+                return;
+            }
+
             this.stubQuest.CompleteAfterVictory();
             this.GrantVictoryRewards();
             this.EndWithSummary(false);
+        }
+
+        public void ContinueAfterOutfit()
+        {
+            if (!this.IsStarted || this.IsOver || !this.IsAwaitingOutfit)
+            {
+                throw new InvalidOperationException("The Adventure is not waiting to continue after Victory.");
+            }
+
+            this.IsAwaitingOutfit = false;
+            this.LastEncounterReward = null;
+            this.EnterOutset();
         }
 
         private void EnterOutset()
@@ -196,6 +221,25 @@ namespace Tactics.Runtime.Application.Adventure
             }
         }
 
+        private void GrantEncounterReward()
+        {
+            Reward encounterReward = Reward.Roll(this.catalog, true, this.random);
+            this.Party.Grant(encounterReward);
+            this.LastEncounterReward = encounterReward;
+        }
+
+        private void BeginOutfitBeat()
+        {
+            this.IsAwaitingOutfit = true;
+            this.IsAtOutset = false;
+            this.doors = Array.Empty<AdventureDoor>();
+            this.CurrentOutset = null;
+            this.CurrentEncounter = null;
+            this.CurrentCombat = null;
+            this.CurrentCampsite = null;
+            this.OutfitRequested?.Invoke();
+        }
+
         private void GrantVictoryRewards()
         {
             if (this.rewardsGranted)
@@ -229,6 +273,7 @@ namespace Tactics.Runtime.Application.Adventure
         private void EndWithSummary(bool isDefeat)
         {
             this.IsOver = true;
+            this.IsAwaitingOutfit = false;
             this.IsAtOutset = false;
             this.doors = Array.Empty<AdventureDoor>();
             this.CurrentOutset = null;

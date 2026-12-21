@@ -65,6 +65,8 @@ namespace Tactics.Runtime.Presentation
             this.hud.PauseTitleRequested += this.OnReturnToTitle;
             this.hud.SummaryTownRequested += this.OnSummaryReturnToTown;
             this.hud.CollectRewardsRequested += this.OnSummaryReturnToTown;
+            this.hud.RewardsInspectRequested += this.OnRewardsInspect;
+            this.hud.RewardsContinueRequested += this.OnOutfitContinue;
             this.hud.DoorChosen += this.OnDoorChosen;
             this.hud.OutsetTitleRequested += this.OnReturnToTitle;
             this.hud.CampsiteTitleRequested += this.OnReturnToTitle;
@@ -88,6 +90,8 @@ namespace Tactics.Runtime.Presentation
             this.hud.PauseTitleRequested -= this.OnReturnToTitle;
             this.hud.SummaryTownRequested -= this.OnSummaryReturnToTown;
             this.hud.CollectRewardsRequested -= this.OnSummaryReturnToTown;
+            this.hud.RewardsInspectRequested -= this.OnRewardsInspect;
+            this.hud.RewardsContinueRequested -= this.OnOutfitContinue;
             this.hud.DoorChosen -= this.OnDoorChosen;
             this.hud.OutsetTitleRequested -= this.OnReturnToTitle;
             this.hud.CampsiteTitleRequested -= this.OnReturnToTitle;
@@ -138,6 +142,7 @@ namespace Tactics.Runtime.Presentation
             this.boundAdventure = this.game.Adventure;
             this.boundAdventure.OutsetRequested += this.ShowOutset;
             this.boundAdventure.CampsiteRequested += this.ShowCampsite;
+            this.boundAdventure.OutfitRequested += this.ShowOutfit;
             this.boundAdventure.CombatEncounterRequested += this.StartCombatEncounter;
         }
 
@@ -150,6 +155,7 @@ namespace Tactics.Runtime.Presentation
 
             this.boundAdventure.OutsetRequested -= this.ShowOutset;
             this.boundAdventure.CampsiteRequested -= this.ShowCampsite;
+            this.boundAdventure.OutfitRequested -= this.ShowOutfit;
             this.boundAdventure.CombatEncounterRequested -= this.StartCombatEncounter;
             this.boundAdventure = null;
         }
@@ -185,6 +191,17 @@ namespace Tactics.Runtime.Presentation
             this.combatEncounter.TearDownFight();
             this.hud.HideAllShellScreens();
             this.hud.ShowOutset(this.game.Adventure.Doors, this.game.Adventure.Quest);
+        }
+
+        private void ShowOutfit()
+        {
+            this.combatEncounter.TearDownFight();
+            this.hud.HideAllShellScreens();
+            this.hud.ShowOutfitReward(
+                this.game.Adventure.LastEncounterReward,
+                this.catalog,
+                this.game,
+                this.game.Party);
         }
 
         private void ShowCampsite()
@@ -232,7 +249,23 @@ namespace Tactics.Runtime.Presentation
 
         private void OnEmbark()
         {
+            if (this.game != null && this.game.Adventure != null && this.game.Adventure.IsAwaitingOutfit)
+            {
+                this.game.ContinueAfterOutfit();
+                return;
+            }
+
             this.game.Embark();
+        }
+
+        private void OnRewardsInspect()
+        {
+            this.hud.ShowOutfitLoadout();
+        }
+
+        private void OnOutfitContinue()
+        {
+            this.game.ContinueAfterOutfit();
         }
 
         private void OnDoorChosen(int doorIndex)

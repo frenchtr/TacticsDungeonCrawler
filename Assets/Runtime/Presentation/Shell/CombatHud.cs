@@ -169,6 +169,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button pauseResume;
         private Button pauseTitle;
         private Button rewardsInspect;
+        private Button rewardsContinue;
         private Button rewardsTitle;
         private Label rewardsTitleLabel;
         private Label rewardsBody;
@@ -182,6 +183,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private bool wantsOutset;
         private bool wantsCampsite;
         private bool wantsPrepare;
+        private bool wantsOutfit;
         internal bool WantsParty => this.wantsParty;
         private bool wantsParty;
         private bool wantsPause;
@@ -216,6 +218,7 @@ namespace Tactics.Runtime.Presentation.Shell
         public System.Action PauseResumeRequested;
         public System.Action PauseTitleRequested;
         public System.Action RewardsInspectRequested;
+        public System.Action RewardsContinueRequested;
         public System.Action RewardsTitleRequested;
         internal CombatSession Session => this.session;
         internal Dictionary<int, CharacterView> Views => this.views;
@@ -391,7 +394,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (this.wantsRewards)
             {
-                this.ShowRewards(this.rewardsText);
+                this.ShowRewards(this.rewardsText, this.shownReward, this.shownRewardCatalog);
             }
 
             this.builtPartyMemberCount = -1;
@@ -485,6 +488,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.pauseResume = this.Root.Q<Button>("pause-resume");
             this.pauseTitle = this.Root.Q<Button>("pause-title");
             this.rewardsInspect = this.Root.Q<Button>("rewards-inspect");
+            this.rewardsContinue = this.Root.Q<Button>("rewards-continue");
             this.rewardsTitle = this.Root.Q<Button>("rewards-title-btn");
             this.rewardsTitleLabel = this.Root.Q<Label>("rewards-title");
             this.rewardsBody = this.Root.Q<Label>("rewards-body");
@@ -551,6 +555,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.BindEncounterPick(this.pauseResume, this.OnPauseResume);
             this.BindEncounterPick(this.pauseTitle, this.OnPauseTitle);
             this.BindEncounterPick(this.rewardsInspect, this.OnRewardsInspect);
+            this.BindEncounterPick(this.rewardsContinue, this.OnRewardsContinue);
             this.BindEncounterPick(this.rewardsTitle, this.OnRewardsTitle);
 
             if (this.logToggle != null)
@@ -752,6 +757,12 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.NotifyUiClicked();
             this.RewardsInspectRequested?.Invoke();
+        }
+
+        private void OnRewardsContinue()
+        {
+            this.NotifyUiClicked();
+            this.RewardsContinueRequested?.Invoke();
         }
 
         private void OnRewardsTitle()
@@ -1046,12 +1057,21 @@ namespace Tactics.Runtime.Presentation.Shell
 
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
+            if (this.prepareStartCombat != null)
+            {
+                this.prepareStartCombat.text = this.wantsOutfit ? "Continue" : "Embark";
+            }
         }
 
         public void HidePrepare()
         {
             this.wantsPrepare = false;
+            this.wantsOutfit = false;
             this.SetVisible(this.prepareScreen, false);
+            if (this.prepareStartCombat != null)
+            {
+                this.prepareStartCombat.text = "Embark";
+            }
         }
 
         public void SetRunParty(GameCatalog catalog, PartyModel loadout)
@@ -1091,7 +1111,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetPrepareChromeVisible();
             }
 
-            this.partyBuildView?.Show(catalog, loadout, this.wantsPrepare ? this.partyGame : null);
+            this.partyBuildView?.Show(catalog, loadout, this.wantsPrepare || this.wantsOutfit ? this.partyGame : null);
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
             this.RefreshPartyToggle();
@@ -1175,6 +1195,7 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.RebuildRewardIcons(reward, catalog);
+            this.SetOutfitRewardButtons();
         }
 
         private void RebuildRewardIcons(Reward reward, GameCatalog catalog)
@@ -1220,12 +1241,48 @@ namespace Tactics.Runtime.Presentation.Shell
             }
         }
 
+        public void ShowOutfitReward(Reward reward, GameCatalog catalog, GameSession game, PartyModel loadout)
+        {
+            this.wantsOutfit = true;
+            this.partyCatalog = catalog;
+            this.partyLoadout = loadout;
+            this.partyGame = game;
+            this.ShowRewards(
+                "The Encounter Reward is in the Inventory. You may change Loadout or use Consumables.",
+                reward,
+                catalog);
+        }
+
+        public void ShowOutfitLoadout()
+        {
+            if (!this.wantsOutfit)
+            {
+                return;
+            }
+
+            this.HideRewards();
+            this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.partyGame, true);
+        }
+
         public void HideRewards()
         {
             this.wantsRewards = false;
             if (this.rewardsOverlay != null)
             {
                 this.rewardsOverlay.RemoveFromClassList("visible");
+            }
+        }
+
+        private void SetOutfitRewardButtons()
+        {
+            if (this.rewardsContinue != null)
+            {
+                this.rewardsContinue.style.display = this.wantsOutfit ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            if (this.rewardsTitle != null)
+            {
+                this.rewardsTitle.style.display = this.wantsOutfit ? DisplayStyle.None : DisplayStyle.Flex;
             }
         }
 
@@ -1251,6 +1308,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.HidePause();
             this.HideRewards();
             this.HideResult();
+            this.wantsOutfit = false;
         }
 
         private void ShowShellRoot()
