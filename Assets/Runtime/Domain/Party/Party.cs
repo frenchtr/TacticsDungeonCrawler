@@ -179,6 +179,30 @@ namespace Tactics.Runtime.Domain.Party
             this.carriedHealth.Clear();
         }
 
+        /// <summary>
+        /// Rest restores full Health to Party members who are not Killed.
+        /// Killed Characters stay Killed.
+        /// </summary>
+        public void Rest()
+        {
+            for (int i = 0; i < this.PartyMembers.Count; i++)
+            {
+                ICharacterTemplate partyMember = this.PartyMembers[i];
+                if (partyMember == null)
+                {
+                    continue;
+                }
+
+                if (this.TryGetCarriedHealth(partyMember, out int carriedHealth) && carriedHealth <= 0)
+                {
+                    this.RecordCarriedHealth(partyMember, 0);
+                    continue;
+                }
+
+                this.RecordCarriedHealth(partyMember, this.Evaluate(partyMember).MaxHealth);
+            }
+        }
+
         public CharacterLoadout EnsureCharacter(ICharacterTemplate partyMember)
         {
             if (partyMember == null)

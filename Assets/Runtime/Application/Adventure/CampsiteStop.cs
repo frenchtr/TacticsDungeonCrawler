@@ -3,7 +3,7 @@ using Tactics.Runtime.Domain.Adventure;
 namespace Tactics.Runtime.Application.Adventure
 {
     /// <summary>
-    /// Adventure Stop for a Campsite. Rest is owned by later Adventure work.
+    /// Adventure Stop for a Campsite. Visiting is Rest.
     /// </summary>
     public sealed class CampsiteStop
     {

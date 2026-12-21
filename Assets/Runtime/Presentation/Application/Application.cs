@@ -4,6 +4,7 @@ using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Presentation.Combat;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Shell;
 using PresentationTown = Tactics.Runtime.Presentation.Town.Town;
@@ -69,6 +70,7 @@ namespace Tactics.Runtime.Presentation
             this.hud.RewardsContinueRequested += this.OnOutfitContinue;
             this.hud.DoorChosen += this.OnDoorChosen;
             this.hud.OutsetTitleRequested += this.OnReturnToTitle;
+            this.hud.CampsiteContinueRequested += this.OnCampsiteContinue;
             this.hud.CampsiteTitleRequested += this.OnReturnToTitle;
         }
 
@@ -94,6 +96,7 @@ namespace Tactics.Runtime.Presentation
             this.hud.RewardsContinueRequested -= this.OnOutfitContinue;
             this.hud.DoorChosen -= this.OnDoorChosen;
             this.hud.OutsetTitleRequested -= this.OnReturnToTitle;
+            this.hud.CampsiteContinueRequested -= this.OnCampsiteContinue;
             this.hud.CampsiteTitleRequested -= this.OnReturnToTitle;
         }
 
@@ -211,7 +214,36 @@ namespace Tactics.Runtime.Presentation
             string campsiteName = this.game.Adventure.CurrentCampsite != null && this.game.Adventure.CurrentCampsite.Campsite != null
                 ? this.game.Adventure.CurrentCampsite.Campsite.Name
                 : "Campsite";
-            this.hud.ShowCampsite(campsiteName, this.game.Adventure.Quest);
+            this.hud.ShowCampsite(campsiteName, this.game.Adventure.Quest, this.BuildCampsiteRestBody());
+        }
+
+        private string BuildCampsiteRestBody()
+        {
+            var body = "Rest restored full Health to Characters who are not Killed. Killed Characters stay Killed.";
+            PartyModel party = this.game.Party;
+            for (int i = 0; i < party.PartyMembers.Count; i++)
+            {
+                var partyMember = party.PartyMembers[i];
+                if (partyMember == null)
+                {
+                    continue;
+                }
+
+                var build = party.Evaluate(partyMember);
+                int health = party.TryGetCarriedHealth(partyMember, out int carriedHealth)
+                    ? carriedHealth
+                    : build.MaxHealth;
+                if (health <= 0)
+                {
+                    body += "\n" + build.DisplayName + " stays Killed.";
+                }
+                else
+                {
+                    body += "\n" + build.DisplayName + " is at full Health.";
+                }
+            }
+
+            return body;
         }
 
         private void StartCombatEncounter(CombatSession combat)
@@ -266,6 +298,11 @@ namespace Tactics.Runtime.Presentation
         private void OnOutfitContinue()
         {
             this.game.ContinueAfterOutfit();
+        }
+
+        private void OnCampsiteContinue()
+        {
+            this.game.ContinueAfterRest();
         }
 
         private void OnDoorChosen(int doorIndex)

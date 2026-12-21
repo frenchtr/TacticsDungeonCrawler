@@ -138,6 +138,17 @@ namespace Tactics.Runtime.Application.Adventure
             this.EndWithSummary(false);
         }
 
+        public void ContinueAfterRest()
+        {
+            if (!this.IsStarted || this.IsOver || this.CurrentCampsite == null)
+            {
+                throw new InvalidOperationException("The Adventure is not at a Campsite.");
+            }
+
+            this.CurrentCampsite = null;
+            this.EnterOutset();
+        }
+
         public void ContinueAfterOutfit()
         {
             if (!this.IsStarted || this.IsOver || !this.IsAwaitingOutfit)
@@ -293,6 +304,7 @@ namespace Tactics.Runtime.Application.Adventure
             }
 
             this.CurrentCampsite = new CampsiteStop(campsite);
+            this.Party.Rest();
             this.CampsiteRequested?.Invoke();
         }
 

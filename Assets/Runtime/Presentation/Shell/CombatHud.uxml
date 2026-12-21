@@ -226,7 +226,9 @@
             <ui:VisualElement class="title-stack">
                 <ui:Label class="title-name" text="Campsite" picking-mode="Ignore" />
                 <ui:Label name="campsite-name" class="town-copy" text="" picking-mode="Ignore" />
+                <ui:Label name="campsite-rest" class="town-copy" text="" picking-mode="Ignore" />
                 <ui:Label name="campsite-quest" class="quest-progress" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" />
+                <ui:Button name="campsite-continue" class="title-action" text="Continue" />
                 <ui:Button name="campsite-title" class="title-action" text="Return to Title" />
             </ui:VisualElement>
         </ui:VisualElement>

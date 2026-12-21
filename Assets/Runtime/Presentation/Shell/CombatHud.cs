@@ -149,9 +149,12 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button outsetDoor1;
         private Button outsetTitle;
         private Label outsetQuest;
+        private Button campsiteContinue;
         private Button campsiteTitle;
         private Label campsiteName;
+        private Label campsiteRest;
         private Label campsiteQuest;
+        private string shownCampsiteRest;
         private AdventureDoor[] shownDoors;
         private Quest shownQuest;
         private string shownCampsiteName;
@@ -206,6 +209,7 @@ namespace Tactics.Runtime.Presentation.Shell
         public System.Action TownTitleRequested;
         public System.Action SummaryTownRequested;
         public System.Action OutsetTitleRequested;
+        public System.Action CampsiteContinueRequested;
         public System.Action CampsiteTitleRequested;
         public System.Action<int> DoorChosen;
         public System.Action PartyTitleRequested;
@@ -375,7 +379,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (this.wantsCampsite)
             {
-                this.ShowCampsite(this.shownCampsiteName, this.shownQuest);
+                this.ShowCampsite(this.shownCampsiteName, this.shownQuest, this.shownCampsiteRest);
             }
 
             if (this.wantsPrepare)
@@ -472,8 +476,10 @@ namespace Tactics.Runtime.Presentation.Shell
             this.outsetDoor1 = this.Root.Q<Button>("outset-door-1");
             this.outsetTitle = this.Root.Q<Button>("outset-title");
             this.outsetQuest = this.Root.Q<Label>("outset-quest");
+            this.campsiteContinue = this.Root.Q<Button>("campsite-continue");
             this.campsiteTitle = this.Root.Q<Button>("campsite-title");
             this.campsiteName = this.Root.Q<Label>("campsite-name");
+            this.campsiteRest = this.Root.Q<Label>("campsite-rest");
             this.campsiteQuest = this.Root.Q<Label>("campsite-quest");
             this.hudParty = this.Root.Q<Button>("hud-party");
             this.prepareStartCombat = this.Root.Q<Button>("prepare-start-combat");
@@ -541,6 +547,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.BindEncounterPick(this.outsetDoor0, this.OnOutsetDoor0);
             this.BindEncounterPick(this.outsetDoor1, this.OnOutsetDoor1);
             this.BindEncounterPick(this.outsetTitle, this.OnOutsetTitle);
+            this.BindEncounterPick(this.campsiteContinue, this.OnCampsiteContinue);
             this.BindEncounterPick(this.campsiteTitle, this.OnCampsiteTitle);
             this.BindEncounterPick(this.hudParty, this.OnHudParty);
             this.BindEncounterPick(this.prepareStartCombat, this.OnBuildStartCombat);
@@ -673,6 +680,12 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.NotifyUiClicked();
             this.OutsetTitleRequested?.Invoke();
+        }
+
+        private void OnCampsiteContinue()
+        {
+            this.NotifyUiClicked();
+            this.CampsiteContinueRequested?.Invoke();
         }
 
         private void OnCampsiteTitle()
@@ -937,9 +950,10 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetVisible(this.outsetScreen, false);
         }
 
-        public void ShowCampsite(string campsiteName, Quest quest)
+        public void ShowCampsite(string campsiteName, Quest quest, string restBody)
         {
             this.shownCampsiteName = campsiteName ?? string.Empty;
+            this.shownCampsiteRest = restBody ?? string.Empty;
             this.shownQuest = quest;
             this.wantsCampsite = true;
             this.wantsOutset = false;
@@ -951,6 +965,11 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.campsiteName != null)
             {
                 this.campsiteName.text = this.shownCampsiteName;
+            }
+
+            if (this.campsiteRest != null)
+            {
+                this.campsiteRest.text = this.shownCampsiteRest;
             }
 
             ApplyQuestProgress(this.campsiteQuest, quest);

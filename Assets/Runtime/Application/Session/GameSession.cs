@@ -138,6 +138,11 @@ namespace Tactics.Runtime.Application.Session
             this.Adventure.ContinueAfterOutfit();
         }
 
+        public void ContinueAfterRest()
+        {
+            this.Adventure.ContinueAfterRest();
+        }
+
         public CompatibilityResult TryUseOutfitConsumable(ICharacterTemplate partyMember, IItemTemplate item)
         {
             return this.Adventure.TryUseOutfitConsumable(partyMember, item);
