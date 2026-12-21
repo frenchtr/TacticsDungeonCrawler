@@ -39,7 +39,7 @@ namespace Tactics.Tests.EditMode.Combat
                 0f,
                 catalog,
                 new CombatRandom((minInclusive, maxExclusive) => minInclusive),
-                partyLoadout);
+                partyLoadout ?? StartingPartyFixture.CreateOutfitted(catalog));
             this.Session.Build();
         }
 

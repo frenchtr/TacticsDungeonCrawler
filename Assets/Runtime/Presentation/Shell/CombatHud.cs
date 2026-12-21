@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Abilities;
@@ -10,6 +11,8 @@ using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Application.Adventure;
+using Tactics.Runtime.Application.Session;
+using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Combat.Hud;
@@ -91,6 +94,8 @@ namespace Tactics.Runtime.Presentation.Shell
         private VisualElement titleScreen;
         private VisualElement townScreen;
         private VisualElement summaryScreen;
+        private VisualElement outsetScreen;
+        private VisualElement campsiteScreen;
         private VisualElement prepareScreen;
         private VisualElement partyBuild;
         private VisualElement pauseOverlay;
@@ -140,6 +145,22 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button summaryTown;
         private Label summaryTitle;
         private Label summaryBody;
+        private Button outsetDoor0;
+        private Button outsetDoor1;
+        private Button outsetTitle;
+        private Label outsetQuest;
+        private Label combatQuest;
+        private Label prepareQuest;
+        private Label rewardsQuest;
+        private Button campsiteContinue;
+        private Button campsiteTitle;
+        private Label campsiteName;
+        private Label campsiteRest;
+        private Label campsiteQuest;
+        private string shownCampsiteRest;
+        private AdventureDoor[] shownDoors;
+        private Quest shownQuest;
+        private string shownCampsiteName;
         private Button hudParty;
         private Button prepareStartCombat;
         private Button prepareTitle;
@@ -154,6 +175,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button pauseResume;
         private Button pauseTitle;
         private Button rewardsInspect;
+        private Button rewardsContinue;
         private Button rewardsTitle;
         private Label rewardsTitleLabel;
         private Label rewardsBody;
@@ -164,7 +186,10 @@ namespace Tactics.Runtime.Presentation.Shell
         private bool wantsTitle;
         private bool wantsTown;
         private bool wantsSummary;
+        private bool wantsOutset;
+        private bool wantsCampsite;
         private bool wantsPrepare;
+        private bool wantsOutfit;
         internal bool WantsParty => this.wantsParty;
         private bool wantsParty;
         private bool wantsPause;
@@ -173,6 +198,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private bool continueEnabled;
         private GameCatalog partyCatalog;
         private PartyModel partyLoadout;
+        private GameSession partyGame;
         private string rewardsText;
         private GameCatalog workshopCatalog;
         private PartyOrbLoadout workshopLoadout;
@@ -185,6 +211,10 @@ namespace Tactics.Runtime.Presentation.Shell
         public System.Action TownPrepareRequested;
         public System.Action TownTitleRequested;
         public System.Action SummaryTownRequested;
+        public System.Action OutsetTitleRequested;
+        public System.Action CampsiteContinueRequested;
+        public System.Action CampsiteTitleRequested;
+        public System.Action<int> DoorChosen;
         public System.Action PartyTitleRequested;
         public System.Action PartyOrbsRequested;
         public System.Action PartyEncountersRequested;
@@ -195,6 +225,7 @@ namespace Tactics.Runtime.Presentation.Shell
         public System.Action PauseResumeRequested;
         public System.Action PauseTitleRequested;
         public System.Action RewardsInspectRequested;
+        public System.Action RewardsContinueRequested;
         public System.Action RewardsTitleRequested;
         internal CombatSession Session => this.session;
         internal Dictionary<int, CharacterView> Views => this.views;
@@ -344,9 +375,19 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.ShowSummary(this.shownSummary, this.partyCatalog);
             }
 
+            if (this.wantsOutset)
+            {
+                this.ShowOutset(this.shownDoors, this.shownQuest);
+            }
+
+            if (this.wantsCampsite)
+            {
+                this.ShowCampsite(this.shownCampsiteName, this.shownQuest, this.shownCampsiteRest);
+            }
+
             if (this.wantsPrepare)
             {
-                this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.wantsParty);
+                this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.partyGame, this.wantsParty);
             }
             else if (this.wantsParty)
             {
@@ -360,7 +401,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (this.wantsRewards)
             {
-                this.ShowRewards(this.rewardsText);
+                this.ShowRewards(this.rewardsText, this.shownReward, this.shownRewardCatalog);
             }
 
             this.builtPartyMemberCount = -1;
@@ -368,6 +409,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.lastLog = "";
             this.lastTimeline = "";
             this.plateByUid.Clear();
+            this.ApplyAdventureQuestProgress();
             this.Refresh();
         }
 
@@ -392,6 +434,8 @@ namespace Tactics.Runtime.Presentation.Shell
             this.titleScreen = this.Root.Q("title-screen");
             this.townScreen = this.Root.Q("town-screen");
             this.summaryScreen = this.Root.Q("summary-screen");
+            this.outsetScreen = this.Root.Q("outset-screen");
+            this.campsiteScreen = this.Root.Q("campsite-screen");
             this.prepareScreen = this.Root.Q("prepare-screen");
             this.partyBuild = this.Root.Q("party-build");
             this.pauseOverlay = this.Root.Q("pause-overlay");
@@ -432,6 +476,18 @@ namespace Tactics.Runtime.Presentation.Shell
             this.summaryTown = this.Root.Q<Button>("summary-town");
             this.summaryTitle = this.Root.Q<Label>("summary-title");
             this.summaryBody = this.Root.Q<Label>("summary-body");
+            this.outsetDoor0 = this.Root.Q<Button>("outset-door-0");
+            this.outsetDoor1 = this.Root.Q<Button>("outset-door-1");
+            this.outsetTitle = this.Root.Q<Button>("outset-title");
+            this.outsetQuest = this.Root.Q<Label>("outset-quest");
+            this.combatQuest = this.Root.Q<Label>("combat-quest");
+            this.prepareQuest = this.Root.Q<Label>("prepare-quest");
+            this.rewardsQuest = this.Root.Q<Label>("rewards-quest");
+            this.campsiteContinue = this.Root.Q<Button>("campsite-continue");
+            this.campsiteTitle = this.Root.Q<Button>("campsite-title");
+            this.campsiteName = this.Root.Q<Label>("campsite-name");
+            this.campsiteRest = this.Root.Q<Label>("campsite-rest");
+            this.campsiteQuest = this.Root.Q<Label>("campsite-quest");
             this.hudParty = this.Root.Q<Button>("hud-party");
             this.prepareStartCombat = this.Root.Q<Button>("prepare-start-combat");
             this.prepareTitle = this.Root.Q<Button>("prepare-title");
@@ -445,6 +501,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.pauseResume = this.Root.Q<Button>("pause-resume");
             this.pauseTitle = this.Root.Q<Button>("pause-title");
             this.rewardsInspect = this.Root.Q<Button>("rewards-inspect");
+            this.rewardsContinue = this.Root.Q<Button>("rewards-continue");
             this.rewardsTitle = this.Root.Q<Button>("rewards-title-btn");
             this.rewardsTitleLabel = this.Root.Q<Label>("rewards-title");
             this.rewardsBody = this.Root.Q<Label>("rewards-body");
@@ -494,6 +551,11 @@ namespace Tactics.Runtime.Presentation.Shell
             this.BindEncounterPick(this.townPrepare, this.OnTownPrepare);
             this.BindEncounterPick(this.townTitle, this.OnTownTitle);
             this.BindEncounterPick(this.summaryTown, this.OnSummaryTown);
+            this.BindEncounterPick(this.outsetDoor0, this.OnOutsetDoor0);
+            this.BindEncounterPick(this.outsetDoor1, this.OnOutsetDoor1);
+            this.BindEncounterPick(this.outsetTitle, this.OnOutsetTitle);
+            this.BindEncounterPick(this.campsiteContinue, this.OnCampsiteContinue);
+            this.BindEncounterPick(this.campsiteTitle, this.OnCampsiteTitle);
             this.BindEncounterPick(this.hudParty, this.OnHudParty);
             this.BindEncounterPick(this.prepareStartCombat, this.OnBuildStartCombat);
             this.BindEncounterPick(this.prepareTitle, this.OnBuildTitle);
@@ -507,6 +569,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.BindEncounterPick(this.pauseResume, this.OnPauseResume);
             this.BindEncounterPick(this.pauseTitle, this.OnPauseTitle);
             this.BindEncounterPick(this.rewardsInspect, this.OnRewardsInspect);
+            this.BindEncounterPick(this.rewardsContinue, this.OnRewardsContinue);
             this.BindEncounterPick(this.rewardsTitle, this.OnRewardsTitle);
 
             if (this.logToggle != null)
@@ -608,6 +671,36 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SummaryTownRequested?.Invoke();
         }
 
+        private void OnOutsetDoor0()
+        {
+            this.NotifyUiClicked();
+            this.DoorChosen?.Invoke(0);
+        }
+
+        private void OnOutsetDoor1()
+        {
+            this.NotifyUiClicked();
+            this.DoorChosen?.Invoke(1);
+        }
+
+        private void OnOutsetTitle()
+        {
+            this.NotifyUiClicked();
+            this.OutsetTitleRequested?.Invoke();
+        }
+
+        private void OnCampsiteContinue()
+        {
+            this.NotifyUiClicked();
+            this.CampsiteContinueRequested?.Invoke();
+        }
+
+        private void OnCampsiteTitle()
+        {
+            this.NotifyUiClicked();
+            this.CampsiteTitleRequested?.Invoke();
+        }
+
         private void OnBuildTitle()
         {
             this.NotifyUiClicked();
@@ -684,6 +777,12 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.NotifyUiClicked();
             this.RewardsInspectRequested?.Invoke();
+        }
+
+        private void OnRewardsContinue()
+        {
+            this.NotifyUiClicked();
+            this.RewardsContinueRequested?.Invoke();
         }
 
         private void OnRewardsTitle()
@@ -836,6 +935,136 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetVisible(this.summaryScreen, false);
         }
 
+        public void ShowOutset(IReadOnlyList<AdventureDoor> doors, Quest quest)
+        {
+            this.shownDoors = CopyDoors(doors);
+            this.shownQuest = quest;
+            this.wantsOutset = true;
+            this.wantsCampsite = false;
+            this.ShowShellRoot();
+            this.SetVisible(this.outsetScreen, true);
+            this.SetVisible(this.campsiteScreen, false);
+            this.SetCombatChromeVisible(false);
+            this.SetPartyToggleVisible(false);
+            this.ApplyAdventureQuestProgress();
+            ApplyDoor(this.outsetDoor0, doors, 0);
+            ApplyDoor(this.outsetDoor1, doors, 1);
+        }
+
+        public void HideOutset()
+        {
+            this.wantsOutset = false;
+            this.SetVisible(this.outsetScreen, false);
+        }
+
+        public void ShowCampsite(string campsiteName, Quest quest, string restBody)
+        {
+            this.shownCampsiteName = campsiteName ?? string.Empty;
+            this.shownCampsiteRest = restBody ?? string.Empty;
+            this.shownQuest = quest;
+            this.wantsCampsite = true;
+            this.wantsOutset = false;
+            this.ShowShellRoot();
+            this.SetVisible(this.campsiteScreen, true);
+            this.SetVisible(this.outsetScreen, false);
+            this.SetCombatChromeVisible(false);
+            this.SetPartyToggleVisible(false);
+            if (this.campsiteName != null)
+            {
+                this.campsiteName.text = this.shownCampsiteName;
+            }
+
+            if (this.campsiteRest != null)
+            {
+                this.campsiteRest.text = this.shownCampsiteRest;
+            }
+
+            this.ApplyAdventureQuestProgress();
+        }
+
+        /// <summary>
+        /// Shows Quest progress on the Combat HUD and later Adventure beats.
+        /// </summary>
+        public void ShowAdventureQuest(Quest quest)
+        {
+            this.shownQuest = quest;
+            this.ApplyAdventureQuestProgress();
+        }
+
+        public void HideCampsite()
+        {
+            this.wantsCampsite = false;
+            this.SetVisible(this.campsiteScreen, false);
+        }
+
+        private static AdventureDoor[] CopyDoors(IReadOnlyList<AdventureDoor> doors)
+        {
+            if (doors == null || doors.Count == 0)
+            {
+                return Array.Empty<AdventureDoor>();
+            }
+
+            var copy = new AdventureDoor[doors.Count];
+            for (int i = 0; i < doors.Count; i++)
+            {
+                copy[i] = doors[i];
+            }
+
+            return copy;
+        }
+
+        private static void ApplyDoor(Button button, IReadOnlyList<AdventureDoor> doors, int index)
+        {
+            if (button == null)
+            {
+                return;
+            }
+
+            AdventureDoor door = doors != null && index >= 0 && index < doors.Count ? doors[index] : null;
+            if (door == null)
+            {
+                button.text = "Door";
+                button.SetEnabled(false);
+                return;
+            }
+
+            button.SetEnabled(true);
+            button.text = string.IsNullOrEmpty(door.StopName) ? door.ShownType : door.ShownType + "\n" + door.StopName;
+        }
+
+        private void ApplyAdventureQuestProgress()
+        {
+            ApplyQuestProgress(this.outsetQuest, this.shownQuest);
+            ApplyQuestProgress(this.campsiteQuest, this.shownQuest);
+            ApplyQuestProgress(this.combatQuest, this.shownQuest);
+            ApplyQuestProgress(this.prepareQuest, this.shownQuest);
+            ApplyQuestProgress(this.rewardsQuest, this.shownQuest);
+            this.SetQuestTrackerVisible(this.prepareQuest, this.wantsOutfit);
+            this.SetQuestTrackerVisible(this.rewardsQuest, this.wantsOutfit);
+        }
+
+        private void SetQuestTrackerVisible(Label label, bool visible)
+        {
+            if (label == null)
+            {
+                return;
+            }
+
+            label.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private static void ApplyQuestProgress(Label label, Quest quest)
+        {
+            if (label == null)
+            {
+                return;
+            }
+
+            int completed = quest != null ? quest.CompletedSkirmishCount : 0;
+            int required = quest != null ? quest.RequiredSkirmishes : Quest.RequiredSkirmishCount;
+            label.text = "Quest: Complete 3 Skirmishes. " + completed + " / " + required;
+        }
+
         private string BuildSummaryBody(Summary summary)
         {
             if (summary == null)
@@ -859,8 +1088,14 @@ namespace Tactics.Runtime.Presentation.Shell
 
         public void ShowPrepare(GameCatalog catalog, PartyModel loadout, bool openParty)
         {
+            this.ShowPrepare(catalog, loadout, this.partyGame, openParty);
+        }
+
+        public void ShowPrepare(GameCatalog catalog, PartyModel loadout, GameSession game, bool openParty)
+        {
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
+            this.partyGame = game;
             this.wantsPrepare = true;
             this.wantsParty = openParty;
             this.ShowShellRoot();
@@ -869,7 +1104,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetPrepareChromeVisible();
             if (openParty)
             {
-                this.partyBuildView?.Show(catalog, loadout);
+                this.partyBuildView?.Show(catalog, loadout, game);
             }
             else
             {
@@ -878,18 +1113,32 @@ namespace Tactics.Runtime.Presentation.Shell
 
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
+            if (this.prepareStartCombat != null)
+            {
+                this.prepareStartCombat.text = this.wantsOutfit ? "Continue" : "Embark";
+            }
+
+            this.ApplyAdventureQuestProgress();
         }
 
         public void HidePrepare()
         {
             this.wantsPrepare = false;
+            this.wantsOutfit = false;
             this.SetVisible(this.prepareScreen, false);
+            if (this.prepareStartCombat != null)
+            {
+                this.prepareStartCombat.text = "Embark";
+            }
+
+            this.ApplyAdventureQuestProgress();
         }
 
         public void SetRunParty(GameCatalog catalog, PartyModel loadout)
         {
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
+            this.partyGame = null;
         }
 
         public bool IsPartyOpen => this.wantsParty;
@@ -922,7 +1171,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetPrepareChromeVisible();
             }
 
-            this.partyBuildView?.Show(catalog, loadout);
+            this.partyBuildView?.Show(catalog, loadout, this.wantsPrepare || this.wantsOutfit ? this.partyGame : null);
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
             this.RefreshPartyToggle();
@@ -1006,6 +1255,8 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.RebuildRewardIcons(reward, catalog);
+            this.SetOutfitRewardButtons();
+            this.ApplyAdventureQuestProgress();
         }
 
         private void RebuildRewardIcons(Reward reward, GameCatalog catalog)
@@ -1051,12 +1302,48 @@ namespace Tactics.Runtime.Presentation.Shell
             }
         }
 
+        public void ShowOutfitReward(Reward reward, GameCatalog catalog, GameSession game, PartyModel loadout)
+        {
+            this.wantsOutfit = true;
+            this.partyCatalog = catalog;
+            this.partyLoadout = loadout;
+            this.partyGame = game;
+            this.ShowRewards(
+                "The Encounter Reward is in the Inventory. You may change Loadout or use Consumables.",
+                reward,
+                catalog);
+        }
+
+        public void ShowOutfitLoadout()
+        {
+            if (!this.wantsOutfit)
+            {
+                return;
+            }
+
+            this.HideRewards();
+            this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.partyGame, true);
+        }
+
         public void HideRewards()
         {
             this.wantsRewards = false;
             if (this.rewardsOverlay != null)
             {
                 this.rewardsOverlay.RemoveFromClassList("visible");
+            }
+        }
+
+        private void SetOutfitRewardButtons()
+        {
+            if (this.rewardsContinue != null)
+            {
+                this.rewardsContinue.style.display = this.wantsOutfit ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            if (this.rewardsTitle != null)
+            {
+                this.rewardsTitle.style.display = this.wantsOutfit ? DisplayStyle.None : DisplayStyle.Flex;
             }
         }
 
@@ -1073,6 +1360,8 @@ namespace Tactics.Runtime.Presentation.Shell
             this.HideTitle();
             this.HideTown();
             this.HideSummary();
+            this.HideOutset();
+            this.HideCampsite();
             this.HidePrepare();
             this.HidePartyBuild();
             this.HideEncounterSelect();
@@ -1080,6 +1369,8 @@ namespace Tactics.Runtime.Presentation.Shell
             this.HidePause();
             this.HideRewards();
             this.HideResult();
+            this.wantsOutfit = false;
+            this.ApplyAdventureQuestProgress();
         }
 
         private void ShowShellRoot()
@@ -1148,7 +1439,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private void RefreshPartyToggle()
         {
             bool inRun = this.wantsPrepare || (this.session != null && this.session.isReady && !this.session.isOver);
-            bool blocked = this.wantsTitle || this.wantsTown || this.wantsSummary || this.wantsPause || this.wantsRewards;
+            bool blocked = this.wantsTitle || this.wantsTown || this.wantsSummary || this.wantsOutset || this.wantsCampsite || this.wantsPause || this.wantsRewards;
             this.SetPartyToggleVisible(inRun && !blocked);
             if (this.hudParty != null)
             {
@@ -1246,6 +1537,26 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
+            if (this.wantsOutset)
+            {
+                this.ShowShellRoot();
+                this.SetVisible(this.outsetScreen, true);
+                this.SetCombatChromeVisible(false);
+                this.SetPartyToggleVisible(false);
+                this.hoverAbility = -1;
+                return;
+            }
+
+            if (this.wantsCampsite)
+            {
+                this.ShowShellRoot();
+                this.SetVisible(this.campsiteScreen, true);
+                this.SetCombatChromeVisible(false);
+                this.SetPartyToggleVisible(false);
+                this.hoverAbility = -1;
+                return;
+            }
+
             if (this.session == null || !this.session.isReady)
             {
                 bool selecting = this.encounterSelect != null && this.encounterSelect.ClassListContains("visible");
@@ -1253,10 +1564,12 @@ namespace Tactics.Runtime.Presentation.Shell
                 bool title = this.titleScreen != null && this.titleScreen.ClassListContains("visible");
                 bool town = this.townScreen != null && this.townScreen.ClassListContains("visible");
                 bool summary = this.summaryScreen != null && this.summaryScreen.ClassListContains("visible");
+                bool outset = this.outsetScreen != null && this.outsetScreen.ClassListContains("visible");
+                bool campsite = this.campsiteScreen != null && this.campsiteScreen.ClassListContains("visible");
                 bool prepare = this.prepareScreen != null && this.prepareScreen.ClassListContains("visible");
                 bool party = this.partyBuild != null && this.partyBuild.ClassListContains("visible");
                 bool rewards = this.rewardsOverlay != null && this.rewardsOverlay.ClassListContains("visible");
-                bool shell = selecting || workshop || title || town || summary || prepare || party || rewards;
+                bool shell = selecting || workshop || title || town || summary || outset || campsite || prepare || party || rewards;
                 this.Root.style.display = shell ? DisplayStyle.Flex : DisplayStyle.None;
                 if (prepare)
                 {
@@ -1280,6 +1593,7 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.SetCombatChromeVisible(true);
+            this.ApplyAdventureQuestProgress();
             this.SetVisible(this.partyBuild, this.wantsParty);
             this.RefreshPartyToggle();
             if (this.endTurn != null)
@@ -1692,10 +2006,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (payload != null && payload.Kind == HudIconKind.Consumable && this.wantsPrepare && this.partyLoadout != null)
             {
-                this.partyLoadout.TryUseItem(payload.Item);
-                this.partyBuildView?.Refresh();
-                this.builtPreparePartyMember = null;
-                this.RefreshPrepareActionBar();
+                return;
             }
 
             if (payload != null && payload.Kind == HudIconKind.Consumable && this.session != null && !this.wantsPrepare)

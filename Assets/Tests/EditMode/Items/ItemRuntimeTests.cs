@@ -7,6 +7,7 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Party;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
+using Tactics.Tests.EditMode.Combat;
 
 namespace Tactics.Tests.EditMode.Items
 {
@@ -420,16 +421,16 @@ namespace Tactics.Tests.EditMode.Items
             var catalog = new GameCatalog();
 
             // When
-            var loadout = PartyModel.CreateSandbox(catalog);
-            var build = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            var build = loadout.Evaluate(CatalogFind.Character(catalog, "rowan"));
 
             // Then
-            Assert.AreEqual("iron_sword", loadout.EquippedItem(CatalogFind.Character(catalog, "brakka_s4"), EquipmentSlot.Weapon)?.Id);
-            Assert.AreEqual("chain_vest", loadout.EquippedItem(CatalogFind.Character(catalog, "brakka_s4"), EquipmentSlot.Armor)?.Id);
+            Assert.AreEqual("war_hammer", loadout.EquippedItem(CatalogFind.Character(catalog, "rowan"), EquipmentSlot.Weapon)?.Id);
+            Assert.AreEqual("chain_vest", loadout.EquippedItem(CatalogFind.Character(catalog, "rowan"), EquipmentSlot.Armor)?.Id);
             Assert.GreaterOrEqual(loadout.EquipmentCount(CatalogFind.Item(catalog, "health_potion")), 1);
             Assert.IsTrue(build.PassiveOrbs.Contains(CatalogFind.Item(catalog, "passive_vitality")));
             Assert.IsTrue(CatalogFind.Item(catalog, "orb_heavy_strike") != null);
-            Assert.Greater(loadout.CharacterOrbs(CatalogFind.Character(catalog, "brakka_s4")).AbilityOrbs.Count, 0);
+            Assert.Greater(loadout.CharacterOrbs(CatalogFind.Character(catalog, "rowan")).AbilityOrbs.Count, 0);
             Assert.IsNotNull(CatalogFind.Item(catalog, "serrated_blade").PerkEffect);
         }
 

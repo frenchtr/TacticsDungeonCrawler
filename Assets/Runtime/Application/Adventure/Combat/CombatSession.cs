@@ -84,7 +84,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.Encounter = encounter;
             this.Rules = rules ?? new CombatRules();
             this.EnemyStepDelay = enemyStepDelay;
-            this.Party = partyLoadout ?? Party.CreateSandbox(this.Catalog);
+            this.Party = partyLoadout ?? Party.CreateStartingParty(this.Catalog);
         }
 
         public void Build()
@@ -119,6 +119,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 var character = this.Spawn("party", partyMember, new CellCoord(spawn.X, spawn.Z), uid);
                 character.ApplyLoadout(this.Party.Evaluate(partyMember), this.Rules);
                 character.ReplaceAbilities(this.Party.LoadoutAbilities(partyMember));
+                this.ApplyCarriedHealth(character, partyMember);
 
                 this.PartyMemberUids.Add(uid);
                 this.Characters[uid] = character;
@@ -149,9 +150,30 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
             foreach (var c in this.Characters.Values.OrderBy(c => c.Uid))
             {
-                this.Grid.Register(c);
                 this.Turns.Register(c);
+                if (!c.IsAlive)
+                {
+                    continue;
+                }
+
+                this.Grid.Register(c);
             }
+        }
+
+        private void ApplyCarriedHealth(Character character, ICharacterTemplate partyMember)
+        {
+            if (!this.Party.TryGetCarriedHealth(partyMember, out int carriedHealth))
+            {
+                return;
+            }
+
+            int nextHealth = carriedHealth;
+            if (nextHealth > character.MaxHealth)
+            {
+                nextHealth = character.MaxHealth;
+            }
+
+            character.SetHealth(nextHealth);
         }
 
         private Character Spawn(string side, ICharacterTemplate template, CellCoord cell, int uid)

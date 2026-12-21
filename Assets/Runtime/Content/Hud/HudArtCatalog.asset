@@ -13,48 +13,12 @@ MonoBehaviour:
   m_Name: HudArtCatalog
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Shell.HudArtCatalog
   portraits:
-  - defId: brakka_s1
-    texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
-  - defId: brakka
-    texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
-  - defId: vex_s1
-    texture: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
-  - defId: vex
-    texture: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
-  - defId: iona
-    texture: {fileID: 2800000, guid: 675e3048d7b8a1a46acf1fa92354afa2, type: 3}
-  - defId: orin
-    texture: {fileID: 2800000, guid: 4a72f5b56602d264fa3838e8b2f2c528, type: 3}
-  - defId: grunt
-    texture: {fileID: 2800000, guid: 7975b548afde8b14aba236480f092337, type: 3}
-  - defId: archer
-    texture: {fileID: 2800000, guid: f3ec92c7cd8e23a43a7fcf8c6b264fbe, type: 3}
-  - defId: shaman
-    texture: {fileID: 2800000, guid: a07d3aa08b1c2f94ead121005b925636, type: 3}
-  - defId: brute
-    texture: {fileID: 2800000, guid: 3a0831b9a560570479faf9f865d5a734, type: 3}
-  - defId: brakka_s2
-    texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
-  - defId: iona_s2
-    texture: {fileID: 2800000, guid: 675e3048d7b8a1a46acf1fa92354afa2, type: 3}
-  - defId: vex_s2
-    texture: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
-  - defId: orin_s2
-    texture: {fileID: 2800000, guid: 4a72f5b56602d264fa3838e8b2f2c528, type: 3}
   - defId: bruiser
     texture: {fileID: 2800000, guid: 3a0831b9a560570479faf9f865d5a734, type: 3}
   - defId: skirmisher
     texture: {fileID: 2800000, guid: f3ec92c7cd8e23a43a7fcf8c6b264fbe, type: 3}
   - defId: caster
     texture: {fileID: 2800000, guid: a07d3aa08b1c2f94ead121005b925636, type: 3}
-  - defId: brakka_s3
-    texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
-  - defId: iona_s3
-    texture: {fileID: 2800000, guid: 675e3048d7b8a1a46acf1fa92354afa2, type: 3}
-  - defId: vex_s3
-    texture: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
-  - defId: orin_s3
-    texture: {fileID: 2800000, guid: 4a72f5b56602d264fa3838e8b2f2c528, type: 3}
   - defId: rowan
     texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
   - defId: sera

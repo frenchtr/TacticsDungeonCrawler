@@ -21,23 +21,25 @@ namespace Tactics.Tests.PlayMode.Content
             GameCatalog catalog = asset.Create();
 
             // Then
-            Assert.IsTrue(CatalogFind.Character(catalog, "brakka_s4") != null);
-            Assert.IsTrue(CatalogFind.Character(catalog, "iona_s4") != null);
-            Assert.IsTrue(CatalogFind.Character(catalog, "vex_s4") != null);
-            Assert.IsTrue(CatalogFind.Character(catalog, "orin_s4") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "rowan") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "sera") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "nyx") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "alden") != null);
             Assert.IsTrue(CatalogFind.Character(catalog, "bruiser") != null);
             Assert.IsTrue(CatalogFind.Character(catalog, "skirmisher") != null);
             Assert.AreEqual("Attack", CatalogFind.Ability(catalog, "attack").Name);
             Assert.AreEqual("Defend", CatalogFind.Ability(catalog, "defend").Name);
-            Assert.AreEqual("buildcraft_ambush", CatalogFind.Encounter(catalog, "buildcraft_ambush").Id);
-            Assert.AreEqual("Buildcraft Ambush", CatalogFind.Encounter(catalog, "buildcraft_ambush").Name);
+            Assert.AreEqual("ridge_watch", CatalogFind.Encounter(catalog, "ridge_watch").Id);
+            Assert.AreEqual("Ridge Watch", CatalogFind.Encounter(catalog, "ridge_watch").Name);
+            Assert.IsTrue(CatalogFind.Encounter(catalog, "stone_ford") != null);
+            Assert.IsTrue(CatalogFind.Encounter(catalog, "caster_hollow") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "hunter_edge") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "iron_sword") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "orb_fireball") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
-            Assert.AreEqual(4, CatalogFind.Encounter(catalog, "buildcraft_ambush").PartyMembers.Length);
-            Assert.IsTrue(CatalogFind.Encounter(catalog, "buildcraft_ambush") != null);
+            Assert.AreEqual(4, CatalogFind.Encounter(catalog, "ridge_watch").PartyMembers.Length);
+            Assert.IsTrue(CatalogFind.Encounter(catalog, "ridge_watch") != null);
         }
 
         [Test]

@@ -6,7 +6,7 @@ namespace Tactics.Runtime.Domain.Adventure
 {
     /// <summary>
     /// Authored Adventure Stop pool: the three Skirmishes and one Campsite.
-    /// Door draws are owned by later Adventure work.
+    /// Each door draws unweighted from this pool.
     /// </summary>
     public sealed class AdventureStopPool
     {

@@ -16,8 +16,8 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenAdjacentEnemy_WhenDamageEffectRuns_ThenHealthDropsAndHitIsLogged()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var warrior = world.PartyMember("rowan");
             var bruiser = world.Enemy("bruiser");
             world.Place(warrior, new CellCoord(4, 4));
             world.Place(bruiser, new CellCoord(5, 4));
@@ -39,9 +39,9 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenWoundedAlly_WhenHealEffectRuns_ThenHealthIsRestoredAndHealIsLogged()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var cleric = world.PartyMember("iona_s4");
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var cleric = world.PartyMember("sera");
+            var warrior = world.PartyMember("rowan");
             world.Place(cleric, new CellCoord(4, 4));
             world.Place(warrior, new CellCoord(5, 4));
             world.Ready(cleric);
@@ -62,8 +62,8 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenConditionsEnabled_WhenApplyConditionEffectRuns_ThenTargetReceivesTheCondition()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var rogue = world.PartyMember("vex_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var rogue = world.PartyMember("nyx");
             var skirmisher = world.Enemy("skirmisher");
             world.Place(rogue, new CellCoord(4, 4));
             world.Place(skirmisher, new CellCoord(5, 4));
@@ -97,8 +97,8 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenEmptyCell_WhenTeleportCastEffectsRun_ThenSourceOccupiesThatCell()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var rogue = world.PartyMember("vex_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var rogue = world.PartyMember("nyx");
             world.Place(rogue, new CellCoord(2, 4));
             world.Ready(rogue);
             var destination = new CellCoord(4, 4);
@@ -119,8 +119,8 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenSpentActionPoints_WhenGainApEffectRuns_ThenSourceGainsThosePoints()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var warrior = world.PartyMember("rowan");
             world.Ready(warrior);
             warrior.SetActionPoints(1);
             var resolver = CreateResolver(world);
@@ -152,8 +152,8 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenItemHost_WhenHealEffectListRuns_ThenAnyHostCanRestoreHealth()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var warrior = world.PartyMember("rowan");
             world.Ready(warrior);
             warrior.SetHealth(8);
             var resolver = CreateResolver(world);
@@ -189,9 +189,9 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenConditionHost_WhenDamageEffectListRuns_ThenTickDamageCanUseTheSharedPath()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
+            var world = new CombatTestWorld("ridge_watch");
             var bruiser = world.Enemy("bruiser");
-            var warrior = world.PartyMember("brakka_s4");
+            var warrior = world.PartyMember("rowan");
             world.Place(bruiser, new CellCoord(5, 4));
             world.Place(warrior, new CellCoord(4, 4));
             int hpBefore = warrior.Health;
@@ -226,12 +226,12 @@ namespace Tactics.Tests.EditMode.Effects
         {
             // Given
             var catalog = new GameCatalog();
-            Character source = CatalogFind.Character(catalog, "brakka_s4").Create(CreateSpawn(1, "party", catalog, new CellCoord(4, 4)));
+            Character source = CatalogFind.Character(catalog, "rowan").Create(CreateSpawn(1, "party", catalog, new CellCoord(4, 4)));
             Character target = CatalogFind.Character(catalog, "bruiser").Create(CreateSpawn(2, "enemy", catalog, new CellCoord(5, 4)));
             target.SetHealth(20);
             source.SetActionPoints(1);
             var resolver = new EffectResolver(
-                CatalogFind.Encounter(catalog, "buildcraft_ambush"),
+                CatalogFind.Encounter(catalog, "ridge_watch"),
                 catalog,
                 new CombatRandom((min, max) => min));
             var result = new AbilityResult { isOk = true };
@@ -276,8 +276,8 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenShadowstepAbility_WhenPerformed_ThenActionSystemUsesTheTeleportStrategy()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var rogue = world.PartyMember("vex_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var rogue = world.PartyMember("nyx");
             world.Place(rogue, new CellCoord(2, 4));
             world.Ready(rogue);
             var destination = new CellCoord(4, 4);
@@ -310,7 +310,7 @@ namespace Tactics.Tests.EditMode.Effects
                 team,
                 cell,
                 new CombatRules(),
-                CatalogFind.Encounter(catalog, "buildcraft_ambush"),
+                CatalogFind.Encounter(catalog, "ridge_watch"),
                 new CombatRandom((min, max) => min),
                 catalog);
         }
