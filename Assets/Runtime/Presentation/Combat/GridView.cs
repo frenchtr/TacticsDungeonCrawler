@@ -14,6 +14,7 @@ namespace Tactics.Runtime.Presentation.Combat
         private static readonly CellCoord None = CellCoord.None;
         private readonly GameObject cellPrefab;
         private readonly GameObject rockPrefab;
+        private Transform root;
 
         private static readonly Color CheckA = ColorUtil.Hex("6E6A62");
         private static readonly Color CheckB = ColorUtil.Hex("68645C");
@@ -40,11 +41,12 @@ namespace Tactics.Runtime.Presentation.Combat
                 throw new System.InvalidOperationException("GridView requires Cell and rock prefabs.");
             }
 
+            this.Clear();
             var enc = session.Encounter;
-            var root = new GameObject("Grid").transform;
+            this.root = new GameObject("Grid").transform;
             foreach (var cell in Hex.MapCells(enc.Radius))
             {
-                var tile = Object.Instantiate(this.cellPrefab, root);
+                var tile = Object.Instantiate(this.cellPrefab, this.root);
                 tile.name = $"Cell {cell.q},{cell.r}";
                 tile.transform.position = GridWorld.ToWorld(cell, -0.125f);
                 var rend = tile.GetComponent<Renderer>();
@@ -59,7 +61,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
             foreach (var r in enc.Rocks)
             {
-                var rock = Object.Instantiate(this.rockPrefab, root);
+                var rock = Object.Instantiate(this.rockPrefab, this.root);
                 rock.name = "Rock";
                 var world = GridWorld.ToWorld(r);
                 rock.transform.position = new Vector3(world.x, 0.45f, world.z);
@@ -180,6 +182,18 @@ namespace Tactics.Runtime.Presentation.Combat
 
                 UrpMaterials.Tint(kv.Value, col);
             }
+        }
+
+        public void Clear()
+        {
+            this.tiles.Clear();
+            if (this.root == null)
+            {
+                return;
+            }
+
+            Object.Destroy(this.root.gameObject);
+            this.root = null;
         }
     }
 }

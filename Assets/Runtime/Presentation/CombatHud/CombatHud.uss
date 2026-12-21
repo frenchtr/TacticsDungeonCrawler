@@ -1601,6 +1601,8 @@
 }
 
 .title-screen,
+.town-screen,
+.summary-screen,
 .prepare-screen,
 .party-build {
     display: none;
@@ -1611,10 +1613,18 @@
     bottom: 0;
 }
 
-.title-screen {
+.title-screen,
+.town-screen,
+.summary-screen {
     align-items: center;
     justify-content: center;
     background-color: #0C0A08;
+}
+
+.town-copy {
+    color: #C8C0B4;
+    margin-bottom: 12px;
+    white-space: normal;
 }
 
 .prepare-screen {
@@ -1625,6 +1635,8 @@
 }
 
 .title-screen.visible,
+.town-screen.visible,
+.summary-screen.visible,
 .prepare-screen.visible {
     display: flex;
 }

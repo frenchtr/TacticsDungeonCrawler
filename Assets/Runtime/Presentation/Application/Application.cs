@@ -1,0 +1,209 @@
+using Tactics.Runtime.Application.Adventure;
+using Tactics.Runtime.Application.Session;
+using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Encounters;
+using Tactics.Runtime.Presentation.Combat;
+using Tactics.Runtime.Presentation.Content;
+using Tactics.Runtime.Presentation.Hud;
+using UnityEngine;
+
+namespace Tactics.Runtime.Presentation
+{
+    /// <summary>
+    /// Process-lifetime presentation root. Listens for Application flow and starts Combat Encounters.
+    /// </summary>
+    public class Application : MonoBehaviour
+    {
+        [Header("Dependencies")]
+        [SerializeField] private CombatHud hud;
+        [SerializeField] private CombatEncounter combatEncounter;
+        [SerializeField] private GameCatalogAsset catalogAsset;
+
+        private GameCatalog catalog;
+        private ApplicationSession session;
+        private GameSession game;
+
+        private void Start()
+        {
+            this.ValidateDependencies();
+            this.catalog = this.catalogAsset.Create();
+            this.hud.SetCatalog(this.catalog);
+            this.BindHud();
+            this.combatEncounter.CombatEnded += this.OnCombatEnded;
+
+            this.session = new ApplicationSession(this.catalog, new CombatRandom(UnityEngine.Random.Range));
+            this.session.TitleRequested += this.ShowTitle;
+            this.session.GameStarted += this.OnGameStarted;
+            this.session.Boot();
+        }
+
+        private void OnDestroy()
+        {
+            this.UnbindHud();
+            if (this.combatEncounter != null)
+            {
+                this.combatEncounter.CombatEnded -= this.OnCombatEnded;
+            }
+
+            this.UnbindGame();
+        }
+
+        private void BindHud()
+        {
+            this.hud.StartRequested += this.OnNewGame;
+            this.hud.ContinueRequested += this.OnContinue;
+            this.hud.TownPrepareRequested += this.OnTownPrepare;
+            this.hud.TownTitleRequested += this.OnReturnToTitle;
+            this.hud.PartyTitleRequested += this.OnReturnToTitle;
+            this.hud.PartyFightRequested += this.OnEmbark;
+            this.hud.EncounterBackRequested += this.OnOpenPrepare;
+            this.hud.PauseResumeRequested += this.OnPauseResume;
+            this.hud.PauseTitleRequested += this.OnReturnToTitle;
+            this.hud.SummaryTownRequested += this.OnSummaryReturnToTown;
+            this.hud.CollectRewardsRequested += this.OnSummaryReturnToTown;
+        }
+
+        private void UnbindHud()
+        {
+            if (this.hud == null)
+            {
+                return;
+            }
+
+            this.hud.StartRequested -= this.OnNewGame;
+            this.hud.ContinueRequested -= this.OnContinue;
+            this.hud.TownPrepareRequested -= this.OnTownPrepare;
+            this.hud.TownTitleRequested -= this.OnReturnToTitle;
+            this.hud.PartyTitleRequested -= this.OnReturnToTitle;
+            this.hud.PartyFightRequested -= this.OnEmbark;
+            this.hud.EncounterBackRequested -= this.OnOpenPrepare;
+            this.hud.PauseResumeRequested -= this.OnPauseResume;
+            this.hud.PauseTitleRequested -= this.OnReturnToTitle;
+            this.hud.SummaryTownRequested -= this.OnSummaryReturnToTown;
+            this.hud.CollectRewardsRequested -= this.OnSummaryReturnToTown;
+        }
+
+        private void OnGameStarted(GameSession startedGame)
+        {
+            this.UnbindGame();
+            this.game = startedGame;
+            this.game.TownRequested += this.ShowTown;
+            this.game.PrepareRequested += this.ShowPrepare;
+            this.game.CombatEncounterRequested += this.StartCombatEncounter;
+            this.game.SummaryRequested += this.ShowSummary;
+        }
+
+        private void UnbindGame()
+        {
+            if (this.game == null)
+            {
+                return;
+            }
+
+            this.game.TownRequested -= this.ShowTown;
+            this.game.PrepareRequested -= this.ShowPrepare;
+            this.game.CombatEncounterRequested -= this.StartCombatEncounter;
+            this.game.SummaryRequested -= this.ShowSummary;
+            this.game = null;
+        }
+
+        private void ShowTitle()
+        {
+            this.combatEncounter.TearDownFight();
+            this.hud.HideAllShellScreens();
+            this.hud.ShowTitle(true);
+        }
+
+        private void ShowTown()
+        {
+            this.combatEncounter.TearDownFight();
+            this.hud.HideAllShellScreens();
+            this.hud.ShowTown();
+        }
+
+        private void ShowPrepare()
+        {
+            this.hud.HideAllShellScreens();
+            this.hud.ShowPrepare(this.catalog, this.game.Party, false);
+        }
+
+        private void StartCombatEncounter(IEncounterTemplate encounter)
+        {
+            this.hud.HideAllShellScreens();
+            this.combatEncounter.Begin(this.catalog, this.game.Party, encounter);
+        }
+
+        private void ShowSummary(Summary summary)
+        {
+            this.combatEncounter.TearDownFight();
+            this.hud.HideAllShellScreens();
+            this.hud.ShowSummary(summary, this.catalog);
+        }
+
+        private void OnNewGame()
+        {
+            this.session.StartNewGame();
+        }
+
+        private void OnContinue()
+        {
+            this.session.Continue();
+        }
+
+        private void OnTownPrepare()
+        {
+            this.game.OpenPrepare();
+        }
+
+        private void OnOpenPrepare()
+        {
+            this.game.OpenPrepare();
+        }
+
+        private void OnEmbark()
+        {
+            this.game.Embark();
+        }
+
+        private void OnCombatEnded(bool victory)
+        {
+            this.game.CompleteCombatEncounter(victory);
+        }
+
+        private void OnSummaryReturnToTown()
+        {
+            this.game.ReturnToTown();
+        }
+
+        private void OnPauseResume()
+        {
+            this.combatEncounter.Resume();
+        }
+
+        private void OnReturnToTitle()
+        {
+            this.combatEncounter.TearDownFight();
+            this.UnbindGame();
+            this.session.ReturnToTitle();
+        }
+
+        private void ValidateDependencies()
+        {
+            if (this.hud == null)
+            {
+                throw new System.InvalidOperationException("Application requires a CombatHud reference.");
+            }
+
+            if (this.combatEncounter == null)
+            {
+                throw new System.InvalidOperationException("Application requires a CombatEncounter reference.");
+            }
+
+            if (this.catalogAsset == null)
+            {
+                throw new System.InvalidOperationException("Application requires a GameCatalogAsset.");
+            }
+        }
+    }
+}

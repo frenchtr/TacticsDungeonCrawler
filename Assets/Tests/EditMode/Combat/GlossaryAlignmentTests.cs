@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using Tactics.Runtime.Application.Adventure;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
@@ -280,12 +281,16 @@ namespace Tactics.Tests.EditMode.Combat
             // When
             bool ended = world.Session.CheckEnd();
             Reward reward = Reward.Roll(catalog, false, new CombatRandom((min, max) => min));
+            var adventure = new Adventure(catalog, new CombatRandom((min, max) => min), party);
+            adventure.Begin();
+            adventure.CompleteCombatEncounter(false);
 
             // Then
             Assert.IsTrue(ended);
             Assert.AreEqual("Defeat", world.Session.ResultTitle);
             Assert.AreEqual(0, reward.Equipment.Count);
             Assert.AreEqual(0, reward.PassiveOrbs.Count);
+            Assert.IsTrue(adventure.IsOver);
             Assert.IsTrue(party.Inventory.IsEmpty);
             Assert.AreEqual(0, party.Orbs.AbilityOrbPool.Count);
             Assert.AreEqual(0, party.Orbs.SupportOrbPool.Count);
