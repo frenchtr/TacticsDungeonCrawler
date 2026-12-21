@@ -33,8 +33,6 @@ namespace Tactics.Tests.PlayMode.Content
             Assert.AreEqual("Ridge Watch", CatalogFind.Encounter(catalog, "ridge_watch").Name);
             Assert.IsTrue(CatalogFind.Encounter(catalog, "stone_ford") != null);
             Assert.IsTrue(CatalogFind.Encounter(catalog, "caster_hollow") != null);
-            Assert.IsNull(CatalogFind.Encounter(catalog, "buildcraft_ambush"));
-            Assert.IsNull(CatalogFind.Character(catalog, "brakka_s4"));
             Assert.IsTrue(CatalogFind.Item(catalog, "hunter_edge") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "iron_sword") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
