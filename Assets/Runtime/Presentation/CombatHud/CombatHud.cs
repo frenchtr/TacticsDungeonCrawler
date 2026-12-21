@@ -9,6 +9,7 @@ using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Application.Adventure;
 using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Combat;
@@ -72,6 +73,8 @@ namespace Tactics.Runtime.Presentation.Hud
         private VisualElement encounterSelect;
         private VisualElement orbWorkshop;
         private VisualElement titleScreen;
+        private VisualElement townScreen;
+        private VisualElement summaryScreen;
         private VisualElement prepareScreen;
         private VisualElement partyBuild;
         private VisualElement pauseOverlay;
@@ -80,6 +83,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private PartyLoadoutView partyBuildView;
         private HudInteractionHost iconHost;
         private Reward shownReward;
+        private Summary shownSummary;
         private GameCatalog shownRewardCatalog;
         private Label flashText;
         private Label characterName;
@@ -103,6 +107,11 @@ namespace Tactics.Runtime.Presentation.Hud
         private Button orbBack;
         private Button titleStart;
         private Button titleContinue;
+        private Button townPrepare;
+        private Button townTitle;
+        private Button summaryTown;
+        private Label summaryTitle;
+        private Label summaryBody;
         private Button hudParty;
         private Button prepareStartCombat;
         private Button prepareTitle;
@@ -124,6 +133,8 @@ namespace Tactics.Runtime.Presentation.Hud
         private bool wantsEncounterSelect;
         private bool wantsOrbWorkshop;
         private bool wantsTitle;
+        private bool wantsTown;
+        private bool wantsSummary;
         private bool wantsPrepare;
         private bool wantsParty;
         private bool wantsPause;
@@ -140,6 +151,9 @@ namespace Tactics.Runtime.Presentation.Hud
         public System.Action ReplayRequested;
         public System.Action StartRequested;
         public System.Action ContinueRequested;
+        public System.Action TownPrepareRequested;
+        public System.Action TownTitleRequested;
+        public System.Action SummaryTownRequested;
         public System.Action PartyTitleRequested;
         public System.Action PartyOrbsRequested;
         public System.Action PartyEncountersRequested;
@@ -273,6 +287,16 @@ namespace Tactics.Runtime.Presentation.Hud
                 this.ShowTitle(this.continueEnabled);
             }
 
+            if (this.wantsTown)
+            {
+                this.ShowTown();
+            }
+
+            if (this.wantsSummary)
+            {
+                this.ShowSummary(this.shownSummary, this.partyCatalog);
+            }
+
             if (this.wantsPrepare)
             {
                 this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.wantsParty);
@@ -319,6 +343,8 @@ namespace Tactics.Runtime.Presentation.Hud
             this.encounterSelect = this.Root.Q("encounter-select");
             this.orbWorkshop = this.Root.Q("orb-workshop");
             this.titleScreen = this.Root.Q("title-screen");
+            this.townScreen = this.Root.Q("town-screen");
+            this.summaryScreen = this.Root.Q("summary-screen");
             this.prepareScreen = this.Root.Q("prepare-screen");
             this.partyBuild = this.Root.Q("party-build");
             this.pauseOverlay = this.Root.Q("pause-overlay");
@@ -354,6 +380,11 @@ namespace Tactics.Runtime.Presentation.Hud
             this.orbBack = this.Root.Q<Button>("orb-back");
             this.titleStart = this.Root.Q<Button>("title-start");
             this.titleContinue = this.Root.Q<Button>("title-continue");
+            this.townPrepare = this.Root.Q<Button>("town-prepare");
+            this.townTitle = this.Root.Q<Button>("town-title");
+            this.summaryTown = this.Root.Q<Button>("summary-town");
+            this.summaryTitle = this.Root.Q<Label>("summary-title");
+            this.summaryBody = this.Root.Q<Label>("summary-body");
             this.hudParty = this.Root.Q<Button>("hud-party");
             this.prepareStartCombat = this.Root.Q<Button>("prepare-start-combat");
             this.prepareTitle = this.Root.Q<Button>("prepare-title");
@@ -413,6 +444,9 @@ namespace Tactics.Runtime.Presentation.Hud
             this.BindEncounterPick(this.orbBack, this.OnOrbBack);
             this.BindEncounterPick(this.titleStart, this.OnTitleStart);
             this.BindEncounterPick(this.titleContinue, this.OnTitleContinue);
+            this.BindEncounterPick(this.townPrepare, this.OnTownPrepare);
+            this.BindEncounterPick(this.townTitle, this.OnTownTitle);
+            this.BindEncounterPick(this.summaryTown, this.OnSummaryTown);
             this.BindEncounterPick(this.hudParty, this.OnHudParty);
             this.BindEncounterPick(this.prepareStartCombat, this.OnBuildStartCombat);
             this.BindEncounterPick(this.prepareTitle, this.OnBuildTitle);
@@ -507,6 +541,24 @@ namespace Tactics.Runtime.Presentation.Hud
         {
             this.NotifyUiClicked();
             this.ContinueRequested?.Invoke();
+        }
+
+        private void OnTownPrepare()
+        {
+            this.NotifyUiClicked();
+            this.TownPrepareRequested?.Invoke();
+        }
+
+        private void OnTownTitle()
+        {
+            this.NotifyUiClicked();
+            this.TownTitleRequested?.Invoke();
+        }
+
+        private void OnSummaryTown()
+        {
+            this.NotifyUiClicked();
+            this.SummaryTownRequested?.Invoke();
         }
 
         private void OnBuildTitle()
@@ -694,6 +746,68 @@ namespace Tactics.Runtime.Presentation.Hud
         {
             this.wantsTitle = false;
             this.SetVisible(this.titleScreen, false);
+        }
+
+        public void ShowTown()
+        {
+            this.wantsTown = true;
+            this.ShowShellRoot();
+            this.SetVisible(this.townScreen, true);
+            this.SetCombatChromeVisible(false);
+            this.SetPartyToggleVisible(false);
+        }
+
+        public void HideTown()
+        {
+            this.wantsTown = false;
+            this.SetVisible(this.townScreen, false);
+        }
+
+        public void ShowSummary(Summary summary, GameCatalog catalog)
+        {
+            this.shownSummary = summary;
+            this.partyCatalog = catalog;
+            this.wantsSummary = true;
+            this.ShowShellRoot();
+            this.SetVisible(this.summaryScreen, true);
+            this.SetCombatChromeVisible(false);
+            this.SetPartyToggleVisible(false);
+            if (this.summaryTitle != null)
+            {
+                this.summaryTitle.text = summary != null && summary.IsDefeat ? "Defeat" : "Summary";
+            }
+
+            if (this.summaryBody != null)
+            {
+                this.summaryBody.text = this.BuildSummaryBody(summary);
+            }
+        }
+
+        public void HideSummary()
+        {
+            this.wantsSummary = false;
+            this.SetVisible(this.summaryScreen, false);
+        }
+
+        private string BuildSummaryBody(Summary summary)
+        {
+            if (summary == null)
+            {
+                return string.Empty;
+            }
+
+            string body = summary.Body ?? string.Empty;
+            if (summary.EncounterReward != null && !summary.IsDefeat)
+            {
+                body += "\nEncounter Reward: " + summary.EncounterReward.Title;
+            }
+
+            if (summary.AdventureReward != null && !summary.IsDefeat)
+            {
+                body += "\nAdventure Reward: " + summary.AdventureReward.Title;
+            }
+
+            return body;
         }
 
         public void ShowPrepare(GameCatalog catalog, Party loadout, bool openParty)
@@ -899,15 +1013,26 @@ namespace Tactics.Runtime.Presentation.Hud
             }
         }
 
+        public void HideResult()
+        {
+            if (this.result != null)
+            {
+                this.result.RemoveFromClassList("visible");
+            }
+        }
+
         public void HideAllShellScreens()
         {
             this.HideTitle();
+            this.HideTown();
+            this.HideSummary();
             this.HidePrepare();
             this.HidePartyBuild();
             this.HideEncounterSelect();
             this.HideOrbWorkshop();
             this.HidePause();
             this.HideRewards();
+            this.HideResult();
         }
 
         private void ShowShellRoot()
@@ -976,7 +1101,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private void RefreshPartyToggle()
         {
             bool inRun = this.wantsPrepare || (this.session != null && this.session.isReady && !this.session.isOver);
-            bool blocked = this.wantsTitle || this.wantsPause || this.wantsRewards;
+            bool blocked = this.wantsTitle || this.wantsTown || this.wantsSummary || this.wantsPause || this.wantsRewards;
             this.SetPartyToggleVisible(inRun && !blocked);
             if (this.hudParty != null)
             {
@@ -1054,15 +1179,37 @@ namespace Tactics.Runtime.Presentation.Hud
                 return;
             }
 
+            if (this.wantsTown)
+            {
+                this.ShowShellRoot();
+                this.SetVisible(this.townScreen, true);
+                this.SetCombatChromeVisible(false);
+                this.SetPartyToggleVisible(false);
+                this.hoverAbility = -1;
+                return;
+            }
+
+            if (this.wantsSummary)
+            {
+                this.ShowShellRoot();
+                this.SetVisible(this.summaryScreen, true);
+                this.SetCombatChromeVisible(false);
+                this.SetPartyToggleVisible(false);
+                this.hoverAbility = -1;
+                return;
+            }
+
             if (this.session == null || !this.session.isReady)
             {
                 bool selecting = this.encounterSelect != null && this.encounterSelect.ClassListContains("visible");
                 bool workshop = this.orbWorkshop != null && this.orbWorkshop.ClassListContains("visible");
                 bool title = this.titleScreen != null && this.titleScreen.ClassListContains("visible");
+                bool town = this.townScreen != null && this.townScreen.ClassListContains("visible");
+                bool summary = this.summaryScreen != null && this.summaryScreen.ClassListContains("visible");
                 bool prepare = this.prepareScreen != null && this.prepareScreen.ClassListContains("visible");
                 bool party = this.partyBuild != null && this.partyBuild.ClassListContains("visible");
                 bool rewards = this.rewardsOverlay != null && this.rewardsOverlay.ClassListContains("visible");
-                bool shell = selecting || workshop || title || prepare || party || rewards;
+                bool shell = selecting || workshop || title || town || summary || prepare || party || rewards;
                 this.Root.style.display = shell ? DisplayStyle.Flex : DisplayStyle.None;
                 if (prepare)
                 {

@@ -205,12 +205,16 @@ The successful outcome of a **Combat Encounter**. A **Combat Encounter** that en
 _Avoid_: Win, success, cleared
 
 **Defeat**:
-The outcome when every **Party** member is killed during an **Adventure**, whether in **Combat**, a **Puzzle**, or an **Event**. The **Adventure** ends, the **Party** returns to **Town**, and every **Item** in the **Inventory** is lost.
+The outcome when every **Party** member is killed during an **Adventure**, whether in **Combat**, a **Puzzle**, or an **Event**. The **Adventure** ends, every **Item** in the **Inventory** is lost, and the **Party** sees the **Summary** before returning to **Town**.
 _Avoid_: Loss, wipe, TPK, falls
 
 **Reward**:
-What the **Party** gains after an **Encounter** or **Event** that offers one. Not every **Encounter** or **Event** has a **Reward**.
-_Avoid_: Spoils, loot, drop
+What the **Party** gains after an **Encounter**, **Event**, or **Adventure** that offers one. Not every **Encounter**, **Event**, or **Adventure** has a **Reward**. A **Reward** is not a **Summary**.
+_Avoid_: Spoils, loot, drop, Summary
+
+**Summary**:
+The **Adventure**-only outcome shown after an **Adventure** ends, before the **Party** returns to **Town**. A **Summary** is not a **Reward**.
+_Avoid_: Run summary, results screen, recap, Reward
 
 ### Adventure
 
@@ -219,7 +223,7 @@ The place where **Reserve** **Characters** and the **Stash** stay, and where the
 _Avoid_: Hub, base
 
 **Adventure**:
-An outing that contains a series of **Encounters** and other stops, including **Campsite**, **Shop**, and **Event**. A single **Adventure** may include one or more **Quests**.
+An outing that contains a series of **Encounters** and other stops, including **Campsite**, **Shop**, and **Event**. A single **Adventure** may include one or more **Quests**. An **Adventure** ends in **Defeat** or when a **Quest** is completed.
 _Avoid_: Run, expedition, delve, dungeon
 
 **Prepare**:
@@ -251,5 +255,5 @@ Leaving **Town** to begin an **Adventure**.
 _Avoid_: Start run, depart, launch
 
 **Quest**:
-A goal the **Party** pursues on an **Adventure**. A **Quest** left incomplete can be attempted again on a later **Adventure**.
+A goal the **Party** pursues on an **Adventure**. Completing a **Quest** ends the **Adventure**. A **Quest** left incomplete can be attempted again on a later **Adventure**.
 _Avoid_: Mission, objective, task

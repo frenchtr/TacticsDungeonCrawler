@@ -391,10 +391,6 @@ namespace Tactics.Runtime.Application.Combat
             {
                 this.ResultTitle = "Defeat";
                 this.ResultBody = $"Your Party fell to the {this.Encounter.Name} in round {this.Turns.Round}.";
-                if (this.Party != null)
-                {
-                    this.Party.ClearInventory();
-                }
             }
 
             return true;

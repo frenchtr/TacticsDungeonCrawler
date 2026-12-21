@@ -187,6 +187,23 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <ui:VisualElement name="town-screen" class="town-screen">
+            <ui:VisualElement class="title-stack">
+                <ui:Label class="title-name" text="Town" picking-mode="Ignore" />
+                <ui:Label class="town-copy" text="Prepare the Party, then Embark on an Adventure." picking-mode="Ignore" />
+                <ui:Button name="town-prepare" class="title-action" text="Prepare" />
+                <ui:Button name="town-title" class="title-action" text="Return to Title" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="summary-screen" class="summary-screen">
+            <ui:VisualElement class="title-stack">
+                <ui:Label name="summary-title" class="title-name" text="Summary" picking-mode="Ignore" />
+                <ui:Label name="summary-body" class="town-copy" text="" picking-mode="Ignore" />
+                <ui:Button name="summary-town" class="title-action" text="Return to Town" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <ui:VisualElement name="pause-overlay" class="result-overlay">
             <ui:VisualElement class="result-card">
                 <ui:Label class="result-title" text="Paused" picking-mode="Ignore" />

@@ -72,7 +72,7 @@ namespace Tactics.Editor.Combat
                 ToArray(encounters),
                 ToArray(passives),
                 ToArray(effects));
-            WireScene(catalogAsset, encounters);
+            WireScene(catalogAsset);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -343,7 +343,7 @@ namespace Tactics.Editor.Combat
             return asset;
         }
 
-        private static void WireScene(GameCatalogAsset catalogAsset, Dictionary<string, EncounterTemplate> encounters)
+        private static void WireScene(GameCatalogAsset catalogAsset)
         {
             var scene = EditorSceneManager.OpenScene(ScenePath);
             CombatEncounter encounter = Object.FindFirstObjectByType<CombatEncounter>();
@@ -360,13 +360,23 @@ namespace Tactics.Editor.Combat
             }
 
             catalogProperty.objectReferenceValue = catalogAsset;
-            SerializedProperty encounterProperty = serialized.FindProperty("encounter");
-            if (encounterProperty != null && encounters.TryGetValue("slice1", out EncounterTemplate slice1))
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Tactics.Runtime.Presentation.Application application = Object.FindFirstObjectByType<Tactics.Runtime.Presentation.Application>();
+            if (application == null)
             {
-                encounterProperty.objectReferenceValue = slice1;
+                throw new System.InvalidOperationException("SampleScene is missing Application.");
             }
 
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            var applicationSerialized = new SerializedObject(application);
+            SerializedProperty applicationCatalog = applicationSerialized.FindProperty("catalogAsset");
+            if (applicationCatalog == null)
+            {
+                throw new System.InvalidOperationException("Application is missing a catalogAsset field.");
+            }
+
+            applicationCatalog.objectReferenceValue = catalogAsset;
+            applicationSerialized.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
         }
