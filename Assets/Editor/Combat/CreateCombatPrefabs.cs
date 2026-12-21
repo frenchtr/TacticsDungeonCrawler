@@ -52,7 +52,7 @@ namespace Tactics.Editor.Combat
         private static GameObject CreateCellPrefab(Material material)
         {
             var go = new GameObject("Cell");
-            go.AddComponent<MeshFilter>().sharedMesh = BuildHexMesh();
+            go.AddComponent<MeshFilter>().sharedMesh = BuildSquareMesh();
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             return SavePrefab(go, ContentCombatFolder + "/Cell.prefab");
@@ -197,73 +197,66 @@ namespace Tactics.Editor.Combat
             EditorSceneManager.SaveScene(scene);
         }
 
-        private static Mesh BuildHexMesh()
+        private static Mesh BuildSquareMesh()
         {
-            const float inset = 0.96f;
-            float size = 1f * inset;
+            const float half = 0.96f;
             const float halfH = 0.125f;
             var verts = new System.Collections.Generic.List<Vector3>();
             var tris = new System.Collections.Generic.List<int>();
 
-            Vector3 Corner(int i, float y)
+            void AddFace(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
             {
-                float angle = Mathf.Deg2Rad * (60f * i - 30f);
-                return new Vector3(size * Mathf.Cos(angle), y, size * Mathf.Sin(angle));
+                int start = verts.Count;
+                verts.Add(a);
+                verts.Add(b);
+                verts.Add(c);
+                verts.Add(d);
+                tris.Add(start);
+                tris.Add(start + 1);
+                tris.Add(start + 2);
+                tris.Add(start);
+                tris.Add(start + 2);
+                tris.Add(start + 3);
             }
 
-            int topCenter = verts.Count;
-            verts.Add(new Vector3(0f, halfH, 0f));
-            int topStart = verts.Count;
-            for (int i = 0; i < 6; i++)
-            {
-                verts.Add(Corner(i, halfH));
-            }
+            AddFace(
+                new Vector3(-half, halfH, -half),
+                new Vector3(-half, halfH, half),
+                new Vector3(half, halfH, half),
+                new Vector3(half, halfH, -half));
+            AddFace(
+                new Vector3(-half, -halfH, half),
+                new Vector3(-half, -halfH, -half),
+                new Vector3(half, -halfH, -half),
+                new Vector3(half, -halfH, half));
+            AddFace(
+                new Vector3(-half, -halfH, -half),
+                new Vector3(-half, halfH, -half),
+                new Vector3(half, halfH, -half),
+                new Vector3(half, -halfH, -half));
+            AddFace(
+                new Vector3(half, -halfH, -half),
+                new Vector3(half, halfH, -half),
+                new Vector3(half, halfH, half),
+                new Vector3(half, -halfH, half));
+            AddFace(
+                new Vector3(half, -halfH, half),
+                new Vector3(half, halfH, half),
+                new Vector3(-half, halfH, half),
+                new Vector3(-half, -halfH, half));
+            AddFace(
+                new Vector3(-half, -halfH, half),
+                new Vector3(-half, halfH, half),
+                new Vector3(-half, halfH, -half),
+                new Vector3(-half, -halfH, -half));
 
-            for (int i = 0; i < 6; i++)
-            {
-                tris.Add(topCenter);
-                tris.Add(topStart + (i + 1) % 6);
-                tris.Add(topStart + i);
-            }
-
-            int botCenter = verts.Count;
-            verts.Add(new Vector3(0f, -halfH, 0f));
-            int botStart = verts.Count;
-            for (int i = 0; i < 6; i++)
-            {
-                verts.Add(Corner(i, -halfH));
-            }
-
-            for (int i = 0; i < 6; i++)
-            {
-                tris.Add(botCenter);
-                tris.Add(botStart + i);
-                tris.Add(botStart + (i + 1) % 6);
-            }
-
-            for (int i = 0; i < 6; i++)
-            {
-                int next = (i + 1) % 6;
-                int v = verts.Count;
-                verts.Add(Corner(i, halfH));
-                verts.Add(Corner(next, halfH));
-                verts.Add(Corner(next, -halfH));
-                verts.Add(Corner(i, -halfH));
-                tris.Add(v);
-                tris.Add(v + 1);
-                tris.Add(v + 2);
-                tris.Add(v);
-                tris.Add(v + 2);
-                tris.Add(v + 3);
-            }
-
-            var mesh = new Mesh { name = "Cell" };
+            var mesh = new Mesh { name = "CellMesh" };
             mesh.SetVertices(verts);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
-            AssetDatabase.CreateAsset(mesh, PresentationCombatFolder + "/CellMesh.asset");
-            return AssetDatabase.LoadAssetAtPath<Mesh>(PresentationCombatFolder + "/CellMesh.asset");
+            AssetDatabase.CreateAsset(mesh, PresentationCombatFolder + "/HexTileMesh.asset");
+            return AssetDatabase.LoadAssetAtPath<Mesh>(PresentationCombatFolder + "/HexTileMesh.asset");
         }
     }
 }

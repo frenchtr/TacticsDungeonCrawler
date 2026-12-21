@@ -7,16 +7,18 @@ namespace Tactics.Runtime.Domain.Grid
 {
     public class Grid
     {
-        public readonly int radius;
+        public readonly int width;
+        public readonly int height;
         public readonly int moveCost;
         private readonly HashSet<CellCoord> rocks = new HashSet<CellCoord>();
         private readonly Dictionary<CellCoord, int> occ = new Dictionary<CellCoord, int>();
         private readonly Dictionary<int, IGridOccupant> occupants = new Dictionary<int, IGridOccupant>();
         private readonly CombatRules rules;
 
-        public Grid(int radius, CombatRules rules)
+        public Grid(int width, int height, CombatRules rules)
         {
-            this.radius = radius;
+            this.width = width;
+            this.height = height;
             this.rules = rules;
             this.moveCost = CombatMath.Max(1, rules.moveApPerCell);
         }
@@ -51,7 +53,7 @@ namespace Tactics.Runtime.Domain.Grid
 
         public bool InBounds(CellCoord c)
         {
-            return Hex.InRadius(c, this.radius);
+            return Square.InBounds(c, this.width, this.height);
         }
 
         public bool IsRock(CellCoord c)
@@ -94,10 +96,10 @@ namespace Tactics.Runtime.Domain.Grid
                     continue;
                 }
 
-                foreach (CellCoord dir in Hex.Neighbors)
+                foreach (CellCoord dir in Square.Neighbors)
                 {
                     CellCoord n = cur + dir;
-                    if (!dist.ContainsKey(n) && this.IsFree(n))
+                    if (!dist.ContainsKey(n) && this.CanStep(cur, n))
                     {
                         dist[n] = d + 1;
                         prev[n] = cur;
@@ -107,6 +109,30 @@ namespace Tactics.Runtime.Domain.Grid
             }
 
             return dist;
+        }
+
+        private bool CanStep(CellCoord from, CellCoord to)
+        {
+            if (!this.IsFree(to))
+            {
+                return false;
+            }
+
+            int dx = to.x - from.x;
+            int dz = to.z - from.z;
+            if (dx == 0 || dz == 0)
+            {
+                return true;
+            }
+
+            CellCoord sideX = new CellCoord(from.x + dx, from.z);
+            CellCoord sideZ = new CellCoord(from.x, from.z + dz);
+            return !(this.IsCornerBlocked(sideX) && this.IsCornerBlocked(sideZ));
+        }
+
+        private bool IsCornerBlocked(CellCoord cell)
+        {
+            return !this.InBounds(cell) || this.IsRock(cell) || this.Occupant(cell) != 0;
         }
 
         public Dictionary<CellCoord, int> Reachable(int uid, int steps = -1)
@@ -189,7 +215,7 @@ namespace Tactics.Runtime.Domain.Grid
 
         public bool LineOfSight(CellCoord a, CellCoord b)
         {
-            foreach (CellCoord p in Hex.Line(a, b))
+            foreach (CellCoord p in Square.Line(a, b))
             {
                 if (p != a && p != b && this.IsRock(p))
                 {
@@ -217,7 +243,7 @@ namespace Tactics.Runtime.Domain.Grid
                 return "Off the Grid";
             }
 
-            if (Hex.Distance(from, t) > sp.Range)
+            if (Square.Distance(from, t) > sp.Range)
             {
                 return "Out of range";
             }
@@ -258,9 +284,9 @@ namespace Tactics.Runtime.Domain.Grid
             {
                 if (sp.AreaRadius > 0)
                 {
-                    foreach (CellCoord p in Hex.MapCells(this.radius))
+                    foreach (CellCoord p in Square.MapCells(this.width, this.height))
                     {
-                        if (Hex.Distance(occupant.Cell, p) <= sp.AreaRadius)
+                        if (Square.Distance(occupant.Cell, p) <= sp.AreaRadius)
                         {
                             range.Add(p);
                             valid.Add(p);
@@ -271,9 +297,9 @@ namespace Tactics.Runtime.Domain.Grid
                 return;
             }
 
-            foreach (CellCoord p in Hex.MapCells(this.radius))
+            foreach (CellCoord p in Square.MapCells(this.width, this.height))
             {
-                if (Hex.Distance(occupant.Cell, p) > sp.Range)
+                if (Square.Distance(occupant.Cell, p) > sp.Range)
                 {
                     continue;
                 }
@@ -306,7 +332,7 @@ namespace Tactics.Runtime.Domain.Grid
 
             if (sp.AreaShape == AreaShape.Line)
             {
-                List<CellCoord> line = Hex.Line(origin, t);
+                List<CellCoord> line = Square.Line(origin, t);
                 foreach (IGridOccupant other in this.occupants.Values.OrderBy(o => o.Uid))
                 {
                     if (!other.IsAlive || other.Cell == origin || !line.Contains(other.Cell))
@@ -329,7 +355,7 @@ namespace Tactics.Runtime.Domain.Grid
                 CellCoord center = sp.Target == TargetKind.Self ? origin : t;
                 foreach (IGridOccupant other in this.occupants.Values.OrderBy(o => o.Uid))
                 {
-                    if (!other.IsAlive || Hex.Distance(other.Cell, center) > sp.AreaRadius)
+                    if (!other.IsAlive || Square.Distance(other.Cell, center) > sp.AreaRadius)
                     {
                         continue;
                     }
@@ -361,8 +387,8 @@ namespace Tactics.Runtime.Domain.Grid
             if (sp.Projectiles > 1)
             {
                 List<int> others = this.occupants.Values
-                    .Where(o => o.IsAlive && o.Uid != first && o.Side == tgt.Side && Hex.Distance(o.Cell, tgt.Cell) <= 3)
-                    .OrderBy(o => Hex.Distance(o.Cell, tgt.Cell)).Select(o => o.Uid).ToList();
+                    .Where(o => o.IsAlive && o.Uid != first && o.Side == tgt.Side && Square.Distance(o.Cell, tgt.Cell) <= 3)
+                    .OrderBy(o => Square.Distance(o.Cell, tgt.Cell)).Select(o => o.Uid).ToList();
                 for (int n = 0; n < sp.Projectiles - 1; n++)
                 {
                     list.Add(n < others.Count ? others[n] : first);

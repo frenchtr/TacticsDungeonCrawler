@@ -42,10 +42,10 @@ namespace Tactics.Runtime.Presentation.Combat
             this.Clear();
             CombatBoardSnapshot board = session.Board();
             this.root = new GameObject("Grid").transform;
-            foreach (CellCoord cell in Hex.MapCells(board.Radius))
+            foreach (CellCoord cell in Square.MapCells(board.Width, board.Height))
             {
                 GameObject tile = Object.Instantiate(this.cellPrefab, this.root);
-                tile.name = $"Cell {cell.q},{cell.r}";
+                tile.name = $"Cell {cell.x},{cell.z}";
                 tile.transform.position = GridWorld.ToWorld(cell, -0.125f);
                 Renderer rend = tile.GetComponent<Renderer>();
                 if (rend == null)
@@ -80,7 +80,7 @@ namespace Tactics.Runtime.Presentation.Combat
             foreach (KeyValuePair<CellCoord, Renderer> kv in this.tiles)
             {
                 CellCoord cell = kv.Key;
-                Color col = (cell.q + cell.r) % 2 == 0 ? CheckA : CheckB;
+                Color col = (cell.x + cell.z) % 2 == 0 ? CheckA : CheckB;
                 if (board.IsAbilityPaint)
                 {
                     if (Contains(board.Range, cell))

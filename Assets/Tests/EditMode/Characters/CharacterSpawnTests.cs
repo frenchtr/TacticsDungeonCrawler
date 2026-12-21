@@ -59,13 +59,13 @@ namespace Tactics.Tests.EditMode.Characters
             var skirmisher = world.Enemy("skirmisher");
             var warrior = world.PartyMember("brakka_s4");
             var mage = world.PartyMember("orin_s4");
-            world.Place(skirmisher, new CellCoord(0, 0));
-            world.Place(warrior, new CellCoord(1, 0));
-            world.Place(mage, new CellCoord(-1, 0));
-            world.Place(world.PartyMember("iona_s4"), new CellCoord(-2, 2));
-            world.Place(world.PartyMember("vex_s4"), new CellCoord(-2, -2));
-            world.Place(world.Enemies("skirmisher")[1], new CellCoord(3, 2));
-            world.Place(world.Enemy("bruiser"), new CellCoord(3, -2));
+            world.Place(skirmisher, new CellCoord(4, 4));
+            world.Place(warrior, new CellCoord(5, 4));
+            world.Place(mage, new CellCoord(3, 4));
+            world.Place(world.PartyMember("iona_s4"), new CellCoord(2, 6));
+            world.Place(world.PartyMember("vex_s4"), new CellCoord(2, 2));
+            world.Place(world.Enemies("skirmisher")[1], new CellCoord(7, 6));
+            world.Place(world.Enemy("bruiser"), new CellCoord(7, 2));
             world.Ready(skirmisher);
             CellCoord liveCell = skirmisher.Cell;
             // When
@@ -110,8 +110,8 @@ namespace Tactics.Tests.EditMode.Characters
             var build = party.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
             build.GrantedConditions.Add(CatalogFind.Condition(catalog, "bloodlust"));
             warrior.ApplyLoadout(build, world.Session.Rules);
-            world.Place(warrior, new CellCoord(-2, 2));
-            world.Place(grunt, new CellCoord(-1, 1));
+            world.Place(warrior, new CellCoord(2, 6));
+            world.Place(grunt, new CellCoord(3, 5));
             world.Ready(warrior);
             grunt.SetHealth(1);
             int attack = world.AbilityIndex(warrior, "attack");

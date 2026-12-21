@@ -5,25 +5,25 @@ namespace Tactics.Runtime.Domain.Grid
     [System.Serializable]
     public struct CellCoord : IEquatable<CellCoord>
     {
-        public int q;
-        public int r;
+        public int x;
+        public int z;
 
-        public CellCoord(int q, int r)
+        public CellCoord(int x, int z)
         {
-            this.q = q;
-            this.r = r;
+            this.x = x;
+            this.z = z;
         }
 
         public static CellCoord None => new CellCoord(-1, -1);
 
         public static CellCoord operator +(CellCoord a, CellCoord b)
         {
-            return new CellCoord(a.q + b.q, a.r + b.r);
+            return new CellCoord(a.x + b.x, a.z + b.z);
         }
 
         public static bool operator ==(CellCoord a, CellCoord b)
         {
-            return a.q == b.q && a.r == b.r;
+            return a.x == b.x && a.z == b.z;
         }
 
         public static bool operator !=(CellCoord a, CellCoord b)
@@ -45,13 +45,13 @@ namespace Tactics.Runtime.Domain.Grid
         {
             unchecked
             {
-                return (this.q * 397) ^ this.r;
+                return (this.x * 397) ^ this.z;
             }
         }
 
         public override string ToString()
         {
-            return this.q + "," + this.r;
+            return this.x + "," + this.z;
         }
     }
 }

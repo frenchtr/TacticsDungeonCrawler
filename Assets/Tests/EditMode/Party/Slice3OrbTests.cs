@@ -297,19 +297,19 @@ namespace Tactics.Tests.EditMode.Party
             // Given
             var world = new CombatTestWorld("buildcraft_ambush");
             var orin = world.PartyMember("orin_s4");
-            world.Place(orin, new CellCoord(-2, 0));
+            world.Place(orin, new CellCoord(2, 4));
             var fireball = orin.Abilities[world.AbilityIndex(orin, "s3_fireball")];
             var disk = new HashSet<CellCoord>();
 
             // When
-            Hex.Disk(new CellCoord(1, 0), fireball.AreaRadius, disk);
+            Square.Area(new CellCoord(5, 4), fireball.AreaRadius, disk);
 
             // Then
             Assert.AreEqual(2, fireball.AreaRadius);
-            Assert.IsTrue(disk.Contains(new CellCoord(1, 0)));
-            Assert.IsTrue(disk.Contains(new CellCoord(2, 0)));
-            Assert.IsTrue(disk.Contains(new CellCoord(3, 0)));
-            Assert.IsFalse(disk.Contains(new CellCoord(4, 0)));
+            Assert.IsTrue(disk.Contains(new CellCoord(5, 4)));
+            Assert.IsTrue(disk.Contains(new CellCoord(6, 4)));
+            Assert.IsTrue(disk.Contains(new CellCoord(7, 4)));
+            Assert.IsFalse(disk.Contains(new CellCoord(8, 4)));
         }
 
         [Test]
@@ -319,11 +319,11 @@ namespace Tactics.Tests.EditMode.Party
             var world = new CombatTestWorld("buildcraft_ambush");
             var orin = world.PartyMember("orin_s4");
             var first = world.Enemy("bruiser");
-            var second = world.SpawnEnemy("bruiser", new CellCoord(2, 0));
-            world.Place(orin, new CellCoord(-2, 0));
-            world.Place(first, new CellCoord(1, 0));
-            world.Place(world.Enemies("skirmisher")[0], new CellCoord(4, 2));
-            world.Place(world.Enemies("skirmisher")[1], new CellCoord(4, -2));
+            var second = world.SpawnEnemy("bruiser", new CellCoord(6, 4));
+            world.Place(orin, new CellCoord(2, 4));
+            world.Place(first, new CellCoord(5, 4));
+            world.Place(world.Enemies("skirmisher")[0], new CellCoord(8, 6));
+            world.Place(world.Enemies("skirmisher")[1], new CellCoord(8, 2));
             world.Ready(orin);
             int firstHp = first.Health;
             int secondHp = second.Health;
@@ -349,8 +349,8 @@ namespace Tactics.Tests.EditMode.Party
             var world = new CombatTestWorld("buildcraft_ambush");
             var orin = world.PartyMember("orin_s4");
             var bruiser = world.Enemy("bruiser");
-            world.Place(orin, new CellCoord(0, 0));
-            world.Place(bruiser, new CellCoord(1, 0));
+            world.Place(orin, new CellCoord(4, 4));
+            world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(orin);
             int hpBefore = bruiser.Health;
             int nova = world.AbilityIndex(orin, "s3_frost_nova");
@@ -378,8 +378,8 @@ namespace Tactics.Tests.EditMode.Party
             var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             var orin = world.PartyMember("orin_s4");
             var target = world.Enemy("bruiser");
-            world.Place(orin, new CellCoord(-2, 0));
-            world.Place(target, new CellCoord(1, 0));
+            world.Place(orin, new CellCoord(2, 4));
+            world.Place(target, new CellCoord(5, 4));
             world.Ready(orin);
             int hpBefore = target.Health;
             int fireball = world.AbilityIndex(orin, "s3_fireball");
@@ -411,9 +411,9 @@ namespace Tactics.Tests.EditMode.Party
             var mage = world.PartyMember("orin_s4");
             var onLine = world.Enemy("bruiser");
             var offLine = world.Enemies("skirmisher")[0];
-            world.Place(mage, new CellCoord(-2, 0));
-            world.Place(onLine, new CellCoord(1, 0));
-            world.Place(offLine, new CellCoord(1, 1));
+            world.Place(mage, new CellCoord(2, 4));
+            world.Place(onLine, new CellCoord(5, 4));
+            world.Place(offLine, new CellCoord(5, 5));
             world.Ready(mage);
             mage.AddAbility(new CatalogAbilityTemplate(
                 "test_line",

@@ -8,7 +8,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
     /// </summary>
     public sealed class CombatBoardSnapshot
     {
-        public int Radius { get; }
+        public int Width { get; }
+        public int Height { get; }
         public IReadOnlyList<CellCoord> Rocks { get; }
         public int Selected { get; }
         public int Pending { get; }
@@ -29,7 +30,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public IReadOnlyCollection<CellCoord> Telegraphs { get; }
 
         public CombatBoardSnapshot(
-            int radius,
+            int width,
+            int height,
             IReadOnlyList<CellCoord> rocks,
             int selected,
             int pending,
@@ -49,7 +51,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             IReadOnlyCollection<CellCoord> area,
             IReadOnlyCollection<CellCoord> telegraphs)
         {
-            this.Radius = radius;
+            this.Width = width;
+            this.Height = height;
             this.Rocks = rocks;
             this.Selected = selected;
             this.Pending = pending;
