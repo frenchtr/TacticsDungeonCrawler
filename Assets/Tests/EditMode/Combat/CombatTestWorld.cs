@@ -4,22 +4,34 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Combat.Turns;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party;
+using GridBoard = Tactics.Runtime.Domain.Grid.Grid;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Tests.EditMode.Combat
 {
+    /// <summary>
+    /// Combat Encounter fixture. Reads go through the public Combat interface.
+    /// Setup that has no public command stays on the smallest internal seam.
+    /// </summary>
     internal sealed class CombatTestWorld
     {
         public CombatSession Session { get; }
+
+        /// <summary>
+        /// Live occupancy board. Effect tests need the same Grid the Encounter registered.
+        /// </summary>
+        internal GridBoard Grid => this.Session.Grid;
 
         public CombatTestWorld(string encounterId)
             : this(encounterId, new GameCatalog(), null)
         {
         }
 
-        public CombatTestWorld(string encounterId, GameCatalog catalog, Party partyLoadout)
+        public CombatTestWorld(string encounterId, GameCatalog catalog, PartyModel partyLoadout)
         {
             this.Session = new CombatSession(
                 CatalogFind.Encounter(catalog, encounterId),
@@ -33,41 +45,24 @@ namespace Tactics.Tests.EditMode.Combat
 
         public Character PartyMember(string defId)
         {
-            foreach (int uid in this.Session.PartyMemberUids)
-            {
-                Character character = this.Session.Characters[uid];
-                if (character.TemplateId == defId)
-                {
-                    return character;
-                }
-            }
-
-            return null;
+            return this.FindCharacter(defId, "party");
         }
 
         public Character Enemy(string defId)
         {
-            foreach (int uid in this.Session.EnemyUids)
-            {
-                Character character = this.Session.Characters[uid];
-                if (character.TemplateId == defId)
-                {
-                    return character;
-                }
-            }
-
-            return null;
+            return this.FindCharacter(defId, "enemy");
         }
 
         public List<Character> Enemies(string defId)
         {
             var list = new List<Character>();
-            foreach (int uid in this.Session.EnemyUids)
+            IReadOnlyList<int> present = this.Session.PresentUids;
+            for (int i = 0; i < present.Count; i++)
             {
-                Character character = this.Session.Characters[uid];
-                if (character.TemplateId == defId)
+                CharacterSnapshot snapshot = this.Session.Snapshot(present[i]);
+                if (snapshot != null && snapshot.Side == "enemy" && snapshot.TemplateId == defId)
                 {
-                    list.Add(character);
+                    list.Add(this.Character(present[i]));
                 }
             }
 
@@ -78,11 +73,12 @@ namespace Tactics.Tests.EditMode.Combat
         {
             ICharacterTemplate template = CatalogFind.Character(this.Session.Catalog, defId);
             int uid = 1;
-            foreach (int existing in this.Session.Characters.Keys)
+            IReadOnlyList<int> present = this.Session.PresentUids;
+            for (int i = 0; i < present.Count; i++)
             {
-                if (existing >= uid)
+                if (present[i] >= uid)
                 {
-                    uid = existing + 1;
+                    uid = present[i] + 1;
                 }
             }
 
@@ -121,15 +117,90 @@ namespace Tactics.Tests.EditMode.Combat
 
         public int AbilityIndex(Character character, string abilityId)
         {
-            for (int i = 0; i < character.Abilities.Count; i++)
+            CharacterSnapshot snapshot = this.Session.Snapshot(character.Uid);
+            if (snapshot == null)
             {
-                if (character.Abilities[i].TemplateId == abilityId)
+                return -1;
+            }
+
+            for (int i = 0; i < snapshot.Abilities.Count; i++)
+            {
+                if (snapshot.Abilities[i].TemplateId == abilityId)
                 {
                     return i;
                 }
             }
 
             return -1;
+        }
+
+        public string AbilityTemplateId(int uid, int abilityIndex)
+        {
+            CharacterSnapshot snapshot = this.Session.Snapshot(uid);
+            if (snapshot == null || abilityIndex < 0 || abilityIndex >= snapshot.Abilities.Count)
+            {
+                return string.Empty;
+            }
+
+            return snapshot.Abilities[abilityIndex].TemplateId;
+        }
+
+        public void DefeatSide(string side)
+        {
+            IReadOnlyList<int> present = this.Session.PresentUids;
+            for (int i = 0; i < present.Count; i++)
+            {
+                CharacterSnapshot snapshot = this.Session.Snapshot(present[i]);
+                if (snapshot != null && snapshot.Side == side)
+                {
+                    this.Character(present[i]).SetHealth(0);
+                }
+            }
+        }
+
+        public void BeginTurns()
+        {
+            this.Session.Turns.Begin();
+        }
+
+        public TurnEntry AdvanceTurn()
+        {
+            return this.Session.Turns.Advance();
+        }
+
+        public IReadOnlyList<int> AliveIn(TurnEntry entry)
+        {
+            return this.Session.Turns.AliveCharacters(entry);
+        }
+
+        public void BeginTurnOf(int uid)
+        {
+            this.Session.Turns.BeginTurnOf(uid);
+        }
+
+        public Character SelectedCharacter()
+        {
+            return this.Character(this.Session.Selected);
+        }
+
+        private Character FindCharacter(string defId, string side)
+        {
+            IReadOnlyList<int> present = this.Session.PresentUids;
+            for (int i = 0; i < present.Count; i++)
+            {
+                CharacterSnapshot snapshot = this.Session.Snapshot(present[i]);
+                if (snapshot != null && snapshot.Side == side && snapshot.TemplateId == defId)
+                {
+                    return this.Character(present[i]);
+                }
+            }
+
+            return null;
+        }
+
+        private Character Character(int uid)
+        {
+            return this.Session.Characters[uid];
         }
     }
 }

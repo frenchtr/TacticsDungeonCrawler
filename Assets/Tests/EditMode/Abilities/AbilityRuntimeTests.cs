@@ -8,6 +8,7 @@ using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Tests.EditMode.Combat;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Tests.EditMode.Abilities
 {
@@ -201,7 +202,7 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
 
             // When
             var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout);

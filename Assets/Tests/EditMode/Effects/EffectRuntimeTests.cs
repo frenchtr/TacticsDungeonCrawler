@@ -80,7 +80,7 @@ namespace Tactics.Tests.EditMode.Effects
                 result,
                 skirmisher.Cell,
                 true,
-                world.Session.Grid,
+                world.Grid,
                 0,
                 "Hamstring",
                 null);
@@ -135,7 +135,7 @@ namespace Tactics.Tests.EditMode.Effects
                 result,
                 warrior.Cell,
                 false,
-                world.Session.Grid,
+                world.Grid,
                 0,
                 "Bloodlust",
                 null);
@@ -172,7 +172,7 @@ namespace Tactics.Tests.EditMode.Effects
                 result,
                 warrior.Cell,
                 false,
-                world.Session.Grid,
+                world.Grid,
                 0,
                 itemHost.Name,
                 null);
@@ -208,7 +208,7 @@ namespace Tactics.Tests.EditMode.Effects
                 result,
                 warrior.Cell,
                 false,
-                world.Session.Grid,
+                world.Grid,
                 0,
                 statusHost.Name,
                 null);
@@ -284,7 +284,7 @@ namespace Tactics.Tests.EditMode.Effects
             int step = world.AbilityIndex(rogue, "s3_shadowstep");
 
             // When
-            var result = world.Session.Actions.Perform(rogue.Uid, step, destination);
+            var result = world.Session.TryAbility(rogue.Uid, step, destination);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -300,7 +300,7 @@ namespace Tactics.Tests.EditMode.Effects
                 world.Session.Catalog,
                 new CombatRandom((min, max) => min),
                 new GrantedConditionResolver(),
-                world.Session.Grid);
+                world.Grid);
         }
 
         private static CharacterSpawn CreateSpawn(int uid, string team, GameCatalog catalog, CellCoord cell)

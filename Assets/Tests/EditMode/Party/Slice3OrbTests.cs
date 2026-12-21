@@ -11,9 +11,10 @@ using Tactics.Runtime.Domain.Party;
 
 using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
+using Tactics.Tests.EditMode.Combat;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
-namespace Tactics.Tests.EditMode.Combat
+namespace Tactics.Tests.EditMode.Party
 {
     public class Slice3OrbTests
     {
@@ -329,7 +330,7 @@ namespace Tactics.Tests.EditMode.Combat
             int fireball = world.AbilityIndex(orin, "s3_fireball");
 
             // When
-            var result = world.Session.Actions.Perform(orin.Uid, fireball, first.Cell);
+            var result = world.Session.TryAbility(orin.Uid, fireball, first.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -355,7 +356,7 @@ namespace Tactics.Tests.EditMode.Combat
             int nova = world.AbilityIndex(orin, "s3_frost_nova");
 
             // When
-            var result = world.Session.Actions.Perform(orin.Uid, nova, orin.Cell);
+            var result = world.Session.TryAbility(orin.Uid, nova, orin.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -384,7 +385,7 @@ namespace Tactics.Tests.EditMode.Combat
             int fireball = world.AbilityIndex(orin, "s3_fireball");
 
             // When
-            var result = world.Session.Actions.Perform(orin.Uid, fireball, target.Cell);
+            var result = world.Session.TryAbility(orin.Uid, fireball, target.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -433,7 +434,7 @@ namespace Tactics.Tests.EditMode.Combat
             int offHp = offLine.Health;
 
             // When
-            var result = world.Session.Actions.Perform(mage.Uid, line, onLine.Cell);
+            var result = world.Session.TryAbility(mage.Uid, line, onLine.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);

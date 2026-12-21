@@ -6,6 +6,7 @@ using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Party;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Tests.EditMode.Items
 {
@@ -419,7 +420,7 @@ namespace Tactics.Tests.EditMode.Items
             var catalog = new GameCatalog();
 
             // When
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             var build = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
 
             // Then

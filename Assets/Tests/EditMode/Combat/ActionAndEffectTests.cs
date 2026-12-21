@@ -21,7 +21,7 @@ namespace Tactics.Tests.EditMode.Combat
             int strike = world.AbilityIndex(warrior, "attack");
 
             // When
-            string reason = world.Session.Actions.Check(warrior.Uid, strike);
+            string reason = world.Session.CheckAbility(warrior.Uid, strike);
 
             // Then
             Assert.AreEqual("Not enough AP for Attack (needs 2)", reason);
@@ -41,7 +41,7 @@ namespace Tactics.Tests.EditMode.Combat
             int strike = world.AbilityIndex(warrior, "attack");
 
             // When
-            var result = world.Session.Actions.Perform(warrior.Uid, strike, bruiser.Cell);
+            var result = world.Session.TryAbility(warrior.Uid, strike, bruiser.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -63,7 +63,7 @@ namespace Tactics.Tests.EditMode.Combat
             int heal = world.AbilityIndex(cleric, "s3_healing_light");
 
             // When
-            var result = world.Session.Actions.Perform(cleric.Uid, heal, warrior.Cell);
+            var result = world.Session.TryAbility(cleric.Uid, heal, warrior.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -81,7 +81,7 @@ namespace Tactics.Tests.EditMode.Combat
             int guard = world.AbilityIndex(warrior, "defend");
 
             // When
-            var result = world.Session.Actions.Perform(warrior.Uid, guard, warrior.Cell);
+            var result = world.Session.TryAbility(warrior.Uid, guard, warrior.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -102,7 +102,7 @@ namespace Tactics.Tests.EditMode.Combat
             int hamstring = world.AbilityIndex(rogue, "s2_hamstring");
 
             // When
-            var result = world.Session.Actions.Perform(rogue.Uid, hamstring, skirmisher.Cell);
+            var result = world.Session.TryAbility(rogue.Uid, hamstring, skirmisher.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -126,7 +126,7 @@ namespace Tactics.Tests.EditMode.Combat
             int burst = world.AbilityIndex(mage, "s3_fireball");
 
             // When
-            var result = world.Session.Actions.Perform(mage.Uid, burst, first.Cell);
+            var result = world.Session.TryAbility(mage.Uid, burst, first.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -146,7 +146,7 @@ namespace Tactics.Tests.EditMode.Combat
             int step = world.AbilityIndex(rogue, "s3_shadowstep");
 
             // When
-            var result = world.Session.Actions.Perform(rogue.Uid, step, destination);
+            var result = world.Session.TryAbility(rogue.Uid, step, destination);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);

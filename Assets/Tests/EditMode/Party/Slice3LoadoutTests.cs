@@ -1,6 +1,5 @@
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Characters;
-using Tactics.Runtime.Domain.Combat.AI;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
@@ -8,8 +7,10 @@ using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party;
+using Tactics.Tests.EditMode.Combat;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
-namespace Tactics.Tests.EditMode.Combat
+namespace Tactics.Tests.EditMode.Party
 {
     public class Slice3LoadoutTests
     {
@@ -18,7 +19,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             var loadout = party;
 
             // When
@@ -45,7 +46,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             var loadout = party;
 
             // When
@@ -97,7 +98,7 @@ namespace Tactics.Tests.EditMode.Combat
             int defend = world.AbilityIndex(warrior, "defend");
 
             // When
-            var result = world.Session.Actions.Perform(warrior.Uid, defend, warrior.Cell);
+            var result = world.Session.TryAbility(warrior.Uid, defend, warrior.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -110,7 +111,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             var loadout = party;
             var assigned = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_ice_block"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
@@ -120,7 +121,7 @@ namespace Tactics.Tests.EditMode.Combat
             int iceBlock = world.AbilityIndex(mage, "ice_block");
 
             // When
-            var result = world.Session.Actions.Perform(mage.Uid, iceBlock, mage.Cell);
+            var result = world.Session.TryAbility(mage.Uid, iceBlock, mage.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -133,7 +134,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             var loadout = party;
             var assigned = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "vex_s4"), CatalogFind.Item(catalog, "orb_hide"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
@@ -151,35 +152,35 @@ namespace Tactics.Tests.EditMode.Combat
             world.Ready(rogue);
             world.Ready(skirmisher);
             int stealth = world.AbilityIndex(rogue, "hide");
-            var planner = new EnemyPlanner(world.Session.Grid, world.Session.Actions, world.Session.Characters);
-
             // When
-            var stealthed = world.Session.Actions.Perform(rogue.Uid, stealth, rogue.Cell);
-            var hiddenFoes = planner.Foes(skirmisher);
-            var hiddenPlan = planner.MakePlan(skirmisher.Uid);
+            var stealthed = world.Session.TryAbility(rogue.Uid, stealth, rogue.Cell);
+            world.Session.FinishResolve();
+            var hiddenFoes = world.Session.PlannedFoeUids(skirmisher.Uid);
+            var hiddenPlan = world.Session.PlanEnemy(skirmisher.Uid);
 
             // Then
             Assert.IsTrue(stealthed.isOk, stealthed.fail);
             Assert.IsTrue(rogue.HasCondition(CatalogFind.Condition(catalog, "hide")));
-            CollectionAssert.DoesNotContain(hiddenFoes, rogue);
+            CollectionAssert.DoesNotContain(hiddenFoes, rogue.Uid);
             Assert.IsNotNull(hiddenPlan);
             Assert.AreNotEqual(rogue.Cell, hiddenPlan.target);
 
             // When
             world.Ready(rogue);
             int attack = world.AbilityIndex(rogue, "attack");
-            var revealed = world.Session.Actions.Perform(rogue.Uid, attack, skirmisher.Cell);
-            var revealedFoes = planner.Foes(skirmisher);
+            var revealed = world.Session.TryAbility(rogue.Uid, attack, skirmisher.Cell);
+            world.Session.FinishResolve();
+            var revealedFoes = world.Session.PlannedFoeUids(skirmisher.Uid);
 
             // Then
             Assert.IsTrue(revealed.isOk, revealed.fail);
             Assert.IsFalse(rogue.HasCondition(CatalogFind.Condition(catalog, "hide")));
-            CollectionAssert.Contains(revealedFoes, rogue);
+            CollectionAssert.Contains(revealedFoes, rogue.Uid);
         }
 
         private static void AssertStartingKit(
             GameCatalog catalog,
-            Party party,
+            PartyModel party,
             string heroId,
             string weaponId,
             string armorId,

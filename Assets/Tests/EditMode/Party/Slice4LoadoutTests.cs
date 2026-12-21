@@ -9,9 +9,10 @@ using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
+using Tactics.Tests.EditMode.Combat;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
-namespace Tactics.Tests.EditMode.Combat
+namespace Tactics.Tests.EditMode.Party
 {
     public class Slice4LoadoutTests
     {
@@ -160,7 +161,7 @@ namespace Tactics.Tests.EditMode.Combat
             int lunge = world.AbilityIndex(skirmisher, "attack");
 
             // When
-            var result = world.Session.Actions.Perform(skirmisher.Uid, lunge, cleric.Cell);
+            var result = world.Session.TryAbility(skirmisher.Uid, lunge, cleric.Cell);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -210,10 +211,7 @@ namespace Tactics.Tests.EditMode.Combat
             int before = warrior.Health;
 
             // When
-            foreach (int uid in world.Session.EnemyUids)
-            {
-                world.Session.Characters[uid].TrueDamage(999);
-            }
+            world.DefeatSide("enemy");
 
             world.Session.CheckEnd();
 
@@ -433,7 +431,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = new Party(catalog);
+            var loadout = new PartyModel(catalog);
             loadout.EnsureCharacter(CatalogFind.Character(catalog, "brakka_s4"));
 
             // When
@@ -458,7 +456,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = new Party(catalog);
+            var loadout = new PartyModel(catalog);
             loadout.EnsureCharacter(CatalogFind.Character(catalog, "orin_s4"));
             loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_fireball"));
 

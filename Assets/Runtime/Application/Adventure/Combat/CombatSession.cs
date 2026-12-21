@@ -545,6 +545,49 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             return spent;
         }
 
+        /// <summary>
+        /// Rejection reason for an Ability, or empty when the Character may attempt it.
+        /// </summary>
+        public string CheckAbility(int uid, int abilityIndex)
+        {
+            if (this.Actions == null)
+            {
+                return "No such action";
+            }
+
+            return this.Actions.Check(uid, abilityIndex);
+        }
+
+        /// <summary>
+        /// Enemy plan for the given Character. Planning stays inside the Combat Encounter.
+        /// </summary>
+        public EnemyPlan PlanEnemy(int uid)
+        {
+            var planner = new EnemyPlanner(this.Grid, this.Actions, this.Characters);
+            return planner.MakePlan(uid);
+        }
+
+        /// <summary>
+        /// Uids the given Character currently treats as foes while planning.
+        /// </summary>
+        public IReadOnlyList<int> PlannedFoeUids(int uid)
+        {
+            var planner = new EnemyPlanner(this.Grid, this.Actions, this.Characters);
+            if (!this.Characters.TryGetValue(uid, out Character character) || character == null)
+            {
+                return Array.Empty<int>();
+            }
+
+            var foes = planner.Foes(character);
+            var uids = new List<int>(foes.Count);
+            for (int i = 0; i < foes.Count; i++)
+            {
+                uids.Add(foes[i].Uid);
+            }
+
+            return uids;
+        }
+
         public AbilityResult TryAbility(int uid, int i, CellCoord t)
         {
             var result = this.Actions.Perform(uid, i, t);

@@ -9,6 +9,7 @@ using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Combat.Turns;
 using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Domain.Party.Inventory;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Tests.EditMode.Combat
 {
@@ -19,15 +20,15 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
-            world.Session.Turns.Begin();
+            world.BeginTurns();
 
             // When
-            TurnEntry entry = world.Session.Turns.Advance();
+            TurnEntry entry = world.AdvanceTurn();
             while (entry != null && (entry.side != "party" || entry.characters.Count < 2))
             {
-                entry = world.Session.Turns.Advance();
+                entry = world.AdvanceTurn();
             }
 
             // Then
@@ -36,17 +37,26 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.Greater(entry.characters.Count, 1);
             for (int i = 0; i < entry.characters.Count; i++)
             {
-                Assert.AreEqual("party", world.Session.Characters[entry.characters[i]].Side);
+                Assert.AreEqual("party", world.Session.Snapshot(entry.characters[i]).Side);
             }
 
-            foreach (int uid in world.Session.Turns.AliveCharacters(entry))
+            foreach (int uid in world.AliveIn(entry))
             {
-                world.Session.Turns.BeginTurnOf(uid);
+                world.BeginTurnOf(uid);
             }
 
             world.Session.OnPlayerTurn();
-            Assert.Greater(world.Session.Turns.CanActNow().Count, 1);
-            int other = world.Session.Turns.CanActNow()[1];
+            var acting = new List<int>();
+            foreach (int uid in world.Session.PresentUids)
+            {
+                if (world.Session.CanAct(uid))
+                {
+                    acting.Add(uid);
+                }
+            }
+
+            Assert.Greater(acting.Count, 1);
+            int other = acting[1];
             world.Session.Select(other);
             Assert.AreEqual(other, world.Session.Selected);
         }
@@ -57,14 +67,14 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var world = new CombatTestWorld("buildcraft_ambush", catalog, null);
-            world.Session.Turns.Begin();
+            world.BeginTurns();
 
             // When
             var entries = new List<TurnEntry>();
-            int remaining = world.Session.Characters.Count;
+            int remaining = world.Session.PresentUids.Count;
             while (remaining > 0)
             {
-                TurnEntry entry = world.Session.Turns.Advance();
+                TurnEntry entry = world.AdvanceTurn();
                 Assert.IsNotNull(entry);
                 entries.Add(entry);
                 remaining -= entry.characters.Count;
@@ -76,9 +86,9 @@ namespace Tactics.Tests.EditMode.Combat
             for (int i = 0; i < entries.Count - 1; i++)
             {
                 Assert.AreNotEqual(entries[i].side, entries[i + 1].side);
-                Character lastInGroup = world.Session.Characters[entries[i].characters[entries[i].characters.Count - 1]];
-                Character firstInNextGroup = world.Session.Characters[entries[i + 1].characters[0]];
-                Assert.AreNotEqual(lastInGroup.Side, firstInNextGroup.Side);
+                string lastSide = world.Session.Snapshot(entries[i].characters[entries[i].characters.Count - 1]).Side;
+                string nextSide = world.Session.Snapshot(entries[i + 1].characters[0]).Side;
+                Assert.AreNotEqual(lastSide, nextSide);
                 foundOppositeAdjacent = true;
             }
 
@@ -175,7 +185,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             IItemTemplate sword = CatalogFind.Item(catalog, "iron_sword");
 
             // When
@@ -194,7 +204,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             IItemTemplate sword = CatalogFind.Item(catalog, "iron_sword");
             var brakka = CatalogFind.Character(catalog, "brakka_s4");
 
@@ -212,7 +222,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             Character character = this.BeginPartyTurn(world);
             character.SetHealth(character.MaxHealth - 8);
@@ -236,7 +246,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             Character character = this.BeginPartyTurn(world);
             character.SetActionPoints(0);
@@ -256,7 +266,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
             int before = party.InventoryCount(potion);
 
@@ -273,12 +283,9 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
-            for (int i = 0; i < world.Session.PartyMemberUids.Count; i++)
-            {
-                world.Session.Characters[world.Session.PartyMemberUids[i]].SetHealth(0);
-            }
+            world.DefeatSide("party");
 
             // When
             bool ended = world.Session.CheckEnd();
@@ -306,12 +313,9 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
-            for (int i = 0; i < world.Session.EnemyUids.Count; i++)
-            {
-                world.Session.Characters[world.Session.EnemyUids[i]].SetHealth(0);
-            }
+            world.DefeatSide("enemy");
 
             // When
             bool ended = world.Session.CheckEnd();
@@ -341,7 +345,7 @@ namespace Tactics.Tests.EditMode.Combat
         private static CombatTestWorld CreateWorldWithoutBulwark()
         {
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             ICharacterTemplate warrior = CatalogFind.Character(catalog, "brakka_s4");
             var unequipped = party.TryUnequipPassiveOrb(warrior, CatalogFind.Item(catalog, "passive_bulwark"));
             Assert.IsTrue(unequipped.IsCompatible, unequipped.Reason);
@@ -350,21 +354,21 @@ namespace Tactics.Tests.EditMode.Combat
 
         private Character BeginPartyTurn(CombatTestWorld world)
         {
-            world.Session.Turns.Begin();
-            TurnEntry entry = world.Session.Turns.Advance();
+            world.BeginTurns();
+            TurnEntry entry = world.AdvanceTurn();
             while (entry != null && entry.side != "party")
             {
-                entry = world.Session.Turns.Advance();
+                entry = world.AdvanceTurn();
             }
 
             Assert.IsNotNull(entry);
-            foreach (int uid in world.Session.Turns.AliveCharacters(entry))
+            foreach (int uid in world.AliveIn(entry))
             {
-                world.Session.Turns.BeginTurnOf(uid);
+                world.BeginTurnOf(uid);
             }
 
             world.Session.OnPlayerTurn();
-            Character character = world.Session.Characters[world.Session.Selected];
+            Character character = world.SelectedCharacter();
             character.SetActionPoints(character.MaxAp);
             return character;
         }
