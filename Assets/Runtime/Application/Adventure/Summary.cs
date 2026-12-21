@@ -1,4 +1,5 @@
-using Tactics.Runtime.Domain.Loadouts;
+using Tactics.Runtime.Domain.Party.Loadouts;
+using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Runtime.Application.Adventure
 {

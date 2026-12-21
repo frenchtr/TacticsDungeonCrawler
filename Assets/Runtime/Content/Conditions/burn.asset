@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbe2ff712b44188b49b5825febe89e84, type: 3}
+  m_Name: burn
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ConditionTemplate
+  id: burn
+  displayName: Burn
+  description: 
+  color:
+    r: 1
+    g: 0.5411765
+    b: 0.23921569
+    a: 1
+  tickDamage: 3
+  armorBonus: 0
+  canStack: 0
+  damageMultiplier: 1
+  preventsActions: 0
+  preventsMovement: 0
+  forcesTarget: 0
+  absorbsDamage: 0
+  grantsHide: 0
+  modifiesOutgoingDamage: 0
+  appliesDefensiveArmorBonus: 0
+  grantTrigger: 0
+  grantKind: 0
+  amount: 0
+  multiplier: 1
+  healthThreshold: 0
+  onKillActionPoints: 0
+  turnStartHeal: 0
+  firstAbilityDiscount: 0
+  bonusVsConditions: []
+  bonusMultiplier: 1
+  tickEffect: {fileID: 0}

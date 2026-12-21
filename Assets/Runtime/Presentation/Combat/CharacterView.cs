@@ -5,6 +5,7 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Infrastructure.Rendering;
 using UnityEngine;
+using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Runtime.Presentation.Combat
 {

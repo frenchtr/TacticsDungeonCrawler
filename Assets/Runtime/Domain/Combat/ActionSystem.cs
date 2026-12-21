@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Linq;
 using System.Text;
 using Tactics.Runtime.Domain.Abilities;
@@ -8,25 +9,31 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Conditions;
+using Tactics.Runtime.Domain.Grid;
+using Grid = Tactics.Runtime.Domain.Grid.Grid;
+
+[assembly: InternalsVisibleTo("Tactics.Application")]
+[assembly: InternalsVisibleTo("Tactics.Tests.EditMode")]
+
 
 namespace Tactics.Runtime.Domain.Combat
 {
-    public class ActionSystem
+    internal class ActionSystem
     {
-        private readonly Grid grid;
+        private readonly Tactics.Runtime.Domain.Grid.Grid grid;
         private readonly CombatRules rules;
         private readonly IEncounterTemplate enc;
         private readonly Dictionary<int, Character> characters;
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
         private readonly EffectResolver effects;
-        private readonly PassiveResolver passives;
+        private readonly GrantedConditionResolver grantedConditions;
         public readonly List<Telegraph> telegraphs = new List<Telegraph>();
         public Func<bool> busyCheck;
         public Action<int> onDefeated;
         public Action<string> log;
 
-        public ActionSystem(Grid grid, CombatRules rules, IEncounterTemplate enc, Dictionary<int, Character> characters, GameCatalog catalog, CombatRandom random)
+        public ActionSystem(Tactics.Runtime.Domain.Grid.Grid grid, CombatRules rules, IEncounterTemplate enc, Dictionary<int, Character> characters, GameCatalog catalog, CombatRandom random)
         {
             this.grid = grid;
             this.rules = rules;
@@ -34,8 +41,8 @@ namespace Tactics.Runtime.Domain.Combat
             this.characters = characters;
             this.catalog = catalog;
             this.random = random;
-            this.passives = new PassiveResolver();
-            this.effects = new EffectResolver(enc, catalog, random, this.passives, grid);
+            this.grantedConditions = new GrantedConditionResolver();
+            this.effects = new EffectResolver(enc, catalog, random, this.grantedConditions, grid);
         }
 
         private bool IsBusy => this.busyCheck != null && this.busyCheck();
@@ -60,9 +67,9 @@ namespace Tactics.Runtime.Domain.Combat
                 n = CombatMath.Max(1, CombatRules.RoundHalfUp(n * this.rules.abilityCostScale));
             }
 
-            if (this.enc.Passives && sp.HasTag("ability") && !c.HasUsedAbility)
+            if (sp.HasTag("ability") && !c.HasUsedAbility)
             {
-                int d = c.PassiveValue(p => p.FirstAbilityDiscount);
+                int d = c.GrantedConditionValue(condition => condition.FirstAbilityDiscount);
                 if (d > 0)
                 {
                     n = CombatMath.Max(1, n - d);
@@ -176,9 +183,9 @@ namespace Tactics.Runtime.Domain.Combat
         {
             result.logs.Add($"{t.Tag} is killed.");
             this.onDefeated?.Invoke(t.Uid);
-            if (this.enc.Passives && src != null && src.IsAlive)
+            if (src != null && src.IsAlive)
             {
-                int n = src.PassiveValue(p => p.OnKillActionPoints);
+                int n = src.GrantedConditionValue(condition => condition.OnKillActionPoints);
                 if (n > 0)
                 {
                     var gainAp = new CatalogEffectTemplate(
@@ -193,7 +200,7 @@ namespace Tactics.Runtime.Domain.Combat
                     EffectContext context = EffectContext.ForCharacter(
                         src,
                         src,
-                        src.PassiveName(p => p.OnKillActionPoints),
+                        src.GrantedConditionName(condition => condition.OnKillActionPoints),
                         EffectTrigger.OnEnemyDefeated,
                         1f,
                         null,
@@ -201,23 +208,20 @@ namespace Tactics.Runtime.Domain.Combat
                         false,
                         this.grid,
                         0,
-                        src.PassiveName(p => p.OnKillActionPoints),
+                        src.GrantedConditionName(condition => condition.OnKillActionPoints),
                         null);
                     this.effects.ApplyEffects(new IEffectTemplate[] { gainAp }, context);
-                    result.logs.Add($"{src.Tag} {src.PassiveName(p => p.OnKillActionPoints)}: +{n} AP");
+                    result.logs.Add($"{src.Tag} {src.GrantedConditionName(condition => condition.OnKillActionPoints)}: +{n} AP");
                 }
             }
 
-            this.passives.AfterKill(src, t, result);
+            this.grantedConditions.AfterKill(src, t, result);
         }
 
         private float DamageMult(Character src, Character t, Ability sp)
         {
             float m = sp.DamageMultiplier * src.DamageMultiplier();
-            if (this.enc.Passives)
-            {
-                m *= src.PassiveBonusVs(t);
-            }
+            m *= src.GrantedConditionBonusVs(t);
 
             return m;
         }
@@ -251,7 +255,7 @@ namespace Tactics.Runtime.Domain.Combat
 
             sp.StartCooldown();
 
-            if (sp.IsTelegraphed && this.enc.Telegraphs)
+            if (sp.IsTelegraphed)
             {
                 this.telegraphs.Add(new Telegraph { cell = t, radius = sp.AreaRadius, owner = uid, index = i });
                 c.IsTelegraphPending = true;
@@ -359,7 +363,7 @@ namespace Tactics.Runtime.Domain.Combat
                 }
 
                 int b = c.StatOf(e.Stat) / 2 + c.DamageBonus;
-                float m = this.DamageMult(c, t, sp) * this.passives.OutgoingDamageMultiplier(c, t, sp);
+                float m = this.DamageMult(c, t, sp) * this.grantedConditions.OutgoingDamageMultiplier(c, t, sp);
                 lo += CombatMath.Max(1, CombatRules.RoundHalfUp((e.Min + b) * m) - t.ArmorValue());
                 hi += CombatMath.Max(1, CombatRules.RoundHalfUp((e.Max + b) * m) - t.ArmorValue());
             }
@@ -401,7 +405,7 @@ namespace Tactics.Runtime.Domain.Combat
                 {
                     sb.Append($"\nHeal {e.Min + b}-{e.Max + b}");
                 }
-                else if (e.Kind == EffectKind.Condition && this.enc.Conditions)
+                else if (e.Kind == EffectKind.Condition)
                 {
                     sb.Append($"\nApplies {(e.Condition != null ? e.Condition.Name : "condition")} ({e.Duration + sp.DurationBonus} turns)");
                 }

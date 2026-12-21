@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
+using Tactics.Runtime.Domain.Conditions;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -58,7 +58,7 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private AbilityTemplate grantedAbility;
         [FormerlySerializedAs("maxSupportSockets")]
         [SerializeField] private int maxLinkedSupportOrbs;
-        [SerializeField] private PassiveTemplate passive;
+        [SerializeField] private ConditionTemplate grantedCondition;
         [SerializeField] private string[] supportRequiresAnyTags;
         [SerializeField] private string[] supportRequiresAllTags;
         [SerializeField] private string[] supportForbidsTags;
@@ -111,7 +111,7 @@ namespace Tactics.Runtime.Presentation.Content
         public int UseActionPoints => this.useActionPoints;
         public IAbilityTemplate GrantedAbility => this.grantedAbility;
         public int MaxLinkedSupportOrbs => this.maxLinkedSupportOrbs;
-        public IPassiveTemplate Passive => this.passive;
+        public IConditionTemplate GrantedCondition => this.grantedCondition;
         public string[] SupportRequiresAnyTags => this.supportRequiresAnyTags ?? Array.Empty<string>();
         public string[] SupportRequiresAllTags => this.supportRequiresAllTags ?? Array.Empty<string>();
         public string[] SupportForbidsTags => this.supportForbidsTags ?? Array.Empty<string>();
@@ -194,10 +194,10 @@ namespace Tactics.Runtime.Presentation.Content
             this.icon = iconSprite;
         }
 
-        public void SetOrbLinks(AbilityTemplate grantedAbilityAsset, PassiveTemplate passiveAsset)
+        public void SetOrbLinks(AbilityTemplate grantedAbilityAsset, ConditionTemplate grantedConditionAsset)
         {
             this.grantedAbility = grantedAbilityAsset;
-            this.passive = passiveAsset;
+            this.grantedCondition = grantedConditionAsset;
         }
 
         private static IReadOnlyList<IEffectTemplate> CopyEffects(EffectTemplate[] source, EffectTemplate fallback)

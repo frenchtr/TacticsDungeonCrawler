@@ -1,11 +1,14 @@
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Loadouts;
+using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Tests.EditMode.Combat;
+using Tactics.Runtime.Domain.Grid;
+using Tactics.Runtime.Domain.Party;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Tests.EditMode.Abilities
 {
@@ -84,7 +87,7 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var catalog = new GameCatalog();
-            IAbilityTemplate template = CatalogFind.Ability(catalog, "fireball");
+            IAbilityTemplate template = CatalogFind.Ability(catalog, "s3_fireball");
             Ability ability = AbilityComposition.Create(template);
             IAbilityModifierTemplate amplify = CatalogFind.Modifier(catalog, "amplify");
             int originalArea = ability.AreaRadius;
@@ -100,7 +103,7 @@ namespace Tactics.Tests.EditMode.Abilities
             Assert.AreEqual("Amplify", ability.LinkedModifiers[0].Name);
             Assert.AreEqual(originalArea, template.AreaRadius);
             Assert.AreEqual(originalAp, template.ActionPoints);
-            Assert.AreEqual(originalArea, CatalogFind.Ability(catalog, "fireball").AreaRadius);
+            Assert.AreEqual(originalArea, CatalogFind.Ability(catalog, "s3_fireball").AreaRadius);
         }
 
         [Test]
@@ -108,7 +111,7 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var catalog = new GameCatalog();
-            Ability ability = AbilityComposition.Create(CatalogFind.Ability(catalog, "fireball"));
+            Ability ability = AbilityComposition.Create(CatalogFind.Ability(catalog, "s3_fireball"));
             ability.StartCooldown();
 
             // When
@@ -172,8 +175,8 @@ namespace Tactics.Tests.EditMode.Abilities
         public void GivenAdjacentEnemy_WhenInnateAttackHits_ThenEffectResolverUsesTheRuntimeAbility()
         {
             // Given
-            var world = new CombatTestWorld("slice2a");
-            var warrior = world.PartyMember("brakka_s2");
+            var world = new CombatTestWorld("buildcraft_ambush");
+            var warrior = world.PartyMember("brakka_s4");
             var bruiser = world.Enemy("bruiser");
             world.Place(warrior, new CellCoord(0, 0));
             world.Place(bruiser, new CellCoord(1, 0));
@@ -199,10 +202,10 @@ namespace Tactics.Tests.EditMode.Abilities
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
 
             // When
-            var world = new CombatTestWorld("slice4", catalog, null, loadout);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout);
             var warrior = world.PartyMember("brakka_s4");
             var mage = world.PartyMember("orin_s4");
 

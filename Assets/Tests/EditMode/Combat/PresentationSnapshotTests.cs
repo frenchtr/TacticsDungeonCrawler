@@ -1,5 +1,5 @@
 using NUnit.Framework;
-using Tactics.Runtime.Application.Combat;
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
@@ -12,8 +12,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenSpawnedCharacter_WhenSnapshotIsRead_ThenLiveHealthAndTemplateMatch()
         {
             // Given
-            var world = new CombatTestWorld("slice1");
-            var warrior = world.PartyMember("brakka_s1");
+            var world = new CombatTestWorld("buildcraft_ambush");
+            var warrior = world.PartyMember("brakka_s4");
             warrior.SetHealth(7);
 
             // When
@@ -22,17 +22,17 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.IsNotNull(snapshot);
             Assert.AreEqual(warrior.Uid, snapshot.Uid);
-            Assert.AreEqual("brakka_s1", snapshot.TemplateId);
+            Assert.AreEqual("brakka_s4", snapshot.TemplateId);
             Assert.AreEqual(7, snapshot.Health);
             Assert.AreEqual(warrior.MaxHealth, snapshot.MaxHealth);
             Assert.AreEqual(warrior.Cell, snapshot.Cell);
-            Assert.IsTrue(snapshot.IsPartyMember);
+            Assert.AreEqual("party", snapshot.Side);
             Assert.Greater(snapshot.Abilities.Count, 0);
             Assert.AreEqual("attack", snapshot.Abilities[0].TemplateId);
         }
 
         [Test]
-        public void GivenCatalogEncounters_WhenPickerIdsAreListed_ThenSlicesAndPrototypeAreIncluded()
+        public void GivenCatalogEncounters_WhenPickerIdsAreListed_ThenOnlyThePlayableEncounterIsIncluded()
         {
             // Given
             var catalog = new GameCatalog();
@@ -47,9 +47,9 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             CollectionAssert.AreEqual(
-                new[] { "slice1", "slice2a", "slice2b", "slice3", "slice4", "prototype" },
+                new[] { "buildcraft_ambush" },
                 ids);
-            Assert.AreEqual("slice1: Goblin Scouts", EncounterPickerCatalog.ButtonLabel(CatalogFind.Encounter(catalog, "slice1")));
+            Assert.AreEqual("buildcraft_ambush: Buildcraft Ambush", EncounterPickerCatalog.ButtonLabel(CatalogFind.Encounter(catalog, "buildcraft_ambush")));
         }
     }
 }

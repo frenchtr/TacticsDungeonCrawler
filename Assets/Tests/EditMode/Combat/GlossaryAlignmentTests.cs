@@ -5,8 +5,11 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Loadouts;
-using Tactics.Runtime.Domain.Turns;
+using Tactics.Runtime.Domain.Party.Loadouts;
+using Tactics.Runtime.Domain.Combat.Turns;
+using Tactics.Runtime.Domain.Party;
+using Tactics.Runtime.Domain.Party.Inventory;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Tests.EditMode.Combat
 {
@@ -17,15 +20,15 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
-            world.Session.Turns.Begin();
+            var party = PartyModel.CreateSandbox(catalog);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
+            world.BeginTurns();
 
             // When
-            TurnEntry entry = world.Session.Turns.Advance();
+            TurnEntry entry = world.AdvanceTurn();
             while (entry != null && (entry.side != "party" || entry.characters.Count < 2))
             {
-                entry = world.Session.Turns.Advance();
+                entry = world.AdvanceTurn();
             }
 
             // Then
@@ -34,17 +37,26 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.Greater(entry.characters.Count, 1);
             for (int i = 0; i < entry.characters.Count; i++)
             {
-                Assert.IsTrue(world.Session.Characters[entry.characters[i]].IsPartyMember);
+                Assert.AreEqual("party", world.Session.Snapshot(entry.characters[i]).Side);
             }
 
-            foreach (int uid in world.Session.Turns.AliveCharacters(entry))
+            foreach (int uid in world.AliveIn(entry))
             {
-                world.Session.Turns.BeginTurnOf(uid);
+                world.BeginTurnOf(uid);
             }
 
             world.Session.OnPlayerTurn();
-            Assert.Greater(world.Session.Turns.CanActNow().Count, 1);
-            int other = world.Session.Turns.CanActNow()[1];
+            var acting = new List<int>();
+            foreach (int uid in world.Session.PresentUids)
+            {
+                if (world.Session.CanAct(uid))
+                {
+                    acting.Add(uid);
+                }
+            }
+
+            Assert.Greater(acting.Count, 1);
+            int other = acting[1];
             world.Session.Select(other);
             Assert.AreEqual(other, world.Session.Selected);
         }
@@ -54,15 +66,15 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var world = new CombatTestWorld("slice1", catalog, null, null);
-            world.Session.Turns.Begin();
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, null);
+            world.BeginTurns();
 
             // When
             var entries = new List<TurnEntry>();
-            int remaining = world.Session.Characters.Count;
+            int remaining = world.Session.PresentUids.Count;
             while (remaining > 0)
             {
-                TurnEntry entry = world.Session.Turns.Advance();
+                TurnEntry entry = world.AdvanceTurn();
                 Assert.IsNotNull(entry);
                 entries.Add(entry);
                 remaining -= entry.characters.Count;
@@ -74,9 +86,9 @@ namespace Tactics.Tests.EditMode.Combat
             for (int i = 0; i < entries.Count - 1; i++)
             {
                 Assert.AreNotEqual(entries[i].side, entries[i + 1].side);
-                Character lastInGroup = world.Session.Characters[entries[i].characters[entries[i].characters.Count - 1]];
-                Character firstInNextGroup = world.Session.Characters[entries[i + 1].characters[0]];
-                Assert.AreNotEqual(lastInGroup.Side, firstInNextGroup.Side);
+                string lastSide = world.Session.Snapshot(entries[i].characters[entries[i].characters.Count - 1]).Side;
+                string nextSide = world.Session.Snapshot(entries[i + 1].characters[0]).Side;
+                Assert.AreNotEqual(lastSide, nextSide);
                 foundOppositeAdjacent = true;
             }
 
@@ -87,8 +99,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenACharacterWithArmor_WhenCombatStarts_ThenCurrentArmorEqualsMaximumArmor()
         {
             // Given
-            var world = new CombatTestWorld("slice1");
-            Character warrior = world.PartyMember("brakka_s1");
+            var world = new CombatTestWorld("buildcraft_ambush");
+            Character warrior = world.PartyMember("brakka_s4");
 
             // Then
             Assert.Greater(warrior.MaxArmor, 0);
@@ -99,8 +111,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenCurrentArmor_WhenIncomingDamageIsLessThanArmor_ThenArmorFallsAndHealthStays()
         {
             // Given
-            var world = new CombatTestWorld("slice1");
-            Character warrior = world.PartyMember("brakka_s1");
+            var world = CreateWorldWithoutBulwark();
+            Character warrior = world.PartyMember("brakka_s4");
             int healthBefore = warrior.Health;
             int armorBefore = warrior.Armor;
             Assert.Greater(armorBefore, 0);
@@ -118,8 +130,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenCurrentArmor_WhenIncomingDamageExceedsArmor_ThenLeftoverDamageReducesHealth()
         {
             // Given
-            var world = new CombatTestWorld("slice1");
-            Character warrior = world.PartyMember("brakka_s1");
+            var world = CreateWorldWithoutBulwark();
+            Character warrior = world.PartyMember("brakka_s4");
             int healthBefore = warrior.Health;
             int armorBefore = warrior.Armor;
             int incoming = armorBefore + 3;
@@ -137,8 +149,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenZeroArmor_WhenDamaged_ThenTheFullDamageAmountIsTaken()
         {
             // Given
-            var world = new CombatTestWorld("slice1");
-            Character warrior = world.PartyMember("brakka_s1");
+            var world = CreateWorldWithoutBulwark();
+            Character warrior = world.PartyMember("brakka_s4");
             warrior.TakeDamage(warrior.Armor);
             Assert.AreEqual(0, warrior.Armor);
             int healthBefore = warrior.Health;
@@ -156,8 +168,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenDepletedArmor_WhenArmorIsRefilled_ThenCurrentArmorReturnsToMaximum()
         {
             // Given
-            var world = new CombatTestWorld("slice1");
-            Character warrior = world.PartyMember("brakka_s1");
+            var world = CreateWorldWithoutBulwark();
+            Character warrior = world.PartyMember("brakka_s4");
             warrior.TakeDamage(warrior.Armor);
             Assert.AreEqual(0, warrior.Armor);
 
@@ -173,7 +185,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             IItemTemplate sword = CatalogFind.Item(catalog, "iron_sword");
 
             // When
@@ -192,7 +204,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             IItemTemplate sword = CatalogFind.Item(catalog, "iron_sword");
             var brakka = CatalogFind.Character(catalog, "brakka_s4");
 
@@ -210,8 +222,8 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
+            var party = PartyModel.CreateSandbox(catalog);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             Character character = this.BeginPartyTurn(world);
             character.SetHealth(character.MaxHealth - 8);
             int hpBefore = character.Health;
@@ -234,8 +246,8 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
+            var party = PartyModel.CreateSandbox(catalog);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
             Character character = this.BeginPartyTurn(world);
             character.SetActionPoints(0);
             IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
@@ -254,7 +266,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
             int before = party.InventoryCount(potion);
 
@@ -271,12 +283,9 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
-            for (int i = 0; i < world.Session.PartyMemberUids.Count; i++)
-            {
-                world.Session.Characters[world.Session.PartyMemberUids[i]].SetHealth(0);
-            }
+            var party = PartyModel.CreateSandbox(catalog);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
+            world.DefeatSide("party");
 
             // When
             bool ended = world.Session.CheckEnd();
@@ -292,10 +301,10 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(0, reward.PassiveOrbs.Count);
             Assert.IsTrue(adventure.IsOver);
             Assert.IsTrue(party.Inventory.IsEmpty);
-            Assert.AreEqual(0, party.Orbs.AbilityOrbPool.Count);
-            Assert.AreEqual(0, party.Orbs.SupportOrbPool.Count);
+            Assert.AreEqual(0, party.AbilityOrbPool.Count);
+            Assert.AreEqual(0, party.SupportOrbPool.Count);
             ICharacterTemplate brakka = CatalogFind.Character(catalog, "brakka_s4");
-            Assert.AreEqual(0, party.Orbs.Character(brakka).AbilityOrbs.Count);
+            Assert.AreEqual(0, party.CharacterOrbs(brakka).AbilityOrbs.Count);
             Assert.IsNull(party.EquippedItem(brakka, EquipmentSlot.Weapon));
         }
 
@@ -304,12 +313,9 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
-            var world = new CombatTestWorld("slice4", catalog, party.Orbs, party);
-            for (int i = 0; i < world.Session.EnemyUids.Count; i++)
-            {
-                world.Session.Characters[world.Session.EnemyUids[i]].SetHealth(0);
-            }
+            var party = PartyModel.CreateSandbox(catalog);
+            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
+            world.DefeatSide("enemy");
 
             // When
             bool ended = world.Session.CheckEnd();
@@ -330,29 +336,39 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
 
             // When
-            string type = CatalogFind.Encounter(catalog, "slice4").Type;
+            string type = CatalogFind.Encounter(catalog, "buildcraft_ambush").Type;
 
             // Then
             Assert.AreEqual("Skirmish", type);
         }
 
+        private static CombatTestWorld CreateWorldWithoutBulwark()
+        {
+            var catalog = new GameCatalog();
+            var party = PartyModel.CreateSandbox(catalog);
+            ICharacterTemplate warrior = CatalogFind.Character(catalog, "brakka_s4");
+            var unequipped = party.TryUnequipPassiveOrb(warrior, CatalogFind.Item(catalog, "passive_bulwark"));
+            Assert.IsTrue(unequipped.IsCompatible, unequipped.Reason);
+            return new CombatTestWorld("buildcraft_ambush", catalog, party);
+        }
+
         private Character BeginPartyTurn(CombatTestWorld world)
         {
-            world.Session.Turns.Begin();
-            TurnEntry entry = world.Session.Turns.Advance();
+            world.BeginTurns();
+            TurnEntry entry = world.AdvanceTurn();
             while (entry != null && entry.side != "party")
             {
-                entry = world.Session.Turns.Advance();
+                entry = world.AdvanceTurn();
             }
 
             Assert.IsNotNull(entry);
-            foreach (int uid in world.Session.Turns.AliveCharacters(entry))
+            foreach (int uid in world.AliveIn(entry))
             {
-                world.Session.Turns.BeginTurnOf(uid);
+                world.BeginTurnOf(uid);
             }
 
             world.Session.OnPlayerTurn();
-            Character character = world.Session.Characters[world.Session.Selected];
+            Character character = world.SelectedCharacter();
             character.SetActionPoints(character.MaxAp);
             return character;
         }

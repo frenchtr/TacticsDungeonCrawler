@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Passives;
+using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Items
 {
@@ -46,7 +46,7 @@ namespace Tactics.Runtime.Domain.Items
         int UseActionPoints { get; }
         IAbilityTemplate GrantedAbility { get; }
         int MaxLinkedSupportOrbs { get; }
-        IPassiveTemplate Passive { get; }
+        IConditionTemplate GrantedCondition { get; }
         string[] SupportRequiresAnyTags { get; }
         string[] SupportRequiresAllTags { get; }
         string[] SupportForbidsTags { get; }

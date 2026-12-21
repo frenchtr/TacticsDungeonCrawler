@@ -1,6 +1,8 @@
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
+using Tactics.Runtime.Domain.Grid;
+using Grid = Tactics.Runtime.Domain.Grid.Grid;
 
 namespace Tactics.Runtime.Domain.Effects
 {
@@ -12,8 +14,8 @@ namespace Tactics.Runtime.Domain.Effects
         Tactics.Runtime.Domain.Encounters.IEncounterTemplate Encounter { get; }
         GameCatalog Catalog { get; }
         CombatRandom Random { get; }
-        PassiveResolver Passives { get; }
-        Grid Grid { get; }
+        GrantedConditionResolver GrantedConditions { get; }
+        Tactics.Runtime.Domain.Grid.Grid Grid { get; }
 
         void ApplyDamage(IEffectTemplate definition, EffectContext context);
         void ApplyHeal(IEffectTemplate definition, EffectContext context);

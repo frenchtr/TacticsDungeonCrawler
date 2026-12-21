@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
 using UnityEngine;
 using UnityEngine.Serialization;
+using Tactics.Runtime.Domain.Grid;
+using Grid = Tactics.Runtime.Domain.Grid.Grid;
 
 namespace Tactics.Runtime.Presentation.Content
 {
@@ -18,36 +21,28 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private int radius;
         [SerializeField] private CellCoordData[] rocks;
 
-        [Header("Features")]
-        [FormerlySerializedAs("statuses")]
-        [SerializeField] private bool conditions;
-        [SerializeField] private bool supports;
-        [SerializeField] private bool passives;
-        [SerializeField] private bool equipment;
-        [SerializeField] private bool telegraphs;
-        [SerializeField] private bool orbs;
-        [FormerlySerializedAs("builds")]
-        [SerializeField] private bool loadouts;
-
         [Header("Spawns")]
         [FormerlySerializedAs("heroes")]
         [SerializeField] private EncounterSpawnData[] partyMembers;
         [SerializeField] private EncounterSpawnData[] enemies;
 
+        [Header("Rewards")]
+        [SerializeField] private string[] victoryEquipmentIds;
+        [SerializeField] private string[] victoryPassiveIds;
+        [SerializeField] private string[] defeatEquipmentIds;
+        [SerializeField] private string[] defeatPassiveIds;
+
         public string Id => this.id;
         public string Name => this.displayName;
         public string Type => this.type;
         public int Radius => this.radius;
-        public bool Conditions => this.conditions;
-        public bool Supports => this.supports;
-        public bool Passives => this.passives;
-        public bool Equipment => this.equipment;
-        public bool Telegraphs => this.telegraphs;
-        public bool Orbs => this.orbs;
-        public bool Loadouts => this.loadouts;
         public CellCoord[] Rocks => CopyRocks(this.rocks);
         public IEncounterSpawn[] PartyMembers => CopySpawns(this.partyMembers);
         public IEncounterSpawn[] Enemies => CopySpawns(this.enemies);
+        public IReadOnlyList<string> VictoryEquipmentIds => CopyIds(this.victoryEquipmentIds);
+        public IReadOnlyList<string> VictoryPassiveIds => CopyIds(this.victoryPassiveIds);
+        public IReadOnlyList<string> DefeatEquipmentIds => CopyIds(this.defeatEquipmentIds);
+        public IReadOnlyList<string> DefeatPassiveIds => CopyIds(this.defeatPassiveIds);
 
         public void SetData(IEncounterTemplate template)
         {
@@ -55,14 +50,11 @@ namespace Tactics.Runtime.Presentation.Content
             this.displayName = template.Name;
             this.type = template.Type;
             this.radius = template.Radius;
-            this.conditions = template.Conditions;
-            this.supports = template.Supports;
-            this.passives = template.Passives;
-            this.equipment = template.Equipment;
-            this.telegraphs = template.Telegraphs;
-            this.orbs = template.Orbs;
-            this.loadouts = template.Loadouts;
             this.rocks = CopyRocks(template.Rocks);
+            this.victoryEquipmentIds = CopyIds(template.VictoryEquipmentIds);
+            this.victoryPassiveIds = CopyIds(template.VictoryPassiveIds);
+            this.defeatEquipmentIds = CopyIds(template.DefeatEquipmentIds);
+            this.defeatPassiveIds = CopyIds(template.DefeatPassiveIds);
         }
 
         public void SetSpawns(EncounterSpawnData[] partyMemberSpawns, EncounterSpawnData[] enemySpawns)
@@ -119,5 +111,20 @@ namespace Tactics.Runtime.Presentation.Content
             return copy;
         }
 
+        private static string[] CopyIds(IReadOnlyList<string> source)
+        {
+            if (source == null || source.Count == 0)
+            {
+                return Array.Empty<string>();
+            }
+
+            var copy = new string[source.Count];
+            for (int i = 0; i < source.Count; i++)
+            {
+                copy[i] = source[i] ?? string.Empty;
+            }
+
+            return copy;
+        }
     }
 }

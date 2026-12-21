@@ -1,9 +1,10 @@
-using Tactics.Runtime.Domain.Combat;
+using System.Collections.Generic;
+using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Runtime.Domain.Encounters
 {
     /// <summary>
-    /// Immutable encounter blueprint: grid, spawns, and feature flags.
+    /// Immutable encounter blueprint: grid, spawns, and Reward tables.
     /// </summary>
     public interface IEncounterTemplate
     {
@@ -11,15 +12,12 @@ namespace Tactics.Runtime.Domain.Encounters
         string Name { get; }
         string Type { get; }
         int Radius { get; }
-        bool Conditions { get; }
-        bool Supports { get; }
-        bool Passives { get; }
-        bool Equipment { get; }
-        bool Telegraphs { get; }
-        bool Orbs { get; }
-        bool Loadouts { get; }
         CellCoord[] Rocks { get; }
         IEncounterSpawn[] PartyMembers { get; }
         IEncounterSpawn[] Enemies { get; }
+        IReadOnlyList<string> VictoryEquipmentIds { get; }
+        IReadOnlyList<string> VictoryPassiveIds { get; }
+        IReadOnlyList<string> DefeatEquipmentIds { get; }
+        IReadOnlyList<string> DefeatPassiveIds { get; }
     }
 }

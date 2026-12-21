@@ -6,9 +6,11 @@ This document defines how project files, assets, namespaces, and assemblies shou
 
 The primary organizational rule is:
 
-Architectural Layer → Feature → Asset Type (when useful)
+Architectural Layer → Module → Asset Type (when useful)
 
-Organize by responsibility first, then by feature. Do not organize the project around broad asset-type directories such as a top-level Prefabs, Scripts, or Materials folder.
+Folders are module boundaries. Organize by responsibility first, then by module. Do not organize the project around broad asset-type directories such as a top-level Prefabs, Scripts, or Materials folder.
+
+`Assets/Runtime/Content` is the authoring exception. ScriptableObjects and prefabs are authored there. Adapter scripts stay with the Presentation module that loads them.
 
 ## 1. Recommended Folder Structure
 
@@ -30,15 +32,18 @@ Assets/
 │   │   ├── Persistence/
 │   │   └── Platform/
 │   │
-│   └── Presentation/
+│   ├── Presentation/
 │       ├── Doors/
 │       │   ├── Door.cs
-│       │   ├── DoorMechanism.cs
+│       │   └── DoorMechanism.cs
+│       ├── Health/
+│       └── Enemies/
+│
+│   └── Content/
+│       ├── Doors/
 │       │   ├── Door.prefab
 │       │   ├── DoorDefinition.asset
-│       │   └── Components/
-│       │       └── DoorPanel.prefab
-│       │
+│       │   └── DoorPanel.prefab
 │       ├── Health/
 │       └── Enemies/
 │
@@ -70,18 +75,21 @@ Examples:
 - Domain models belong in Runtime/Domain.
 - Use-case orchestration belongs in Runtime/Application.
 - Technical integrations belong in Runtime/Infrastructure.
-- MonoBehaviours, Unity presentation, and prefabs belong in Runtime/Presentation.
+- MonoBehaviours and Unity presentation belong in Runtime/Presentation.
+- Authored ScriptableObjects and prefabs belong in Runtime/Content.
 - Custom Inspector code belongs in Editor.
 - Tests belong in Tests.
 
-A prefab should normally live alongside its owning Presentation implementation.
+A Presentation script lives in the module that owns the behavior. The prefab or ScriptableObject it loads lives in the matching Runtime/Content module folder.
 
 Correct:
 
 ```text
 Assets/Runtime/Presentation/Doors/
 ├── Door.cs
-├── DoorMechanism.cs
+└── DoorMechanism.cs
+
+Assets/Runtime/Content/Doors/
 └── Door.prefab
 ```
 
@@ -91,11 +99,11 @@ Avoid:
 Assets/Prefabs/Environment/Doors/Door.prefab
 ```
 
-The first structure keeps the entity's implementation and authored composition together.
+Runtime/Content keeps authored assets together. Presentation keeps the scripts that bind those assets.
 
-## 3. Feature Organization
+## 3. Module Organization
 
-Within each architectural layer, organize by feature.
+Within each architectural layer, organize by module. Folders are module boundaries.
 
 Examples:
 
@@ -107,9 +115,9 @@ Runtime/Presentation/Enemies/
 Runtime/Infrastructure/Audio/
 ```
 
-Prefer feature cohesion over broad technical categories.
+Prefer module cohesion over broad technical categories.
 
-Do not scatter one feature's implementation across unrelated folders simply because its files have different extensions.
+Do not scatter one module's implementation across unrelated folders simply because its files have different extensions. Authored assets for that module live under the matching Runtime/Content folder.
 
 ## 4. Asset-Type Subfolders
 
@@ -131,19 +139,20 @@ Do not introduce additional folder depth when a feature has only a handful of fi
 
 ## 5. Prefab Organization
 
-Prefabs belong in the architectural layer that owns their implementation, typically Presentation.
+Prefabs are authored under `Assets/Runtime/Content`, grouped by the module that owns them. This is the authoring exception to keeping assets beside Presentation scripts.
 
-- Entity prefabs should live alongside their composition root.
-- Reusable child prefabs may live in a meaningful subfolder such as Components.
+- Entity prefabs live in the Runtime/Content folder for their module.
+- The composition-root script stays in Runtime/Presentation for that module.
+- Reusable child prefabs may live in a meaningful Content subfolder such as Components.
 - Nested prefabs should represent meaningful reuse or independent ownership.
 - Avoid creating a global Prefabs directory.
-- Avoid creating prefab folders that separate entities from their implementation.
+- Avoid creating prefab folders that separate a module's authored assets from that module.
 
-A prefab should be discoverable by navigating to the feature it represents.
+A prefab should be discoverable by navigating to the Content module it represents.
 
 ## 6. Editor and Test Organization
 
-Apply the same layer-and-feature principle to Editor and Tests.
+Apply the same layer-and-module principle to Editor and Tests.
 
 Examples:
 
@@ -160,7 +169,7 @@ Assets/Tests/PlayMode/Enemies/
 
 Editor tooling should be organized around the feature or workflow it supports.
 
-Tests should be organized around the feature being tested and the testing environment.
+Tests should be organized around the module being tested and the testing environment. Folders are module boundaries.
 
 ## 7. File Naming
 
@@ -196,7 +205,7 @@ Project.Editor.Doors
 Project.Tests.EditMode.Doors
 ```
 
-Use feature namespaces to group related types.
+Use module namespaces to group related types.
 
 Avoid overly broad namespaces that collect unrelated types.
 
@@ -233,7 +242,8 @@ Keep interfaces in the layer that owns the contract, rather than introducing cir
 - Avoid premature folder creation.
 - Avoid organizing primarily by file extension.
 - Keep architectural boundaries visible.
-- Keep Unity-specific assets with the feature and layer that own them.
+- Keep authored ScriptableObjects and prefabs in Runtime/Content, grouped by module.
+- Keep Unity-specific scripts with the module and layer that own them.
 - Prefer consistency over inventing a new organization scheme for each feature.
 
 ## Example: Door
@@ -247,13 +257,16 @@ Assets/
 │   │   └── Doors/
 │   │       └── DoorState.cs
 │   │
-│   └── Presentation/
+│   ├── Presentation/
+│   │   └── Doors/
+│   │       ├── Door.cs
+│   │       ├── DoorMechanism.cs
+│   │       ├── DoorInteraction.cs
+│   │       ├── DoorAudio.cs
+│   │       └── DoorDefinition.cs
+│   │
+│   └── Content/
 │       └── Doors/
-│           ├── Door.cs
-│           ├── DoorMechanism.cs
-│           ├── DoorInteraction.cs
-│           ├── DoorAudio.cs
-│           ├── DoorDefinition.cs
 │           └── Door.prefab
 │
 ├── Editor/
@@ -270,4 +283,4 @@ Assets/
             └── DoorPlayModeTests.cs
 ```
 
-This keeps the domain state independent while keeping the Unity-facing composition and prefab together.
+This keeps the domain state independent, the Unity-facing composition in Presentation, and the authored prefab in Runtime/Content.

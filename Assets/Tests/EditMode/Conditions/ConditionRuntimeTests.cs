@@ -6,7 +6,8 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Conditions;
-using Tactics.Runtime.Domain.Turns;
+using Tactics.Runtime.Domain.Combat.Turns;
+using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Tests.EditMode.Conditions
 {
@@ -158,7 +159,7 @@ namespace Tactics.Tests.EditMode.Conditions
             var recorder = new RecordingEffect();
             burn.BindTickEffects(new IEffect[] { recorder });
             character.AddCondition(burn);
-            var encounter = CatalogFind.Encounter(catalog, "slice1");
+            var encounter = CatalogFind.Encounter(catalog, "buildcraft_ambush");
             var resolver = new EffectResolver(encounter, catalog, new CombatRandom((min, max) => min));
             var turns = new TurnFlow(encounter, new Dictionary<int, Character>());
 
@@ -181,7 +182,7 @@ namespace Tactics.Tests.EditMode.Conditions
             Character character = CreateCharacter(catalog, 4);
             IConditionTemplate shield = CatalogFind.Condition(catalog, "shield");
             var recorder = new RecordingEffect();
-            var resolver = new EffectResolver(CatalogFind.Encounter(catalog, "slice1"), catalog, new CombatRandom((min, max) => min));
+            var resolver = new EffectResolver(CatalogFind.Encounter(catalog, "buildcraft_ambush"), catalog, new CombatRandom((min, max) => min));
             var runtime = new ConditionRuntime();
 
             // When
@@ -201,7 +202,7 @@ namespace Tactics.Tests.EditMode.Conditions
         {
             // Given
             var catalog = new GameCatalog();
-            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
+            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "buildcraft_ambush"));
             int hpBefore = bruiser.Health;
             bruiser.AddCondition(CatalogFind.Condition(catalog, "burn"), 2, 0, 1);
 
@@ -220,7 +221,7 @@ namespace Tactics.Tests.EditMode.Conditions
         {
             // Given
             var catalog = new GameCatalog();
-            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
+            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "buildcraft_ambush"));
             bruiser.AddCondition(CatalogFind.Condition(catalog, "stun"), 1, 0, 2);
             bruiser.AddCondition(CatalogFind.Condition(catalog, "root"), 1, 0, 2);
 
@@ -239,7 +240,7 @@ namespace Tactics.Tests.EditMode.Conditions
         {
             // Given
             var catalog = new GameCatalog();
-            Character rogue = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
+            Character rogue = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "buildcraft_ambush"));
             rogue.AddCondition(CatalogFind.Condition(catalog, "hide"), 2, 0, rogue.Uid);
 
             // When
@@ -257,7 +258,7 @@ namespace Tactics.Tests.EditMode.Conditions
         {
             // Given
             var catalog = new GameCatalog();
-            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
+            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "buildcraft_ambush"));
             int hpBefore = bruiser.Health;
             bruiser.AddCondition(CatalogFind.Condition(catalog, "burn"), 2, 0, 1);
 
@@ -277,7 +278,7 @@ namespace Tactics.Tests.EditMode.Conditions
         {
             // Given
             var catalog = new GameCatalog();
-            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
+            Character bruiser = CreateEnemy(catalog, CatalogFind.Encounter(catalog, "buildcraft_ambush"));
             int hpBefore = bruiser.Health;
             bruiser.AddCondition(CatalogFind.Condition(catalog, "bleed"), 3, 0, 1);
             bruiser.AddCondition(CatalogFind.Condition(catalog, "bleed"), 3, 0, 1);
@@ -295,7 +296,7 @@ namespace Tactics.Tests.EditMode.Conditions
         {
             // Given
             var catalog = new GameCatalog();
-            IEncounterTemplate encounter = CatalogFind.Encounter(catalog, "slice2a");
+            IEncounterTemplate encounter = CatalogFind.Encounter(catalog, "buildcraft_ambush");
             Character bruiser = CreateEnemy(catalog, encounter);
             int hpBefore = bruiser.Health;
             bruiser.AddCondition(CatalogFind.Condition(catalog, "burn"), 2, 0, 1);
@@ -316,7 +317,7 @@ namespace Tactics.Tests.EditMode.Conditions
         private static Character CreateEnemy()
         {
             var catalog = new GameCatalog();
-            return CreateEnemy(catalog, CatalogFind.Encounter(catalog, "slice2a"));
+            return CreateEnemy(catalog, CatalogFind.Encounter(catalog, "buildcraft_ambush"));
         }
 
         private static Character CreateEnemy(GameCatalog catalog, IEncounterTemplate encounter)
@@ -333,13 +334,13 @@ namespace Tactics.Tests.EditMode.Conditions
 
         private static Character CreateCharacter(GameCatalog catalog, int uid)
         {
-            ICharacterTemplate template = CatalogFind.Character(catalog, "grunt");
+            ICharacterTemplate template = CatalogFind.Character(catalog, "bruiser");
             var spawn = new CharacterSpawn(
                 uid,
                 "enemy",
                 new CellCoord(0, 0),
                 new CombatRules(),
-                CatalogFind.Encounter(catalog, "slice1"),
+                CatalogFind.Encounter(catalog, "buildcraft_ambush"),
                 new CombatRandom((min, max) => min),
                 catalog);
             return template.Create(spawn);

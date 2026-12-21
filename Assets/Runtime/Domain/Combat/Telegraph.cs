@@ -1,3 +1,4 @@
+using Tactics.Runtime.Domain.Grid;
 namespace Tactics.Runtime.Domain.Combat
 {
     public class Telegraph

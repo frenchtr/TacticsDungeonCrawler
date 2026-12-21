@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0271082a9e4ab05e99007042923041a6, type: 3}
+  m_Name: health_potion
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
+  id: health_potion
+  displayName: Health Potion
+  slot: consumable
+  description: Drink to restore health. Spends 1 Action Point in Combat.
+  icon: {fileID: 21300000, guid: efe8b468950f8a641b1314685a129e4c, type: 3}
+  power: 0
+  toughness: 0
+  speed: 0
+  armor: 0
+  maxHealth: 0
+  damage: 0
+  critChance: 0
+  range: 1
+  isUsable: 1
+  isConsumable: 1
+  slotKind: 0
+  kind: 1
+  itemSlot: 3
+  perkKind: 0
+  perkAmount: 0
+  perkActionPoints: 0
+  perkMultiplier: 1
+  perkName: 
+  perkDescription: 
+  perkRequires: []
+  perkAbilityActionPoints: 0
+  perkRange: 0
+  perkAreaRadius: 0
+  perkProjectiles: 0
+  perkDuration: 0
+  perkDamageMultiplier: 1
+  perkEffect: {fileID: 0}
+  perkEffects: []
+  useEffects:
+  - {fileID: 11400000, guid: 3f8a1c6d9e2b47a0b5c8d1e4f7a0b3c6, type: 2}
+  useActionPoints: 1
+  grantedAbility: {fileID: 0}
+  maxLinkedSupportOrbs: 0
+  grantedCondition: {fileID: 0}
+  supportRequiresAnyTags: []
+  supportRequiresAllTags: []
+  supportForbidsTags: []
+  supportRequiresArea: 0
+  supportRequiresDamage: 0
+  supportRequiresHeal: 0
+  supportRequiresPositiveRange: 0
+  supportRequiresRepeatableEffects: 0
+  supportUniquePerAbility: 0
+  supportActionPoints: 0
+  supportRange: 0
+  supportAreaRadius: 0
+  supportExtraCasts: 0
+  supportDuration: 0
+  supportDamageMultiplier: 1

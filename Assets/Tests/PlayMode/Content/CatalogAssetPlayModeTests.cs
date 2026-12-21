@@ -1,16 +1,17 @@
 using NUnit.Framework;
-using Tactics.Runtime.Domain.Loadouts;
+using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Presentation.Content;
+using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Tests.PlayMode.Content
 {
     public class CatalogAssetPlayModeTests
     {
-        private const string CatalogPath = "Assets/Runtime/Presentation/Content/GameCatalogAsset.asset";
+        private const string CatalogPath = "Assets/Runtime/Content/GameCatalogAsset.asset";
 
         [Test]
-        public void GivenBakedCatalogAsset_WhenCreated_ThenSliceContentAndItemIdsArePresent()
+        public void GivenBakedCatalogAsset_WhenCreated_ThenPlayableEncounterAndItemIdsArePresent()
         {
             // Given
             GameCatalogAsset asset = LoadCatalogAsset();
@@ -20,20 +21,23 @@ namespace Tactics.Tests.PlayMode.Content
             GameCatalog catalog = asset.Create();
 
             // Then
-            Assert.IsTrue(CatalogFind.Character(catalog, "brakka_s1") != null);
             Assert.IsTrue(CatalogFind.Character(catalog, "brakka_s4") != null);
-            Assert.IsTrue(CatalogFind.Character(catalog, "grunt") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "iona_s4") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "vex_s4") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "orin_s4") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "bruiser") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "skirmisher") != null);
             Assert.AreEqual("Attack", CatalogFind.Ability(catalog, "attack").Name);
             Assert.AreEqual("Defend", CatalogFind.Ability(catalog, "defend").Name);
-            Assert.IsTrue(CatalogFind.Encounter(catalog, "slice1") != null);
-            Assert.IsTrue(CatalogFind.Encounter(catalog, "slice4") != null);
-            Assert.IsTrue(CatalogFind.Encounter(catalog, "prototype") != null);
+            Assert.AreEqual("buildcraft_ambush", CatalogFind.Encounter(catalog, "buildcraft_ambush").Id);
+            Assert.AreEqual("Buildcraft Ambush", CatalogFind.Encounter(catalog, "buildcraft_ambush").Name);
             Assert.IsTrue(CatalogFind.Item(catalog, "hunter_edge") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "iron_sword") != null);
-            Assert.IsTrue(CatalogFind.Passive(catalog, "passive_vitality") != null);
+            Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "orb_fireball") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
-            Assert.AreEqual(2, CatalogFind.Encounter(catalog, "slice1").PartyMembers.Length);
+            Assert.AreEqual(4, CatalogFind.Encounter(catalog, "buildcraft_ambush").PartyMembers.Length);
+            Assert.AreEqual(1, catalog.EncounterTemplates.Count);
         }
 
         [Test]

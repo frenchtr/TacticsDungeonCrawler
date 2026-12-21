@@ -5,7 +5,6 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Catalog
@@ -20,7 +19,6 @@ namespace Tactics.Runtime.Domain.Catalog
         public IReadOnlyList<IItemTemplate> Items { get; }
         public IReadOnlyList<IConditionTemplate> Conditions { get; }
         public IReadOnlyList<IEncounterTemplate> Encounters { get; }
-        public IReadOnlyList<IPassiveTemplate> Passives { get; }
         public IReadOnlyList<IEffectTemplate> Effects { get; }
         public IReadOnlyList<IAbilityModifierTemplate> Modifiers { get; }
 
@@ -30,9 +28,8 @@ namespace Tactics.Runtime.Domain.Catalog
             IReadOnlyList<IItemTemplate> items,
             IReadOnlyList<IConditionTemplate> conditions,
             IReadOnlyList<IEncounterTemplate> encounters,
-            IReadOnlyList<IPassiveTemplate> passives,
             IReadOnlyList<IEffectTemplate> effects)
-            : this(characters, abilities, items, conditions, encounters, passives, effects, null)
+            : this(characters, abilities, items, conditions, encounters, effects, null)
         {
         }
 
@@ -42,7 +39,6 @@ namespace Tactics.Runtime.Domain.Catalog
             IReadOnlyList<IItemTemplate> items,
             IReadOnlyList<IConditionTemplate> conditions,
             IReadOnlyList<IEncounterTemplate> encounters,
-            IReadOnlyList<IPassiveTemplate> passives,
             IReadOnlyList<IEffectTemplate> effects,
             IReadOnlyList<IAbilityModifierTemplate> modifiers)
         {
@@ -51,7 +47,6 @@ namespace Tactics.Runtime.Domain.Catalog
             this.Items = items ?? Array.Empty<IItemTemplate>();
             this.Conditions = conditions ?? Array.Empty<IConditionTemplate>();
             this.Encounters = encounters ?? Array.Empty<IEncounterTemplate>();
-            this.Passives = passives ?? Array.Empty<IPassiveTemplate>();
             this.Effects = effects ?? Array.Empty<IEffectTemplate>();
             this.Modifiers = modifiers ?? Array.Empty<IAbilityModifierTemplate>();
         }

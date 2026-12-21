@@ -1,11 +1,12 @@
 using Tactics.Runtime.Application.Adventure;
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Content;
-using Tactics.Runtime.Presentation.Hud;
+using Tactics.Runtime.Presentation.Shell;
+using PresentationTown = Tactics.Runtime.Presentation.Town.Town;
 using UnityEngine;
 
 namespace Tactics.Runtime.Presentation
@@ -23,6 +24,8 @@ namespace Tactics.Runtime.Presentation
         private GameCatalog catalog;
         private ApplicationSession session;
         private GameSession game;
+        private PresentationTown townScreen;
+        private Adventure boundAdventure;
 
         private void Start()
         {
@@ -90,8 +93,11 @@ namespace Tactics.Runtime.Presentation
             this.game = startedGame;
             this.game.TownRequested += this.ShowTown;
             this.game.PrepareRequested += this.ShowPrepare;
-            this.game.CombatEncounterRequested += this.StartCombatEncounter;
+            this.game.AdventureChanged += this.BindAdventure;
             this.game.SummaryRequested += this.ShowSummary;
+            this.townScreen = new PresentationTown(this.hud, this.game.Town);
+            this.townScreen.Bind();
+            this.BindAdventure();
         }
 
         private void UnbindGame()
@@ -103,9 +109,39 @@ namespace Tactics.Runtime.Presentation
 
             this.game.TownRequested -= this.ShowTown;
             this.game.PrepareRequested -= this.ShowPrepare;
-            this.game.CombatEncounterRequested -= this.StartCombatEncounter;
+            this.game.AdventureChanged -= this.BindAdventure;
             this.game.SummaryRequested -= this.ShowSummary;
+            this.UnbindAdventure();
+            if (this.townScreen != null)
+            {
+                this.townScreen.Unbind();
+                this.townScreen = null;
+            }
+
             this.game = null;
+        }
+
+        private void BindAdventure()
+        {
+            this.UnbindAdventure();
+            if (this.game == null || this.game.Adventure == null)
+            {
+                return;
+            }
+
+            this.boundAdventure = this.game.Adventure;
+            this.boundAdventure.CombatEncounterRequested += this.StartCombatEncounter;
+        }
+
+        private void UnbindAdventure()
+        {
+            if (this.boundAdventure == null)
+            {
+                return;
+            }
+
+            this.boundAdventure.CombatEncounterRequested -= this.StartCombatEncounter;
+            this.boundAdventure = null;
         }
 
         private void ShowTitle()
@@ -118,6 +154,12 @@ namespace Tactics.Runtime.Presentation
         private void ShowTown()
         {
             this.combatEncounter.TearDownFight();
+            if (this.townScreen != null)
+            {
+                this.townScreen.Show();
+                return;
+            }
+
             this.hud.HideAllShellScreens();
             this.hud.ShowTown();
         }
@@ -128,10 +170,10 @@ namespace Tactics.Runtime.Presentation
             this.hud.ShowPrepare(this.catalog, this.game.Party, false);
         }
 
-        private void StartCombatEncounter(IEncounterTemplate encounter)
+        private void StartCombatEncounter(CombatSession combat)
         {
             this.hud.HideAllShellScreens();
-            this.combatEncounter.Begin(this.catalog, this.game.Party, encounter);
+            this.combatEncounter.Begin(this.catalog, this.game.Party, combat);
         }
 
         private void ShowSummary(Summary summary)

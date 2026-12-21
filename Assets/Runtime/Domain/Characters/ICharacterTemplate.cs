@@ -1,7 +1,7 @@
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
+using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Characters
 {
@@ -15,7 +15,6 @@ namespace Tactics.Runtime.Domain.Characters
         string PresetName { get; }
         string Roles { get; }
         string Ai { get; }
-        bool IsPartyMember { get; }
         ColorRgba Color { get; }
         float BodyScale { get; }
         int BaseHealth { get; }
@@ -27,7 +26,7 @@ namespace Tactics.Runtime.Domain.Characters
         int Initiative { get; }
         int AttackRange { get; }
         IItemTemplate[] Equipment { get; }
-        IPassiveTemplate[] Passives { get; }
+        IConditionTemplate[] Conditions { get; }
         IItemTemplate[] StartingAbilityOrbs { get; }
         IAbilityLoadout[] Abilities { get; }
 

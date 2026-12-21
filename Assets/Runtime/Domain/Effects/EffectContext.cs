@@ -1,6 +1,8 @@
 using System;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Grid;
+using Grid = Tactics.Runtime.Domain.Grid.Grid;
 
 namespace Tactics.Runtime.Domain.Effects
 {
@@ -17,7 +19,7 @@ namespace Tactics.Runtime.Domain.Effects
         public AbilityResult Result { get; }
         public CellCoord Destination { get; }
         public bool HasDestination { get; }
-        public Grid Grid { get; }
+        public Tactics.Runtime.Domain.Grid.Grid Grid { get; }
         public int DurationBonus { get; }
         public string HostName { get; }
         public Action<Character, Character, AbilityResult> OnKilled { get; }
@@ -36,7 +38,7 @@ namespace Tactics.Runtime.Domain.Effects
             AbilityResult result,
             CellCoord destination,
             bool hasDestination,
-            Grid grid,
+            Tactics.Runtime.Domain.Grid.Grid grid,
             int durationBonus,
             string hostName,
             Action<Character, Character, AbilityResult> onKilled)
@@ -69,7 +71,7 @@ namespace Tactics.Runtime.Domain.Effects
             AbilityResult result,
             CellCoord destination,
             bool hasDestination,
-            Grid grid,
+            Tactics.Runtime.Domain.Grid.Grid grid,
             int durationBonus,
             string hostName,
             Action<Character, Character, AbilityResult> onKilled)

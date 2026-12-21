@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Runtime.Domain.Combat
 {

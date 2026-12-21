@@ -6,6 +6,7 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Tests.EditMode.Combat;
+using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Tests.EditMode.Effects
 {
@@ -15,8 +16,8 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenAdjacentEnemy_WhenDamageEffectRuns_ThenHealthDropsAndHitIsLogged()
         {
             // Given
-            var world = new CombatTestWorld("slice2a");
-            var warrior = world.PartyMember("brakka_s2");
+            var world = new CombatTestWorld("buildcraft_ambush");
+            var warrior = world.PartyMember("brakka_s4");
             var bruiser = world.Enemy("bruiser");
             world.Place(warrior, new CellCoord(0, 0));
             world.Place(bruiser, new CellCoord(1, 0));
@@ -38,15 +39,15 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenWoundedAlly_WhenHealEffectRuns_ThenHealthIsRestoredAndHealIsLogged()
         {
             // Given
-            var world = new CombatTestWorld("slice2a");
-            var cleric = world.PartyMember("iona_s2");
-            var warrior = world.PartyMember("brakka_s2");
+            var world = new CombatTestWorld("buildcraft_ambush");
+            var cleric = world.PartyMember("iona_s4");
+            var warrior = world.PartyMember("brakka_s4");
             world.Place(cleric, new CellCoord(0, 0));
             world.Place(warrior, new CellCoord(1, 0));
             world.Ready(cleric);
             warrior.SetHealth(10);
             var resolver = CreateResolver(world);
-            Ability ability = CatalogFind.Ability(world.Session.Catalog, "s2_heal").Create();
+            Ability ability = CatalogFind.Ability(world.Session.Catalog, "s3_healing_light").Create();
             var result = new AbilityResult { isOk = true, uid = cleric.Uid, target = warrior.Cell };
 
             // When
@@ -61,8 +62,8 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenConditionsEnabled_WhenApplyConditionEffectRuns_ThenTargetReceivesTheCondition()
         {
             // Given
-            var world = new CombatTestWorld("slice2a");
-            var rogue = world.PartyMember("vex_s2");
+            var world = new CombatTestWorld("buildcraft_ambush");
+            var rogue = world.PartyMember("vex_s4");
             var skirmisher = world.Enemy("skirmisher");
             world.Place(rogue, new CellCoord(0, 0));
             world.Place(skirmisher, new CellCoord(1, 0));
@@ -79,7 +80,7 @@ namespace Tactics.Tests.EditMode.Effects
                 result,
                 skirmisher.Cell,
                 true,
-                world.Session.Grid,
+                world.Grid,
                 0,
                 "Hamstring",
                 null);
@@ -88,55 +89,21 @@ namespace Tactics.Tests.EditMode.Effects
             resolver.ApplyEffects(effects, context);
 
             // Then
-            Assert.IsTrue(world.Session.Encounter.Conditions);
             Assert.IsTrue(skirmisher.HasCondition(CatalogFind.Condition(world.Session.Catalog, "root")));
             Assert.IsTrue(result.logs.Exists(line => line.Contains("applies") && line.Contains("Rooted")));
-        }
-
-        [Test]
-        public void GivenSlice1Encounter_WhenApplyConditionEffectRuns_ThenConditionsStayDisabled()
-        {
-            // Given
-            var world = new CombatTestWorld("slice1");
-            var partyMember = world.Session.Characters[world.Session.PartyMemberUids[0]];
-            var enemy = world.Session.Characters[world.Session.EnemyUids[0]];
-            var resolver = CreateResolver(world);
-            var effects = new List<IEffectTemplate> { CatalogEffectTemplate.ApplyCondition("defend:guard", CatalogFind.Condition(world.Session.Catalog, "guard"), 1) };
-            var result = new AbilityResult { isOk = true };
-            EffectContext context = EffectContext.ForCharacter(
-                partyMember,
-                partyMember,
-                null,
-                EffectTrigger.OnAbilityHit,
-                1f,
-                result,
-                partyMember.Cell,
-                true,
-                world.Session.Grid,
-                0,
-                "Defend",
-                null);
-
-            // When
-            resolver.ApplyEffects(effects, context);
-
-            // Then
-            Assert.IsFalse(world.Session.Encounter.Conditions);
-            Assert.IsFalse(partyMember.HasCondition(CatalogFind.Condition(world.Session.Catalog, "guard")));
-            Assert.IsFalse(enemy.HasCondition(CatalogFind.Condition(world.Session.Catalog, "guard")));
         }
 
         [Test]
         public void GivenEmptyCell_WhenTeleportCastEffectsRun_ThenSourceOccupiesThatCell()
         {
             // Given
-            var world = new CombatTestWorld("slice2a");
-            var rogue = world.PartyMember("vex_s2");
+            var world = new CombatTestWorld("buildcraft_ambush");
+            var rogue = world.PartyMember("vex_s4");
             world.Place(rogue, new CellCoord(-2, 0));
             world.Ready(rogue);
             var destination = new CellCoord(0, 0);
             var resolver = CreateResolver(world);
-            Ability ability = CatalogFind.Ability(world.Session.Catalog, "s2_step").Create();
+            Ability ability = CatalogFind.Ability(world.Session.Catalog, "s3_shadowstep").Create();
             var result = new AbilityResult { isOk = true, uid = rogue.Uid, target = destination };
 
             // When
@@ -152,8 +119,8 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenSpentActionPoints_WhenGainApEffectRuns_ThenSourceGainsThosePoints()
         {
             // Given
-            var world = new CombatTestWorld("slice2a");
-            var warrior = world.PartyMember("brakka_s2");
+            var world = new CombatTestWorld("buildcraft_ambush");
+            var warrior = world.PartyMember("brakka_s4");
             world.Ready(warrior);
             warrior.SetActionPoints(1);
             var resolver = CreateResolver(world);
@@ -168,7 +135,7 @@ namespace Tactics.Tests.EditMode.Effects
                 result,
                 warrior.Cell,
                 false,
-                world.Session.Grid,
+                world.Grid,
                 0,
                 "Bloodlust",
                 null);
@@ -185,7 +152,7 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenItemHost_WhenHealEffectListRuns_ThenAnyHostCanRestoreHealth()
         {
             // Given
-            var world = new CombatTestWorld("slice4");
+            var world = new CombatTestWorld("buildcraft_ambush");
             var warrior = world.PartyMember("brakka_s4");
             world.Ready(warrior);
             warrior.SetHealth(8);
@@ -205,7 +172,7 @@ namespace Tactics.Tests.EditMode.Effects
                 result,
                 warrior.Cell,
                 false,
-                world.Session.Grid,
+                world.Grid,
                 0,
                 itemHost.Name,
                 null);
@@ -222,9 +189,9 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenConditionHost_WhenDamageEffectListRuns_ThenTickDamageCanUseTheSharedPath()
         {
             // Given
-            var world = new CombatTestWorld("slice2a");
+            var world = new CombatTestWorld("buildcraft_ambush");
             var bruiser = world.Enemy("bruiser");
-            var warrior = world.PartyMember("brakka_s2");
+            var warrior = world.PartyMember("brakka_s4");
             world.Place(bruiser, new CellCoord(1, 0));
             world.Place(warrior, new CellCoord(0, 0));
             int hpBefore = warrior.Health;
@@ -241,7 +208,7 @@ namespace Tactics.Tests.EditMode.Effects
                 result,
                 warrior.Cell,
                 false,
-                world.Session.Grid,
+                world.Grid,
                 0,
                 statusHost.Name,
                 null);
@@ -259,12 +226,12 @@ namespace Tactics.Tests.EditMode.Effects
         {
             // Given
             var catalog = new GameCatalog();
-            Character source = CatalogFind.Character(catalog, "brakka_s2").Create(CreateSpawn(1, "party", catalog, new CellCoord(0, 0)));
+            Character source = CatalogFind.Character(catalog, "brakka_s4").Create(CreateSpawn(1, "party", catalog, new CellCoord(0, 0)));
             Character target = CatalogFind.Character(catalog, "bruiser").Create(CreateSpawn(2, "enemy", catalog, new CellCoord(1, 0)));
             target.SetHealth(20);
             source.SetActionPoints(1);
             var resolver = new EffectResolver(
-                CatalogFind.Encounter(catalog, "slice2a"),
+                CatalogFind.Encounter(catalog, "buildcraft_ambush"),
                 catalog,
                 new CombatRandom((min, max) => min));
             var result = new AbilityResult { isOk = true };
@@ -309,15 +276,15 @@ namespace Tactics.Tests.EditMode.Effects
         public void GivenShadowstepAbility_WhenPerformed_ThenActionSystemUsesTheTeleportStrategy()
         {
             // Given
-            var world = new CombatTestWorld("slice2a");
-            var rogue = world.PartyMember("vex_s2");
+            var world = new CombatTestWorld("buildcraft_ambush");
+            var rogue = world.PartyMember("vex_s4");
             world.Place(rogue, new CellCoord(-2, 0));
             world.Ready(rogue);
             var destination = new CellCoord(0, 0);
-            int step = world.AbilityIndex(rogue, "s2_step");
+            int step = world.AbilityIndex(rogue, "s3_shadowstep");
 
             // When
-            var result = world.Session.Actions.Perform(rogue.Uid, step, destination);
+            var result = world.Session.TryAbility(rogue.Uid, step, destination);
 
             // Then
             Assert.IsTrue(result.isOk, result.fail);
@@ -332,8 +299,8 @@ namespace Tactics.Tests.EditMode.Effects
                 world.Session.Encounter,
                 world.Session.Catalog,
                 new CombatRandom((min, max) => min),
-                new PassiveResolver(),
-                world.Session.Grid);
+                new GrantedConditionResolver(),
+                world.Grid);
         }
 
         private static CharacterSpawn CreateSpawn(int uid, string team, GameCatalog catalog, CellCoord cell)
@@ -343,7 +310,7 @@ namespace Tactics.Tests.EditMode.Effects
                 team,
                 cell,
                 new CombatRules(),
-                CatalogFind.Encounter(catalog, "slice2a"),
+                CatalogFind.Encounter(catalog, "buildcraft_ambush"),
                 new CombatRandom((min, max) => min),
                 catalog);
         }

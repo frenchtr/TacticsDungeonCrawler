@@ -4,6 +4,7 @@ using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Conditions;
+using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Runtime.Domain.Characters
 {
@@ -19,6 +20,7 @@ namespace Tactics.Runtime.Domain.Characters
         public string PresetName { get; }
         public string Roles { get; }
         public ColorRgba Color { get; }
+        public float BodyScale { get; }
         public CellCoord Cell { get; }
         public int Health { get; }
         public int MaxHealth { get; }
@@ -49,10 +51,9 @@ namespace Tactics.Runtime.Domain.Characters
         public float BulwarkMultiplier { get; }
         public bool IsAlive { get; }
         public bool IsKilled => !this.IsAlive;
-        public bool IsPartyMember { get; }
         public bool IsDone { get; }
         public string ConditionLine { get; }
-        public IReadOnlyList<string> PassiveNames { get; }
+        public IReadOnlyList<string> GrantedConditionNames { get; }
         public IReadOnlyList<AbilitySnapshot> Abilities { get; }
         public IReadOnlyList<ItemSnapshot> Items { get; }
         public IReadOnlyList<ConditionSnapshot> Conditions { get; }
@@ -65,6 +66,7 @@ namespace Tactics.Runtime.Domain.Characters
             string presetName,
             string roles,
             ColorRgba color,
+            float bodyScale,
             CellCoord cell,
             int health,
             int maxHealth,
@@ -94,10 +96,9 @@ namespace Tactics.Runtime.Domain.Characters
             float bulwarkThreshold,
             float bulwarkMultiplier,
             bool isAlive,
-            bool isPartyMember,
             bool isDone,
             string statusLine,
-            IReadOnlyList<string> passiveNames,
+            IReadOnlyList<string> grantedConditionNames,
             IReadOnlyList<AbilitySnapshot> abilities,
             IReadOnlyList<ItemSnapshot> items,
             IReadOnlyList<ConditionSnapshot> conditions)
@@ -109,6 +110,7 @@ namespace Tactics.Runtime.Domain.Characters
             this.PresetName = presetName;
             this.Roles = roles;
             this.Color = color;
+            this.BodyScale = bodyScale > 0f ? bodyScale : 1f;
             this.Cell = cell;
             this.Health = health;
             this.MaxHealth = maxHealth;
@@ -138,10 +140,9 @@ namespace Tactics.Runtime.Domain.Characters
             this.BulwarkThreshold = bulwarkThreshold;
             this.BulwarkMultiplier = bulwarkMultiplier;
             this.IsAlive = isAlive;
-            this.IsPartyMember = isPartyMember;
             this.IsDone = isDone;
             this.ConditionLine = statusLine ?? string.Empty;
-            this.PassiveNames = passiveNames ?? Array.Empty<string>();
+            this.GrantedConditionNames = grantedConditionNames ?? Array.Empty<string>();
             this.Abilities = abilities;
             this.Items = items;
             this.Conditions = conditions;

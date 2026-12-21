@@ -5,11 +5,10 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Content;
-using Tactics.Runtime.Presentation.Hud;
+using Tactics.Runtime.Presentation.Shell;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -21,29 +20,27 @@ namespace Tactics.Editor.Combat
     /// </summary>
     public static class CatalogBaker
     {
-        private const string ContentFolder = "Assets/Runtime/Presentation/Content";
+        private const string ContentFolder = "Assets/Runtime/Content";
         private const string CharactersFolder = ContentFolder + "/Characters";
         private const string AbilitiesFolder = ContentFolder + "/Abilities";
         private const string ItemsFolder = ContentFolder + "/Items";
         private const string ConditionsFolder = ContentFolder + "/Conditions";
         private const string EncountersFolder = ContentFolder + "/Encounters";
-        private const string PassivesFolder = ContentFolder + "/Passives";
         private const string EffectsFolder = ContentFolder + "/Effects";
         private const string CatalogPath = ContentFolder + "/GameCatalogAsset.asset";
-        private const string ArtPath = "Assets/Runtime/Presentation/CombatHud/HudArtCatalog.asset";
-        private const string CharacterPrefabPath = "Assets/Runtime/Presentation/Combat/Character.prefab";
+        private const string ArtPath = "Assets/Runtime/Content/Hud/HudArtCatalog.asset";
+        private const string CharacterPrefabPath = "Assets/Runtime/Content/Combat/Character.prefab";
         private const string ScenePath = "Assets/Scenes/SampleScene.unity";
 
         [MenuItem("Tactics/Bake Catalog Assets")]
         public static void Bake()
         {
-            EnsureFolder("Assets/Runtime/Presentation", "Content");
+            EnsureFolder("Assets/Runtime", "Content");
             EnsureFolder(ContentFolder, "Characters");
             EnsureFolder(ContentFolder, "Abilities");
             EnsureFolder(ContentFolder, "Items");
             EnsureFolder(ContentFolder, "Conditions");
             EnsureFolder(ContentFolder, "Encounters");
-            EnsureFolder(ContentFolder, "Passives");
             EnsureFolder(ContentFolder, "Effects");
 
             var catalog = new GameCatalog();
@@ -54,14 +51,13 @@ namespace Tactics.Editor.Combat
             Dictionary<string, AbilityTemplate> abilities = BakeAbilities(catalog, effects, art);
             Dictionary<string, ItemTemplate> items = BakeItems(catalog, effects, art);
             Dictionary<string, ConditionTemplate> conditions = BakeConditions(catalog, effects);
-            Dictionary<string, PassiveTemplate> passives = BakePassives(catalog, effects, art);
             Dictionary<string, CharacterTemplate> characters = BakeCharacters(catalog, art, characterPrefab);
             Dictionary<string, EncounterTemplate> encounters = BakeEncounters(catalog);
 
             WireEffectConditions(catalog, effects, conditions);
-            WireItemLinks(catalog, items, abilities, passives);
-            WirePassiveConditions(catalog, passives, conditions);
-            WireCharacterLoadouts(catalog, characters, items, passives, abilities);
+            WireConditionGrants(catalog, conditions);
+            WireItemLinks(catalog, items, abilities, conditions);
+            WireCharacterLoadouts(catalog, characters, items, conditions, abilities);
             WireEncounterSpawns(catalog, encounters, characters);
 
             GameCatalogAsset catalogAsset = BakeCatalogAsset(
@@ -70,7 +66,6 @@ namespace Tactics.Editor.Combat
                 ToArray(items),
                 ToArray(conditions),
                 ToArray(encounters),
-                ToArray(passives),
                 ToArray(effects));
             WireScene(catalogAsset);
 
@@ -160,26 +155,6 @@ namespace Tactics.Editor.Combat
             return baked;
         }
 
-        private static Dictionary<string, PassiveTemplate> BakePassives(
-            GameCatalog catalog,
-            Dictionary<string, EffectTemplate> effects,
-            HudArtCatalog art)
-        {
-            var baked = new Dictionary<string, PassiveTemplate>();
-            for (int i = 0; i < catalog.PassiveTemplates.Count; i++)
-            {
-                IPassiveTemplate template = catalog.PassiveTemplates[i];
-                string path = PassivesFolder + "/" + Sanitize(template.Id) + ".asset";
-                PassiveTemplate asset = LoadOrCreate<PassiveTemplate>(path);
-                Sprite icon = art != null ? art.PassiveIcon(template.Id) : null;
-                asset.SetData(template, FindPassiveEffects(template.Id, effects), icon);
-                EditorUtility.SetDirty(asset);
-                baked[template.Id] = asset;
-            }
-
-            return baked;
-        }
-
         private static Dictionary<string, CharacterTemplate> BakeCharacters(GameCatalog catalog, HudArtCatalog art, GameObject characterPrefab)
         {
             var baked = new Dictionary<string, CharacterTemplate>();
@@ -237,46 +212,14 @@ namespace Tactics.Editor.Combat
             }
         }
 
-        private static void WireItemLinks(
+        private static void WireConditionGrants(
             GameCatalog catalog,
-            Dictionary<string, ItemTemplate> items,
-            Dictionary<string, AbilityTemplate> abilities,
-            Dictionary<string, PassiveTemplate> passives)
-        {
-            for (int i = 0; i < catalog.ItemTemplates.Count; i++)
-            {
-                IItemTemplate template = catalog.ItemTemplates[i];
-                if (!items.TryGetValue(template.Id, out ItemTemplate asset))
-                {
-                    continue;
-                }
-
-                AbilityTemplate granted = null;
-                if (template.GrantedAbility != null)
-                {
-                    abilities.TryGetValue(template.GrantedAbility.Id, out granted);
-                }
-
-                PassiveTemplate passive = null;
-                if (template.Passive != null)
-                {
-                    passives.TryGetValue(template.Passive.Id, out passive);
-                }
-
-                asset.SetOrbLinks(granted, passive);
-                EditorUtility.SetDirty(asset);
-            }
-        }
-
-        private static void WirePassiveConditions(
-            GameCatalog catalog,
-            Dictionary<string, PassiveTemplate> passives,
             Dictionary<string, ConditionTemplate> conditions)
         {
-            for (int i = 0; i < catalog.PassiveTemplates.Count; i++)
+            for (int i = 0; i < catalog.ConditionTemplates.Count; i++)
             {
-                IPassiveTemplate template = catalog.PassiveTemplates[i];
-                if (!passives.TryGetValue(template.Id, out PassiveTemplate asset))
+                IConditionTemplate template = catalog.ConditionTemplates[i];
+                if (!conditions.TryGetValue(template.Id, out ConditionTemplate asset))
                 {
                     continue;
                 }
@@ -286,11 +229,42 @@ namespace Tactics.Editor.Combat
             }
         }
 
+        private static void WireItemLinks(
+            GameCatalog catalog,
+            Dictionary<string, ItemTemplate> items,
+            Dictionary<string, AbilityTemplate> abilities,
+            Dictionary<string, ConditionTemplate> conditions)
+        {
+            for (int i = 0; i < catalog.ItemTemplates.Count; i++)
+            {
+                IItemTemplate template = catalog.ItemTemplates[i];
+                if (!items.TryGetValue(template.Id, out ItemTemplate asset))
+                {
+                    continue;
+                }
+
+                AbilityTemplate grantedAbility = null;
+                if (template.GrantedAbility != null)
+                {
+                    abilities.TryGetValue(template.GrantedAbility.Id, out grantedAbility);
+                }
+
+                ConditionTemplate grantedCondition = null;
+                if (template.GrantedCondition != null)
+                {
+                    conditions.TryGetValue(template.GrantedCondition.Id, out grantedCondition);
+                }
+
+                asset.SetOrbLinks(grantedAbility, grantedCondition);
+                EditorUtility.SetDirty(asset);
+            }
+        }
+
         private static void WireCharacterLoadouts(
             GameCatalog catalog,
             Dictionary<string, CharacterTemplate> characters,
             Dictionary<string, ItemTemplate> items,
-            Dictionary<string, PassiveTemplate> passives,
+            Dictionary<string, ConditionTemplate> conditions,
             Dictionary<string, AbilityTemplate> abilities)
         {
             for (int i = 0; i < catalog.CharacterTemplates.Count; i++)
@@ -303,7 +277,7 @@ namespace Tactics.Editor.Combat
 
                 asset.SetLoadout(
                     ResolveItems(template.Equipment, items),
-                    ResolvePassives(template.Passives, passives),
+                    ResolveConditions(template.Conditions, conditions),
                     ResolveItems(template.StartingAbilityOrbs, items),
                     ResolveLoadouts(template.Abilities, abilities, items));
                 EditorUtility.SetDirty(asset);
@@ -334,11 +308,10 @@ namespace Tactics.Editor.Combat
             ItemTemplate[] items,
             ConditionTemplate[] conditions,
             EncounterTemplate[] encounters,
-            PassiveTemplate[] passives,
             EffectTemplate[] effects)
         {
             GameCatalogAsset asset = LoadOrCreate<GameCatalogAsset>(CatalogPath);
-            asset.SetData(characters, abilities, items, conditions, encounters, passives, effects);
+            asset.SetData(characters, abilities, items, conditions, encounters, effects);
             EditorUtility.SetDirty(asset);
             return asset;
         }
@@ -438,25 +411,6 @@ namespace Tactics.Editor.Combat
             return resolved;
         }
 
-        private static PassiveTemplate[] ResolvePassives(
-            IPassiveTemplate[] templates,
-            Dictionary<string, PassiveTemplate> passives)
-        {
-            if (templates == null || templates.Length == 0)
-            {
-                return System.Array.Empty<PassiveTemplate>();
-            }
-
-            var resolved = new PassiveTemplate[templates.Length];
-            for (int i = 0; i < templates.Length; i++)
-            {
-                IPassiveTemplate template = templates[i];
-                resolved[i] = template != null && passives.ContainsKey(template.Id) ? passives[template.Id] : null;
-            }
-
-            return resolved;
-        }
-
         private static AbilityLoadoutData[] ResolveLoadouts(
             IAbilityLoadout[] loadouts,
             Dictionary<string, AbilityTemplate> abilities,
@@ -527,20 +481,6 @@ namespace Tactics.Editor.Combat
             }
 
             return null;
-        }
-
-        private static EffectTemplate[] FindPassiveEffects(string passiveId, Dictionary<string, EffectTemplate> effects)
-        {
-            var matched = new List<EffectTemplate>();
-            foreach (KeyValuePair<string, EffectTemplate> pair in effects)
-            {
-                if (pair.Key.StartsWith(passiveId + ":"))
-                {
-                    matched.Add(pair.Value);
-                }
-            }
-
-            return matched.ToArray();
         }
 
         private static TAsset[] ToArray<TAsset>(Dictionary<string, TAsset> baked)
