@@ -159,7 +159,6 @@ namespace Tactics.Runtime.Domain.Party
             loadout.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_frost_nova"));
             loadout.TryLinkSupport(alden, CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_area"));
             loadout.TryLinkSupport(alden, CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_burning"));
-            loadout.TryLinkSupport(alden, CatalogFind.Item(catalog, "orb_frost_nova"), CatalogFind.Item(catalog, "support_reduced_cost"));
 
             loadout.AddEquipment(CatalogFind.Item(catalog, "war_hammer"));
             loadout.AddEquipment(CatalogFind.Item(catalog, "chain_vest"));
