@@ -1,6 +1,6 @@
 # Combat
 
-**Combat** is turn-based party tactics on a hex [Grid](../grid.md). **Characters** spend **Action Points** to move, use an **Ability**, or use a **Consumable**.
+**Combat** is turn-based party tactics on a square [Grid](../grid/README.md). **Characters** spend **Action Points** to move, use an **Ability**, or use a **Consumable**. See [Square Combat](../grid/square-combat.md).
 
 **Turns** are ordered by **Initiative**. Adjacent **Characters** on the same **Side** form an **Initiative Group**. See [ADR 0002](../../adr/0002-initiative-groups.md).
 

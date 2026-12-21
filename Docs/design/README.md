@@ -14,7 +14,7 @@ Domain language lives in [GLOSSARY.md](../../GLOSSARY.md). Hard-to-reverse engin
 - [Encounters](encounters/README.md): **Skirmish**, **Victory**, **Defeat**, and **Rewards**
 - [Adventure](adventure/README.md): **Outset**, doors, **Quest**, and **Campsite**
 - [Town](town/README.md): return, **Stash**, and **Health** restore
-- [Grid](grid.md): the current hex **Grid**
+- [Grid](grid/README.md): the square **Combat** **Grid**, **Cell** module, and placeholder arenas
 
 ## Current build
 
@@ -24,4 +24,4 @@ The player build is still a combat slice with a stub **Adventure**. **Town** is 
 
 These glossary ideas exist, but they do not have design docs yet: **Reserve**, roster choice, **Skills**, **Rations**, **Shop**, **Event**, **Puzzle**, **Elite**, **Boss**, **Mana**, ability **Charges**, persistence, and later **Quest** variety.
 
-The baked-space **Grid** work is an experimental prototype. It is not settled design.
+Square **Grid** conversion is settled in [Grid](grid/README.md). The earlier baked-space **Grid** work is an experimental prototype and is not settled design.

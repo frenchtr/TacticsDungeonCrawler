@@ -8,6 +8,6 @@ After the [Outset](outset.md), and after each resolved **Stop** unless the third
 - Choosing one door discards the other.
 - There is no second confirmation step. Showing the upcoming **Stop** and entering through the door is enough.
 
-The first build uses rudimentary doors so the **Adventure** can be played. A later prototype should make that entrance feel like a Hades door. That prototype should not silently become a [Grid](../grid.md) rewrite.
+The first build uses rudimentary doors so the **Adventure** can be played. A later prototype should make that entrance feel like a Hades door. That prototype stays on door presentation and leaves [Grid](../grid/README.md) conversion to its own effort.
 
 After a non-final **Skirmish** **Victory**, [Reward](../items/rewards.md) and optional [Loadout](../items/loadout.md) happen before the next doors. See [Carry-over](../combat/carry-over.md).
