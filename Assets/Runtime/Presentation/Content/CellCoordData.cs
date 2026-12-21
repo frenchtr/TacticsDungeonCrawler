@@ -1,7 +1,7 @@
 using System;
-using Tactics.Runtime.Domain.Combat;
-using UnityEngine;
 using Tactics.Runtime.Domain.Grid;
+using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Tactics.Runtime.Presentation.Content
 {
@@ -11,25 +11,27 @@ namespace Tactics.Runtime.Presentation.Content
     [Serializable]
     public sealed class CellCoordData
     {
-        [SerializeField] private int q;
-        [SerializeField] private int r;
+        [FormerlySerializedAs("q")]
+        [SerializeField] private int x;
+        [FormerlySerializedAs("r")]
+        [SerializeField] private int z;
 
-        public int Q => this.q;
-        public int R => this.r;
+        public int X => this.x;
+        public int Z => this.z;
 
         public CellCoordData()
         {
         }
 
-        public CellCoordData(int q, int r)
+        public CellCoordData(int x, int z)
         {
-            this.q = q;
-            this.r = r;
+            this.x = x;
+            this.z = z;
         }
 
         public CellCoord ToCellCoord()
         {
-            return new CellCoord(this.q, this.r);
+            return new CellCoord(this.x, this.z);
         }
     }
 }

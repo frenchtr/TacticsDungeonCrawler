@@ -1,23 +1,23 @@
-using Tactics.Runtime.Domain.Combat;
-using UnityEngine;
+using System;
 using Tactics.Runtime.Domain.Grid;
+using UnityEngine;
 
 namespace Tactics.Runtime.Presentation.Combat
 {
     public static class GridWorld
     {
+        public const float CellSize = Square.CellSize;
+
         public static Vector3 ToWorld(CellCoord c, float y = 0f)
         {
-            float x = Hex.Size * Hex.Sqrt3 * (c.q + c.r * 0.5f);
-            float z = Hex.Size * 1.5f * c.r;
-            return new Vector3(x, y, z);
+            return new Vector3(c.x * CellSize, y, c.z * CellSize);
         }
 
         public static CellCoord FromWorld(Vector3 p)
         {
-            float q = (Hex.Sqrt3 / 3f * p.x - 1f / 3f * p.z) / Hex.Size;
-            float r = (2f / 3f * p.z) / Hex.Size;
-            return Hex.Round(q, r);
+            int x = (int)Math.Round(p.x / CellSize, MidpointRounding.ToEven);
+            int z = (int)Math.Round(p.z / CellSize, MidpointRounding.ToEven);
+            return new CellCoord(x, z);
         }
     }
 }

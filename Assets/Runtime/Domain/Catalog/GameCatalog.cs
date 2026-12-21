@@ -186,7 +186,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 0,
                 target,
                 AffectsKind.None,
-                AreaShape.Disk,
+                AreaShape.Area,
                 false,
                 tags,
                 copied);
@@ -225,17 +225,19 @@ namespace Tactics.Runtime.Domain.Catalog
                 Encounter(
                     "buildcraft_ambush",
                     "Buildcraft Ambush",
-                    5,
-                    new[] { V(0, -1), V(0, 1), V(1, -2) },
-                    new[] { S(characters, "brakka_s4", -4, 1), S(characters, "iona_s4", -4, 2), S(characters, "vex_s4", -3, 0), S(characters, "orin_s4", -3, 3) },
-                    new[] { S(characters, "bruiser", 3, 0), S(characters, "skirmisher", 4, -2), S(characters, "skirmisher", 3, 2) }),
+                    16,
+                    16,
+                    new[] { V(7, 7), V(8, 6), V(8, 9) },
+                    new[] { S(characters, "brakka_s4", 2, 6), S(characters, "iona_s4", 2, 8), S(characters, "vex_s4", 3, 5), S(characters, "orin_s4", 3, 9) },
+                    new[] { S(characters, "bruiser", 12, 7), S(characters, "skirmisher", 13, 5), S(characters, "skirmisher", 13, 9) }),
             };
         }
 
         private static CatalogEncounterTemplate Encounter(
             string id,
             string name,
-            int radius,
+            int width,
+            int height,
             CellCoord[] rocks,
             IEncounterSpawn[] partyMembers,
             IEncounterSpawn[] enemies)
@@ -244,7 +246,8 @@ namespace Tactics.Runtime.Domain.Catalog
                 id,
                 name,
                 "Skirmish",
-                radius,
+                width,
+                height,
                 rocks,
                 partyMembers,
                 enemies,

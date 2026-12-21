@@ -89,7 +89,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         public void Build()
         {
-            this.Grid = new Grid(this.Encounter.Radius, this.Rules);
+            this.Grid = new Grid(this.Encounter.Width, this.Encounter.Height, this.Rules);
             foreach (var r in this.Encounter.Rocks)
             {
                 this.Grid.AddRock(r);
@@ -1095,18 +1095,18 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                     isValidAlly = spec.Target == TargetKind.Ally || spec.Target == TargetKind.Cell;
                     if (spec.Target == TargetKind.Self && spec.AreaRadius > 0)
                     {
-                        Hex.Disk(selectedSnapshot.Cell, spec.AreaRadius, area);
+                        Square.Area(selectedSnapshot.Cell, spec.AreaRadius, area);
                     }
                     else if (spec.AreaShape == AreaShape.Line && valid.Contains(this.Hover))
                     {
-                        foreach (CellCoord cell in Hex.Line(selectedSnapshot.Cell, this.Hover))
+                        foreach (CellCoord cell in Square.Line(selectedSnapshot.Cell, this.Hover))
                         {
                             area.Add(cell);
                         }
                     }
                     else if (spec.AreaRadius > 0 && valid.Contains(this.Hover))
                     {
-                        Hex.Disk(this.Hover, spec.AreaRadius, area);
+                        Square.Area(this.Hover, spec.AreaRadius, area);
                     }
                 }
                 else
@@ -1134,7 +1134,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             {
                 foreach (Telegraph telegraph in this.Actions.telegraphs)
                 {
-                    Hex.Disk(telegraph.cell, telegraph.radius, telegraphs);
+                    Square.Area(telegraph.cell, telegraph.radius, telegraphs);
                 }
             }
 
@@ -1145,7 +1145,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             return new CombatBoardSnapshot(
-                this.Encounter.Radius,
+                this.Encounter.Width,
+                this.Encounter.Height,
                 rocks,
                 this.Selected,
                 this.Pending,

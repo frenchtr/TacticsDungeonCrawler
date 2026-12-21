@@ -18,7 +18,8 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private string type;
 
         [Header("Grid")]
-        [SerializeField] private int radius;
+        [SerializeField] private int width;
+        [SerializeField] private int height;
         [SerializeField] private CellCoordData[] rocks;
 
         [Header("Spawns")]
@@ -35,7 +36,8 @@ namespace Tactics.Runtime.Presentation.Content
         public string Id => this.id;
         public string Name => this.displayName;
         public string Type => this.type;
-        public int Radius => this.radius;
+        public int Width => this.width;
+        public int Height => this.height;
         public CellCoord[] Rocks => CopyRocks(this.rocks);
         public IEncounterSpawn[] PartyMembers => CopySpawns(this.partyMembers);
         public IEncounterSpawn[] Enemies => CopySpawns(this.enemies);
@@ -49,7 +51,8 @@ namespace Tactics.Runtime.Presentation.Content
             this.id = template.Id;
             this.displayName = template.Name;
             this.type = template.Type;
-            this.radius = template.Radius;
+            this.width = template.Width;
+            this.height = template.Height;
             this.rocks = CopyRocks(template.Rocks);
             this.victoryEquipmentIds = CopyIds(template.VictoryEquipmentIds);
             this.victoryPassiveIds = CopyIds(template.VictoryPassiveIds);
@@ -89,7 +92,7 @@ namespace Tactics.Runtime.Presentation.Content
             var copy = new CellCoordData[source.Length];
             for (int i = 0; i < source.Length; i++)
             {
-                copy[i] = new CellCoordData(source[i].q, source[i].r);
+                copy[i] = new CellCoordData(source[i].x, source[i].z);
             }
 
             return copy;

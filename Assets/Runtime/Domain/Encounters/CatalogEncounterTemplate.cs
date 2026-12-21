@@ -12,7 +12,8 @@ namespace Tactics.Runtime.Domain.Encounters
         public string Id { get; }
         public string Name { get; }
         public string Type { get; }
-        public int Radius { get; }
+        public int Width { get; }
+        public int Height { get; }
         public CellCoord[] Rocks { get; }
         public IEncounterSpawn[] PartyMembers { get; }
         public IEncounterSpawn[] Enemies { get; }
@@ -25,7 +26,8 @@ namespace Tactics.Runtime.Domain.Encounters
             string id,
             string name,
             string type,
-            int radius,
+            int width,
+            int height,
             CellCoord[] rocks,
             IEncounterSpawn[] partyMembers,
             IEncounterSpawn[] enemies,
@@ -37,7 +39,8 @@ namespace Tactics.Runtime.Domain.Encounters
             this.Id = id ?? string.Empty;
             this.Name = name ?? string.Empty;
             this.Type = type ?? string.Empty;
-            this.Radius = radius;
+            this.Width = width;
+            this.Height = height;
             this.Rocks = TemplateLists.Copy(rocks);
             this.PartyMembers = TemplateLists.Copy(partyMembers);
             this.Enemies = TemplateLists.Copy(enemies);

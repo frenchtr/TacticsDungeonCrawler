@@ -2,7 +2,7 @@ namespace Tactics.Runtime.Domain.Abilities
 {
     public enum AreaShape
     {
-        Disk,
+        Area,
         Line
     }
 }

@@ -14,8 +14,8 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("buildcraft_ambush");
             var warrior = world.PartyMember("brakka_s4");
             var bruiser = world.Enemy("bruiser");
-            world.Place(warrior, new CellCoord(0, 0));
-            world.Place(bruiser, new CellCoord(1, 0));
+            world.Place(warrior, new CellCoord(4, 4));
+            world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(warrior);
             warrior.SetActionPoints(1);
             int strike = world.AbilityIndex(warrior, "attack");
@@ -34,8 +34,8 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("buildcraft_ambush");
             var warrior = world.PartyMember("brakka_s4");
             var bruiser = world.Enemy("bruiser");
-            world.Place(warrior, new CellCoord(0, 0));
-            world.Place(bruiser, new CellCoord(1, 0));
+            world.Place(warrior, new CellCoord(4, 4));
+            world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(warrior);
             int hpBefore = bruiser.Health;
             int strike = world.AbilityIndex(warrior, "attack");
@@ -56,8 +56,8 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("buildcraft_ambush");
             var cleric = world.PartyMember("iona_s4");
             var warrior = world.PartyMember("brakka_s4");
-            world.Place(cleric, new CellCoord(0, 0));
-            world.Place(warrior, new CellCoord(1, 0));
+            world.Place(cleric, new CellCoord(4, 4));
+            world.Place(warrior, new CellCoord(5, 4));
             world.Ready(cleric);
             warrior.SetHealth(10);
             int heal = world.AbilityIndex(cleric, "s3_healing_light");
@@ -96,8 +96,8 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("buildcraft_ambush");
             var rogue = world.PartyMember("vex_s4");
             var skirmisher = world.Enemy("skirmisher");
-            world.Place(rogue, new CellCoord(0, 0));
-            world.Place(skirmisher, new CellCoord(1, 0));
+            world.Place(rogue, new CellCoord(4, 4));
+            world.Place(skirmisher, new CellCoord(5, 4));
             world.Ready(rogue);
             int hamstring = world.AbilityIndex(rogue, "s2_hamstring");
 
@@ -117,9 +117,9 @@ namespace Tactics.Tests.EditMode.Combat
             var mage = world.PartyMember("orin_s4");
             var first = world.Enemies("skirmisher")[0];
             var second = world.Enemies("skirmisher")[1];
-            world.Place(mage, new CellCoord(-2, 0));
-            world.Place(first, new CellCoord(1, 0));
-            world.Place(second, new CellCoord(1, 1));
+            world.Place(mage, new CellCoord(2, 4));
+            world.Place(first, new CellCoord(5, 4));
+            world.Place(second, new CellCoord(5, 5));
             world.Ready(mage);
             int firstHp = first.Health;
             int secondHp = second.Health;
@@ -140,9 +140,9 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("buildcraft_ambush");
             var rogue = world.PartyMember("vex_s4");
-            world.Place(rogue, new CellCoord(-2, 0));
+            world.Place(rogue, new CellCoord(2, 4));
             world.Ready(rogue);
-            var destination = new CellCoord(0, 0);
+            var destination = new CellCoord(4, 4);
             int step = world.AbilityIndex(rogue, "s3_shadowstep");
 
             // When

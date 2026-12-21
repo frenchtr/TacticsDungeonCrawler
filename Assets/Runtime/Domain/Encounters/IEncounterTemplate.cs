@@ -11,7 +11,8 @@ namespace Tactics.Runtime.Domain.Encounters
         string Id { get; }
         string Name { get; }
         string Type { get; }
-        int Radius { get; }
+        int Width { get; }
+        int Height { get; }
         CellCoord[] Rocks { get; }
         IEncounterSpawn[] PartyMembers { get; }
         IEncounterSpawn[] Enemies { get; }

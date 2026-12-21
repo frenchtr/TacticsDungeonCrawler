@@ -54,7 +54,7 @@ namespace Tactics.Runtime.Domain.Combat.AI
             }
 
             var reach = this.grid.Reachable(uid);
-            int bestD = targets.Min(t => Hex.Distance(c.Cell, t.Cell));
+            int bestD = targets.Min(t => Square.Distance(c.Cell, t.Cell));
             CellCoord? best = null;
             CellCoord? casterFallback = null;
             int casterFallbackDistance = bestD;
@@ -62,7 +62,7 @@ namespace Tactics.Runtime.Domain.Combat.AI
             {
                 foreach (var t in targets)
                 {
-                    int d = Hex.Distance(k, t.Cell);
+                    int d = Square.Distance(k, t.Cell);
                     if (c.Ai == "caster")
                     {
                         if (d >= 3 && d <= 5 && (best == null || d < bestD))
@@ -119,7 +119,7 @@ namespace Tactics.Runtime.Domain.Combat.AI
                 }
                 else
                 {
-                    targets = this.Foes(c).OrderBy(o => Hex.Distance(o.Cell, c.Cell)).ToList();
+                    targets = this.Foes(c).OrderBy(o => Square.Distance(o.Cell, c.Cell)).ToList();
                 }
 
                 int steps = this.MoveBudget(c, cost);
@@ -139,7 +139,7 @@ namespace Tactics.Runtime.Domain.Combat.AI
                         int score = kv.Value;
                         if (c.Ai == "ranged")
                         {
-                            int near = enemiesOf.Count == 0 ? 99 : enemiesOf.Min(h => Hex.Distance(kv.Key, h.Cell));
+                            int near = enemiesOf.Count == 0 ? 99 : enemiesOf.Min(h => Square.Distance(kv.Key, h.Cell));
                             score = kv.Value - CombatMath.Min(near, 4) * 2;
                         }
 
@@ -212,9 +212,9 @@ namespace Tactics.Runtime.Domain.Combat.AI
 
             if (ability.Target == TargetKind.Area || ability.Target == TargetKind.Cell)
             {
-                foreach (var cell in Hex.MapCells(this.grid.radius))
+                foreach (var cell in Square.MapCells(this.grid.width, this.grid.height))
                 {
-                    if (Hex.Distance(origin, cell) <= ability.Range)
+                    if (Square.Distance(origin, cell) <= ability.Range)
                     {
                         yield return cell;
                     }
@@ -278,7 +278,7 @@ namespace Tactics.Runtime.Domain.Combat.AI
                 }
 
                 score += 40;
-                score += CombatMath.Max(0, 8 - Hex.Distance(origin, hit.Cell));
+                score += CombatMath.Max(0, 8 - Square.Distance(origin, hit.Cell));
                 if (hit.HasMovementPrevention())
                 {
                     score += 6;
@@ -320,7 +320,7 @@ namespace Tactics.Runtime.Domain.Combat.AI
                 score += hostileHits >= 2 ? 36 : -24;
             }
 
-            int nearest = this.Foes(character).Count == 0 ? 6 : this.Foes(character).Min(f => Hex.Distance(origin, f.Cell));
+            int nearest = this.Foes(character).Count == 0 ? 6 : this.Foes(character).Min(f => Square.Distance(origin, f.Cell));
             score += CombatMath.Min(nearest, 5) * 3;
             foreach (var hit in hits)
             {
@@ -367,7 +367,7 @@ namespace Tactics.Runtime.Domain.Combat.AI
                 return foes.OrderBy(o => o.Health).ToList();
             }
 
-            return foes.OrderBy(o => Hex.Distance(o.Cell, c.Cell)).ToList();
+            return foes.OrderBy(o => Square.Distance(o.Cell, c.Cell)).ToList();
         }
 
         private int MoveBudget(Character c, int abilityCost)

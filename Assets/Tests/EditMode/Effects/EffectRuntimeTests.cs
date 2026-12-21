@@ -19,8 +19,8 @@ namespace Tactics.Tests.EditMode.Effects
             var world = new CombatTestWorld("buildcraft_ambush");
             var warrior = world.PartyMember("brakka_s4");
             var bruiser = world.Enemy("bruiser");
-            world.Place(warrior, new CellCoord(0, 0));
-            world.Place(bruiser, new CellCoord(1, 0));
+            world.Place(warrior, new CellCoord(4, 4));
+            world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(warrior);
             int hpBefore = bruiser.Health;
             var resolver = CreateResolver(world);
@@ -42,8 +42,8 @@ namespace Tactics.Tests.EditMode.Effects
             var world = new CombatTestWorld("buildcraft_ambush");
             var cleric = world.PartyMember("iona_s4");
             var warrior = world.PartyMember("brakka_s4");
-            world.Place(cleric, new CellCoord(0, 0));
-            world.Place(warrior, new CellCoord(1, 0));
+            world.Place(cleric, new CellCoord(4, 4));
+            world.Place(warrior, new CellCoord(5, 4));
             world.Ready(cleric);
             warrior.SetHealth(10);
             var resolver = CreateResolver(world);
@@ -65,8 +65,8 @@ namespace Tactics.Tests.EditMode.Effects
             var world = new CombatTestWorld("buildcraft_ambush");
             var rogue = world.PartyMember("vex_s4");
             var skirmisher = world.Enemy("skirmisher");
-            world.Place(rogue, new CellCoord(0, 0));
-            world.Place(skirmisher, new CellCoord(1, 0));
+            world.Place(rogue, new CellCoord(4, 4));
+            world.Place(skirmisher, new CellCoord(5, 4));
             world.Ready(rogue);
             var resolver = CreateResolver(world);
             var effects = new List<IEffectTemplate> { CatalogEffectTemplate.ApplyCondition("hamstring:root", CatalogFind.Condition(world.Session.Catalog, "root"), 1) };
@@ -99,9 +99,9 @@ namespace Tactics.Tests.EditMode.Effects
             // Given
             var world = new CombatTestWorld("buildcraft_ambush");
             var rogue = world.PartyMember("vex_s4");
-            world.Place(rogue, new CellCoord(-2, 0));
+            world.Place(rogue, new CellCoord(2, 4));
             world.Ready(rogue);
-            var destination = new CellCoord(0, 0);
+            var destination = new CellCoord(4, 4);
             var resolver = CreateResolver(world);
             Ability ability = CatalogFind.Ability(world.Session.Catalog, "s3_shadowstep").Create();
             var result = new AbilityResult { isOk = true, uid = rogue.Uid, target = destination };
@@ -192,8 +192,8 @@ namespace Tactics.Tests.EditMode.Effects
             var world = new CombatTestWorld("buildcraft_ambush");
             var bruiser = world.Enemy("bruiser");
             var warrior = world.PartyMember("brakka_s4");
-            world.Place(bruiser, new CellCoord(1, 0));
-            world.Place(warrior, new CellCoord(0, 0));
+            world.Place(bruiser, new CellCoord(5, 4));
+            world.Place(warrior, new CellCoord(4, 4));
             int hpBefore = warrior.Health;
             var resolver = CreateResolver(world);
             var statusHost = CatalogFind.Condition(world.Session.Catalog, "burn");
@@ -226,8 +226,8 @@ namespace Tactics.Tests.EditMode.Effects
         {
             // Given
             var catalog = new GameCatalog();
-            Character source = CatalogFind.Character(catalog, "brakka_s4").Create(CreateSpawn(1, "party", catalog, new CellCoord(0, 0)));
-            Character target = CatalogFind.Character(catalog, "bruiser").Create(CreateSpawn(2, "enemy", catalog, new CellCoord(1, 0)));
+            Character source = CatalogFind.Character(catalog, "brakka_s4").Create(CreateSpawn(1, "party", catalog, new CellCoord(4, 4)));
+            Character target = CatalogFind.Character(catalog, "bruiser").Create(CreateSpawn(2, "enemy", catalog, new CellCoord(5, 4)));
             target.SetHealth(20);
             source.SetActionPoints(1);
             var resolver = new EffectResolver(
@@ -240,7 +240,7 @@ namespace Tactics.Tests.EditMode.Effects
             IEffectTemplate condition = CatalogEffectTemplate.ApplyCondition("character:condition", CatalogFind.Condition(catalog, "root"), 2);
             IEffectTemplate teleport = CatalogEffectTemplate.Teleport("character:teleport");
             IEffectTemplate gainAp = CatalogEffectTemplate.GainAp("character:gainap", 2);
-            var destination = new CellCoord(2, 0);
+            var destination = new CellCoord(6, 4);
 
             // When
             resolver.CreateEffect(damage).Apply(new EffectContext(source, target, "Strike", EffectTrigger.OnAbilityHit, 1f));
@@ -278,9 +278,9 @@ namespace Tactics.Tests.EditMode.Effects
             // Given
             var world = new CombatTestWorld("buildcraft_ambush");
             var rogue = world.PartyMember("vex_s4");
-            world.Place(rogue, new CellCoord(-2, 0));
+            world.Place(rogue, new CellCoord(2, 4));
             world.Ready(rogue);
-            var destination = new CellCoord(0, 0);
+            var destination = new CellCoord(4, 4);
             int step = world.AbilityIndex(rogue, "s3_shadowstep");
 
             // When

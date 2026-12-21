@@ -52,7 +52,7 @@ namespace Tactics.Tests.EditMode.Catalog
             Assert.AreEqual(templatePower, template.Power);
             Assert.AreEqual(0, character.Health);
             Assert.IsFalse(character.IsAlive);
-            Assert.AreEqual(2, character.Cell.q);
+            Assert.AreEqual(2, character.Cell.x);
         }
 
         [Test]
