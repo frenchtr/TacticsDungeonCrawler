@@ -58,6 +58,16 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             return loadout;
         }
 
+        public void ReplacePools(IReadOnlyList<IItemTemplate> abilityOrbs, IReadOnlyList<IItemTemplate> supportOrbs)
+        {
+            this.abilityOrbPool.Clear();
+            this.supportOrbPool.Clear();
+            this.AddPoolItems(this.abilityOrbPool, abilityOrbs);
+            this.AddPoolItems(this.supportOrbPool, supportOrbs);
+            this.abilityOrbPool.Sort(CompareItems);
+            this.supportOrbPool.Sort(CompareItems);
+        }
+
         public static PartyOrbLoadout CreateSandbox(GameCatalog catalog)
         {
             Party party = Party.CreateSandbox(catalog);
@@ -386,6 +396,22 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 {
                     items.RemoveAt(i);
                     return;
+                }
+            }
+        }
+
+        private void AddPoolItems(List<IItemTemplate> pool, IReadOnlyList<IItemTemplate> items)
+        {
+            if (items == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i] != null)
+                {
+                    pool.Add(items[i]);
                 }
             }
         }

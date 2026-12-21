@@ -10,6 +10,7 @@ using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Application.Adventure;
+using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Combat.Hud;
@@ -173,6 +174,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private bool continueEnabled;
         private GameCatalog partyCatalog;
         private PartyModel partyLoadout;
+        private GameSession partyGame;
         private string rewardsText;
         private GameCatalog workshopCatalog;
         private PartyOrbLoadout workshopLoadout;
@@ -346,7 +348,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (this.wantsPrepare)
             {
-                this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.wantsParty);
+                this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.partyGame, this.wantsParty);
             }
             else if (this.wantsParty)
             {
@@ -859,8 +861,14 @@ namespace Tactics.Runtime.Presentation.Shell
 
         public void ShowPrepare(GameCatalog catalog, PartyModel loadout, bool openParty)
         {
+            this.ShowPrepare(catalog, loadout, this.partyGame, openParty);
+        }
+
+        public void ShowPrepare(GameCatalog catalog, PartyModel loadout, GameSession game, bool openParty)
+        {
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
+            this.partyGame = game;
             this.wantsPrepare = true;
             this.wantsParty = openParty;
             this.ShowShellRoot();
@@ -869,7 +877,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetPrepareChromeVisible();
             if (openParty)
             {
-                this.partyBuildView?.Show(catalog, loadout);
+                this.partyBuildView?.Show(catalog, loadout, game);
             }
             else
             {
@@ -890,6 +898,7 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
+            this.partyGame = null;
         }
 
         public bool IsPartyOpen => this.wantsParty;
@@ -922,7 +931,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetPrepareChromeVisible();
             }
 
-            this.partyBuildView?.Show(catalog, loadout);
+            this.partyBuildView?.Show(catalog, loadout, this.wantsPrepare ? this.partyGame : null);
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
             this.RefreshPartyToggle();

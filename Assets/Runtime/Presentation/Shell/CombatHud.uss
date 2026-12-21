@@ -1793,11 +1793,21 @@
     overflow: hidden;
 }
 
+.party-build-stash,
 .party-build-inventory {
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
     overflow: hidden;
+}
+
+.party-build-stash {
+    margin-bottom: 10px;
+}
+
+.build-stash-scroll {
+    flex-grow: 1;
+    min-height: 80px;
 }
 
 .party-build-inventory-column {
@@ -2322,7 +2332,9 @@
 .build-partyMember-pick.drop-valid,
 .party-build-inventory-column.drop-valid,
 .party-build-inventory.drop-valid,
+.party-build-stash.drop-valid,
 .build-inventory-scroll.drop-valid,
+.build-stash-scroll.drop-valid,
 .build-ability-slots.drop-valid,
 .ability.drop-valid,
 .orb-tile.drop-valid,
@@ -2338,7 +2350,9 @@
 .build-partyMember-pick.drop-invalid,
 .party-build-inventory-column.drop-invalid,
 .party-build-inventory.drop-invalid,
+.party-build-stash.drop-invalid,
 .build-inventory-scroll.drop-invalid,
+.build-stash-scroll.drop-invalid,
 .build-ability-slots.drop-invalid,
 .ability.drop-invalid,
 .orb-tile.drop-invalid,

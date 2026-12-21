@@ -47,14 +47,14 @@ namespace Tactics.Runtime.Domain.Party
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.evaluator = new LoadoutEvaluator(this.catalog);
             this.Inventory = new Tactics.Runtime.Domain.Party.Inventory.Inventory();
-            this.orbs = PartyOrbLoadout.CreateWithPools(this.catalog);
+            this.orbs = new PartyOrbLoadout(this.catalog);
             this.PartyMembers = partyMembers ?? Array.Empty<ICharacterTemplate>();
-            this.AddOrbPoolsToInventory();
         }
 
         public static Party CreateSandbox(GameCatalog catalog)
         {
             var loadout = new Party(catalog, ResolvePlaceholderPartyMembers(catalog));
+            loadout.FillCatalogOrbPools();
             IReadOnlyList<ICharacterTemplate> partyMembers = loadout.PartyMembers;
             for (int i = 0; i < partyMembers.Count; i++)
             {
@@ -130,8 +130,8 @@ namespace Tactics.Runtime.Domain.Party
         }
 
         /// <summary>
-        /// New-game Party: four rebuilt Characters with starting Loadouts.
-        /// Prepare from the Stash is later work; current Combat still needs a usable kit.
+        /// New-game Party: four rebuilt Characters with empty Loadouts.
+        /// Prepare moves chosen Stash Items into the Inventory.
         /// </summary>
         public static Party CreateStartingParty(GameCatalog catalog)
         {
@@ -142,65 +142,6 @@ namespace Tactics.Runtime.Domain.Party
                 loadout.EnsureCharacter(partyMembers[i]);
             }
 
-            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
-            ICharacterTemplate sera = CatalogFind.Character(catalog, "sera");
-            ICharacterTemplate nyx = CatalogFind.Character(catalog, "nyx");
-            ICharacterTemplate alden = CatalogFind.Character(catalog, "alden");
-
-            loadout.TryEquipAbilityOrb(rowan, CatalogFind.Item(catalog, "orb_shield_wall"));
-            loadout.TryEquipAbilityOrb(rowan, CatalogFind.Item(catalog, "orb_challenge"));
-            loadout.TryLinkSupport(rowan, CatalogFind.Item(catalog, "orb_shield_wall"), CatalogFind.Item(catalog, "support_reduced_cost"));
-            loadout.TryEquipAbilityOrb(sera, CatalogFind.Item(catalog, "orb_healing_light"));
-            loadout.TryEquipAbilityOrb(sera, CatalogFind.Item(catalog, "orb_ward"));
-            loadout.TryLinkSupport(sera, CatalogFind.Item(catalog, "orb_healing_light"), CatalogFind.Item(catalog, "support_extended_range"));
-            loadout.TryEquipAbilityOrb(nyx, CatalogFind.Item(catalog, "orb_shadowstep"));
-            loadout.TryEquipAbilityOrb(nyx, CatalogFind.Item(catalog, "orb_hamstring"));
-            loadout.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_fireball"));
-            loadout.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_frost_nova"));
-            loadout.TryLinkSupport(alden, CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_area"));
-            loadout.TryLinkSupport(alden, CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_burning"));
-
-            loadout.AddEquipment(CatalogFind.Item(catalog, "war_hammer"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "chain_vest"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "iron_ring"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "blessed_mace"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "silk_robe"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "silk_robe"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "pendant_mercy"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "viper_fang"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "leather_coat"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "luck_charm"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "emberwood_staff"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "focus_band"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "iron_sword"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "oak_bow"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "scout_cloak"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "health_potion"));
-            loadout.AddEquipment(CatalogFind.Item(catalog, "health_potion"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_vitality"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_bulwark"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_renewal"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_precision"));
-            loadout.AddItem(CatalogFind.Item(catalog, "passive_focus"));
-
-            loadout.TryEquip(rowan, CatalogFind.Item(catalog, "war_hammer"));
-            loadout.TryEquip(rowan, CatalogFind.Item(catalog, "chain_vest"));
-            loadout.TryEquip(rowan, CatalogFind.Item(catalog, "iron_ring"));
-            loadout.TryEquipPassiveOrb(rowan, CatalogFind.Item(catalog, "passive_vitality"));
-            loadout.TryEquipPassiveOrb(rowan, CatalogFind.Item(catalog, "passive_bulwark"));
-            loadout.TryEquip(sera, CatalogFind.Item(catalog, "blessed_mace"));
-            loadout.TryEquip(sera, CatalogFind.Item(catalog, "silk_robe"));
-            loadout.TryEquip(sera, CatalogFind.Item(catalog, "pendant_mercy"));
-            loadout.TryEquipPassiveOrb(sera, CatalogFind.Item(catalog, "passive_renewal"));
-            loadout.TryEquip(nyx, CatalogFind.Item(catalog, "viper_fang"));
-            loadout.TryEquip(nyx, CatalogFind.Item(catalog, "leather_coat"));
-            loadout.TryEquip(nyx, CatalogFind.Item(catalog, "luck_charm"));
-            loadout.TryEquipPassiveOrb(nyx, CatalogFind.Item(catalog, "passive_precision"));
-            loadout.TryEquip(alden, CatalogFind.Item(catalog, "emberwood_staff"));
-            loadout.TryEquip(alden, CatalogFind.Item(catalog, "silk_robe"));
-            loadout.TryEquip(alden, CatalogFind.Item(catalog, "focus_band"));
-            loadout.TryEquipPassiveOrb(alden, CatalogFind.Item(catalog, "passive_focus"));
-            loadout.TryPlaceActionBarItem(CatalogFind.Item(catalog, "health_potion"));
             return loadout;
         }
 
@@ -599,6 +540,62 @@ namespace Tactics.Runtime.Domain.Party
             return item != null ? item.Template : null;
         }
 
+        public CompatibilityResult TryAddItem(IItemTemplate item)
+        {
+            if (item == null || !this.catalog.Contains(item))
+            {
+                return CompatibilityResult.Incompatible("Unknown item.");
+            }
+
+            this.Inventory.Add(item);
+            this.RebuildAvailablePools();
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryReturnAvailableItem(IItemTemplate item)
+        {
+            if (item == null || !this.catalog.Contains(item))
+            {
+                return CompatibilityResult.Incompatible("Unknown item.");
+            }
+
+            if (!this.Inventory.Contains(item) || !this.HasAvailableCopy(item))
+            {
+                return CompatibilityResult.Incompatible(item.Name + " is not available in the Inventory.");
+            }
+
+            this.Inventory.Remove(item);
+            this.RebuildAvailablePools();
+            this.ClearMissingActionBarItems();
+            return CompatibilityResult.Compatible();
+        }
+
+        public void ReturnInventoryTo(Tactics.Runtime.Domain.Town.Stash stash)
+        {
+            if (stash == null)
+            {
+                throw new ArgumentNullException(nameof(stash));
+            }
+
+            IReadOnlyList<IItemTemplate> held = this.Inventory.Items;
+            var copies = new List<IItemTemplate>();
+            for (int i = 0; i < held.Count; i++)
+            {
+                IItemTemplate item = held[i];
+                int count = this.Inventory.Count(item);
+                for (int copy = 0; copy < count; copy++)
+                {
+                    copies.Add(item);
+                }
+            }
+
+            this.ClearInventory();
+            for (int i = 0; i < copies.Count; i++)
+            {
+                stash.Add(copies[i]);
+            }
+        }
+
         public void ClearInventory()
         {
             foreach (ICharacterTemplate partyMember in this.characters.Keys)
@@ -645,8 +642,10 @@ namespace Tactics.Runtime.Domain.Party
             };
         }
 
-        private void AddOrbPoolsToInventory()
+        private void FillCatalogOrbPools()
         {
+            PartyOrbLoadout catalogPools = PartyOrbLoadout.CreateWithPools(this.catalog);
+            this.orbs.ReplacePools(catalogPools.AbilityOrbPool, catalogPools.SupportOrbPool);
             for (int i = 0; i < this.orbs.AbilityOrbPool.Count; i++)
             {
                 this.Inventory.Add(this.orbs.AbilityOrbPool[i]);
@@ -656,6 +655,8 @@ namespace Tactics.Runtime.Domain.Party
             {
                 this.Inventory.Add(this.orbs.SupportOrbPool[i]);
             }
+
+            this.RebuildAvailablePools();
         }
 
         private void AddEquipment(IItemTemplate item)
@@ -678,6 +679,8 @@ namespace Tactics.Runtime.Domain.Party
         {
             this.equipmentPool.Clear();
             this.passiveOrbPool.Clear();
+            var abilityOrbs = new List<IItemTemplate>();
+            var supportOrbs = new List<IItemTemplate>();
             for (int i = 0; i < this.Inventory.Items.Count; i++)
             {
                 IItemTemplate item = this.Inventory.Items[i];
@@ -692,7 +695,63 @@ namespace Tactics.Runtime.Domain.Party
                 {
                     this.passiveOrbPool.Add(item);
                 }
+                else if (item.Kind == ItemKind.AbilityOrb && this.AvailableOrbCount(item) > 0)
+                {
+                    abilityOrbs.Add(item);
+                }
+                else if (item.Kind == ItemKind.SupportOrb && this.AvailableOrbCount(item) > 0)
+                {
+                    supportOrbs.Add(item);
+                }
             }
+
+            this.orbs.ReplacePools(abilityOrbs, supportOrbs);
+        }
+
+        private bool HasAvailableCopy(IItemTemplate item)
+        {
+            if (item.Kind == ItemKind.PassiveOrb)
+            {
+                return this.AvailablePassiveCount(item) > 0;
+            }
+
+            if (item.Kind == ItemKind.AbilityOrb || item.Kind == ItemKind.SupportOrb)
+            {
+                return this.AvailableOrbCount(item) > 0;
+            }
+
+            return this.AvailableCount(item) > 0;
+        }
+
+        private int AvailableOrbCount(IItemTemplate orb)
+        {
+            int available = this.Inventory.Count(orb) - this.EquippedOrbCount(orb);
+            return available < 0 ? 0 : available;
+        }
+
+        private int EquippedOrbCount(IItemTemplate orb)
+        {
+            int count = 0;
+            IReadOnlyList<ICharacterTemplate> members = this.PartyMembers;
+            for (int i = 0; i < members.Count; i++)
+            {
+                CharacterOrbLoadout character = this.orbs.Character(members[i]);
+                for (int a = 0; a < character.AbilityOrbs.Count; a++)
+                {
+                    EquippedAbilityOrb equipped = character.AbilityOrbs[a];
+                    if (TemplateIdentity<IItemTemplate>.Same(equipped.AbilityOrb, orb))
+                    {
+                        count++;
+                    }
+
+                    if (this.ContainsItem(equipped.SupportOrbs, orb))
+                    {
+                        count++;
+                    }
+                }
+            }
+
+            return count;
         }
 
         private int EquippedItemCount(IItemTemplate item)

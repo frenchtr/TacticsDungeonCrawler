@@ -4,7 +4,9 @@ using Tactics.Runtime.Application.Adventure;
 using Tactics.Runtime.Application.Town;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Loadouts;
+using Tactics.Runtime.Domain.Party.Orbs;
 using AdventureOuting = Tactics.Runtime.Application.Adventure.Adventure;
 using ApplicationTown = Tactics.Runtime.Application.Town.Town;
 using DomainTown = Tactics.Runtime.Domain.Town.Town;
@@ -38,6 +40,8 @@ namespace Tactics.Runtime.Application.Session
 
         public GameCatalog Catalog => this.catalog;
 
+        public bool CanReachStash => this.Adventure == null || !this.Adventure.IsStarted;
+
         public event Action TownRequested;
 
         public event Action PrepareRequested;
@@ -55,6 +59,50 @@ namespace Tactics.Runtime.Application.Session
         public void OpenPrepare()
         {
             this.PrepareRequested?.Invoke();
+        }
+
+        public CompatibilityResult TryTakeFromStash(IItemTemplate item)
+        {
+            if (!this.CanReachStash)
+            {
+                return CompatibilityResult.Incompatible("The Stash is unreachable until Town.");
+            }
+
+            if (item == null || this.Town.Stash.Count(item) <= 0)
+            {
+                return CompatibilityResult.Incompatible("That Item is not in the Stash.");
+            }
+
+            if (!this.Town.Stash.Remove(item))
+            {
+                return CompatibilityResult.Incompatible("That Item is not in the Stash.");
+            }
+
+            CompatibilityResult added = this.Party.TryAddItem(item);
+            if (!added.IsCompatible)
+            {
+                this.Town.Stash.Add(item);
+                return added;
+            }
+
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryReturnToStash(IItemTemplate item)
+        {
+            if (!this.CanReachStash)
+            {
+                return CompatibilityResult.Incompatible("The Stash is unreachable until Town.");
+            }
+
+            CompatibilityResult returned = this.Party.TryReturnAvailableItem(item);
+            if (!returned.IsCompatible)
+            {
+                return returned;
+            }
+
+            this.Town.Stash.Add(item);
+            return CompatibilityResult.Compatible();
         }
 
         public void Embark()
@@ -76,12 +124,25 @@ namespace Tactics.Runtime.Application.Session
         {
             if (this.Adventure.IsOver)
             {
+                this.SettleAdventureInventory();
                 this.UnbindAdventure();
                 this.Adventure = this.CreateAdventure();
                 this.AdventureChanged?.Invoke();
             }
 
             this.EnterTown();
+        }
+
+        private void SettleAdventureInventory()
+        {
+            bool defeated = this.Adventure.Summary != null && this.Adventure.Summary.IsDefeat;
+            if (defeated)
+            {
+                this.Party.ClearInventory();
+                return;
+            }
+
+            this.Party.ReturnInventoryTo(this.Town.Stash);
         }
 
         private void FillStartingStash()

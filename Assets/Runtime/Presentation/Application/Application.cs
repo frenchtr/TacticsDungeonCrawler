@@ -167,7 +167,7 @@ namespace Tactics.Runtime.Presentation
         private void ShowPrepare()
         {
             this.hud.HideAllShellScreens();
-            this.hud.ShowPrepare(this.catalog, this.game.Party, false);
+            this.hud.ShowPrepare(this.catalog, this.game.Party, this.game, true);
         }
 
         private void StartCombatEncounter(CombatSession combat)
