@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Party;
@@ -107,6 +108,7 @@ namespace Tactics.Runtime.Application.Adventure
                 throw new InvalidOperationException("Adventure has no Combat Encounter to complete.");
             }
 
+            this.CaptureCarriedHealth();
             if (!victory)
             {
                 this.EndInDefeat();
@@ -174,6 +176,24 @@ namespace Tactics.Runtime.Application.Adventure
 
             this.CurrentCampsite = new CampsiteStop(campsite);
             this.CampsiteRequested?.Invoke();
+        }
+
+        private void CaptureCarriedHealth()
+        {
+            if (this.CurrentCombat == null)
+            {
+                return;
+            }
+
+            foreach (int uid in this.CurrentCombat.PartyMemberUids)
+            {
+                if (!this.CurrentCombat.Characters.TryGetValue(uid, out Character character) || character == null || character.Template == null)
+                {
+                    continue;
+                }
+
+                this.Party.RecordCarriedHealth(character.Template, character.Health);
+            }
         }
 
         private void GrantVictoryRewards()

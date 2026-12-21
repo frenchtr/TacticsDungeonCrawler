@@ -130,6 +130,7 @@ namespace Tactics.Runtime.Application.Session
             if (this.Adventure.IsOver)
             {
                 this.SettleAdventureInventory();
+                this.Party.RestoreFullHealth();
                 this.UnbindAdventure();
                 this.Adventure = this.CreateAdventure();
                 this.AdventureChanged?.Invoke();

@@ -28,6 +28,7 @@ namespace Tactics.Runtime.Domain.Party
         private readonly List<IItemTemplate> equipmentPool = new List<IItemTemplate>();
         private readonly List<IItemTemplate> passiveOrbPool = new List<IItemTemplate>();
         private readonly List<IItemTemplate> actionBarItems = new List<IItemTemplate>();
+        private readonly Dictionary<ICharacterTemplate, int> carriedHealth = new Dictionary<ICharacterTemplate, int>(TemplateIdentity<ICharacterTemplate>.Instance);
 
         public Tactics.Runtime.Domain.Party.Inventory.Inventory Inventory { get; }
         public IReadOnlyList<IItemTemplate> EquipmentPool => this.equipmentPool;
@@ -143,6 +144,39 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             return loadout;
+        }
+
+        /// <summary>
+        /// Remembers current Health after a Skirmish. Zero Health is Killed.
+        /// Armor is not carried; each Combat refills it.
+        /// </summary>
+        public void RecordCarriedHealth(ICharacterTemplate partyMember, int health)
+        {
+            if (partyMember == null)
+            {
+                throw new ArgumentNullException(nameof(partyMember));
+            }
+
+            this.carriedHealth[partyMember] = health < 0 ? 0 : health;
+        }
+
+        public bool TryGetCarriedHealth(ICharacterTemplate partyMember, out int health)
+        {
+            health = 0;
+            if (partyMember == null)
+            {
+                return false;
+            }
+
+            return this.carriedHealth.TryGetValue(partyMember, out health);
+        }
+
+        /// <summary>
+        /// Town restores every Party member to full Health, including Killed Characters.
+        /// </summary>
+        public void RestoreFullHealth()
+        {
+            this.carriedHealth.Clear();
         }
 
         public CharacterLoadout EnsureCharacter(ICharacterTemplate partyMember)

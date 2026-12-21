@@ -119,6 +119,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 var character = this.Spawn("party", partyMember, new CellCoord(spawn.X, spawn.Z), uid);
                 character.ApplyLoadout(this.Party.Evaluate(partyMember), this.Rules);
                 character.ReplaceAbilities(this.Party.LoadoutAbilities(partyMember));
+                this.ApplyCarriedHealth(character, partyMember);
 
                 this.PartyMemberUids.Add(uid);
                 this.Characters[uid] = character;
@@ -152,6 +153,22 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 this.Grid.Register(c);
                 this.Turns.Register(c);
             }
+        }
+
+        private void ApplyCarriedHealth(Character character, ICharacterTemplate partyMember)
+        {
+            if (!this.Party.TryGetCarriedHealth(partyMember, out int carriedHealth))
+            {
+                return;
+            }
+
+            int nextHealth = carriedHealth;
+            if (nextHealth > character.MaxHealth)
+            {
+                nextHealth = character.MaxHealth;
+            }
+
+            character.SetHealth(nextHealth);
         }
 
         private Character Spawn(string side, ICharacterTemplate template, CellCoord cell, int uid)
