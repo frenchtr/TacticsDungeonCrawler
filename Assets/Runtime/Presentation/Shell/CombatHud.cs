@@ -149,6 +149,9 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button outsetDoor1;
         private Button outsetTitle;
         private Label outsetQuest;
+        private Label combatQuest;
+        private Label prepareQuest;
+        private Label rewardsQuest;
         private Button campsiteContinue;
         private Button campsiteTitle;
         private Label campsiteName;
@@ -476,6 +479,9 @@ namespace Tactics.Runtime.Presentation.Shell
             this.outsetDoor1 = this.Root.Q<Button>("outset-door-1");
             this.outsetTitle = this.Root.Q<Button>("outset-title");
             this.outsetQuest = this.Root.Q<Label>("outset-quest");
+            this.combatQuest = this.Root.Q<Label>("combat-quest");
+            this.prepareQuest = this.Root.Q<Label>("prepare-quest");
+            this.rewardsQuest = this.Root.Q<Label>("rewards-quest");
             this.campsiteContinue = this.Root.Q<Button>("campsite-continue");
             this.campsiteTitle = this.Root.Q<Button>("campsite-title");
             this.campsiteName = this.Root.Q<Label>("campsite-name");
@@ -939,7 +945,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetVisible(this.campsiteScreen, false);
             this.SetCombatChromeVisible(false);
             this.SetPartyToggleVisible(false);
-            ApplyQuestProgress(this.outsetQuest, quest);
+            this.ApplyAdventureQuestProgress();
             ApplyDoor(this.outsetDoor0, doors, 0);
             ApplyDoor(this.outsetDoor1, doors, 1);
         }
@@ -972,7 +978,16 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.campsiteRest.text = this.shownCampsiteRest;
             }
 
-            ApplyQuestProgress(this.campsiteQuest, quest);
+            this.ApplyAdventureQuestProgress();
+        }
+
+        /// <summary>
+        /// Shows Quest progress on the Combat HUD and later Adventure beats.
+        /// </summary>
+        public void ShowAdventureQuest(Quest quest)
+        {
+            this.shownQuest = quest;
+            this.ApplyAdventureQuestProgress();
         }
 
         public void HideCampsite()
@@ -1014,6 +1029,27 @@ namespace Tactics.Runtime.Presentation.Shell
 
             button.SetEnabled(true);
             button.text = string.IsNullOrEmpty(door.StopName) ? door.ShownType : door.ShownType + "\n" + door.StopName;
+        }
+
+        private void ApplyAdventureQuestProgress()
+        {
+            ApplyQuestProgress(this.outsetQuest, this.shownQuest);
+            ApplyQuestProgress(this.campsiteQuest, this.shownQuest);
+            ApplyQuestProgress(this.combatQuest, this.shownQuest);
+            ApplyQuestProgress(this.prepareQuest, this.shownQuest);
+            ApplyQuestProgress(this.rewardsQuest, this.shownQuest);
+            this.SetQuestTrackerVisible(this.prepareQuest, this.wantsOutfit);
+            this.SetQuestTrackerVisible(this.rewardsQuest, this.wantsOutfit);
+        }
+
+        private void SetQuestTrackerVisible(Label label, bool visible)
+        {
+            if (label == null)
+            {
+                return;
+            }
+
+            label.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private static void ApplyQuestProgress(Label label, Quest quest)
@@ -1080,6 +1116,8 @@ namespace Tactics.Runtime.Presentation.Shell
             {
                 this.prepareStartCombat.text = this.wantsOutfit ? "Continue" : "Embark";
             }
+
+            this.ApplyAdventureQuestProgress();
         }
 
         public void HidePrepare()
@@ -1091,6 +1129,8 @@ namespace Tactics.Runtime.Presentation.Shell
             {
                 this.prepareStartCombat.text = "Embark";
             }
+
+            this.ApplyAdventureQuestProgress();
         }
 
         public void SetRunParty(GameCatalog catalog, PartyModel loadout)
@@ -1215,6 +1255,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             this.RebuildRewardIcons(reward, catalog);
             this.SetOutfitRewardButtons();
+            this.ApplyAdventureQuestProgress();
         }
 
         private void RebuildRewardIcons(Reward reward, GameCatalog catalog)
@@ -1328,6 +1369,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.HideRewards();
             this.HideResult();
             this.wantsOutfit = false;
+            this.ApplyAdventureQuestProgress();
         }
 
         private void ShowShellRoot()

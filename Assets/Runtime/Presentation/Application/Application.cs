@@ -200,6 +200,7 @@ namespace Tactics.Runtime.Presentation
         {
             this.combatEncounter.TearDownFight();
             this.hud.HideAllShellScreens();
+            this.hud.ShowAdventureQuest(this.game.Adventure.Quest);
             this.hud.ShowOutfitReward(
                 this.game.Adventure.LastEncounterReward,
                 this.catalog,
@@ -249,6 +250,7 @@ namespace Tactics.Runtime.Presentation
         private void StartCombatEncounter(CombatSession combat)
         {
             this.hud.HideAllShellScreens();
+            this.hud.ShowAdventureQuest(this.game.Adventure.Quest);
             this.combatEncounter.Begin(this.catalog, this.game.Party, combat);
         }
 

@@ -1631,6 +1631,19 @@
     white-space: normal;
 }
 
+.combat-quest {
+    margin-bottom: 0;
+    margin-right: 16px;
+    -unity-text-align: middle-left;
+}
+
+.adventure-quest {
+    position: absolute;
+    top: 12px;
+    left: 16px;
+    margin-bottom: 0;
+}
+
 .outset-doors {
     flex-direction: row;
     align-items: stretch;

@@ -25,7 +25,6 @@ namespace Tactics.Runtime.Application.Adventure
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
         private readonly Quest quest = new Quest();
-        private readonly StubQuest stubQuest = new StubQuest();
         private AdventureDoor[] doors = Array.Empty<AdventureDoor>();
         private bool rewardsGranted;
 
@@ -126,15 +125,14 @@ namespace Tactics.Runtime.Application.Adventure
             }
 
             this.quest.RecordSkirmishVictory();
+            this.GrantEncounterReward();
             if (!this.quest.IsCompleted)
             {
-                this.GrantEncounterReward();
                 this.BeginOutfitBeat();
                 return;
             }
 
-            this.stubQuest.CompleteAfterVictory();
-            this.GrantVictoryRewards();
+            this.GrantAdventureReward();
             this.EndWithSummary(false);
         }
 
@@ -344,21 +342,19 @@ namespace Tactics.Runtime.Application.Adventure
             this.OutfitRequested?.Invoke();
         }
 
-        private void GrantVictoryRewards()
+        private void GrantAdventureReward()
         {
             if (this.rewardsGranted)
             {
                 return;
             }
 
-            Reward encounterReward = Reward.Roll(this.catalog, true, this.random);
             Reward adventureReward = Reward.Roll(this.catalog, true, this.random);
-            this.Party.Grant(encounterReward);
             this.Party.Grant(adventureReward);
             this.Summary = new Summary(
                 false,
-                "The stub Quest is complete.",
-                encounterReward,
+                "The Quest is complete. Return to Town.",
+                this.LastEncounterReward,
                 adventureReward);
             this.rewardsGranted = true;
         }

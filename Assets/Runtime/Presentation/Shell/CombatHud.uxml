@@ -2,6 +2,7 @@
     <ui:Style src="CombatHud.uss" />
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
         <ui:VisualElement name="prepare-screen" class="prepare-screen" picking-mode="Ignore">
+            <ui:Label name="prepare-quest" class="quest-progress adventure-quest" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" style="display: none;" />
             <ui:VisualElement class="prepare-actions">
                 <ui:Button name="prepare-start-combat" class="hud-nav-button" text="Embark" />
                 <ui:Button name="prepare-title" class="hud-nav-button" text="Return to Title" />
@@ -76,6 +77,7 @@
         </ui:VisualElement>
 
         <ui:VisualElement name="top-row" class="top-row" picking-mode="Ignore">
+            <ui:Label name="combat-quest" class="quest-progress combat-quest" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" />
             <ui:VisualElement name="initiative" class="initiative" picking-mode="Ignore" />
         </ui:VisualElement>
 
@@ -245,6 +247,7 @@
         <ui:VisualElement name="rewards-overlay" class="result-overlay">
             <ui:VisualElement class="result-card rewards-card">
                 <ui:Label name="rewards-title" class="result-title victory" text="Reward" picking-mode="Ignore" />
+                <ui:Label name="rewards-quest" class="quest-progress" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" style="display: none;" />
                 <ui:VisualElement name="rewards-icons" class="rewards-icons" />
                 <ui:Label name="rewards-body" class="result-body" picking-mode="Ignore" />
                 <ui:Button name="rewards-inspect" class="play-again" text="Inspect &amp; equip" />
