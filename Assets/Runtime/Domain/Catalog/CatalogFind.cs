@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
@@ -36,6 +37,11 @@ namespace Tactics.Runtime.Domain.Catalog
         public static IEncounterTemplate Encounter(IGameCatalog catalog, string id)
         {
             return Find(catalog != null ? catalog.EncounterTemplates : null, id, template => template.Id);
+        }
+
+        public static ICampsiteTemplate Campsite(IGameCatalog catalog, string id)
+        {
+            return Find(catalog != null ? catalog.CampsiteTemplates : null, id, template => template.Id);
         }
 
         public static IEffectTemplate Effect(IGameCatalog catalog, string id)

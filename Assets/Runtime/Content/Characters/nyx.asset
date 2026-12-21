@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2b148fe1ac37984da6b827e977f97b9, type: 3}
+  m_Name: nyx
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.CharacterTemplate
+  id: nyx
+  displayName: Nyx
+  presetName: Rogue
+  roles: Damage / Control
+  ai: 
+  color:
+    r: 0.24705882
+    g: 0.63921569
+    b: 0.41568627
+    a: 1
+  bodyScale: 1
+  portrait: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
+  prefab: {fileID: 985535980651592532, guid: 99d92340a4fac48fa8934e752e3ebde1, type: 3}
+  baseHealth: 0
+  power: 6
+  toughness: 4
+  speed: 6
+  armor: 0
+  moveRange: 5
+  initiative: 6
+  attackRange: 1
+  equipment: []
+  conditions: []
+  startingAbilityOrbs: []
+  abilities: []

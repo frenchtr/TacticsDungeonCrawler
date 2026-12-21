@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0eaa4280a477a56e86c7ad3361df6ef, type: 3}
+  m_Name: ridge_watch
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.EncounterTemplate
+  id: ridge_watch
+  displayName: Ridge Watch
+  type: Skirmish
+  width: 16
+  height: 16
+  rocks:
+  - x: 6
+    z: 7
+  - x: 7
+    z: 8
+  - x: 9
+    z: 6
+  partyMembers:
+  - character: {fileID: 11400000, guid: 84f61a4385214a639bbb1b36894d3ec7, type: 2}
+    x: 2
+    z: 6
+  - character: {fileID: 11400000, guid: 2376ef51a5224233be76d385c590d705, type: 2}
+    x: 2
+    z: 8
+  - character: {fileID: 11400000, guid: bbe0b117582f4905854ab5e78813aeb7, type: 2}
+    x: 3
+    z: 5
+  - character: {fileID: 11400000, guid: 26233644223941cdb8037fe198f4fb92, type: 2}
+    x: 3
+    z: 9
+  enemies:
+  - character: {fileID: 11400000, guid: 79e0c3df4fe3edf6589ba85aecb27742, type: 2}
+    x: 12
+    z: 8
+  - character: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
+    x: 13
+    z: 4
+  - character: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
+    x: 13
+    z: 11
+  victoryEquipmentIds:
+  - hunter_edge
+  - aegis_mail
+  - focus_band
+  - serrated_blade
+  - executioner_axe
+  - oak_bow
+  - war_hammer
+  - bulwark_plate
+  - scout_cloak
+  - luck_charm
+  - silk_robe
+  victoryPassiveIds:
+  - passive_executioner
+  - passive_opportunist
+  - passive_momentum
+  - passive_retaliation
+  - passive_ironhide
+  - passive_focus
+  - passive_precision
+  defeatEquipmentIds:
+  - leather_coat
+  - scout_cloak
+  - iron_ring
+  - luck_charm
+  defeatPassiveIds:
+  - passive_renewal
+  - passive_vitality
+  - passive_ironhide

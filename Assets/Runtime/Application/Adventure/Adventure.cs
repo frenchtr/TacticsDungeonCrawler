@@ -1,5 +1,6 @@
 using System;
 using Tactics.Runtime.Application.Adventure.Combat;
+using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
@@ -30,9 +31,12 @@ namespace Tactics.Runtime.Application.Adventure
             this.CurrentEvent = new EventStop();
             this.CurrentCampsite = new CampsiteStop();
             this.CurrentShop = new ShopStop();
+            this.StopPool = catalog.StopPool;
         }
 
         public Party Party { get; }
+
+        public AdventureStopPool StopPool { get; }
 
         public IEncounterTemplate CurrentEncounter { get; private set; }
 

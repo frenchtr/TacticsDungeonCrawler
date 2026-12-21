@@ -105,12 +105,20 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.Ai = new EnemyTurn(this, planner, this.Actions);
 
             int uid = 0;
-            foreach (var h in this.Encounter.PartyMembers)
+            int partySpawnCount = this.Encounter.PartyMembers.Length;
+            if (this.Party.PartyMembers.Count < partySpawnCount)
+            {
+                partySpawnCount = this.Party.PartyMembers.Count;
+            }
+
+            for (int i = 0; i < partySpawnCount; i++)
             {
                 uid++;
-                var character = this.Spawn("party", h.Character, new CellCoord(h.X, h.Z), uid);
-                character.ApplyLoadout(this.Party.Evaluate(h.Character), this.Rules);
-                character.ReplaceAbilities(this.Party.LoadoutAbilities(h.Character));
+                IEncounterSpawn spawn = this.Encounter.PartyMembers[i];
+                ICharacterTemplate partyMember = this.Party.PartyMembers[i] ?? spawn.Character;
+                var character = this.Spawn("party", partyMember, new CellCoord(spawn.X, spawn.Z), uid);
+                character.ApplyLoadout(this.Party.Evaluate(partyMember), this.Rules);
+                character.ReplaceAbilities(this.Party.LoadoutAbilities(partyMember));
 
                 this.PartyMemberUids.Add(uid);
                 this.Characters[uid] = character;
