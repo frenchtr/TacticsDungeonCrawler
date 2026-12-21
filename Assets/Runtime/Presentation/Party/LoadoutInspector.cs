@@ -8,7 +8,7 @@ using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Party;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Party
 {
     public static class LoadoutInspector
     {

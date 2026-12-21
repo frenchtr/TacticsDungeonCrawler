@@ -19,31 +19,31 @@ namespace Tactics.Runtime.Domain.Combat
         private readonly IEncounterTemplate encounter;
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
-        private readonly PassiveResolver passives;
+        private readonly GrantedConditionResolver grantedConditions;
         private readonly Tactics.Runtime.Domain.Grid.Grid grid;
 
         public IEncounterTemplate Encounter => this.encounter;
         public GameCatalog Catalog => this.catalog;
         public CombatRandom Random => this.random;
-        public PassiveResolver Passives => this.passives;
+        public GrantedConditionResolver GrantedConditions => this.grantedConditions;
         public Tactics.Runtime.Domain.Grid.Grid Grid => this.grid;
 
         public EffectResolver(IEncounterTemplate encounter, GameCatalog catalog, CombatRandom random)
-            : this(encounter, catalog, random, new PassiveResolver(), null)
+            : this(encounter, catalog, random, new GrantedConditionResolver(), null)
         {
         }
 
-        public EffectResolver(IEncounterTemplate encounter, GameCatalog catalog, CombatRandom random, PassiveResolver passives)
-            : this(encounter, catalog, random, passives, null)
+        public EffectResolver(IEncounterTemplate encounter, GameCatalog catalog, CombatRandom random, GrantedConditionResolver grantedConditions)
+            : this(encounter, catalog, random, grantedConditions, null)
         {
         }
 
-        public EffectResolver(IEncounterTemplate encounter, GameCatalog catalog, CombatRandom random, PassiveResolver passives, Tactics.Runtime.Domain.Grid.Grid grid)
+        public EffectResolver(IEncounterTemplate encounter, GameCatalog catalog, CombatRandom random, GrantedConditionResolver grantedConditions, Tactics.Runtime.Domain.Grid.Grid grid)
         {
             this.encounter = encounter ?? throw new ArgumentNullException(nameof(encounter));
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
-            this.passives = passives ?? throw new ArgumentNullException(nameof(passives));
+            this.grantedConditions = grantedConditions ?? throw new ArgumentNullException(nameof(grantedConditions));
             this.grid = grid;
         }
 
@@ -363,7 +363,7 @@ namespace Tactics.Runtime.Domain.Combat
 
             int raw = this.random.Range(definition.Min, definition.Max + 1) + source.StatOf(definition.Stat) / 2 + source.DamageBonus;
             float multiplier = context.Multiplier * this.ResolveOutgoingMultiplier(source, target, context);
-            bool critical = this.passives.RollCritical(source, this.random);
+            bool critical = this.grantedConditions.RollCritical(source, this.random);
             if (critical)
             {
                 multiplier *= 1.5f;
@@ -375,7 +375,7 @@ namespace Tactics.Runtime.Domain.Combat
                 context.Result.logs.Add($"{source.Tag} {this.ResolveHostName(context)} hits {target.Tag} for {dealt}{(critical ? " (critical)" : string.Empty)}.");
             }
 
-            this.passives.AfterDamage(target, source, dealt, context.Result, context.OnKilled, this);
+            this.grantedConditions.AfterDamage(target, source, dealt, context.Result, context.OnKilled, this);
             if (!target.IsAlive)
             {
                 context.OnKilled?.Invoke(target, source, context.Result);
@@ -402,7 +402,7 @@ namespace Tactics.Runtime.Domain.Combat
             Ability ability = context.Host as Ability;
             if (ability != null)
             {
-                this.passives.AfterAbility(source, ability, context.Result, this);
+                this.grantedConditions.AfterAbility(source, ability, context.Result, this);
             }
         }
 
@@ -437,7 +437,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return 1f;
             }
 
-            return this.passives.OutgoingDamageMultiplier(source, target, ability);
+            return this.grantedConditions.OutgoingDamageMultiplier(source, target, ability);
         }
 
         private float ResolveHealMultiplier(EffectContext context)

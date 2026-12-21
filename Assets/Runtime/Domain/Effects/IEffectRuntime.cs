@@ -14,7 +14,7 @@ namespace Tactics.Runtime.Domain.Effects
         Tactics.Runtime.Domain.Encounters.IEncounterTemplate Encounter { get; }
         GameCatalog Catalog { get; }
         CombatRandom Random { get; }
-        PassiveResolver Passives { get; }
+        GrantedConditionResolver GrantedConditions { get; }
         Tactics.Runtime.Domain.Grid.Grid Grid { get; }
 
         void ApplyDamage(IEffectTemplate definition, EffectContext context);

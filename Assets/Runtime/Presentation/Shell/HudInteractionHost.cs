@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Shell
 {
     /// <summary>
     /// Owns shared HUD icon tooltip, context menu, drag ghost, and drop highlighting.

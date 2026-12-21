@@ -4,19 +4,17 @@ using Tactics.Runtime.Domain.Combat;
 
 namespace Tactics.Runtime.Application.Adventure.Combat
 {
-    public class EnemyTurn
+    internal sealed class EnemyTurn
     {
         private readonly CombatSession session;
         private readonly EnemyPlanner planner;
         private readonly ActionSystem actions;
-        private readonly System.Collections.Generic.Dictionary<int, Tactics.Runtime.Domain.Characters.Character> characters;
 
-        public EnemyTurn(CombatSession session, EnemyPlanner planner, ActionSystem actions, System.Collections.Generic.Dictionary<int, Tactics.Runtime.Domain.Characters.Character> characters)
+        public EnemyTurn(CombatSession session, EnemyPlanner planner, ActionSystem actions)
         {
             this.session = session;
             this.planner = planner;
             this.actions = actions;
-            this.characters = characters;
         }
 
         private IEnumerator WaitActions()
@@ -29,7 +27,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         public IEnumerator TakeTurn(int uid)
         {
-            var c = this.characters[uid];
+            var c = this.session.Characters[uid];
             if (this.actions.HasTelegraph(uid))
             {
                 this.session.ResolveTelegraph(uid);

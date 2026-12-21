@@ -1,14 +1,15 @@
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Presentation.Content;
-using Tactics.Runtime.Presentation.Hud;
+using Tactics.Runtime.Presentation.Shell;
 using Tactics.Runtime.Presentation.Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Serialization;
 using Tactics.Runtime.Domain.Party;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Runtime.Presentation.Combat
 {
@@ -51,7 +52,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.ValidateDependencies();
         }
 
-        public void Begin(GameCatalog gameCatalog, Party party, IEncounterTemplate encounter)
+        public void Begin(GameCatalog gameCatalog, PartyModel party, CombatSession combat)
         {
             this.ValidateDependencies();
             this.catalog = gameCatalog ?? this.catalogAsset.Create();
@@ -76,7 +77,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.enemyStepDelay,
                 this.catalog,
                 this.tacticsInput);
-            this.fight.Start(encounter, party);
+            this.fight.Start(combat, party);
         }
 
         public void Resume()

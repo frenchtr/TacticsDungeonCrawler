@@ -8,18 +8,18 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Presentation.Cameras;
-using Tactics.Runtime.Presentation.Hud;
+using Tactics.Runtime.Presentation.Shell;
 using Tactics.Runtime.Presentation.Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Grid = Tactics.Runtime.Domain.Grid.Grid;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Runtime.Presentation.Combat
 {
     /// <summary>
-    /// Temporary Combat Encounter collaborator for views, input, pause, and fight timing.
+    /// Binds Combat Encounter views, input, pause, and fight timing to the Adventure-owned coordinator.
     /// </summary>
     public sealed class CombatFight
     {
@@ -43,7 +43,6 @@ namespace Tactics.Runtime.Presentation.Combat
         private GridView gridView;
         private TacticsCamera tacticsCamera;
         private Fx fx;
-        private Dictionary<CellCoord, int> reach = new Dictionary<CellCoord, int>();
         private int pendingAfterUid;
         private bool isPaused;
         private GameObject cameraRig;
@@ -83,19 +82,12 @@ namespace Tactics.Runtime.Presentation.Combat
 
         public bool IsOver => this.session != null && this.session.isOver;
 
-        public bool IsVictory => this.session != null && this.session.ResultTitle == "Victory";
+        public bool IsVictory => this.session != null && this.session.Outcome().IsVictory;
 
-        public void Start(IEncounterTemplate encounter, Party party)
+        public void Start(CombatSession combat, PartyModel party)
         {
             this.fx = new Fx(this.floatingTextPrefab, this.cam);
-            this.session = new CombatSession(
-                encounter,
-                this.rules,
-                this.enemyStepDelay,
-                this.catalog,
-                new CombatRandom(UnityEngine.Random.Range),
-                party);
-            this.session.Build();
+            this.session = combat ?? throw new System.ArgumentNullException(nameof(combat));
             this.session.Moved += this.OnMoved;
             this.session.AbilityUsed += this.OnAbilityUsed;
             this.session.Floated += this.OnFloated;
@@ -143,7 +135,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 view.SyncFromState();
             }
 
-            if (this.session.IsPlayerLocked || !this.session.Turns.CanAct(this.session.Selected))
+            if (this.session.IsPlayerLocked || !this.session.CanAct(this.session.Selected))
             {
                 return;
             }
@@ -152,32 +144,32 @@ namespace Tactics.Runtime.Presentation.Combat
             {
                 if (this.tacticsInput.WasAbilityPressed(i))
                 {
-                    this.session.ChooseAbility(i);
+                    this.session.Submit(CombatCommand.ChooseAbility(i));
                 }
             }
 
             if (this.tacticsInput.WasEndTurnPressed)
             {
-                this.session.EndTurn();
+                this.session.Submit(CombatCommand.EndTurn());
                 return;
             }
 
             if (this.tacticsInput.WasNextPartyMemberPressed)
             {
-                this.session.NextPartyMember();
+                this.session.Submit(CombatCommand.NextPartyMember());
             }
 
             if (this.session.Pending >= 0 && this.tacticsInput.WasCancelPressed)
             {
-                this.session.Cancel();
+                this.session.Submit(CombatCommand.Cancel());
             }
 
             if (this.tacticsInput.WasClickPressed && !this.hud.IsMouseOverUI && !this.hud.ConsumedUiClick && !this.hud.IsPartyOpen)
             {
-                int uid = this.session.ConfirmWorld();
-                if (uid != 0)
+                CombatCommandResult confirmed = this.session.Submit(CombatCommand.Confirm());
+                if (confirmed.IsOk && confirmed.Uid != 0)
                 {
-                    this.pendingAfterUid = uid;
+                    this.pendingAfterUid = confirmed.Uid;
                 }
             }
         }
@@ -189,10 +181,8 @@ namespace Tactics.Runtime.Presentation.Combat
                 return;
             }
 
-            this.reach = this.session.Selected > 0 && !this.session.IsPlayerLocked && this.session.Turns.CanAct(this.session.Selected)
-                ? this.session.Grid.Reachable(this.session.Selected)
-                : new Dictionary<CellCoord, int>();
-            this.gridView.Paint(this.session, this.reach);
+            CombatBoardSnapshot board = this.session.Board();
+            this.gridView.Paint(board);
             foreach (KeyValuePair<int, CharacterView> kv in this.views)
             {
                 CharacterSnapshot snapshot = kv.Value.Snapshot;
@@ -202,18 +192,18 @@ namespace Tactics.Runtime.Presentation.Combat
                 }
 
                 Color ring;
-                bool emphasis = snapshot.Uid == this.session.Selected || snapshot.Uid == this.session.Turns.ActingUid;
+                bool emphasis = snapshot.Uid == this.session.Selected || snapshot.Uid == this.session.ActingUid;
                 if (snapshot.Uid == this.session.Selected)
                 {
                     ring = ColorUtil.Hex("E0C070");
                 }
-                else if (snapshot.Uid == this.session.Turns.ActingUid)
+                else if (snapshot.Uid == this.session.ActingUid)
                 {
                     ring = ColorUtil.Hex("E09040");
                 }
                 else if (snapshot.Side == "party")
                 {
-                    ring = this.session.Turns.CurrentSide == "party" && !this.session.Turns.CanAct(snapshot.Uid)
+                    ring = this.session.CurrentSide == "party" && !this.session.CanAct(snapshot.Uid)
                         ? ColorUtil.Hex("3E5A70")
                         : ColorUtil.Hex("4AA3E0");
                 }
@@ -289,19 +279,25 @@ namespace Tactics.Runtime.Presentation.Combat
 
         private void SpawnViews()
         {
-            foreach (var character in this.session.Characters.Values)
+            foreach (int uid in this.session.PresentUids)
             {
+                CharacterSnapshot snapshot = this.session.Snapshot(uid);
+                if (snapshot == null)
+                {
+                    continue;
+                }
+
                 GameObject instance = Object.Instantiate(this.characterPrefab);
-                instance.name = $"{character.Side}_{character.TemplateId}_{character.Uid}";
+                instance.name = $"{snapshot.Side}_{snapshot.TemplateId}_{snapshot.Uid}";
                 CharacterView view = instance.GetComponent<CharacterView>();
                 if (view == null)
                 {
                     throw new System.InvalidOperationException("Character prefab is missing CharacterView.");
                 }
 
-                int characterId = character.Uid;
-                view.Bind(characterId, character.BodyScale, () => this.session.Snapshot(characterId));
-                this.views[character.Uid] = view;
+                int characterId = snapshot.Uid;
+                view.Bind(characterId, snapshot.BodyScale, () => this.session.Snapshot(characterId));
+                this.views[snapshot.Uid] = view;
             }
         }
 
@@ -418,7 +414,7 @@ namespace Tactics.Runtime.Presentation.Combat
             {
                 Vector3 point = ray.GetPoint(distance);
                 CellCoord cell = GridWorld.FromWorld(point);
-                if (this.session.Grid.InBounds(cell))
+                if (this.session.InBounds(cell))
                 {
                     return cell;
                 }
@@ -444,23 +440,9 @@ namespace Tactics.Runtime.Presentation.Combat
                     }
                 }
 
-                if (hoveredView != null && !(hover != None && this.session.Grid.Occupant(hover) > 0))
+                if (hoveredView != null && !(hover != None && this.session.Occupant(hover) > 0))
                 {
-                    bool useGround = false;
-                    if (hover != None && this.session.Selected > 0)
-                    {
-                        if (this.session.Pending >= 0)
-                        {
-                            var spec = this.session.Actions.Spec(this.session.Selected, this.session.Pending);
-                            useGround = (spec.Target == TargetKind.Cell || spec.Target == TargetKind.Area)
-                                        && this.session.Grid.ReasonFrom(this.session.Characters[this.session.Selected], spec, this.session.Characters[this.session.Selected].Cell, hover) == "";
-                        }
-                        else
-                        {
-                            useGround = this.reach.TryGetValue(hover, out int steps) && steps > 0;
-                        }
-                    }
-
+                    bool useGround = hover != None && this.session.CanHoverGround(hover);
                     if (!useGround)
                     {
                         hover = hoveredView.Snapshot.Cell;
@@ -468,7 +450,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 }
             }
 
-            this.session.Hover = hover;
+            this.session.Submit(CombatCommand.Hover(hover));
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Linq;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
@@ -20,6 +21,8 @@ using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Domain.Party.Inventory;
 using Inventory = Tactics.Runtime.Domain.Party.Inventory.Inventory;
 
+[assembly: InternalsVisibleTo("Tactics.Tests.EditMode")]
+
 namespace Tactics.Runtime.Application.Adventure.Combat
 {
     public class CombatSession
@@ -29,31 +32,32 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public float EnemyStepDelay { get; }
         public GameCatalog Catalog { get; }
         public Party Party { get; }
-        public Grid Grid { get; private set; }
-        public ActionSystem Actions { get; private set; }
-        public TurnFlow Turns { get; private set; }
-        public EnemyTurn Ai { get; private set; }
-        public readonly Dictionary<int, Character> Characters = new Dictionary<int, Character>();
+        internal Grid Grid { get; private set; }
+        internal ActionSystem Actions { get; private set; }
+        internal TurnFlow Turns { get; private set; }
+        internal EnemyTurn Ai { get; private set; }
+        internal readonly Dictionary<int, Character> Characters = new Dictionary<int, Character>();
         public readonly List<int> PartyMemberUids = new List<int>();
-        public readonly List<int> EnemyUids = new List<int>();
+        internal readonly List<int> EnemyUids = new List<int>();
 
-        public int Selected;
-        public int Pending = -1;
-        public int HoverAction = -1;
-        public CellCoord Hover = CellCoord.None;
-        public bool isOver;
-        public bool isReady;
-        public bool isWalking;
-        public bool isResolving;
+        public int Selected { get; private set; }
+        public int Pending { get; private set; } = -1;
+        public int HoverAction { get; private set; } = -1;
+        public CellCoord Hover { get; private set; } = CellCoord.None;
+        public bool isOver { get; private set; }
+        public bool isReady { get; private set; }
+        internal bool isWalking;
+        internal bool isResolving;
         public bool IsBusy => this.isWalking || this.isResolving;
         public bool IsPlayerLocked => this.IsBusy;
 
-        public string Banner = "";
-        public string FlashText = "";
-        public float FlashUntil;
-        public string ResultTitle;
-        public string ResultBody;
-        public readonly List<string> LogLines = new List<string>();
+        public string Banner { get; private set; } = "";
+        public string FlashText { get; private set; } = "";
+        public float FlashUntil { get; private set; }
+        public string ResultTitle { get; private set; }
+        public string ResultBody { get; private set; }
+        public IReadOnlyList<string> LogLines => this.logLines;
+        private readonly List<string> logLines = new List<string>();
 
         public event Action<MoveResult> Moved;
         public event Action<AbilityResult> AbilityUsed;
@@ -98,7 +102,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.Turns.log = this.Log;
             this.Turns.onDefeated = this.OnDefeated;
             var planner = new EnemyPlanner(this.Grid, this.Actions, this.Characters);
-            this.Ai = new EnemyTurn(this, planner, this.Actions, this.Characters);
+            this.Ai = new EnemyTurn(this, planner, this.Actions);
 
             int uid = 0;
             foreach (var h in this.Encounter.PartyMembers)
@@ -284,10 +288,10 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         public void Log(string s)
         {
-            this.LogLines.Add(s);
-            if (this.LogLines.Count > 16)
+            this.logLines.Add(s);
+            if (this.logLines.Count > 16)
             {
-                this.LogLines.RemoveAt(0);
+                this.logLines.RemoveAt(0);
             }
         }
 
@@ -355,11 +359,11 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.Turns.Stop();
             this.Selected = 0;
             this.Pending = -1;
-            var passives = new PassiveResolver();
+            var grantedConditions = new GrantedConditionResolver();
             var effects = new EffectResolver(this.Encounter, this.Catalog, this.random);
             foreach (int heroUid in this.PartyMemberUids)
             {
-                passives.OnEncounterEnd(this.Characters[heroUid], effects);
+                grantedConditions.OnEncounterEnd(this.Characters[heroUid], effects);
                 this.DrainFloats(heroUid);
             }
             if (e == 0)
@@ -519,7 +523,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 return rejected;
             }
 
-            var resolver = new EffectResolver(this.Encounter, this.Catalog, this.random, new PassiveResolver(), this.Grid);
+            var resolver = new EffectResolver(this.Encounter, this.Catalog, this.random, new GrantedConditionResolver(), this.Grid);
             EffectContext context = EffectContext.ForCharacter(
                 character,
                 character,
@@ -751,6 +755,424 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             return 0;
+        }
+
+        public CombatCommandResult Submit(CombatCommand command)
+        {
+            if (command == null)
+            {
+                return CombatCommandResult.Rejected("No Combat command was submitted.");
+            }
+
+            switch (command.Kind)
+            {
+                case CombatCommandKind.Select:
+                    this.Select(command.Uid);
+                    return CombatCommandResult.Ok(command.Uid);
+                case CombatCommandKind.Confirm:
+                    int confirmed = this.ConfirmWorld();
+                    return confirmed != 0 ? CombatCommandResult.Ok(confirmed) : CombatCommandResult.Rejected(this.FlashText);
+                case CombatCommandKind.UseItem:
+                    CompatibilityResult itemResult = this.TryUseConsumable(command.Uid, command.Item);
+                    return itemResult.IsCompatible
+                        ? CombatCommandResult.Ok(command.Uid)
+                        : CombatCommandResult.Rejected(itemResult.Reason);
+                case CombatCommandKind.Cancel:
+                    this.Cancel();
+                    return CombatCommandResult.Ok();
+                case CombatCommandKind.EndTurn:
+                    this.EndTurn();
+                    return CombatCommandResult.Ok(this.Selected);
+                case CombatCommandKind.ChooseAbility:
+                    this.ChooseAbility(command.Index);
+                    return CombatCommandResult.Ok(this.Selected);
+                case CombatCommandKind.NextPartyMember:
+                    this.NextPartyMember();
+                    return CombatCommandResult.Ok(this.Selected);
+                case CombatCommandKind.PartyClicked:
+                    this.PartyClicked(command.Index);
+                    return CombatCommandResult.Ok(this.Selected);
+                case CombatCommandKind.Hover:
+                    this.Hover = command.Cell;
+                    return CombatCommandResult.Ok();
+                case CombatCommandKind.HoverAction:
+                    this.HoverAction = command.Index;
+                    return CombatCommandResult.Ok();
+                default:
+                    return CombatCommandResult.Rejected("Unknown Combat command.");
+            }
+        }
+
+        public CombatCommandResult Confirm()
+        {
+            return this.Submit(CombatCommand.Confirm());
+        }
+
+        public CombatCommandResult UseItem(int uid, IItemTemplate item)
+        {
+            return this.Submit(CombatCommand.UseItem(uid, item));
+        }
+
+        public CombatEncounterSnapshot EncounterSnapshot()
+        {
+            var present = new List<int>(this.Characters.Keys);
+            present.Sort();
+            var snapshots = new CharacterSnapshot[present.Count];
+            for (int i = 0; i < present.Count; i++)
+            {
+                snapshots[i] = this.Snapshot(present[i]);
+            }
+
+            return new CombatEncounterSnapshot(
+                this.isReady,
+                this.isOver,
+                this.IsBusy,
+                this.IsPlayerLocked,
+                this.Selected,
+                this.Pending,
+                this.HoverAction,
+                this.Hover,
+                this.Turns != null ? this.Turns.ActingUid : 0,
+                this.CurrentSide,
+                this.Round,
+                this.Banner,
+                this.FlashText,
+                this.FlashUntil,
+                this.logLines,
+                this.PartyMemberUids,
+                present,
+                snapshots,
+                this.Outcome());
+        }
+
+        public CombatOutcome Outcome()
+        {
+            return new CombatOutcome(
+                this.isOver,
+                this.ResultTitle == "Victory",
+                this.ResultTitle,
+                this.ResultBody);
+        }
+
+        public string CurrentSide => this.Turns != null ? this.Turns.CurrentSide ?? string.Empty : string.Empty;
+
+        public int Round => this.Turns != null ? this.Turns.Round : 0;
+
+        public int ActingUid => this.Turns != null ? this.Turns.ActingUid : 0;
+
+        public bool CanAct(int uid)
+        {
+            return this.Turns != null && this.Turns.CanAct(uid);
+        }
+
+        public bool InBounds(CellCoord cell)
+        {
+            return this.Grid != null && this.Grid.InBounds(cell);
+        }
+
+        public int Occupant(CellCoord cell)
+        {
+            return this.Grid != null ? this.Grid.Occupant(cell) : 0;
+        }
+
+        public IReadOnlyList<int> PresentUids
+        {
+            get
+            {
+                var present = new List<int>(this.Characters.Keys);
+                present.Sort();
+                return present;
+            }
+        }
+
+        public IReadOnlyList<CombatLegalAction> LegalActions()
+        {
+            var actions = new List<CombatLegalAction>();
+            if (this.Selected <= 0 || this.Actions == null)
+            {
+                return actions;
+            }
+
+            int count = this.Actions.Count(this.Selected);
+            CharacterSnapshot snapshot = this.Snapshot(this.Selected);
+            for (int i = 0; i < count; i++)
+            {
+                Ability spec = this.Actions.Spec(this.Selected, i);
+                int remaining = snapshot != null && i < snapshot.Abilities.Count ? snapshot.Abilities[i].RemainingCooldown : 0;
+                actions.Add(new CombatLegalAction(
+                    i,
+                    spec != null ? spec.TemplateId : string.Empty,
+                    spec != null ? spec.Name : string.Empty,
+                    spec != null ? this.Actions.Cost(this.Selected, i) : 0,
+                    this.Actions.Check(this.Selected, i),
+                    this.Pending == i,
+                    remaining,
+                    this.Actions.Describe(this.Selected, i),
+                    spec != null ? spec.Target : TargetKind.Self));
+            }
+
+            return actions;
+        }
+
+        public IReadOnlyList<CombatLegalItem> LegalItems()
+        {
+            var items = new List<CombatLegalItem>();
+            if (this.Party == null)
+            {
+                return items;
+            }
+
+            foreach (IItemTemplate item in this.Party.ActionBarItems)
+            {
+                if (item == null)
+                {
+                    continue;
+                }
+
+                CompatibilityResult check = this.Selected > 0
+                    ? this.CheckConsumable(this.Selected, item)
+                    : CompatibilityResult.Incompatible("Select a Character first.");
+                items.Add(new CombatLegalItem(item, this.Party.AvailableCount(item), check.IsCompatible ? string.Empty : check.Reason));
+            }
+
+            return items;
+        }
+
+        public string DescribeAbility(int index)
+        {
+            if (this.Selected <= 0 || this.Actions == null)
+            {
+                return string.Empty;
+            }
+
+            return this.Actions.Describe(this.Selected, index);
+        }
+
+        public int PreviewSpend()
+        {
+            if (this.Selected <= 0 || !this.CanAct(this.Selected) || this.Actions == null)
+            {
+                return 0;
+            }
+
+            int action = this.Pending >= 0 ? this.Pending : this.HoverAction;
+            if (action >= 0 && this.Actions.Check(this.Selected, action) == "")
+            {
+                return this.Actions.Cost(this.Selected, action);
+            }
+
+            if (this.Pending < 0 && this.InBounds(this.Hover) && this.Actions.CanMove(this.Selected, this.Hover) == "")
+            {
+                return this.Actions.MoveCost(this.Selected, this.Hover);
+            }
+
+            return 0;
+        }
+
+        public CombatForecast Forecast(int targetUid)
+        {
+            int action = this.Pending >= 0 ? this.Pending : this.HoverAction;
+            if (this.Selected <= 0 || action < 0 || this.Actions == null || this.Grid == null)
+            {
+                return CombatForecast.None;
+            }
+
+            if (!this.Characters.TryGetValue(targetUid, out Character target) || target == null || !target.IsAlive)
+            {
+                return CombatForecast.None;
+            }
+
+            if (!this.Grid.InBounds(this.Hover))
+            {
+                return CombatForecast.None;
+            }
+
+            if (this.Actions.CheckTarget(this.Selected, action, this.Hover) != "")
+            {
+                return CombatForecast.None;
+            }
+
+            Ability spec = this.Actions.Spec(this.Selected, action);
+            var hit = this.Grid.Affected(this.Characters[this.Selected], spec, this.Hover);
+            if (!hit.Contains(targetUid))
+            {
+                return CombatForecast.None;
+            }
+
+            var damage = this.Actions.Predict(this.Selected, action, targetUid);
+            return new CombatForecast(damage.min, damage.max, this.PredictHeal(this.Selected, action, targetUid));
+        }
+
+        public string InspectForecastLine(int occupantUid)
+        {
+            int action = this.Pending >= 0 ? this.Pending : this.HoverAction;
+            if (this.Selected <= 0 || action < 0 || this.Actions == null || this.Grid == null)
+            {
+                return string.Empty;
+            }
+
+            CharacterSnapshot snapshot = this.Snapshot(occupantUid);
+            CellCoord inspectCell = this.Grid.InBounds(this.Hover) ? this.Hover : (snapshot != null ? snapshot.Cell : CellCoord.None);
+            if (this.Actions.CheckTarget(this.Selected, action, inspectCell) != "")
+            {
+                return string.Empty;
+            }
+
+            var predicted = this.Actions.Predict(this.Selected, action, occupantUid);
+            if (predicted.max <= 0)
+            {
+                return string.Empty;
+            }
+
+            Ability spec = this.Actions.Spec(this.Selected, action);
+            return spec.Name + ": " + predicted.min + "-" + predicted.max + " damage";
+        }
+
+        public CombatBoardSnapshot Board()
+        {
+            var range = new HashSet<CellCoord>();
+            var valid = new HashSet<CellCoord>();
+            var area = new HashSet<CellCoord>();
+            var path = new HashSet<CellCoord>();
+            var telegraphs = new HashSet<CellCoord>();
+            var reachable = new Dictionary<CellCoord, int>();
+            bool isAbility = false;
+            bool isValidAlly = false;
+            CellCoord active = CellCoord.None;
+            int selected = this.Selected;
+            CharacterSnapshot selectedSnapshot = selected > 0 ? this.Snapshot(selected) : null;
+            if (selectedSnapshot != null && this.Characters.TryGetValue(selected, out Character selectedCharacter) && !this.IsPlayerLocked)
+            {
+                active = selectedSnapshot.Cell;
+                Ability spec = this.Actions.Spec(selected, this.Pending >= 0 ? this.Pending : this.HoverAction);
+                if (spec != null)
+                {
+                    isAbility = true;
+                    this.Grid.Cells(selectedCharacter, spec, range, valid);
+                    isValidAlly = spec.Target == TargetKind.Ally || spec.Target == TargetKind.Cell;
+                    if (spec.Target == TargetKind.Self && spec.AreaRadius > 0)
+                    {
+                        Hex.Disk(selectedSnapshot.Cell, spec.AreaRadius, area);
+                    }
+                    else if (spec.AreaShape == AreaShape.Line && valid.Contains(this.Hover))
+                    {
+                        foreach (CellCoord cell in Hex.Line(selectedSnapshot.Cell, this.Hover))
+                        {
+                            area.Add(cell);
+                        }
+                    }
+                    else if (spec.AreaRadius > 0 && valid.Contains(this.Hover))
+                    {
+                        Hex.Disk(this.Hover, spec.AreaRadius, area);
+                    }
+                }
+                else
+                {
+                    reachable = this.Grid.Reachable(selected);
+                    if (reachable.TryGetValue(this.Hover, out int steps) && steps > 0)
+                    {
+                        foreach (CellCoord cell in this.Grid.PathCells(selected, this.Hover))
+                        {
+                            path.Add(cell);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                CharacterSnapshot actingSnapshot = this.Snapshot(this.ActingUid);
+                if (actingSnapshot != null)
+                {
+                    active = actingSnapshot.Cell;
+                }
+            }
+
+            if (this.Actions != null)
+            {
+                foreach (Telegraph telegraph in this.Actions.telegraphs)
+                {
+                    Hex.Disk(telegraph.cell, telegraph.radius, telegraphs);
+                }
+            }
+
+            var rocks = new List<CellCoord>();
+            if (this.Encounter.Rocks != null)
+            {
+                rocks.AddRange(this.Encounter.Rocks);
+            }
+
+            return new CombatBoardSnapshot(
+                this.Encounter.Radius,
+                rocks,
+                this.Selected,
+                this.Pending,
+                this.HoverAction,
+                this.Hover,
+                this.ActingUid,
+                this.CurrentSide,
+                this.Round,
+                this.IsPlayerLocked,
+                active,
+                isAbility,
+                isValidAlly,
+                reachable,
+                path,
+                range,
+                valid,
+                area,
+                telegraphs);
+        }
+
+        public bool CanHoverGround(CellCoord hover)
+        {
+            if (!this.InBounds(hover) || this.Selected <= 0)
+            {
+                return false;
+            }
+
+            if (this.Pending >= 0)
+            {
+                Ability spec = this.Actions.Spec(this.Selected, this.Pending);
+                if (spec == null)
+                {
+                    return false;
+                }
+
+                Character selected = this.Characters[this.Selected];
+                return (spec.Target == TargetKind.Cell || spec.Target == TargetKind.Area)
+                    && this.Grid.ReasonFrom(selected, spec, selected.Cell, hover) == "";
+            }
+
+            Dictionary<CellCoord, int> reach = this.CanAct(this.Selected) && !this.IsPlayerLocked
+                ? this.Grid.Reachable(this.Selected)
+                : new Dictionary<CellCoord, int>();
+            return reach.TryGetValue(hover, out int steps) && steps > 0;
+        }
+
+        private int PredictHeal(int uid, int index, int targetUid)
+        {
+            Ability spec = this.Actions.Spec(uid, index);
+            Character character = this.Characters[uid];
+            int heal = 0;
+            foreach (IEffectTemplate effect in spec.Effects)
+            {
+                if (effect.Kind != EffectKind.Heal)
+                {
+                    continue;
+                }
+
+                heal += effect.Max + character.StatOf(effect.Stat) / 2;
+            }
+
+            int casts = spec.Casts < 1 ? 1 : spec.Casts;
+            heal *= casts;
+            if (heal <= 0)
+            {
+                return 0;
+            }
+
+            Character target = this.Characters[targetUid];
+            return CombatMath.Min(heal, target.MaxHealth - target.Health);
         }
     }
 }

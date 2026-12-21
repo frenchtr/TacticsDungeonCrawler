@@ -1,6 +1,6 @@
 using Tactics.Runtime.Domain.Items;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Party
 {
     /// <summary>
     /// Runtime drag payload for an Ability Orb or Support Orb.

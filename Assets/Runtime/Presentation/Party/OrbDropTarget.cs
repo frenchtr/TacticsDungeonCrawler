@@ -1,6 +1,6 @@
 using Tactics.Runtime.Domain.Items;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Party
 {
     /// <summary>
     /// Drop metadata stored on workshop link slots and pools.

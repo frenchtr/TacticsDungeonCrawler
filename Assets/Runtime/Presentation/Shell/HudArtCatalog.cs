@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Shell
 {
     [CreateAssetMenu(menuName = "Tactics/HUD Art Catalog")]
     public class HudArtCatalog : ScriptableObject

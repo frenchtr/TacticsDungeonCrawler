@@ -52,7 +52,7 @@
 }
 
 .icon-scroll {
-    background-image: url("project://database/Assets/Runtime/Presentation/CombatHud/Icons/scroll.svg");
+    background-image: url("project://database/Assets/Runtime/Presentation/Shell/Icons/scroll.svg");
 }
 
 .initiative {

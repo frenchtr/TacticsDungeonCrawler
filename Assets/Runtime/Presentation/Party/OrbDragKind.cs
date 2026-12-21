@@ -1,6 +1,6 @@
 using Tactics.Runtime.Domain.Abilities;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Party
 {
     public enum OrbDragKind
     {

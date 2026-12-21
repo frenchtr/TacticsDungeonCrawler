@@ -1,4 +1,4 @@
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Shell
 {
     /// <summary>
     /// One context-menu command for a HUD icon.

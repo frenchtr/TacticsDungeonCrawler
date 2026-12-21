@@ -576,7 +576,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 35be7fb28ad276282bdad4f1b671bf72, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Hud.CombatHud
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Shell.CombatHud
   cam: {fileID: 330585545}
   panelSettings: {fileID: 11400000, guid: 2145b85561f158e4aaf01864a4ef0c59, type: 2}
   hudAsset: {fileID: 9197481963319205126, guid: 2d90d026a206777429b2000843d3b9c7, type: 3}

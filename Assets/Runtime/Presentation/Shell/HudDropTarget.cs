@@ -4,7 +4,7 @@ using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Domain.Party.Inventory;
 using Inventory = Tactics.Runtime.Domain.Party.Inventory.Inventory;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Shell
 {
     /// <summary>
     /// Drop metadata stored on Inventory, link slots, equipment slots, Party members, and the action bar.

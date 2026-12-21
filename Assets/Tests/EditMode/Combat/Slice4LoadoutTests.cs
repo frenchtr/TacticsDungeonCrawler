@@ -7,7 +7,9 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party;
-using Tactics.Runtime.Presentation.Hud;
+using Tactics.Runtime.Presentation.Party;
+using Tactics.Runtime.Presentation.Shell;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Tests.EditMode.Combat
 {
@@ -37,7 +39,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
 
             // When
             var build = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
@@ -55,7 +57,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
 
             // When
             Item vitality = loadout.PassiveItems(CatalogFind.Character(catalog, "brakka_s4"))[0];
@@ -73,7 +75,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             string original = loadout.EquippedItem(CatalogFind.Character(catalog, "vex_s4"), EquipmentSlot.Weapon)?.Id;
 
             // When
@@ -90,7 +92,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
 
             // When
             var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "iona_s4"), CatalogFind.Item(catalog, "passive_ironhide"));
@@ -123,7 +125,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             loadout.TryUnequip(CatalogFind.Character(catalog, "brakka_s4"), EquipmentSlot.Weapon);
             loadout.TryEquip(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "executioner_axe"));
             var expected = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
@@ -144,7 +146,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "iona_s4"), CatalogFind.Item(catalog, "passive_retaliation"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
             var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout);
@@ -172,7 +174,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "passive_opportunist"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
             var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout);
@@ -182,7 +184,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(bruiser, new CellCoord(2, 0));
             world.Ready(mage);
             bruiser.AddCondition(CatalogFind.Condition(catalog, "root"), 2, 0, mage.Uid);
-            var resolver = new PassiveResolver();
+            var resolver = new GrantedConditionResolver();
 
             // When
             float multiplier = resolver.OutgoingDamageMultiplier(mage, bruiser, mage.Abilities[world.AbilityIndex(mage, "attack")]);
@@ -197,7 +199,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "iona_s4"), CatalogFind.Item(catalog, "passive_renewal"));
             loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_bulwark"));
             var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_renewal"));
@@ -258,7 +260,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
 
             // When
             var warrior = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
@@ -288,7 +290,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             int before = loadout.PassiveCount(CatalogFind.Item(catalog, "passive_renewal"));
 
             // When
@@ -325,7 +327,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             int before = loadout.EquipmentCount(CatalogFind.Item(catalog, "oak_bow"));
 
             // When
@@ -341,7 +343,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             int before = loadout.EquipmentCount(CatalogFind.Item(catalog, "health_potion"));
 
             // When
@@ -359,7 +361,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             var build = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
 
             // When
@@ -375,7 +377,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             var worn = loadout.EquippedItem(CatalogFind.Character(catalog, "brakka_s4"), EquipmentSlot.Weapon);
 
             // When
@@ -411,7 +413,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             var build = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
             var heavyStrike = build.Abilities.Find(ability => ability.Runtime.TemplateId == "s3_heavy_strike");
 
@@ -481,7 +483,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_vitality"));
             loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_bulwark"));
 
@@ -506,7 +508,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
 
             // When
             var result = loadout.TryPlaceActionBarItem(CatalogFind.Item(catalog, "health_potion"));
@@ -522,7 +524,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = Party.CreateSandbox(catalog);
+            var loadout = PartyModel.CreateSandbox(catalog);
             loadout.TryPlaceActionBarItem(CatalogFind.Item(catalog, "health_potion"));
 
             // When

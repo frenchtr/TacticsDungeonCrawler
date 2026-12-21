@@ -7,11 +7,13 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Presentation.Content;
+using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Tactics.Runtime.Domain.Party;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Party
 {
     /// <summary>
     /// Combined party sheet: identity, equipment, orbs, abilities, and inventory.
@@ -38,7 +40,7 @@ namespace Tactics.Runtime.Presentation.Hud
         private readonly Label feedback;
 
         private GameCatalog catalog;
-        private Party loadout;
+        private PartyModel loadout;
         private ICharacterTemplate partyMember;
         private IItemTemplate selectedAbilityOrb;
 
@@ -70,7 +72,7 @@ namespace Tactics.Runtime.Presentation.Hud
             this.inventoryList?.RegisterCallback<GeometryChangedEvent>(_ => this.PadInventorySlots());
         }
 
-        public void Show(GameCatalog gameCatalog, Party partyLoadout)
+        public void Show(GameCatalog gameCatalog, PartyModel partyLoadout)
         {
             this.catalog = gameCatalog;
             this.loadout = partyLoadout;
@@ -785,7 +787,7 @@ namespace Tactics.Runtime.Presentation.Hud
 
             this.passiveSlots.Clear();
             var assigned = this.loadout.EnsureCharacter(this.partyMember).PassiveOrbs;
-            for (int i = 0; i < Party.MaxPassiveOrbsPerCharacter; i++)
+            for (int i = 0; i < PartyModel.MaxPassiveOrbsPerCharacter; i++)
             {
                 if (i < assigned.Count)
                 {

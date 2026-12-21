@@ -10,6 +10,9 @@
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": true,
+    "internalsVisibleTo": [
+        "Tactics.Tests.EditMode"
+    ],
     "defineConstraints": [],
     "versionDefines": [],
     "noEngineReferences": false

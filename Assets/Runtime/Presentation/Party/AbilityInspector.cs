@@ -6,7 +6,7 @@ using Tactics.Runtime.Domain.Party;
 
 using Tactics.Runtime.Domain.Party.Orbs;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Party
 {
     /// <summary>
     /// Human-readable inspection of a base ability, linked supports, compatibility, and the modified result.

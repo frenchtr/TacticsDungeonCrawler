@@ -1,4 +1,4 @@
-using Tactics.Runtime.Presentation.Hud;
+using Tactics.Runtime.Presentation.Shell;
 using ApplicationTown = Tactics.Runtime.Application.Town.Town;
 
 namespace Tactics.Runtime.Presentation.Town

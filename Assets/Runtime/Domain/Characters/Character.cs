@@ -770,6 +770,7 @@ namespace Tactics.Runtime.Domain.Characters
                 this.PresetName,
                 this.Roles,
                 this.Color,
+                this.BodyScale,
                 this.Cell,
                 this.Health,
                 this.MaxHealth,

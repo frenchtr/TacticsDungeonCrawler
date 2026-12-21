@@ -299,7 +299,7 @@ namespace Tactics.Tests.EditMode.Effects
                 world.Session.Encounter,
                 world.Session.Catalog,
                 new CombatRandom((min, max) => min),
-                new PassiveResolver(),
+                new GrantedConditionResolver(),
                 world.Session.Grid);
         }
 

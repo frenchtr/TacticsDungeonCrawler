@@ -8,7 +8,7 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Content;
-using Tactics.Runtime.Presentation.Hud;
+using Tactics.Runtime.Presentation.Shell;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;

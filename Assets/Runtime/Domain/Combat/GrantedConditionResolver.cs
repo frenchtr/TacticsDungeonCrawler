@@ -8,9 +8,9 @@ using Tactics.Runtime.Domain.Grid;
 namespace Tactics.Runtime.Domain.Combat
 {
     /// <summary>
-    /// Evaluates Passive Orb and equipment triggers through the shared combat resolution path.
+    /// Evaluates granted Condition and equipment triggers through the shared combat resolution path.
     /// </summary>
-    public sealed class PassiveResolver
+    public sealed class GrantedConditionResolver
     {
         public float OutgoingDamageMultiplier(Character source, Character target, Ability ability)
         {

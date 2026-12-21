@@ -3,7 +3,7 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
 using UnityEngine;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Shell
 {
     /// <summary>
     /// Runtime payload for a reusable HUD icon.

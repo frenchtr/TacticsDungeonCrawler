@@ -20,6 +20,7 @@ namespace Tactics.Runtime.Domain.Characters
         public string PresetName { get; }
         public string Roles { get; }
         public ColorRgba Color { get; }
+        public float BodyScale { get; }
         public CellCoord Cell { get; }
         public int Health { get; }
         public int MaxHealth { get; }
@@ -65,6 +66,7 @@ namespace Tactics.Runtime.Domain.Characters
             string presetName,
             string roles,
             ColorRgba color,
+            float bodyScale,
             CellCoord cell,
             int health,
             int maxHealth,
@@ -108,6 +110,7 @@ namespace Tactics.Runtime.Domain.Characters
             this.PresetName = presetName;
             this.Roles = roles;
             this.Color = color;
+            this.BodyScale = bodyScale > 0f ? bodyScale : 1f;
             this.Cell = cell;
             this.Health = health;
             this.MaxHealth = maxHealth;

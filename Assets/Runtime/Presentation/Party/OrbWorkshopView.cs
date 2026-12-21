@@ -9,11 +9,13 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Presentation.Content;
+using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Tactics.Runtime.Domain.Party;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Party
 {
     /// <summary>
     /// Link-slot workshop for assigning Ability Orbs and linking Support Orbs.
@@ -1325,7 +1327,7 @@ namespace Tactics.Runtime.Presentation.Hud
                 return System.Array.Empty<ICharacterTemplate>();
             }
 
-            return Party.CreateSandbox(this.catalog).PartyMembers;
+            return PartyModel.CreateSandbox(this.catalog).PartyMembers;
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Linq;
 using System.Text;
 using Tactics.Runtime.Domain.Abilities;
@@ -11,9 +12,13 @@ using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Grid;
 using Grid = Tactics.Runtime.Domain.Grid.Grid;
 
+[assembly: InternalsVisibleTo("Tactics.Application")]
+[assembly: InternalsVisibleTo("Tactics.Tests.EditMode")]
+
+
 namespace Tactics.Runtime.Domain.Combat
 {
-    public class ActionSystem
+    internal class ActionSystem
     {
         private readonly Tactics.Runtime.Domain.Grid.Grid grid;
         private readonly CombatRules rules;
@@ -22,7 +27,7 @@ namespace Tactics.Runtime.Domain.Combat
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
         private readonly EffectResolver effects;
-        private readonly PassiveResolver passives;
+        private readonly GrantedConditionResolver grantedConditions;
         public readonly List<Telegraph> telegraphs = new List<Telegraph>();
         public Func<bool> busyCheck;
         public Action<int> onDefeated;
@@ -36,8 +41,8 @@ namespace Tactics.Runtime.Domain.Combat
             this.characters = characters;
             this.catalog = catalog;
             this.random = random;
-            this.passives = new PassiveResolver();
-            this.effects = new EffectResolver(enc, catalog, random, this.passives, grid);
+            this.grantedConditions = new GrantedConditionResolver();
+            this.effects = new EffectResolver(enc, catalog, random, this.grantedConditions, grid);
         }
 
         private bool IsBusy => this.busyCheck != null && this.busyCheck();
@@ -210,7 +215,7 @@ namespace Tactics.Runtime.Domain.Combat
                 }
             }
 
-            this.passives.AfterKill(src, t, result);
+            this.grantedConditions.AfterKill(src, t, result);
         }
 
         private float DamageMult(Character src, Character t, Ability sp)
@@ -358,7 +363,7 @@ namespace Tactics.Runtime.Domain.Combat
                 }
 
                 int b = c.StatOf(e.Stat) / 2 + c.DamageBonus;
-                float m = this.DamageMult(c, t, sp) * this.passives.OutgoingDamageMultiplier(c, t, sp);
+                float m = this.DamageMult(c, t, sp) * this.grantedConditions.OutgoingDamageMultiplier(c, t, sp);
                 lo += CombatMath.Max(1, CombatRules.RoundHalfUp((e.Min + b) * m) - t.ArmorValue());
                 hi += CombatMath.Max(1, CombatRules.RoundHalfUp((e.Max + b) * m) - t.ArmorValue());
             }

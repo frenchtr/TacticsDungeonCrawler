@@ -9,7 +9,9 @@ using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party;
 
-using Tactics.Runtime.Presentation.Hud;
+using Tactics.Runtime.Presentation.Party;
+using Tactics.Runtime.Presentation.Shell;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Tests.EditMode.Combat
 {
@@ -367,7 +369,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var catalog = new GameCatalog();
-            var party = Party.CreateSandbox(catalog);
+            var party = PartyModel.CreateSandbox(catalog);
             var loadout = party;
             var linked = party.TryLinkSupport(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_multicast"));
             Assert.IsTrue(linked.IsCompatible, linked.Reason);

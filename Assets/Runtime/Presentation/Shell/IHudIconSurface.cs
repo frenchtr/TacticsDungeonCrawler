@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Shell
 {
     /// <summary>
     /// Screen-specific rules for shared icon click, menu, tooltip, and drop behavior.

@@ -8,7 +8,7 @@ using Tactics.Runtime.Domain.Conditions;
 
 namespace Tactics.Runtime.Domain.Combat.Turns
 {
-    public class TurnFlow
+    internal class TurnFlow
     {
         private readonly IEncounterTemplate enc;
         private readonly Dictionary<int, Character> characters;

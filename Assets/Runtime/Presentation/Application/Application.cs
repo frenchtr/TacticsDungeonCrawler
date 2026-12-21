@@ -1,11 +1,11 @@
 using Tactics.Runtime.Application.Adventure;
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Content;
-using Tactics.Runtime.Presentation.Hud;
+using Tactics.Runtime.Presentation.Shell;
 using PresentationTown = Tactics.Runtime.Presentation.Town.Town;
 using UnityEngine;
 
@@ -170,10 +170,10 @@ namespace Tactics.Runtime.Presentation
             this.hud.ShowPrepare(this.catalog, this.game.Party, false);
         }
 
-        private void StartCombatEncounter(IEncounterTemplate encounter)
+        private void StartCombatEncounter(CombatSession combat)
         {
             this.hud.HideAllShellScreens();
-            this.combatEncounter.Begin(this.catalog, this.game.Party, encounter);
+            this.combatEncounter.Begin(this.catalog, this.game.Party, combat);
         }
 
         private void ShowSummary(Summary summary)

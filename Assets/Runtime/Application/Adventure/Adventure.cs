@@ -1,4 +1,5 @@
 using System;
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
@@ -35,6 +36,8 @@ namespace Tactics.Runtime.Application.Adventure
 
         public IEncounterTemplate CurrentEncounter { get; private set; }
 
+        public CombatSession CurrentCombat { get; private set; }
+
         public EventStop CurrentEvent { get; private set; }
 
         public CampsiteStop CurrentCampsite { get; private set; }
@@ -47,7 +50,7 @@ namespace Tactics.Runtime.Application.Adventure
 
         public Summary Summary { get; private set; }
 
-        public event Action<IEncounterTemplate> CombatEncounterRequested;
+        public event Action<CombatSession> CombatEncounterRequested;
 
         public event Action<Summary> SummaryReady;
 
@@ -89,7 +92,15 @@ namespace Tactics.Runtime.Application.Adventure
             }
 
             this.CurrentEncounter = encounter;
-            this.CombatEncounterRequested?.Invoke(encounter);
+            this.CurrentCombat = new CombatSession(
+                encounter,
+                new CombatRules(),
+                0.35f,
+                this.catalog,
+                this.random,
+                this.Party);
+            this.CurrentCombat.Build();
+            this.CombatEncounterRequested?.Invoke(this.CurrentCombat);
         }
 
         private void GrantVictoryRewards()
@@ -126,6 +137,7 @@ namespace Tactics.Runtime.Application.Adventure
         {
             this.IsOver = true;
             this.CurrentEncounter = null;
+            this.CurrentCombat = null;
             this.CurrentEvent = null;
             this.CurrentCampsite = null;
             this.CurrentShop = null;

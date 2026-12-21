@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 using Tactics.Runtime.Domain.Party.Inventory;
 using Inventory = Tactics.Runtime.Domain.Party.Inventory.Inventory;
 
-namespace Tactics.Runtime.Presentation.Hud
+namespace Tactics.Runtime.Presentation.Shell
 {
     /// <summary>
     /// Reusable icon tile for Items, Orbs, Abilities, Inventory, equipment, and Rewards.

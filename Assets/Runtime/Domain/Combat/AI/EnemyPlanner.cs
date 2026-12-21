@@ -8,7 +8,7 @@ using Grid = Tactics.Runtime.Domain.Grid.Grid;
 
 namespace Tactics.Runtime.Domain.Combat.AI
 {
-    public class EnemyPlanner
+    internal class EnemyPlanner
     {
         private readonly Tactics.Runtime.Domain.Grid.Grid grid;
         private readonly ActionSystem actions;
