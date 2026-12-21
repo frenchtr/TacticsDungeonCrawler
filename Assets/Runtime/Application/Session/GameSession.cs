@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Application.Adventure;
 using Tactics.Runtime.Application.Town;
 using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Loadouts;
@@ -41,6 +42,13 @@ namespace Tactics.Runtime.Application.Session
         public GameCatalog Catalog => this.catalog;
 
         public bool CanReachStash => this.Adventure == null || !this.Adventure.IsStarted;
+
+        public bool IsAwaitingOutfit => this.Adventure != null && this.Adventure.IsAwaitingOutfit;
+
+        public int OutfitHealth(ICharacterTemplate partyMember)
+        {
+            return this.Adventure.OutfitHealth(partyMember);
+        }
 
         public event Action TownRequested;
 
@@ -128,6 +136,11 @@ namespace Tactics.Runtime.Application.Session
         public void ContinueAfterOutfit()
         {
             this.Adventure.ContinueAfterOutfit();
+        }
+
+        public CompatibilityResult TryUseOutfitConsumable(ICharacterTemplate partyMember, IItemTemplate item)
+        {
+            return this.Adventure.TryUseOutfitConsumable(partyMember, item);
         }
 
         public void ReturnToTown()

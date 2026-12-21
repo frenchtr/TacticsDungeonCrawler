@@ -5,9 +5,13 @@ using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
+using Tactics.Runtime.Domain.Grid;
+using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Domain.Party.Loadouts;
+using Tactics.Runtime.Domain.Party.Orbs;
 
 namespace Tactics.Runtime.Application.Adventure
 {
@@ -146,6 +150,95 @@ namespace Tactics.Runtime.Application.Adventure
             this.EnterOutset();
         }
 
+        /// <summary>
+        /// Uses a Consumable on the post-Victory outfit beat. The Combat effect applies to carried Health.
+        /// A Killed Character stays Killed.
+        /// </summary>
+        public CompatibilityResult TryUseOutfitConsumable(ICharacterTemplate partyMember, IItemTemplate item)
+        {
+            if (!this.IsStarted || this.IsOver || !this.IsAwaitingOutfit)
+            {
+                return CompatibilityResult.Incompatible("Consumables can be used after a non-final Victory.");
+            }
+
+            if (partyMember == null)
+            {
+                return CompatibilityResult.Incompatible("Choose a Character to use that Consumable.");
+            }
+
+            if (item == null || !item.IsConsumable)
+            {
+                return CompatibilityResult.Incompatible("That Item cannot be used.");
+            }
+
+            if (this.Party.AvailableCount(item) <= 0)
+            {
+                return CompatibilityResult.Incompatible(item.Name + " is not in the Inventory.");
+            }
+
+            int carriedHealth = this.CarriedHealthOrFull(partyMember);
+            if (carriedHealth <= 0)
+            {
+                return CompatibilityResult.Incompatible("A Killed Character stays Killed.");
+            }
+
+            if (this.CurrentEncounter == null)
+            {
+                return CompatibilityResult.Incompatible("The Skirmish that just ended is missing.");
+            }
+
+            Character character = partyMember.Create(
+                new CharacterSpawn(
+                    1,
+                    "party",
+                    new CellCoord(0, 0),
+                    new CombatRules(),
+                    this.CurrentEncounter,
+                    this.random,
+                    this.catalog));
+            character.ApplyLoadout(this.Party.Evaluate(partyMember), new CombatRules());
+            int nextHealth = carriedHealth;
+            if (nextHealth > character.MaxHealth)
+            {
+                nextHealth = character.MaxHealth;
+            }
+
+            character.SetHealth(nextHealth);
+
+            var resolver = new EffectResolver(this.CurrentEncounter, this.catalog, this.random, new GrantedConditionResolver(), null);
+            EffectContext context = EffectContext.ForCharacter(
+                character,
+                character,
+                item,
+                EffectTrigger.OnItemUse,
+                1f,
+                null,
+                character.Cell,
+                false,
+                null,
+                0,
+                item.Name,
+                null);
+            resolver.ApplyEffects(item.UseEffects, context);
+            this.Party.RecordCarriedHealth(partyMember, character.Health);
+            return this.Party.TryUseItem(item);
+        }
+
+        public int OutfitHealth(ICharacterTemplate partyMember)
+        {
+            return this.CarriedHealthOrFull(partyMember);
+        }
+
+        private int CarriedHealthOrFull(ICharacterTemplate partyMember)
+        {
+            if (this.Party.TryGetCarriedHealth(partyMember, out int carriedHealth))
+            {
+                return carriedHealth;
+            }
+
+            return this.Party.Evaluate(partyMember).MaxHealth;
+        }
+
         private void EnterOutset()
         {
             this.CurrentOutset = new OutsetStop();
@@ -234,7 +327,6 @@ namespace Tactics.Runtime.Application.Adventure
             this.IsAtOutset = false;
             this.doors = Array.Empty<AdventureDoor>();
             this.CurrentOutset = null;
-            this.CurrentEncounter = null;
             this.CurrentCombat = null;
             this.CurrentCampsite = null;
             this.OutfitRequested?.Invoke();

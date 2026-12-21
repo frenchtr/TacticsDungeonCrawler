@@ -212,7 +212,10 @@ namespace Tactics.Runtime.Presentation.Party
                     return;
                 }
 
-                this.SetFeedback(this.loadout.TryUseItem(payload.Item), "Used " + payload.Caption + ".");
+                CompatibilityResult used = this.IsOutfitBeat
+                    ? this.game.TryUseOutfitConsumable(this.partyMember, payload.Item)
+                    : this.loadout.TryUseItem(payload.Item);
+                this.SetFeedback(used, "Used " + payload.Caption + ".");
                 this.Refresh();
                 return;
             }
@@ -653,7 +656,8 @@ namespace Tactics.Runtime.Presentation.Party
             {
                 this.resourceBars.Clear();
                 int maxAp = new CombatRules().maxAp;
-                this.AddResourceBar(this.resourceBars, "Health", build.MaxHealth, build.MaxHealth, "health", () => LoadoutInspector.DescribeStat(build, "Health"));
+                int shownHealth = this.ShownHealth(build);
+                this.AddResourceBar(this.resourceBars, "Health", shownHealth, build.MaxHealth, "health", () => LoadoutInspector.DescribeStat(build, "Health"));
                 this.AddResourceBar(this.resourceBars, "Armor", build.Armor, build.Armor, "armor", () => LoadoutInspector.DescribeStat(build, "Armor"));
                 int shownAp = maxAp + build.Speed;
                 this.AddResourceBar(this.resourceBars, "AP", shownAp, shownAp, "ap", () => "AP " + shownAp + "\nAction points available each turn.");
@@ -885,6 +889,24 @@ namespace Tactics.Runtime.Presentation.Party
         }
 
         private bool CanReachStash => this.game != null && this.game.CanReachStash;
+
+        private bool IsOutfitBeat => this.game != null && this.game.IsAwaitingOutfit;
+
+        private int ShownHealth(EvaluatedLoadout build)
+        {
+            if (!this.IsOutfitBeat || this.partyMember == null)
+            {
+                return build.MaxHealth;
+            }
+
+            int carriedHealth = this.game.OutfitHealth(this.partyMember);
+            if (carriedHealth > build.MaxHealth)
+            {
+                return build.MaxHealth;
+            }
+
+            return carriedHealth < 0 ? 0 : carriedHealth;
+        }
 
         private bool IsStashPayload(HudIconPayload payload)
         {
