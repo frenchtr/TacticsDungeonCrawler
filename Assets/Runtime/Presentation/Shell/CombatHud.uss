@@ -1631,29 +1631,138 @@
     white-space: normal;
 }
 
-.outset-doors {
-    flex-direction: row;
-    align-items: stretch;
+.outset-chamber {
+    align-items: center;
     justify-content: center;
-    margin-bottom: 12px;
 }
 
-.outset-door {
-    min-width: 180px;
-    min-height: 120px;
-    margin-left: 8px;
-    margin-right: 8px;
-    background-color: var(--slot);
-    background-image: none;
-    border-width: 1px;
-    border-color: var(--iron);
-    color: var(--text);
+.outset-doors {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+    margin-top: 8px;
+    margin-bottom: 20px;
+}
+
+.hades-door {
+    width: 240px;
+    margin-left: 28px;
+    margin-right: 28px;
+    align-items: center;
+    transition-duration: 0.15s;
+}
+
+.hades-door-boon {
+    width: 108px;
+    height: 108px;
+    margin-bottom: 14px;
+    align-items: center;
+    justify-content: center;
+    border-width: 3px;
+    border-color: #C4A15A;
+    border-radius: 54px;
+    background-color: #3A2A18;
+    transition-duration: 0.15s;
+}
+
+.hades-door-type {
+    color: #F4E4B3;
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
     white-space: normal;
 }
 
-.outset-door:hover,
-.unity-button.outset-door:hover {
-    background-color: var(--slot-hover);
+.hades-door-frame {
+    width: 210px;
+    height: 300px;
+    padding-top: 10px;
+    padding-left: 10px;
+    padding-right: 10px;
+    padding-bottom: 10px;
+    border-width: 8px;
+    border-color: #B8924A;
+    border-top-left-radius: 105px;
+    border-top-right-radius: 105px;
+    background-color: #2A2118;
+    transition-duration: 0.15s;
+}
+
+.hades-door-arch {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    top: 18px;
+    height: 84px;
+    border-width: 3px;
+    border-color: #8C6A32;
+    border-top-left-radius: 84px;
+    border-top-right-radius: 84px;
+    border-bottom-width: 0;
+}
+
+.hades-door-opening {
+    flex-grow: 1;
+    margin-top: 28px;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 18px;
+    background-color: #090807;
+    border-top-left-radius: 78px;
+    border-top-right-radius: 78px;
+}
+
+.hades-door-glow {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    top: 36px;
+    height: 120px;
+    background-color: rgba(196, 161, 90, 0.12);
+    border-top-left-radius: 60px;
+    border-top-right-radius: 60px;
+}
+
+.hades-door-stop {
+    color: #E8D7A8;
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-bottom: 8px;
+}
+
+.hades-door-enter {
+    color: #C8C0B4;
+    font-size: 13px;
+    -unity-text-align: middle-center;
+}
+
+.hades-door.skirmish .hades-door-boon {
+    background-color: #6E2424;
+    border-color: #D46A4A;
+}
+
+.hades-door.campsite .hades-door-boon {
+    background-color: #244A32;
+    border-color: #7CBC7A;
+}
+
+.hades-door:hover .hades-door-frame,
+.hades-door:hover .hades-door-boon {
+    border-color: #F0D78C;
+}
+
+.hades-door:hover .hades-door-opening {
+    background-color: #14110E;
+}
+
+.hades-door:hover .hades-door-enter {
+    color: #F0D78C;
+}
+
+.hades-door.unavailable {
+    opacity: 0.45;
 }
 
 .town-copy {

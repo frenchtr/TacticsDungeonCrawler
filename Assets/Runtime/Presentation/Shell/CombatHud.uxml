@@ -210,13 +210,37 @@
         </ui:VisualElement>
 
         <ui:VisualElement name="outset-screen" class="outset-screen">
-            <ui:VisualElement class="title-stack">
+            <ui:VisualElement class="outset-chamber">
                 <ui:Label class="title-name" text="Outset" picking-mode="Ignore" />
-                <ui:Label class="town-copy" text="Choose one door. The other door is discarded." picking-mode="Ignore" />
+                <ui:Label class="town-copy" text="The emblem above each door shows the upcoming Stop. Enter a door to begin it." picking-mode="Ignore" />
                 <ui:Label name="outset-quest" class="quest-progress" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" />
                 <ui:VisualElement class="outset-doors">
-                    <ui:Button name="outset-door-0" class="outset-door" text="Skirmish" />
-                    <ui:Button name="outset-door-1" class="outset-door" text="Campsite" />
+                    <ui:VisualElement name="outset-door-0" class="hades-door" focusable="true">
+                        <ui:VisualElement class="hades-door-boon" picking-mode="Ignore">
+                            <ui:Label name="outset-door-0-type" class="hades-door-type" text="Skirmish" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="hades-door-frame" picking-mode="Ignore">
+                            <ui:VisualElement class="hades-door-arch" picking-mode="Ignore" />
+                            <ui:VisualElement class="hades-door-opening" picking-mode="Ignore">
+                                <ui:VisualElement class="hades-door-glow" picking-mode="Ignore" />
+                                <ui:Label name="outset-door-0-name" class="hades-door-stop" text="" picking-mode="Ignore" />
+                                <ui:Label class="hades-door-enter" text="Enter" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="outset-door-1" class="hades-door" focusable="true">
+                        <ui:VisualElement class="hades-door-boon" picking-mode="Ignore">
+                            <ui:Label name="outset-door-1-type" class="hades-door-type" text="Campsite" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="hades-door-frame" picking-mode="Ignore">
+                            <ui:VisualElement class="hades-door-arch" picking-mode="Ignore" />
+                            <ui:VisualElement class="hades-door-opening" picking-mode="Ignore">
+                                <ui:VisualElement class="hades-door-glow" picking-mode="Ignore" />
+                                <ui:Label name="outset-door-1-name" class="hades-door-stop" text="" picking-mode="Ignore" />
+                                <ui:Label class="hades-door-enter" text="Enter" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Button name="outset-title" class="title-action" text="Return to Title" />
             </ui:VisualElement>

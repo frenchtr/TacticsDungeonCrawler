@@ -145,8 +145,8 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button summaryTown;
         private Label summaryTitle;
         private Label summaryBody;
-        private Button outsetDoor0;
-        private Button outsetDoor1;
+        private VisualElement outsetDoor0;
+        private VisualElement outsetDoor1;
         private Button outsetTitle;
         private Label outsetQuest;
         private Button campsiteTitle;
@@ -465,8 +465,8 @@ namespace Tactics.Runtime.Presentation.Shell
             this.summaryTown = this.Root.Q<Button>("summary-town");
             this.summaryTitle = this.Root.Q<Label>("summary-title");
             this.summaryBody = this.Root.Q<Label>("summary-body");
-            this.outsetDoor0 = this.Root.Q<Button>("outset-door-0");
-            this.outsetDoor1 = this.Root.Q<Button>("outset-door-1");
+            this.outsetDoor0 = this.Root.Q("outset-door-0");
+            this.outsetDoor1 = this.Root.Q("outset-door-1");
             this.outsetTitle = this.Root.Q<Button>("outset-title");
             this.outsetQuest = this.Root.Q<Label>("outset-quest");
             this.campsiteTitle = this.Root.Q<Button>("campsite-title");
@@ -534,8 +534,8 @@ namespace Tactics.Runtime.Presentation.Shell
             this.BindEncounterPick(this.townPrepare, this.OnTownPrepare);
             this.BindEncounterPick(this.townTitle, this.OnTownTitle);
             this.BindEncounterPick(this.summaryTown, this.OnSummaryTown);
-            this.BindEncounterPick(this.outsetDoor0, this.OnOutsetDoor0);
-            this.BindEncounterPick(this.outsetDoor1, this.OnOutsetDoor1);
+            this.BindDoor(this.outsetDoor0, this.OnOutsetDoor0Clicked);
+            this.BindDoor(this.outsetDoor1, this.OnOutsetDoor1Clicked);
             this.BindEncounterPick(this.outsetTitle, this.OnOutsetTitle);
             this.BindEncounterPick(this.campsiteTitle, this.OnCampsiteTitle);
             this.BindEncounterPick(this.hudParty, this.OnHudParty);
@@ -591,6 +591,17 @@ namespace Tactics.Runtime.Presentation.Shell
             button.style.backgroundImage = StyleKeyword.None;
             button.clicked -= handler;
             button.clicked += handler;
+        }
+
+        private void BindDoor(VisualElement door, EventCallback<ClickEvent> handler)
+        {
+            if (door == null)
+            {
+                return;
+            }
+
+            door.UnregisterCallback(handler);
+            door.RegisterCallback(handler);
         }
 
         private void RebuildEncounterPicks()
@@ -650,6 +661,16 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.NotifyUiClicked();
             this.SummaryTownRequested?.Invoke();
+        }
+
+        private void OnOutsetDoor0Clicked(ClickEvent evt)
+        {
+            this.OnOutsetDoor0();
+        }
+
+        private void OnOutsetDoor1Clicked(ClickEvent evt)
+        {
+            this.OnOutsetDoor1();
         }
 
         private void OnOutsetDoor0()
@@ -916,8 +937,8 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetCombatChromeVisible(false);
             this.SetPartyToggleVisible(false);
             ApplyQuestProgress(this.outsetQuest, quest);
-            ApplyDoor(this.outsetDoor0, doors, 0);
-            ApplyDoor(this.outsetDoor1, doors, 1);
+            ApplyDoor(this.outsetDoor0, "outset-door-0", doors, 0);
+            ApplyDoor(this.outsetDoor1, "outset-door-1", doors, 1);
         }
 
         public void HideOutset()
@@ -967,23 +988,47 @@ namespace Tactics.Runtime.Presentation.Shell
             return copy;
         }
 
-        private static void ApplyDoor(Button button, IReadOnlyList<AdventureDoor> doors, int index)
+        private static void ApplyDoor(VisualElement doorElement, string doorName, IReadOnlyList<AdventureDoor> doors, int index)
         {
-            if (button == null)
+            if (doorElement == null)
             {
                 return;
             }
 
+            Label typeLabel = doorElement.Q<Label>(doorName + "-type");
+            Label nameLabel = doorElement.Q<Label>(doorName + "-name");
             AdventureDoor door = doors != null && index >= 0 && index < doors.Count ? doors[index] : null;
+            doorElement.EnableInClassList("skirmish", false);
+            doorElement.EnableInClassList("campsite", false);
+            doorElement.EnableInClassList("unavailable", door == null);
+            doorElement.SetEnabled(door != null);
             if (door == null)
             {
-                button.text = "Door";
-                button.SetEnabled(false);
+                if (typeLabel != null)
+                {
+                    typeLabel.text = "Door";
+                }
+
+                if (nameLabel != null)
+                {
+                    nameLabel.text = "";
+                }
+
                 return;
             }
 
-            button.SetEnabled(true);
-            button.text = string.IsNullOrEmpty(door.StopName) ? door.ShownType : door.ShownType + "\n" + door.StopName;
+            bool campsite = door.Kind == AdventureStopKind.Campsite;
+            doorElement.EnableInClassList("campsite", campsite);
+            doorElement.EnableInClassList("skirmish", !campsite);
+            if (typeLabel != null)
+            {
+                typeLabel.text = door.ShownType;
+            }
+
+            if (nameLabel != null)
+            {
+                nameLabel.text = door.StopName ?? string.Empty;
+            }
         }
 
         private static void ApplyQuestProgress(Label label, Quest quest)
