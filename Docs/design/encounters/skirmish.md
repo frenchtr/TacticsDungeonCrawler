@@ -1,0 +1,11 @@
+# Skirmish
+
+A **Skirmish** is a **Combat Encounter** that is not an **Elite** or a **Boss**. Players see **Skirmish**.
+
+The current **Adventure** uses three authored **Skirmishes**. Placeholder **Skirmish** content goes away. The door pool draws from those three **Skirmishes** and one [Campsite](../adventure/campsite.md). See [Doors](../adventure/doors.md).
+
+**Victory** resolves the **Skirmish**. The Encounter [Reward](../items/rewards.md) enters the [Inventory](../items/inventory.md). Then the player may outfit, unless this was the third **Skirmish**. See [Carry-over](../combat/carry-over.md) and [Quest](../adventure/quest.md).
+
+**Defeat** means every **Party** member is **Killed**. **Defeat** ends the **Adventure**.
+
+**Health** and **Killed** state carry into later **Skirmishes**. See [Carry-over](../combat/carry-over.md).
