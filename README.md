@@ -8,7 +8,7 @@ The current player build is version `0.1.0`. Open `Assets/Scenes/SampleScene.uni
 
 ## Requirements
 
-- Unity `6000.6.7f1`
+- Unity `6000.7.0f1`
 - Git LFS
 - .NET SDK 9 for lint
 
@@ -23,7 +23,7 @@ cd TacticsDungeonCrawler
 git lfs pull
 ```
 
-Open the project in Unity `6000.6.7f1`, then open `Assets/Scenes/SampleScene.unity` and enter Play Mode.
+Open the project in Unity `6000.7.0f1`, then open `Assets/Scenes/SampleScene.unity` and enter Play Mode.
 
 ## Project layout
 
