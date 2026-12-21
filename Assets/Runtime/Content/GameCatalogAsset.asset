@@ -146,6 +146,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ff2361741a72cddaca926c03d5eec2ce, type: 2}
   encounters:
   - {fileID: 11400000, guid: cc1d1db3d77b6da03b09d90800e0c845, type: 2}
+  - {fileID: 11400000, guid: 958310b338dc73f92ab76b7b1ab42b25, type: 2}
   effects:
   - {fileID: 11400000, guid: 55a902f8e84b20f5287f8f2ac95daae4, type: 2}
   - {fileID: 11400000, guid: 3d7f74b5740655eb8b76caf4bb230421, type: 2}

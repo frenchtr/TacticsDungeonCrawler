@@ -31,13 +31,17 @@ namespace Tactics.Tests.PlayMode.Content
             Assert.AreEqual("Defend", CatalogFind.Ability(catalog, "defend").Name);
             Assert.AreEqual("buildcraft_ambush", CatalogFind.Encounter(catalog, "buildcraft_ambush").Id);
             Assert.AreEqual("Buildcraft Ambush", CatalogFind.Encounter(catalog, "buildcraft_ambush").Name);
+            Assert.AreEqual("prototype", CatalogFind.Encounter(catalog, "prototype").Id);
+            Assert.AreEqual("Prototype", CatalogFind.Encounter(catalog, "prototype").Name);
             Assert.IsTrue(CatalogFind.Item(catalog, "hunter_edge") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "iron_sword") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "orb_fireball") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
             Assert.AreEqual(4, CatalogFind.Encounter(catalog, "buildcraft_ambush").PartyMembers.Length);
-            Assert.AreEqual(1, catalog.EncounterTemplates.Count);
+            Assert.AreEqual(4, CatalogFind.Encounter(catalog, "prototype").PartyMembers.Length);
+            Assert.AreEqual(2, catalog.EncounterTemplates.Count);
+            Assert.AreEqual("buildcraft_ambush", catalog.EncounterTemplates[0].Id);
         }
 
         [Test]

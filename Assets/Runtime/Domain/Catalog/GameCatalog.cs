@@ -230,6 +230,14 @@ namespace Tactics.Runtime.Domain.Catalog
                     new[] { V(7, 7), V(8, 6), V(8, 9) },
                     new[] { S(characters, "brakka_s4", 2, 6), S(characters, "iona_s4", 2, 8), S(characters, "vex_s4", 3, 5), S(characters, "orin_s4", 3, 9) },
                     new[] { S(characters, "bruiser", 12, 7), S(characters, "skirmisher", 13, 5), S(characters, "skirmisher", 13, 9) }),
+                Encounter(
+                    "prototype",
+                    "Prototype",
+                    20,
+                    20,
+                    new[] { V(9, 9), V(10, 8), V(10, 11) },
+                    new[] { S(characters, "brakka_s4", 2, 8), S(characters, "iona_s4", 2, 10), S(characters, "vex_s4", 3, 7), S(characters, "orin_s4", 3, 11) },
+                    new[] { S(characters, "bruiser", 16, 9), S(characters, "skirmisher", 17, 7), S(characters, "skirmisher", 17, 11) }),
             };
         }
 
