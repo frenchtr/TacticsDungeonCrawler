@@ -409,6 +409,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.lastLog = "";
             this.lastTimeline = "";
             this.plateByUid.Clear();
+            this.ApplyAdventureQuestProgress();
             this.Refresh();
         }
 
@@ -1592,6 +1593,7 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.SetCombatChromeVisible(true);
+            this.ApplyAdventureQuestProgress();
             this.SetVisible(this.partyBuild, this.wantsParty);
             this.RefreshPartyToggle();
             if (this.endTurn != null)
