@@ -1,11 +1,13 @@
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Characters;
-using Tactics.Runtime.Domain.AI;
+using Tactics.Runtime.Domain.Combat.AI;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Conditions;
+using Tactics.Runtime.Domain.Grid;
+using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Tests.EditMode.Combat
 {

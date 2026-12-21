@@ -3,6 +3,8 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
 using UnityEngine;
 using UnityEngine.Serialization;
+using Tactics.Runtime.Domain.Grid;
+using Grid = Tactics.Runtime.Domain.Grid.Grid;
 
 namespace Tactics.Runtime.Presentation.Content
 {

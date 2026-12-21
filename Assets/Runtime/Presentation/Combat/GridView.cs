@@ -1,10 +1,12 @@
 using System.Collections.Generic;
-using Tactics.Runtime.Application.Combat;
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Infrastructure.Rendering;
 using UnityEngine;
+using Tactics.Runtime.Domain.Grid;
+using Grid = Tactics.Runtime.Domain.Grid.Grid;
 
 namespace Tactics.Runtime.Presentation.Combat
 {

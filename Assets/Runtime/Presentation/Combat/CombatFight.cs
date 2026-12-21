@@ -1,18 +1,20 @@
 using System.Collections;
 using System.Collections.Generic;
-using Tactics.Runtime.Application.Combat;
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
-using Tactics.Runtime.Domain.Loadouts;
+using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Presentation.Cameras;
 using Tactics.Runtime.Presentation.Hud;
 using Tactics.Runtime.Presentation.Input;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Grid = Tactics.Runtime.Domain.Combat.Grid;
+using Grid = Tactics.Runtime.Domain.Grid.Grid;
+using Tactics.Runtime.Domain.Grid;
+using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Runtime.Presentation.Combat
 {

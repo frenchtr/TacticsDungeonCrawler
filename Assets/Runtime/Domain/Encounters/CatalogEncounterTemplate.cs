@@ -1,5 +1,6 @@
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Runtime.Domain.Encounters
 {

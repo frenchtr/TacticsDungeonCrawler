@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Passives;
+using Tactics.Runtime.Domain.Party;
+using Tactics.Runtime.Domain.Party.Loadouts;
 
 namespace Tactics.Runtime.Domain.Items
 {

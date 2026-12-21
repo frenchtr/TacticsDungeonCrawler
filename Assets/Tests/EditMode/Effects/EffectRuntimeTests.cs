@@ -6,6 +6,7 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Tests.EditMode.Combat;
+using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Tests.EditMode.Effects
 {

@@ -1,4 +1,7 @@
-using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Party.Orbs;
+using Tactics.Runtime.Domain.Party;
+using Tactics.Runtime.Domain.Party.Inventory;
+using Inventory = Tactics.Runtime.Domain.Party.Inventory.Inventory;
 
 namespace Tactics.Runtime.Domain.Items
 {

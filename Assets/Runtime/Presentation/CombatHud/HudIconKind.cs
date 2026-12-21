@@ -1,4 +1,6 @@
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Party.Inventory;
+using Inventory = Tactics.Runtime.Domain.Party.Inventory.Inventory;
 
 namespace Tactics.Runtime.Presentation.Hud
 {

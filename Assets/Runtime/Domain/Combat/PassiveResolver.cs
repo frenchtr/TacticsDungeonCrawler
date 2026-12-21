@@ -3,6 +3,7 @@ using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
+using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Runtime.Domain.Combat
 {

@@ -8,6 +8,8 @@ using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Conditions;
+using Tactics.Runtime.Domain.Grid;
+using Tactics.Runtime.Domain.Party.Loadouts;
 
 namespace Tactics.Runtime.Domain.Catalog
 {

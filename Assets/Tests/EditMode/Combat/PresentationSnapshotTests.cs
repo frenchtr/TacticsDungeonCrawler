@@ -1,5 +1,5 @@
 using NUnit.Framework;
-using Tactics.Runtime.Application.Combat;
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;

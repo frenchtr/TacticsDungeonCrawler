@@ -1,14 +1,14 @@
 using System.Collections.Generic;
-using Tactics.Runtime.Application.Combat;
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
-using Tactics.Runtime.Domain.Loadouts;
+using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Application.Adventure;
 using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Presentation.Content;
@@ -17,6 +17,8 @@ using Tactics.Runtime.Presentation.Input;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using Tactics.Runtime.Domain.Grid;
+using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Runtime.Presentation.Hud
 {

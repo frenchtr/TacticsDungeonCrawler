@@ -2,7 +2,10 @@ using System;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
-using Tactics.Runtime.Domain.Loadouts;
+using Tactics.Runtime.Domain.Party.Loadouts;
+using Tactics.Runtime.Domain.Party;
+using Tactics.Runtime.Domain.Party.Inventory;
+using Inventory = Tactics.Runtime.Domain.Party.Inventory.Inventory;
 
 namespace Tactics.Runtime.Application.Adventure
 {

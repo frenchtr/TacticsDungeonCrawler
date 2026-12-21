@@ -1,8 +1,10 @@
 using NUnit.Framework;
-using Tactics.Runtime.Domain.AI;
-using Tactics.Runtime.Domain.Loadouts;
+using Tactics.Runtime.Domain.Combat.AI;
+using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Grid;
+using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Tests.EditMode.Combat
 {

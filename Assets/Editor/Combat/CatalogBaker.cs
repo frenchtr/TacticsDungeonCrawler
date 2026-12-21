@@ -21,7 +21,7 @@ namespace Tactics.Editor.Combat
     /// </summary>
     public static class CatalogBaker
     {
-        private const string ContentFolder = "Assets/Runtime/Presentation/Content";
+        private const string ContentFolder = "Assets/Runtime/Content";
         private const string CharactersFolder = ContentFolder + "/Characters";
         private const string AbilitiesFolder = ContentFolder + "/Abilities";
         private const string ItemsFolder = ContentFolder + "/Items";
@@ -30,14 +30,14 @@ namespace Tactics.Editor.Combat
         private const string PassivesFolder = ContentFolder + "/Passives";
         private const string EffectsFolder = ContentFolder + "/Effects";
         private const string CatalogPath = ContentFolder + "/GameCatalogAsset.asset";
-        private const string ArtPath = "Assets/Runtime/Presentation/CombatHud/HudArtCatalog.asset";
-        private const string CharacterPrefabPath = "Assets/Runtime/Presentation/Combat/Character.prefab";
+        private const string ArtPath = "Assets/Runtime/Content/Hud/HudArtCatalog.asset";
+        private const string CharacterPrefabPath = "Assets/Runtime/Content/Combat/Character.prefab";
         private const string ScenePath = "Assets/Scenes/SampleScene.unity";
 
         [MenuItem("Tactics/Bake Catalog Assets")]
         public static void Bake()
         {
-            EnsureFolder("Assets/Runtime/Presentation", "Content");
+            EnsureFolder("Assets/Runtime", "Content");
             EnsureFolder(ContentFolder, "Characters");
             EnsureFolder(ContentFolder, "Abilities");
             EnsureFolder(ContentFolder, "Items");

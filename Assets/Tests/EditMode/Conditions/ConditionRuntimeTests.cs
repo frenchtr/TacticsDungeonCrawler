@@ -6,7 +6,8 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Conditions;
-using Tactics.Runtime.Domain.Turns;
+using Tactics.Runtime.Domain.Combat.Turns;
+using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Tests.EditMode.Conditions
 {

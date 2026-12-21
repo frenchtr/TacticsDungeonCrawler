@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
-using Tactics.Runtime.Domain.Loadouts;
+using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
@@ -9,6 +9,8 @@ using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Passives;
 using Tactics.Runtime.Domain.Conditions;
+using Tactics.Runtime.Domain.Grid;
+using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Runtime.Domain.Characters
 {

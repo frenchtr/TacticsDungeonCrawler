@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.UIElements;
+using Tactics.Runtime.Domain.Party.Inventory;
+using Inventory = Tactics.Runtime.Domain.Party.Inventory.Inventory;
 
 namespace Tactics.Runtime.Presentation.Hud
 {

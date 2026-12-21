@@ -8,12 +8,14 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Conditions;
+using Tactics.Runtime.Domain.Grid;
+using Grid = Tactics.Runtime.Domain.Grid.Grid;
 
 namespace Tactics.Runtime.Domain.Combat
 {
     public class ActionSystem
     {
-        private readonly Grid grid;
+        private readonly Tactics.Runtime.Domain.Grid.Grid grid;
         private readonly CombatRules rules;
         private readonly IEncounterTemplate enc;
         private readonly Dictionary<int, Character> characters;
@@ -26,7 +28,7 @@ namespace Tactics.Runtime.Domain.Combat
         public Action<int> onDefeated;
         public Action<string> log;
 
-        public ActionSystem(Grid grid, CombatRules rules, IEncounterTemplate enc, Dictionary<int, Character> characters, GameCatalog catalog, CombatRandom random)
+        public ActionSystem(Tactics.Runtime.Domain.Grid.Grid grid, CombatRules rules, IEncounterTemplate enc, Dictionary<int, Character> characters, GameCatalog catalog, CombatRandom random)
         {
             this.grid = grid;
             this.rules = rules;

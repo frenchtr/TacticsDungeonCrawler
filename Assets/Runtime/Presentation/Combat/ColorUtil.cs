@@ -1,6 +1,7 @@
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using UnityEngine;
+using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Runtime.Presentation.Combat
 {

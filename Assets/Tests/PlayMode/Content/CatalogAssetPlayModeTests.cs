@@ -1,13 +1,14 @@
 using NUnit.Framework;
-using Tactics.Runtime.Domain.Loadouts;
+using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Presentation.Content;
+using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Tests.PlayMode.Content
 {
     public class CatalogAssetPlayModeTests
     {
-        private const string CatalogPath = "Assets/Runtime/Presentation/Content/GameCatalogAsset.asset";
+        private const string CatalogPath = "Assets/Runtime/Content/GameCatalogAsset.asset";
 
         [Test]
         public void GivenBakedCatalogAsset_WhenCreated_ThenSliceContentAndItemIdsArePresent()

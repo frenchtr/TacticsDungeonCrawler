@@ -11,19 +11,23 @@ namespace Tactics.Editor.Combat
 {
     public static class CreateCombatPrefabs
     {
-        private const string CombatFolder = "Assets/Runtime/Presentation/Combat";
-        private const string CameraFolder = "Assets/Runtime/Presentation/Camera";
-        private const string HudFolder = "Assets/Runtime/Presentation/CombatHud";
+        private const string PresentationCombatFolder = "Assets/Runtime/Presentation/Combat";
+        private const string ContentCombatFolder = "Assets/Runtime/Content/Combat";
+        private const string ContentCameraFolder = "Assets/Runtime/Content/Camera";
+        private const string HudFolder = "Assets/Runtime/Content/Hud";
 
         public static void Run()
         {
-            EnsureFolder(CombatFolder);
-            EnsureFolder(CameraFolder);
+            EnsureFolder("Assets/Runtime/Content");
+            EnsureFolder(PresentationCombatFolder);
+            EnsureFolder(ContentCombatFolder);
+            EnsureFolder(ContentCameraFolder);
+            EnsureFolder(HudFolder);
 
-            var tileMaterial = MakeMaterial(CombatFolder + "/Cell.mat", ColorUtil.Hex("6E6A62"));
-            var rockMaterial = MakeMaterial(CombatFolder + "/Rock.mat", ColorUtil.Hex("3F3A34"));
-            var unitLitMaterial = MakeMaterial(CombatFolder + "/CharacterLit.mat", Color.white);
-            var unitBaseMaterial = MakeMaterial(CombatFolder + "/CharacterBase.mat", ColorUtil.Hex("3A3631"));
+            var tileMaterial = MakeMaterial(PresentationCombatFolder + "/Cell.mat", ColorUtil.Hex("6E6A62"));
+            var rockMaterial = MakeMaterial(PresentationCombatFolder + "/Rock.mat", ColorUtil.Hex("3F3A34"));
+            var unitLitMaterial = MakeMaterial(PresentationCombatFolder + "/CharacterLit.mat", Color.white);
+            var unitBaseMaterial = MakeMaterial(PresentationCombatFolder + "/CharacterBase.mat", ColorUtil.Hex("3A3631"));
 
             var tile = CreateCellPrefab(tileMaterial);
             var rock = CreateRockPrefab(rockMaterial);
@@ -51,7 +55,7 @@ namespace Tactics.Editor.Combat
             go.AddComponent<MeshFilter>().sharedMesh = BuildHexMesh();
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
-            return SavePrefab(go, CombatFolder + "/Cell.prefab");
+            return SavePrefab(go, ContentCombatFolder + "/Cell.prefab");
         }
 
         private static GameObject CreateRockPrefab(Material material)
@@ -60,7 +64,7 @@ namespace Tactics.Editor.Combat
             go.name = "Rock";
             Object.DestroyImmediate(go.GetComponent<Collider>());
             go.GetComponent<Renderer>().sharedMaterial = material;
-            return SavePrefab(go, CombatFolder + "/Rock.prefab");
+            return SavePrefab(go, ContentCombatFolder + "/Rock.prefab");
         }
 
         private static GameObject CreateCharacterPrefab(Material litMaterial, Material baseMaterial)
@@ -77,7 +81,7 @@ namespace Tactics.Editor.Combat
             so.FindProperty("bodyRenderer").objectReferenceValue = body;
             so.FindProperty("headRenderer").objectReferenceValue = head;
             so.ApplyModifiedPropertiesWithoutUndo();
-            return SavePrefab(root, CombatFolder + "/Character.prefab");
+            return SavePrefab(root, ContentCombatFolder + "/Character.prefab");
         }
 
         private static GameObject CreateFloatingTextPrefab()
@@ -92,14 +96,14 @@ namespace Tactics.Editor.Combat
             var so = new SerializedObject(floating);
             so.FindProperty("textMesh").objectReferenceValue = tm;
             so.ApplyModifiedPropertiesWithoutUndo();
-            return SavePrefab(go, CombatFolder + "/FloatingText.prefab");
+            return SavePrefab(go, ContentCombatFolder + "/FloatingText.prefab");
         }
 
         private static GameObject CreateCameraRigPrefab()
         {
             var go = new GameObject("CameraRig");
             go.AddComponent<TacticsCamera>();
-            return SavePrefab(go, CameraFolder + "/CameraRig.prefab");
+            return SavePrefab(go, ContentCameraFolder + "/CameraRig.prefab");
         }
 
         private static Renderer Part(Transform parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, Material material, bool keepCollider)
@@ -258,8 +262,8 @@ namespace Tactics.Editor.Combat
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
-            AssetDatabase.CreateAsset(mesh, CombatFolder + "/CellMesh.asset");
-            return AssetDatabase.LoadAssetAtPath<Mesh>(CombatFolder + "/CellMesh.asset");
+            AssetDatabase.CreateAsset(mesh, PresentationCombatFolder + "/CellMesh.asset");
+            return AssetDatabase.LoadAssetAtPath<Mesh>(PresentationCombatFolder + "/CellMesh.asset");
         }
     }
 }

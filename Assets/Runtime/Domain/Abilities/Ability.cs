@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
-using Tactics.Runtime.Domain.Orbs;
+using Tactics.Runtime.Domain.Party.Orbs;
+using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Runtime.Domain.Abilities
 {

@@ -6,6 +6,8 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Conditions;
+using Tactics.Runtime.Domain.Grid;
+using Grid = Tactics.Runtime.Domain.Grid.Grid;
 
 namespace Tactics.Runtime.Domain.Combat
 {
@@ -18,13 +20,13 @@ namespace Tactics.Runtime.Domain.Combat
         private readonly GameCatalog catalog;
         private readonly CombatRandom random;
         private readonly PassiveResolver passives;
-        private readonly Grid grid;
+        private readonly Tactics.Runtime.Domain.Grid.Grid grid;
 
         public IEncounterTemplate Encounter => this.encounter;
         public GameCatalog Catalog => this.catalog;
         public CombatRandom Random => this.random;
         public PassiveResolver Passives => this.passives;
-        public Grid Grid => this.grid;
+        public Tactics.Runtime.Domain.Grid.Grid Grid => this.grid;
 
         public EffectResolver(IEncounterTemplate encounter, GameCatalog catalog, CombatRandom random)
             : this(encounter, catalog, random, new PassiveResolver(), null)
@@ -36,7 +38,7 @@ namespace Tactics.Runtime.Domain.Combat
         {
         }
 
-        public EffectResolver(IEncounterTemplate encounter, GameCatalog catalog, CombatRandom random, PassiveResolver passives, Grid grid)
+        public EffectResolver(IEncounterTemplate encounter, GameCatalog catalog, CombatRandom random, PassiveResolver passives, Tactics.Runtime.Domain.Grid.Grid grid)
         {
             this.encounter = encounter ?? throw new ArgumentNullException(nameof(encounter));
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -226,7 +228,7 @@ namespace Tactics.Runtime.Domain.Combat
                 return;
             }
 
-            Grid teleportBoard = context.Grid ?? this.grid;
+            Tactics.Runtime.Domain.Grid.Grid teleportBoard = context.Grid ?? this.grid;
             if (teleportBoard != null)
             {
                 teleportBoard.Teleport(context.Source.Uid, context.Destination);

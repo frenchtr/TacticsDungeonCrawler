@@ -5,8 +5,10 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Loadouts;
-using Tactics.Runtime.Domain.Turns;
+using Tactics.Runtime.Domain.Party.Loadouts;
+using Tactics.Runtime.Domain.Combat.Turns;
+using Tactics.Runtime.Domain.Party;
+using Tactics.Runtime.Domain.Party.Inventory;
 
 namespace Tactics.Tests.EditMode.Combat
 {
