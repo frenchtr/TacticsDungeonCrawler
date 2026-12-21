@@ -206,6 +206,12 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (payload.Kind == HudIconKind.Consumable)
             {
+                if (this.CanReachStash)
+                {
+                    this.SetFeedback("Consumables are used during the Adventure.", true);
+                    return;
+                }
+
                 this.SetFeedback(this.loadout.TryUseItem(payload.Item), "Used " + payload.Caption + ".");
                 this.Refresh();
                 return;
@@ -295,13 +301,13 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (payload.Kind == HudIconKind.Consumable)
             {
-                actions.Add(new HudMenuAction("Use", () => this.PerformDefault(payload)));
                 if (this.CanReachStash)
                 {
                     actions.Add(new HudMenuAction("Return to Stash", () => this.ReturnPayloadToStash(payload)));
                 }
                 else
                 {
+                    actions.Add(new HudMenuAction("Use", () => this.PerformDefault(payload)));
                     actions.Add(new HudMenuAction("Drop", () => this.DropPayload(payload)));
                 }
 
@@ -311,7 +317,7 @@ namespace Tactics.Runtime.Presentation.Party
             if (payload.Kind == HudIconKind.Equipment || payload.Kind == HudIconKind.Passive || payload.Kind == HudIconKind.AbilityOrb || payload.Kind == HudIconKind.SupportOrb)
             {
                 actions.Add(new HudMenuAction(payload.FromPool ? "Equip" : "Unequip", () => this.PerformDefault(payload)));
-                if (payload.FromPool && this.CanReachStash)
+                if (this.CanReachStash)
                 {
                     actions.Add(new HudMenuAction("Return to Stash", () => this.ReturnPayloadToStash(payload)));
                 }
@@ -349,7 +355,7 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (target.Kind == "stash")
             {
-                return this.CanReachStash && payload.FromPool && !this.IsStashPayload(payload);
+                return this.CanReachStash && !this.IsStashPayload(payload) && payload.Kind != HudIconKind.Ability;
             }
 
             if (payload.Kind == HudIconKind.Consumable)
@@ -551,23 +557,7 @@ namespace Tactics.Runtime.Presentation.Party
 
         private void ReturnToInventory(HudIconPayload payload)
         {
-            if (payload.Kind == HudIconKind.Equipment)
-            {
-                this.SetFeedback(this.loadout.TryUnequip(this.partyMember, this.SlotFromLocation(payload.Location)));
-            }
-            else if (payload.Kind == HudIconKind.Passive)
-            {
-                this.SetFeedback(this.loadout.TryUnequipPassiveOrb(this.partyMember, payload.Item));
-            }
-            else if (payload.Kind == HudIconKind.AbilityOrb)
-            {
-                this.SetFeedback(this.loadout.TryUnequipAbilityOrb(this.partyMember, payload.Item));
-            }
-            else
-            {
-                this.SetFeedback(this.loadout.TryUnlinkSupport(this.partyMember, payload.SourceItem, payload.Item));
-            }
-
+            this.SetFeedback(this.UnequipPayload(payload));
             this.Refresh();
         }
 
@@ -951,8 +941,45 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
+            if (!payload.FromPool)
+            {
+                CompatibilityResult unequipped = this.UnequipPayload(payload);
+                if (!unequipped.IsCompatible)
+                {
+                    this.SetFeedback(unequipped);
+                    this.Refresh();
+                    return;
+                }
+            }
+
             this.SetFeedback(this.game != null ? this.game.TryReturnToStash(payload.Item) : CompatibilityResult.Incompatible("The Stash is unreachable until Town."), "Returned " + payload.Caption + " to the Stash.");
             this.Refresh();
+        }
+
+        private CompatibilityResult UnequipPayload(HudIconPayload payload)
+        {
+            ICharacterTemplate sourcePartyMember = payload.PartyMember ?? this.partyMember;
+            if (payload.Kind == HudIconKind.Equipment)
+            {
+                return this.loadout.TryUnequip(sourcePartyMember, this.SlotFromLocation(payload.Location));
+            }
+
+            if (payload.Kind == HudIconKind.Passive)
+            {
+                return this.loadout.TryUnequipPassiveOrb(sourcePartyMember, payload.Item);
+            }
+
+            if (payload.Kind == HudIconKind.AbilityOrb)
+            {
+                return this.loadout.TryUnequipAbilityOrb(sourcePartyMember, payload.Item);
+            }
+
+            if (payload.Kind == HudIconKind.SupportOrb)
+            {
+                return this.loadout.TryUnlinkSupport(sourcePartyMember, payload.SourceItem, payload.Item);
+            }
+
+            return CompatibilityResult.Compatible();
         }
 
         private void ApplyStashDrop(HudIconPayload payload, HudDropTarget target)
@@ -1132,6 +1159,12 @@ namespace Tactics.Runtime.Presentation.Party
 
         private void DropPayload(HudIconPayload payload)
         {
+            if (this.CanReachStash)
+            {
+                this.ReturnPayloadToStash(payload);
+                return;
+            }
+
             this.uiClicked?.Invoke();
             if (payload.Kind == HudIconKind.Passive)
             {

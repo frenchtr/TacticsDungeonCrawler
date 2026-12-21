@@ -1701,10 +1701,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (payload != null && payload.Kind == HudIconKind.Consumable && this.wantsPrepare && this.partyLoadout != null)
             {
-                this.partyLoadout.TryUseItem(payload.Item);
-                this.partyBuildView?.Refresh();
-                this.builtPreparePartyMember = null;
-                this.RefreshPrepareActionBar();
+                return;
             }
 
             if (payload != null && payload.Kind == HudIconKind.Consumable && this.session != null && !this.wantsPrepare)
