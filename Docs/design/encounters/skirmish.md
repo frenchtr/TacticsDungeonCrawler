@@ -8,4 +8,4 @@ The current **Adventure** uses three authored **Skirmishes**. Those **Skirmishes
 
 **Defeat** means every **Party** member is **Killed**. **Defeat** ends the **Adventure**.
 
-**Health** and **Killed** state carry into later **Skirmishes**. See [Carry-over](../combat/carry-over.md).
+**Health** carries into later **Skirmishes**. A **Killed** **Character** leaves the **Party**. See [Carry-over](../combat/carry-over.md).

@@ -116,6 +116,17 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             this.supportOrbPool.Clear();
         }
 
+        public void ClearCharacter(ICharacterTemplate partyMember)
+        {
+            if (partyMember == null)
+            {
+                return;
+            }
+
+            this.EnsureCharacter(partyMember).AbilityOrbs.Clear();
+            this.grants[partyMember].Clear();
+        }
+
         public CompatibilityResult TryEquipAbilityOrb(ICharacterTemplate partyMember, IItemTemplate abilityOrb)
         {
             if (!this.IsAbilityOrb(abilityOrb))

@@ -1602,6 +1602,7 @@
 
 .title-screen,
 .town-screen,
+.recruit-screen,
 .summary-screen,
 .outset-screen,
 .campsite-screen,
@@ -1617,12 +1618,34 @@
 
 .title-screen,
 .town-screen,
+.recruit-screen,
 .summary-screen,
 .outset-screen,
 .campsite-screen {
     align-items: center;
     justify-content: center;
     background-color: #0C0A08;
+}
+
+.recruit-list {
+    width: 360px;
+    margin-bottom: 12px;
+}
+
+.recruit-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.recruit-name {
+    color: #EDE0C4;
+    -unity-text-align: middle-left;
+}
+
+.recruit-add {
+    min-width: 96px;
 }
 
 .quest-progress {
@@ -1793,6 +1816,7 @@
 
 .title-screen.visible,
 .town-screen.visible,
+.recruit-screen.visible,
 .summary-screen.visible,
 .outset-screen.visible,
 .campsite-screen.visible,

@@ -13,7 +13,7 @@ Domain language lives in [GLOSSARY.md](../../GLOSSARY.md). Hard-to-reverse engin
 - [Combat](combat/README.md): **Turns**, **Resources**, **Abilities**, and carry-over between **Skirmishes**
 - [Encounters](encounters/README.md): **Skirmish**, **Victory**, **Defeat**, and **Rewards**
 - [Adventure](adventure/README.md): **Outset**, doors, **Quest**, and **Campsite**
-- [Town](town/README.md): return, **Stash**, **Health** restore, and **Killed** **Characters** leaving the **Party**
+- [Town](town/README.md): return, **Stash**, **Health** restore, **Recruit**, and **Killed** **Characters** leaving the **Party**
 - [Grid](grid/README.md): the square **Combat** **Grid**, **Cell** module, and placeholder arenas
 
 ## Current build

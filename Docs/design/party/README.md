@@ -1,6 +1,6 @@
 # Party
 
-The **Party** is the recruited **Characters** on an **Adventure**. Every **Party** member takes part in **Combat**. A **Killed** **Character** leaves the **Party** when the **Adventure** ends.
+The **Party** is the recruited **Characters** on an **Adventure**. Every **Party** member takes part in **Combat**. A **Killed** **Character** leaves the **Party** as soon as they are **Killed**.
 
 The game is classless. **Characters** start from **Presets** and can diverge from them. See [ADR 0001](../../adr/0001-classless-presets.md).
 
@@ -12,4 +12,4 @@ The game is classless. **Characters** start from **Presets** and can diverge fro
 
 ## Later
 
-**Prepare** will later choose who joins the **Party**. **Reserve** **Characters** stay in **Town**. **Skills** are defined in [ADR 0004](../../adr/0004-ranked-skills.md), but they are not designed for play yet.
+**Town** [Recruit](../town/recruit.md) adds **Characters** to the **Party**. **Reserve** **Characters** stay later work. **Skills** are defined in [ADR 0004](../../adr/0004-ranked-skills.md), but they are not designed for play yet.

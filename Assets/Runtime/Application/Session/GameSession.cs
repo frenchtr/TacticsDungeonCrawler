@@ -69,6 +69,16 @@ namespace Tactics.Runtime.Application.Session
             this.PrepareRequested?.Invoke();
         }
 
+        public IReadOnlyList<ICharacterTemplate> ListRecruits()
+        {
+            return this.Party.ListRecruits();
+        }
+
+        public CompatibilityResult TryRecruit(ICharacterTemplate recruit)
+        {
+            return this.Party.TryRecruit(recruit);
+        }
+
         public CompatibilityResult TryTakeFromStash(IItemTemplate item)
         {
             if (!this.CanReachStash)
@@ -120,6 +130,11 @@ namespace Tactics.Runtime.Application.Session
                 throw new InvalidOperationException("A finished Adventure cannot Embark.");
             }
 
+            if (this.Party.PartyMembers.Count == 0)
+            {
+                throw new InvalidOperationException("Recruit a Character before Embark.");
+            }
+
             this.Adventure.Begin();
         }
 
@@ -153,7 +168,6 @@ namespace Tactics.Runtime.Application.Session
             if (this.Adventure.IsOver)
             {
                 this.SettleAdventureInventory();
-                this.Party.RemoveKilledMembers();
                 this.Party.RestoreFullHealth();
                 this.UnbindAdventure();
                 this.Adventure = this.CreateAdventure();

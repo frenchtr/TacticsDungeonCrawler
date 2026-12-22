@@ -19,6 +19,7 @@ namespace Tactics.Runtime.Domain.Party
     {
         public const int MaxPassiveOrbsPerCharacter = 4;
         public const int MaxActionBarItems = 4;
+        public const int MaxPartyMembers = 4;
 
         private readonly GameCatalog catalog;
         private readonly LoadoutEvaluator evaluator;
@@ -96,24 +97,84 @@ namespace Tactics.Runtime.Domain.Party
 
         /// <summary>
         /// A Killed Character leaves the Party. Remaining members stay.
+        /// Equipped Items return to the Inventory.
         /// </summary>
         public void RemoveKilledMembers()
         {
+            bool removed = false;
             for (int i = this.partyMembers.Count - 1; i >= 0; i--)
             {
                 ICharacterTemplate partyMember = this.partyMembers[i];
                 if (partyMember == null)
                 {
                     this.partyMembers.RemoveAt(i);
+                    removed = true;
                     continue;
                 }
 
                 if (this.TryGetCarriedHealth(partyMember, out int health) && health <= 0)
                 {
+                    this.UnequipCharacter(partyMember);
                     this.partyMembers.RemoveAt(i);
                     this.carriedHealth.Remove(partyMember);
+                    removed = true;
                 }
             }
+
+            if (removed)
+            {
+                this.RebuildAvailablePools();
+            }
+        }
+
+        /// <summary>
+        /// Catalog Characters who can join the Party and are not already members.
+        /// </summary>
+        public IReadOnlyList<ICharacterTemplate> ListRecruits()
+        {
+            var recruits = new List<ICharacterTemplate>();
+            IReadOnlyList<ICharacterTemplate> candidates = ResolveStartingPartyMembers(this.catalog);
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                ICharacterTemplate candidate = candidates[i];
+                if (candidate != null && !this.ContainsMember(candidate))
+                {
+                    recruits.Add(candidate);
+                }
+            }
+
+            return recruits;
+        }
+
+        /// <summary>
+        /// Adds a recruit to the Party when there is room.
+        /// </summary>
+        public CompatibilityResult TryRecruit(ICharacterTemplate recruit)
+        {
+            if (recruit == null || !this.catalog.Contains(recruit))
+            {
+                return CompatibilityResult.Incompatible("That Character cannot be recruited.");
+            }
+
+            if (!this.IsRecruitable(recruit))
+            {
+                return CompatibilityResult.Incompatible("That Character cannot be recruited.");
+            }
+
+            if (this.ContainsMember(recruit))
+            {
+                return CompatibilityResult.Incompatible(recruit.DisplayName + " is already in the Party.");
+            }
+
+            if (this.partyMembers.Count >= MaxPartyMembers)
+            {
+                return CompatibilityResult.Incompatible("The Party is full.");
+            }
+
+            this.partyMembers.Add(recruit);
+            this.EnsureCharacter(recruit);
+            this.carriedHealth.Remove(recruit);
+            return CompatibilityResult.Compatible();
         }
 
         /// <summary>
@@ -621,6 +682,59 @@ namespace Tactics.Runtime.Domain.Party
             this.Inventory.Clear();
             this.actionBarItems.Clear();
             this.RebuildAvailablePools();
+        }
+
+        private bool ContainsMember(ICharacterTemplate candidate)
+        {
+            for (int i = 0; i < this.partyMembers.Count; i++)
+            {
+                if (TemplateIdentity<ICharacterTemplate>.Same(this.partyMembers[i], candidate))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool IsRecruitable(ICharacterTemplate candidate)
+        {
+            IReadOnlyList<ICharacterTemplate> recruits = ResolveStartingPartyMembers(this.catalog);
+            for (int i = 0; i < recruits.Count; i++)
+            {
+                if (TemplateIdentity<ICharacterTemplate>.Same(recruits[i], candidate))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void UnequipCharacter(ICharacterTemplate partyMember)
+        {
+            if (partyMember == null)
+            {
+                return;
+            }
+
+            if (this.characters.TryGetValue(partyMember, out CharacterLoadout character))
+            {
+                character.Equipment.Set(EquipmentSlot.Weapon, null);
+                character.Equipment.Set(EquipmentSlot.Armor, null);
+                character.Equipment.Set(EquipmentSlot.Accessory, null);
+                character.PassiveOrbs.Clear();
+            }
+
+            if (this.passiveItems.TryGetValue(partyMember, out PassiveItemLoadout passiveLoadout))
+            {
+                while (passiveLoadout.PassiveItems.Count > 0)
+                {
+                    passiveLoadout.TryUnequip(passiveLoadout.PassiveItems[0].Template, out _);
+                }
+            }
+
+            this.orbs.ClearCharacter(partyMember);
         }
 
         private static IReadOnlyList<ICharacterTemplate> ResolveStartingPartyMembers(GameCatalog catalog)
