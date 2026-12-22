@@ -1628,7 +1628,7 @@
 }
 
 .recruit-list {
-    width: 360px;
+    width: 520px;
     margin-bottom: 12px;
 }
 
@@ -1639,8 +1639,24 @@
     margin-bottom: 8px;
 }
 
+.recruit-portrait {
+    width: 48px;
+    height: 48px;
+    margin-right: 8px;
+    background-color: #2A241C;
+}
+
+.recruit-copy {
+    flex-grow: 1;
+}
+
 .recruit-name {
     color: #EDE0C4;
+    -unity-text-align: middle-left;
+}
+
+.recruit-meta {
+    color: #B7A888;
     -unity-text-align: middle-left;
 }
 

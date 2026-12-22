@@ -27,9 +27,10 @@ namespace Tactics.Runtime.Application.Session
         {
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
-            this.Party = Party.CreateStartingParty(this.catalog);
-            this.Town = new ApplicationTown(new DomainTown());
+            this.Party = Party.CreateEmpty(this.catalog);
+            this.Town = new ApplicationTown(new DomainTown(this.catalog, this.random));
             this.FillStartingStash();
+            this.Town.BeginRecruiting(this.Party);
             this.Adventure = this.CreateAdventure();
         }
 
@@ -69,14 +70,14 @@ namespace Tactics.Runtime.Application.Session
             this.PrepareRequested?.Invoke();
         }
 
-        public IReadOnlyList<ICharacterTemplate> ListRecruits()
+        public IReadOnlyList<Tactics.Runtime.Domain.Town.RecruitOffer> ListRecruits()
         {
-            return this.Party.ListRecruits();
+            return this.Town.ListRecruits();
         }
 
         public CompatibilityResult TryRecruit(ICharacterTemplate recruit)
         {
-            return this.Party.TryRecruit(recruit);
+            return this.Town.TryRecruit(this.Party, recruit);
         }
 
         public CompatibilityResult TryTakeFromStash(IItemTemplate item)
@@ -146,6 +147,7 @@ namespace Tactics.Runtime.Application.Session
         public void CompleteCombatEncounter(bool victory)
         {
             this.Adventure.CompleteCombatEncounter(victory);
+            this.RememberKilledMembers();
         }
 
         public void ContinueAfterOutfit()
@@ -169,6 +171,7 @@ namespace Tactics.Runtime.Application.Session
             {
                 this.SettleAdventureInventory();
                 this.Party.RestoreFullHealth();
+                this.Town.AdvanceRecruitsAfterAdventure(this.Party);
                 this.UnbindAdventure();
                 this.Adventure = this.CreateAdventure();
                 this.AdventureChanged?.Invoke();
@@ -217,6 +220,15 @@ namespace Tactics.Runtime.Application.Session
         private void UnbindAdventure()
         {
             this.Adventure.SummaryReady -= this.OnSummaryReady;
+        }
+
+        private void RememberKilledMembers()
+        {
+            IReadOnlyList<ICharacterTemplate> killed = this.Party.TakeNewlyKilledMembers();
+            for (int i = 0; i < killed.Count; i++)
+            {
+                this.Town.RememberGone(killed[i]);
+            }
         }
 
         private void OnSummaryReady(Summary summary)

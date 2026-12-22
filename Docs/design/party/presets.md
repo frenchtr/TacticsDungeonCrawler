@@ -1,18 +1,29 @@
 # Presets and the starting Party
 
-## Presets
+## Roles and Presets
 
-Warrior, Cleric, Rogue, and Mage are **Presets**. A **Preset** is a starting setup: **Attributes**, **Loadout**, **Orbs**, and **Skill** starting values. A **Character** can diverge from a **Preset**.
+A **Role** is the job a **Character** fills for the **Party**: tank, damage, healer, support, or controller. A **Preset** is one way to fill a **Role**.
 
-The four **Presets** keep distinct roles and should cover a balanced **Party**. Overall combat contribution should be similar.
+The **Presets** are:
+
+- Guardian: tank, shield and block
+- Monk: tank, evade
+- Bloodreaver: tank, drain. The drain restores a little **Health** and does not make the **Character** self-sufficient
+- Cleric: healer
+- Rogue: damage, melee burst
+- Mage: damage, spells
+- Ranger: damage, ranged
+- Bard: support
+- Hexer: controller, disable
+- Warden: controller, hold space
+
+A **Preset** is a starting setup: **Attributes**, **Loadout**, **Orbs**, and **Skill** starting values. A **Character** can diverge from a **Preset**. See [Recruit pool](recruit-pool.md).
 
 ## Starting Party
 
-The **Party** is four rebuilt **Characters**, one from each **Preset**. The current named **Characters** and kits are placeholder and go away.
+Every new game draws a starting **Party** of four random **Recruits**. Each **Recruit** rolls a **Preset**, a random name, a random portrait, and that **Preset**'s starting kit.
 
-Exact **Attributes**, **Abilities**, **Orbs**, and **Equipment** are authored with the fresh content. See [Items](../items/README.md).
-
-The starting **Party** is those four **Characters**. A **Killed** **Character** leaves the **Party** as soon as they are **Killed**. There is no **Party** swap at a **Campsite**.
+Survivors stay in the **Party**. A **Killed** **Character** leaves the **Party** as soon as they are **Killed**. There is no **Party** swap at a **Campsite**.
 
 ## After an Adventure
 

@@ -1004,22 +1004,43 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
-            IReadOnlyList<ICharacterTemplate> recruits = this.partyGame.ListRecruits();
+            IReadOnlyList<Tactics.Runtime.Domain.Town.RecruitOffer> recruits = this.partyGame.ListRecruits();
             if (this.recruitCopy != null)
             {
                 this.recruitCopy.text = recruits.Count == 0
                     ? "No Characters are available to recruit."
-                    : "Add a Character to the Party.";
+                    : "Add a Character to the Party. Each offer stays for a few Adventures.";
             }
 
             for (int i = 0; i < recruits.Count; i++)
             {
-                ICharacterTemplate recruit = recruits[i];
+                Tactics.Runtime.Domain.Town.RecruitOffer offer = recruits[i];
+                ICharacterTemplate recruit = offer.Character;
                 var row = new VisualElement();
                 row.AddToClassList("recruit-row");
-                var name = new Label(recruit.DisplayName + " — " + recruit.PresetName);
+                var portrait = new VisualElement();
+                portrait.AddToClassList("recruit-portrait");
+                portrait.pickingMode = PickingMode.Ignore;
+                Texture2D portraitTexture = CharacterPortraits.Resolve(recruit, this.art);
+                if (portraitTexture != null)
+                {
+                    portrait.style.backgroundImage = new StyleBackground(portraitTexture);
+                }
+
+                var copy = new VisualElement();
+                copy.AddToClassList("recruit-copy");
+                copy.pickingMode = PickingMode.Ignore;
+                var name = new Label(recruit.DisplayName + " — " + recruit.PresetName + ", " + recruit.Roles);
                 name.AddToClassList("recruit-name");
                 name.pickingMode = PickingMode.Ignore;
+                string stay = offer.AdventuresRemaining == 1
+                    ? "Leaves after 1 Adventure"
+                    : "Leaves after " + offer.AdventuresRemaining + " Adventures";
+                var meta = new Label(stay);
+                meta.AddToClassList("recruit-meta");
+                meta.pickingMode = PickingMode.Ignore;
+                copy.Add(name);
+                copy.Add(meta);
                 var add = new Button(() =>
                 {
                     this.NotifyUiClicked();
@@ -1028,7 +1049,8 @@ namespace Tactics.Runtime.Presentation.Shell
                 add.text = "Recruit";
                 add.AddToClassList("title-action");
                 add.AddToClassList("recruit-add");
-                row.Add(name);
+                row.Add(portrait);
+                row.Add(copy);
                 row.Add(add);
                 this.recruitList.Add(row);
             }
@@ -2012,9 +2034,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 }
 
                 CharacterSnapshot snapshot = this.session.Snapshot(uid);
-                ICharacterTemplate template = snapshot != null && this.encounterCatalog != null
-                    ? CatalogFind.Character(this.encounterCatalog, snapshot.TemplateId)
-                    : null;
+                ICharacterTemplate template = this.FindPortraitTemplate(snapshot);
                 var tex = this.PortraitTexture(template);
                 if (tex != null)
                 {
@@ -2274,14 +2294,43 @@ namespace Tactics.Runtime.Presentation.Shell
             return this.art != null && passiveOrb != null ? this.art.PassiveIcon(passiveOrb.Id) : null;
         }
 
-        private Texture2D PortraitTexture(ICharacterTemplate character)
+        private ICharacterTemplate FindPortraitTemplate(CharacterSnapshot snapshot)
         {
-            if (character is ICharacterPresentation presentation && presentation.Portrait != null)
+            if (snapshot == null)
             {
-                return presentation.Portrait;
+                return null;
             }
 
-            return this.art != null && character != null ? this.art.Portrait(character.Id) : null;
+            if (this.encounterCatalog != null)
+            {
+                ICharacterTemplate catalogTemplate = CatalogFind.Character(this.encounterCatalog, snapshot.TemplateId);
+                if (catalogTemplate != null)
+                {
+                    return catalogTemplate;
+                }
+            }
+
+            if (this.session == null || this.session.Party == null)
+            {
+                return null;
+            }
+
+            IReadOnlyList<ICharacterTemplate> partyMembers = this.session.Party.PartyMembers;
+            for (int i = 0; i < partyMembers.Count; i++)
+            {
+                ICharacterTemplate partyMember = partyMembers[i];
+                if (partyMember != null && partyMember.Id == snapshot.TemplateId)
+                {
+                    return partyMember;
+                }
+            }
+
+            return null;
+        }
+
+        private Texture2D PortraitTexture(ICharacterTemplate character)
+        {
+            return CharacterPortraits.Resolve(character, this.art);
         }
     }
 }

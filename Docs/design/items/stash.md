@@ -2,7 +2,7 @@
 
 The **Stash** is all **Items** kept in **Town** rather than taken on an **Adventure**. The **Stash** is not lost on **Defeat**.
 
-A new game starts with a small authored **Stash** that can outfit the four **Characters**. See [Presets and the starting Party](../party/presets.md).
+A new game starts with a small authored **Stash**. Generated **Characters** arrive with their **Preset** starting kit. See [Presets and the starting Party](../party/presets.md).
 
 During [Prepare](prepare.md), the player chooses which **Stash** **Items** enter the [Inventory](inventory.md). **Items** left behind stay in the **Stash**.
 
