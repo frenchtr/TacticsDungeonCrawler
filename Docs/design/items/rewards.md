@@ -6,6 +6,6 @@ A **Skirmish** **Victory** grants an Encounter **Reward** into the [Inventory](i
 
 The Adventure **Reward** is granted only when the [Quest](../adventure/quest.md) is completed.
 
-After a successful **Adventure**, **Reward** **Items** return to the [Stash](stash.md) with the rest of the **Inventory**.
+After a successful **Adventure**, **Reward** **Items** return to the [Stash](stash.md) with the rest of the **Inventory** and **Party Loadouts**.
 
 **Defeat** grants no **Reward**.
