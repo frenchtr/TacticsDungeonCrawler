@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Serrated Blade
   slot: weapon
   description: +1 Power. Melee hits apply Bleed. Attack range 1.
-  icon: {fileID: 21300000, guid: d180fad2a3f2ff64988207d3fc585b47, type: 3}
+  icon: {fileID: 21300000, guid: 33c38c013a626144795b4f9f32318e58, type: 3}
   power: 1
   toughness: 0
   speed: 0

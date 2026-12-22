@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Emberwood Staff
   slot: weapon
   description: +2 Power. Attack range 2.
-  icon: {fileID: 21300000, guid: aaaf4452dacfc704795acdc0c6f90e4c, type: 3}
+  icon: {fileID: 21300000, guid: fc3436e7c16eec04383fc50d3df38608, type: 3}
   power: 2
   toughness: 0
   speed: 0

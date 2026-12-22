@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: War Hammer
   slot: weapon
   description: +2 Power, +1 damage. Attack range 1.
-  icon: {fileID: 21300000, guid: 7a1bba80465a3ad409805a62cf61f763, type: 3}
+  icon: {fileID: 21300000, guid: 9c62096e4d41c0043986b851341e3696, type: 3}
   power: 2
   toughness: 0
   speed: 0

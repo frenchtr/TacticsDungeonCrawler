@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Pendant of Mercy
   slot: accessory
   description: +1 Power. Heals also grant a 4-point Shield.
-  icon: {fileID: 21300000, guid: b3b976254640dad4abff028d5cca4e92, type: 3}
+  icon: {fileID: 21300000, guid: 45cb7528b6419864391d5cadb9da7c39, type: 3}
   power: 1
   toughness: 0
   speed: 0

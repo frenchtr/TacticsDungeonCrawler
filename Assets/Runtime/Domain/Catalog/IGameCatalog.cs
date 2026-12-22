@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Conditions;
+using Tactics.Runtime.Domain.Town;
 
 namespace Tactics.Runtime.Domain.Catalog
 {
@@ -20,6 +22,9 @@ namespace Tactics.Runtime.Domain.Catalog
         IReadOnlyList<IEncounterTemplate> EncounterTemplates { get; }
         IReadOnlyList<IEffectTemplate> EffectTemplates { get; }
         IReadOnlyList<IAbilityModifierTemplate> ModifierTemplates { get; }
+        IReadOnlyList<ICampsiteTemplate> CampsiteTemplates { get; }
+        IReadOnlyList<StartingStashItem> StartingStash { get; }
+        AdventureStopPool StopPool { get; }
         IAbilityTemplate AttackAbility { get; }
         IAbilityTemplate DefendAbility { get; }
 

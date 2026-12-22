@@ -37,6 +37,28 @@ namespace Tactics.Runtime.Domain.Town
             this.Rebuild();
         }
 
+        public bool Remove(IItemTemplate item)
+        {
+            int current = this.Count(item);
+            if (current <= 0)
+            {
+                return false;
+            }
+
+            int next = current - 1;
+            if (next <= 0)
+            {
+                this.itemCounts.Remove(item);
+            }
+            else
+            {
+                this.itemCounts[item] = next;
+            }
+
+            this.Rebuild();
+            return true;
+        }
+
         public void Clear()
         {
             this.itemCounts.Clear();

@@ -19,21 +19,21 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var party = PartyModel.CreateSandbox(catalog);
+            var party = StartingPartyFixture.CreateOutfitted(catalog);
             var loadout = party;
 
             // When
-            var encounter = CatalogFind.Encounter(catalog, "buildcraft_ambush");
+            var encounter = CatalogFind.Encounter(catalog, "ridge_watch");
 
             // Then
-            Assert.AreEqual("buildcraft_ambush", encounter.Id);
-            AssertStartingKit(catalog, party, "brakka_s4", "iron_sword", "chain_vest", "orb_heavy_strike", "orb_challenge");
-            AssertStartingKit(catalog, party, "iona_s4", "blessed_mace", "silk_robe", "orb_healing_light", "orb_ward");
-            AssertStartingKit(catalog, party, "vex_s4", "viper_fang", "leather_coat", "orb_shadowstep", "orb_hamstring");
-            AssertStartingKit(catalog, party, "orin_s4", "emberwood_staff", "silk_robe", "orb_fireball", "orb_frost_nova");
+            Assert.AreEqual("ridge_watch", encounter.Id);
+            AssertStartingKit(catalog, party, "rowan", "war_hammer", "chain_vest", "orb_shield_wall", "orb_challenge");
+            AssertStartingKit(catalog, party, "sera", "blessed_mace", "silk_robe", "orb_healing_light", "orb_ward");
+            AssertStartingKit(catalog, party, "nyx", "viper_fang", "leather_coat", "orb_shadowstep", "orb_hamstring");
+            AssertStartingKit(catalog, party, "alden", "emberwood_staff", "silk_robe", "orb_fireball", "orb_frost_nova");
 
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
-            foreach (var heroId in new[] { "brakka_s4", "iona_s4", "vex_s4", "orin_s4" })
+            var world = new CombatTestWorld("ridge_watch", catalog, party);
+            foreach (var heroId in new[] { "rowan", "sera", "nyx", "alden" })
             {
                 var partyMember = world.PartyMember(heroId);
                 Assert.AreEqual("attack", partyMember.Abilities[0].TemplateId);
@@ -46,11 +46,11 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var party = PartyModel.CreateSandbox(catalog);
+            var party = StartingPartyFixture.CreateOutfitted(catalog);
             var loadout = party;
 
             // When
-            foreach (var heroId in new[] { "brakka_s4", "iona_s4", "vex_s4", "orin_s4" })
+            foreach (var heroId in new[] { "rowan", "sera", "nyx", "alden" })
             {
                 ICharacterTemplate partyMember = CatalogFind.Character(catalog, heroId);
                 var character = loadout.CharacterOrbs(partyMember);
@@ -91,8 +91,8 @@ namespace Tactics.Tests.EditMode.Party
         public void GivenSlice3Combat_WhenPartyMemberDefends_ThenGuardArmorIsApplied()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var warrior = world.PartyMember("rowan");
             world.Ready(warrior);
             int armorBefore = warrior.ArmorValue();
             int defend = world.AbilityIndex(warrior, "defend");
@@ -111,12 +111,13 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var party = PartyModel.CreateSandbox(catalog);
+            var party = StartingPartyFixture.CreateOutfitted(catalog);
             var loadout = party;
-            var assigned = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_ice_block"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "orb_ice_block"));
+            var assigned = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "orb_ice_block"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
-            var mage = world.PartyMember("orin_s4");
+            var world = new CombatTestWorld("ridge_watch", catalog, party);
+            var mage = world.PartyMember("alden");
             world.Ready(mage);
             int iceBlock = world.AbilityIndex(mage, "ice_block");
 
@@ -134,18 +135,19 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var party = PartyModel.CreateSandbox(catalog);
+            var party = StartingPartyFixture.CreateOutfitted(catalog);
             var loadout = party;
-            var assigned = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "vex_s4"), CatalogFind.Item(catalog, "orb_hide"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "orb_hide"));
+            var assigned = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "nyx"), CatalogFind.Item(catalog, "orb_hide"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, party);
-            var rogue = world.PartyMember("vex_s4");
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch", catalog, party);
+            var rogue = world.PartyMember("nyx");
+            var warrior = world.PartyMember("rowan");
             var skirmisher = world.Enemy("skirmisher");
             world.Place(rogue, new CellCoord(4, 4));
             world.Place(warrior, new CellCoord(5, 4));
-            world.Place(world.PartyMember("iona_s4"), new CellCoord(2, 6));
-            world.Place(world.PartyMember("orin_s4"), new CellCoord(2, 2));
+            world.Place(world.PartyMember("sera"), new CellCoord(2, 6));
+            world.Place(world.PartyMember("alden"), new CellCoord(2, 2));
             world.Place(skirmisher, new CellCoord(4, 5));
             world.Place(world.Enemy("bruiser"), new CellCoord(7, 6));
             world.Place(world.Enemies("skirmisher")[1], new CellCoord(7, 2));

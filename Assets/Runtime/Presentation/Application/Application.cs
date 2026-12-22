@@ -4,6 +4,7 @@ using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Presentation.Combat;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Shell;
 using PresentationTown = Tactics.Runtime.Presentation.Town.Town;
@@ -65,6 +66,12 @@ namespace Tactics.Runtime.Presentation
             this.hud.PauseTitleRequested += this.OnReturnToTitle;
             this.hud.SummaryTownRequested += this.OnSummaryReturnToTown;
             this.hud.CollectRewardsRequested += this.OnSummaryReturnToTown;
+            this.hud.RewardsInspectRequested += this.OnRewardsInspect;
+            this.hud.RewardsContinueRequested += this.OnOutfitContinue;
+            this.hud.DoorChosen += this.OnDoorChosen;
+            this.hud.OutsetTitleRequested += this.OnReturnToTitle;
+            this.hud.CampsiteContinueRequested += this.OnCampsiteContinue;
+            this.hud.CampsiteTitleRequested += this.OnReturnToTitle;
         }
 
         private void UnbindHud()
@@ -85,6 +92,12 @@ namespace Tactics.Runtime.Presentation
             this.hud.PauseTitleRequested -= this.OnReturnToTitle;
             this.hud.SummaryTownRequested -= this.OnSummaryReturnToTown;
             this.hud.CollectRewardsRequested -= this.OnSummaryReturnToTown;
+            this.hud.RewardsInspectRequested -= this.OnRewardsInspect;
+            this.hud.RewardsContinueRequested -= this.OnOutfitContinue;
+            this.hud.DoorChosen -= this.OnDoorChosen;
+            this.hud.OutsetTitleRequested -= this.OnReturnToTitle;
+            this.hud.CampsiteContinueRequested -= this.OnCampsiteContinue;
+            this.hud.CampsiteTitleRequested -= this.OnReturnToTitle;
         }
 
         private void OnGameStarted(GameSession startedGame)
@@ -130,6 +143,9 @@ namespace Tactics.Runtime.Presentation
             }
 
             this.boundAdventure = this.game.Adventure;
+            this.boundAdventure.OutsetRequested += this.ShowOutset;
+            this.boundAdventure.CampsiteRequested += this.ShowCampsite;
+            this.boundAdventure.OutfitRequested += this.ShowOutfit;
             this.boundAdventure.CombatEncounterRequested += this.StartCombatEncounter;
         }
 
@@ -140,6 +156,9 @@ namespace Tactics.Runtime.Presentation
                 return;
             }
 
+            this.boundAdventure.OutsetRequested -= this.ShowOutset;
+            this.boundAdventure.CampsiteRequested -= this.ShowCampsite;
+            this.boundAdventure.OutfitRequested -= this.ShowOutfit;
             this.boundAdventure.CombatEncounterRequested -= this.StartCombatEncounter;
             this.boundAdventure = null;
         }
@@ -167,12 +186,71 @@ namespace Tactics.Runtime.Presentation
         private void ShowPrepare()
         {
             this.hud.HideAllShellScreens();
-            this.hud.ShowPrepare(this.catalog, this.game.Party, false);
+            this.hud.ShowPrepare(this.catalog, this.game.Party, this.game, true);
+        }
+
+        private void ShowOutset()
+        {
+            this.combatEncounter.TearDownFight();
+            this.hud.HideAllShellScreens();
+            this.hud.ShowOutset(this.game.Adventure.Doors, this.game.Adventure.Quest);
+        }
+
+        private void ShowOutfit()
+        {
+            this.combatEncounter.TearDownFight();
+            this.hud.HideAllShellScreens();
+            this.hud.ShowAdventureQuest(this.game.Adventure.Quest);
+            this.hud.ShowOutfitReward(
+                this.game.Adventure.LastEncounterReward,
+                this.catalog,
+                this.game,
+                this.game.Party);
+        }
+
+        private void ShowCampsite()
+        {
+            this.combatEncounter.TearDownFight();
+            this.hud.HideAllShellScreens();
+            string campsiteName = this.game.Adventure.CurrentCampsite != null && this.game.Adventure.CurrentCampsite.Campsite != null
+                ? this.game.Adventure.CurrentCampsite.Campsite.Name
+                : "Campsite";
+            this.hud.ShowCampsite(campsiteName, this.game.Adventure.Quest, this.BuildCampsiteRestBody());
+        }
+
+        private string BuildCampsiteRestBody()
+        {
+            var body = "Rest restored full Health to Characters who are not Killed. Killed Characters stay Killed.";
+            PartyModel party = this.game.Party;
+            for (int i = 0; i < party.PartyMembers.Count; i++)
+            {
+                var partyMember = party.PartyMembers[i];
+                if (partyMember == null)
+                {
+                    continue;
+                }
+
+                var build = party.Evaluate(partyMember);
+                int health = party.TryGetCarriedHealth(partyMember, out int carriedHealth)
+                    ? carriedHealth
+                    : build.MaxHealth;
+                if (health <= 0)
+                {
+                    body += "\n" + build.DisplayName + " stays Killed.";
+                }
+                else
+                {
+                    body += "\n" + build.DisplayName + " is at full Health.";
+                }
+            }
+
+            return body;
         }
 
         private void StartCombatEncounter(CombatSession combat)
         {
             this.hud.HideAllShellScreens();
+            this.hud.ShowAdventureQuest(this.game.Adventure.Quest);
             this.combatEncounter.Begin(this.catalog, this.game.Party, combat);
         }
 
@@ -205,7 +283,33 @@ namespace Tactics.Runtime.Presentation
 
         private void OnEmbark()
         {
+            if (this.game != null && this.game.Adventure != null && this.game.Adventure.IsAwaitingOutfit)
+            {
+                this.game.ContinueAfterOutfit();
+                return;
+            }
+
             this.game.Embark();
+        }
+
+        private void OnRewardsInspect()
+        {
+            this.hud.ShowOutfitLoadout();
+        }
+
+        private void OnOutfitContinue()
+        {
+            this.game.ContinueAfterOutfit();
+        }
+
+        private void OnCampsiteContinue()
+        {
+            this.game.ContinueAfterRest();
+        }
+
+        private void OnDoorChosen(int doorIndex)
+        {
+            this.game.ChooseDoor(doorIndex);
         }
 
         private void OnCombatEnded(bool victory)

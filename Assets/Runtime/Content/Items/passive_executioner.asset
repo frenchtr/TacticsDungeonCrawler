@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Executioner
   slot: passive
   description: Deals 40% more damage to enemies below 40% health.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: ebe265a1a0af3b74383b5db92b64939c, type: 3}
   power: 0
   toughness: 0
   speed: 0

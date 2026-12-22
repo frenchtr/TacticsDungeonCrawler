@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 620c09e75f6238ebd8bfec8d1087de71, type: 3}
+  m_Name: poison_blade
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.AbilityTemplate
+  id: poison_blade
+  displayName: Poison Blade
+  iconId: knife
+  description: Cut an adjacent foe and leave a bleeding wound.
+  icon: {fileID: 21300000, guid: bf95627bb701f3a418b9b25238fae338, type: 3}
+  actionPoints: 2
+  range: 1
+  areaRadius: 0
+  cooldown: 0
+  target: 0
+  affects: 0
+  areaShape: 0
+  isTelegraphed: 0
+  tags:
+  - attack
+  - melee
+  - poison_blade
+  projectiles: 1
+  casts: 1
+  durationBonus: 0
+  damageMultiplier: 1
+  effects:
+  - {fileID: 11400000, guid: 4e58d058e5bbdf43f896d27ded5e96a3, type: 2}
+  - {fileID: 11400000, guid: 71ac0717cc45232138e96614ffbe6654, type: 2}

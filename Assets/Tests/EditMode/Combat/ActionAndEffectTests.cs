@@ -11,8 +11,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenWarriorWithoutEnoughAp_WhenCheckingStrike_ThenActionIsRejected()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var warrior = world.PartyMember("rowan");
             var bruiser = world.Enemy("bruiser");
             world.Place(warrior, new CellCoord(4, 4));
             world.Place(bruiser, new CellCoord(5, 4));
@@ -31,8 +31,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenAdjacentEnemy_WhenWarriorStrikes_ThenDamageResolvesAndApIsSpent()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var warrior = world.PartyMember("rowan");
             var bruiser = world.Enemy("bruiser");
             world.Place(warrior, new CellCoord(4, 4));
             world.Place(bruiser, new CellCoord(5, 4));
@@ -53,9 +53,9 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenWoundedAlly_WhenClericHeals_ThenHealthIsRestored()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var cleric = world.PartyMember("iona_s4");
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var cleric = world.PartyMember("sera");
+            var warrior = world.PartyMember("rowan");
             world.Place(cleric, new CellCoord(4, 4));
             world.Place(warrior, new CellCoord(5, 4));
             world.Ready(cleric);
@@ -74,8 +74,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenWarrior_WhenGuarding_ThenArmorIncreasesUntilTheConditionExpires()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var warrior = world.PartyMember("rowan");
             world.Ready(warrior);
             int armorBefore = warrior.ArmorValue();
             int guard = world.AbilityIndex(warrior, "defend");
@@ -93,8 +93,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenAdjacentEnemy_WhenRogueHamstrings_ThenTheEnemyIsRooted()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var rogue = world.PartyMember("vex_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var rogue = world.PartyMember("nyx");
             var skirmisher = world.Enemy("skirmisher");
             world.Place(rogue, new CellCoord(4, 4));
             world.Place(skirmisher, new CellCoord(5, 4));
@@ -113,8 +113,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenClusteredEnemies_WhenMageBursts_ThenEachEnemyInTheAreaTakesDamage()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var mage = world.PartyMember("orin_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var mage = world.PartyMember("alden");
             var first = world.Enemies("skirmisher")[0];
             var second = world.Enemies("skirmisher")[1];
             world.Place(mage, new CellCoord(2, 4));
@@ -138,8 +138,8 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenEmptyCellInRange_WhenRogueShadowsteps_ThenTheRogueOccupiesThatCell()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var rogue = world.PartyMember("vex_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var rogue = world.PartyMember("nyx");
             world.Place(rogue, new CellCoord(2, 4));
             world.Ready(rogue);
             var destination = new CellCoord(4, 4);

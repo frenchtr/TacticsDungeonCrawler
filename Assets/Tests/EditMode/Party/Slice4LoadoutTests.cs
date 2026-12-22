@@ -23,15 +23,15 @@ namespace Tactics.Tests.EditMode.Party
             var catalog = new GameCatalog();
 
             // When
-            var encounter = CatalogFind.Encounter(catalog, "buildcraft_ambush");
+            var encounter = CatalogFind.Encounter(catalog, "ridge_watch");
 
             // Then
-            Assert.AreEqual("buildcraft_ambush", encounter.Id);
+            Assert.AreEqual("ridge_watch", encounter.Id);
             Assert.AreEqual(4, encounter.PartyMembers.Length);
             Assert.GreaterOrEqual(catalog.ItemTemplates.Count, 12);
             Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "passive_renewal") != null);
-            Assert.AreEqual(6, CatalogFind.Character(catalog, "brakka_s4").Power);
+            Assert.AreEqual(6, CatalogFind.Character(catalog, "rowan").Power);
             Assert.AreEqual(StatKind.Power, CatalogFind.Ability(catalog, "s3_healing_light").Effects[0].Stat);
         }
 
@@ -40,17 +40,17 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
 
             // When
-            var build = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
+            var build = loadout.Evaluate(CatalogFind.Character(catalog, "rowan"));
 
             // Then
             Assert.AreEqual(6, build.BasePower);
             Assert.Greater(build.Power, build.BasePower);
             Assert.Greater(build.MaxHealth, 12 + build.BaseToughness * 4);
             Assert.IsTrue(build.Contributions.Exists(c => c.Source == "Vitality" && c.Stat == "Max Health"));
-            Assert.IsTrue(build.Contributions.Exists(c => c.Source == "Iron Sword" && c.Stat == "Power"));
+            Assert.IsTrue(build.Contributions.Exists(c => c.Source == "War Hammer" && c.Stat == "Power"));
         }
 
         [Test]
@@ -58,17 +58,17 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
 
             // When
-            Item vitality = loadout.PassiveItems(CatalogFind.Character(catalog, "brakka_s4"))[0];
-            var build = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
+            Item vitality = loadout.PassiveItems(CatalogFind.Character(catalog, "rowan"))[0];
+            var build = loadout.Evaluate(CatalogFind.Character(catalog, "rowan"));
 
             // Then
             Assert.AreEqual(ItemKind.PassiveOrb, vitality.Kind);
             Assert.AreEqual("passive_vitality", vitality.GrantedCondition.Id);
             Assert.IsTrue(build.PassiveOrbs.Contains(vitality.Template));
-            Assert.AreEqual(ItemKind.AbilityOrb, loadout.AbilityItems(CatalogFind.Character(catalog, "brakka_s4"))[0].Kind);
+            Assert.AreEqual(ItemKind.AbilityOrb, loadout.AbilityItems(CatalogFind.Character(catalog, "rowan"))[0].Kind);
         }
 
         [Test]
@@ -76,16 +76,16 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
-            string original = loadout.EquippedItem(CatalogFind.Character(catalog, "vex_s4"), EquipmentSlot.Weapon)?.Id;
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            string original = loadout.EquippedItem(CatalogFind.Character(catalog, "nyx"), EquipmentSlot.Weapon)?.Id;
 
             // When
-            var result = loadout.TryTransferEquipment(CatalogFind.Character(catalog, "vex_s4"), CatalogFind.Character(catalog, "brakka_s4"), EquipmentSlot.Weapon);
+            var result = loadout.TryTransferEquipment(CatalogFind.Character(catalog, "nyx"), CatalogFind.Character(catalog, "rowan"), EquipmentSlot.Weapon);
 
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
-            Assert.AreEqual(original, loadout.EquippedItem(CatalogFind.Character(catalog, "brakka_s4"), EquipmentSlot.Weapon)?.Id);
-            Assert.IsTrue(loadout.EquippedItem(CatalogFind.Character(catalog, "vex_s4"), EquipmentSlot.Weapon) == null);
+            Assert.AreEqual(original, loadout.EquippedItem(CatalogFind.Character(catalog, "rowan"), EquipmentSlot.Weapon)?.Id);
+            Assert.IsTrue(loadout.EquippedItem(CatalogFind.Character(catalog, "nyx"), EquipmentSlot.Weapon) == null);
         }
 
         [Test]
@@ -93,13 +93,14 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            loadout.TryAddItem(CatalogFind.Item(catalog, "passive_ironhide"));
 
             // When
-            var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "iona_s4"), CatalogFind.Item(catalog, "passive_ironhide"));
+            var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "sera"), CatalogFind.Item(catalog, "passive_ironhide"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
             var result = assigned;
-            var build = loadout.Evaluate(CatalogFind.Character(catalog, "iona_s4"));
+            var build = loadout.Evaluate(CatalogFind.Character(catalog, "sera"));
 
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
@@ -126,14 +127,15 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
-            loadout.TryUnequip(CatalogFind.Character(catalog, "brakka_s4"), EquipmentSlot.Weapon);
-            loadout.TryEquip(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "executioner_axe"));
-            var expected = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            loadout.TryAddItem(CatalogFind.Item(catalog, "executioner_axe"));
+            loadout.TryUnequip(CatalogFind.Character(catalog, "rowan"), EquipmentSlot.Weapon);
+            loadout.TryEquip(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "executioner_axe"));
+            var expected = loadout.Evaluate(CatalogFind.Character(catalog, "rowan"));
 
             // When
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout);
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch", catalog, loadout);
+            var warrior = world.PartyMember("rowan");
 
             // Then
             Assert.AreEqual(expected.Power, warrior.Power);
@@ -147,11 +149,12 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
-            var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "iona_s4"), CatalogFind.Item(catalog, "passive_retaliation"));
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            loadout.TryAddItem(CatalogFind.Item(catalog, "passive_retaliation"));
+            var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "sera"), CatalogFind.Item(catalog, "passive_retaliation"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout);
-            var cleric = world.PartyMember("iona_s4");
+            var world = new CombatTestWorld("ridge_watch", catalog, loadout);
+            var cleric = world.PartyMember("sera");
             var attackers = world.Enemies("skirmisher");
             var skirmisher = attackers[0];
             world.Place(cleric, new CellCoord(0, 0));
@@ -175,11 +178,12 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
-            var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "passive_opportunist"));
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            loadout.TryAddItem(CatalogFind.Item(catalog, "passive_opportunist"));
+            var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "passive_opportunist"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout);
-            var mage = world.PartyMember("orin_s4");
+            var world = new CombatTestWorld("ridge_watch", catalog, loadout);
+            var mage = world.PartyMember("alden");
             var bruiser = world.Enemy("bruiser");
             world.Place(mage, new CellCoord(0, 0));
             world.Place(bruiser, new CellCoord(2, 0));
@@ -200,13 +204,13 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
-            loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "iona_s4"), CatalogFind.Item(catalog, "passive_renewal"));
-            loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_bulwark"));
-            var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_renewal"));
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "sera"), CatalogFind.Item(catalog, "passive_renewal"));
+            loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "passive_bulwark"));
+            var assigned = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "passive_renewal"));
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
-            var world = new CombatTestWorld("buildcraft_ambush", catalog, loadout);
-            var warrior = world.PartyMember("brakka_s4");
+            var world = new CombatTestWorld("ridge_watch", catalog, loadout);
+            var warrior = world.PartyMember("rowan");
             warrior.SetHealth(warrior.MaxHealth - 10);
             int before = warrior.Health;
 
@@ -225,10 +229,10 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyOrbLoadout.CreateSandbox(catalog);
+            var loadout = StartingPartyFixture.CreateOrbLoadout(catalog);
 
             // When
-            var fireball = loadout.Compose(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_fireball"));
+            var fireball = loadout.Compose(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "orb_fireball"));
 
             // Then
             Assert.AreEqual(2, fireball.Runtime.AreaRadius);
@@ -239,10 +243,10 @@ namespace Tactics.Tests.EditMode.Party
         public void GivenAnyCombatant_WhenTheEncounterStarts_ThenAttackAndDefendAreInnate()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
+            var world = new CombatTestWorld("ridge_watch");
 
             // When
-            var warrior = world.PartyMember("brakka_s4");
+            var warrior = world.PartyMember("rowan");
             var grunt = world.Enemies("bruiser")[0];
 
             // Then
@@ -250,7 +254,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.AreEqual("defend", warrior.Abilities[1].TemplateId);
             Assert.AreEqual("attack", grunt.Abilities[0].TemplateId);
             Assert.AreEqual("defend", grunt.Abilities[1].TemplateId);
-            Assert.Greater(world.AbilityIndex(warrior, "s3_heavy_strike"), 1);
+            Assert.Greater(world.AbilityIndex(warrior, "s3_shield_wall"), 1);
         }
 
         [Test]
@@ -258,19 +262,19 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
 
             // When
-            var warrior = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
-            var cleric = loadout.Evaluate(CatalogFind.Character(catalog, "iona_s4"));
-            var rogue = loadout.Evaluate(CatalogFind.Character(catalog, "vex_s4"));
-            var mage = loadout.Evaluate(CatalogFind.Character(catalog, "orin_s4"));
+            var warrior = loadout.Evaluate(CatalogFind.Character(catalog, "rowan"));
+            var cleric = loadout.Evaluate(CatalogFind.Character(catalog, "sera"));
+            var rogue = loadout.Evaluate(CatalogFind.Character(catalog, "nyx"));
+            var mage = loadout.Evaluate(CatalogFind.Character(catalog, "alden"));
 
             // Then
-            Assert.AreEqual("iron_sword", loadout.EquippedItem(CatalogFind.Character(catalog, "brakka_s4"), EquipmentSlot.Weapon)?.Id);
-            Assert.AreEqual("blessed_mace", loadout.EquippedItem(CatalogFind.Character(catalog, "iona_s4"), EquipmentSlot.Weapon)?.Id);
-            Assert.AreEqual("viper_fang", loadout.EquippedItem(CatalogFind.Character(catalog, "vex_s4"), EquipmentSlot.Weapon)?.Id);
-            Assert.AreEqual("emberwood_staff", loadout.EquippedItem(CatalogFind.Character(catalog, "orin_s4"), EquipmentSlot.Weapon)?.Id);
+            Assert.AreEqual("war_hammer", loadout.EquippedItem(CatalogFind.Character(catalog, "rowan"), EquipmentSlot.Weapon)?.Id);
+            Assert.AreEqual("blessed_mace", loadout.EquippedItem(CatalogFind.Character(catalog, "sera"), EquipmentSlot.Weapon)?.Id);
+            Assert.AreEqual("viper_fang", loadout.EquippedItem(CatalogFind.Character(catalog, "nyx"), EquipmentSlot.Weapon)?.Id);
+            Assert.AreEqual("emberwood_staff", loadout.EquippedItem(CatalogFind.Character(catalog, "alden"), EquipmentSlot.Weapon)?.Id);
             Assert.AreEqual(1, warrior.AttackRange);
             Assert.AreEqual(1, cleric.AttackRange);
             Assert.AreEqual(1, rogue.AttackRange);
@@ -288,7 +292,7 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
             int before = loadout.PassiveCount(CatalogFind.Item(catalog, "passive_renewal"));
 
             // When
@@ -325,7 +329,7 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
             int before = loadout.EquipmentCount(CatalogFind.Item(catalog, "oak_bow"));
 
             // When
@@ -341,12 +345,12 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
             int before = loadout.EquipmentCount(CatalogFind.Item(catalog, "health_potion"));
 
             // When
             var used = loadout.TryUseItem(CatalogFind.Item(catalog, "health_potion"));
-            var equipped = loadout.TryEquip(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "health_potion"));
+            var equipped = loadout.TryEquip(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "health_potion"));
 
             // Then
             Assert.IsTrue(used.IsCompatible, used.Reason);
@@ -359,15 +363,15 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
-            var build = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            var build = loadout.Evaluate(CatalogFind.Character(catalog, "rowan"));
 
             // When
             string inspection = LoadoutInspector.DescribeStat(build, "Power");
 
             // Then
             StringAssert.Contains("Power", inspection);
-            StringAssert.Contains("Iron Sword", inspection);
+            StringAssert.Contains("War Hammer", inspection);
         }
 
         [Test]
@@ -375,15 +379,15 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
-            var worn = loadout.EquippedItem(CatalogFind.Character(catalog, "brakka_s4"), EquipmentSlot.Weapon);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            var worn = loadout.EquippedItem(CatalogFind.Character(catalog, "rowan"), EquipmentSlot.Weapon);
 
             // When
             string occupied = LoadoutInspector.DescribeItem(CatalogFind.Item(catalog, "oak_bow"), worn);
             string empty = LoadoutInspector.DescribeItem(CatalogFind.Item(catalog, "oak_bow"), null);
 
             // Then
-            StringAssert.Contains("Compared with Iron Sword", occupied);
+            StringAssert.Contains("Compared with War Hammer", occupied);
             StringAssert.Contains("Oak Bow", occupied);
             Assert.AreEqual(1, occupied.Split(new[] { "Oak Bow" }, System.StringSplitOptions.None).Length - 1);
             Assert.IsFalse(empty.Contains("Compared with"));
@@ -411,16 +415,16 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
-            var build = loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4"));
-            var heavyStrike = build.Abilities.Find(ability => ability.Runtime.TemplateId == "s3_heavy_strike");
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            var build = loadout.Evaluate(CatalogFind.Character(catalog, "rowan"));
+            var shieldWall = build.Abilities.Find(ability => ability.Runtime.TemplateId == "s3_shield_wall");
 
             // When
-            string tooltip = LoadoutInspector.DescribeAbility(heavyStrike);
+            string tooltip = LoadoutInspector.DescribeAbility(shieldWall);
 
             // Then
-            Assert.IsNotNull(heavyStrike);
-            StringAssert.Contains("Heavy Strike", tooltip);
+            Assert.IsNotNull(shieldWall);
+            StringAssert.Contains("Shield Wall", tooltip);
             StringAssert.Contains("AP", tooltip);
             StringAssert.Contains("Range", tooltip);
             StringAssert.Contains("Supports:", tooltip);
@@ -432,14 +436,19 @@ namespace Tactics.Tests.EditMode.Party
             // Given
             var catalog = new GameCatalog();
             var loadout = new PartyModel(catalog);
-            loadout.EnsureCharacter(CatalogFind.Character(catalog, "brakka_s4"));
+            loadout.EnsureCharacter(CatalogFind.Character(catalog, "rowan"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "orb_heavy_strike"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "orb_challenge"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "orb_shield_wall"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "orb_hamstring"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "orb_shadowstep"));
 
             // When
-            var first = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "orb_heavy_strike"));
-            var second = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "orb_challenge"));
-            var third = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "orb_shield_wall"));
-            var fourth = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "orb_hamstring"));
-            var fifth = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "orb_shadowstep"));
+            var first = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "orb_heavy_strike"));
+            var second = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "orb_challenge"));
+            var third = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "orb_shield_wall"));
+            var fourth = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "orb_hamstring"));
+            var fifth = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "orb_shadowstep"));
 
             // Then
             Assert.IsTrue(first.IsCompatible);
@@ -447,7 +456,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(third.IsCompatible);
             Assert.IsTrue(fourth.IsCompatible);
             Assert.IsFalse(fifth.IsCompatible);
-            Assert.AreEqual(4, loadout.CharacterOrbs(CatalogFind.Character(catalog, "brakka_s4")).AbilityOrbs.Count);
+            Assert.AreEqual(4, loadout.CharacterOrbs(CatalogFind.Character(catalog, "rowan")).AbilityOrbs.Count);
             Assert.AreEqual(4, CatalogFind.Item(catalog, "orb_heavy_strike").MaxLinkedSupportOrbs);
         }
 
@@ -457,15 +466,21 @@ namespace Tactics.Tests.EditMode.Party
             // Given
             var catalog = new GameCatalog();
             var loadout = new PartyModel(catalog);
-            loadout.EnsureCharacter(CatalogFind.Character(catalog, "orin_s4"));
-            loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_fireball"));
+            loadout.EnsureCharacter(CatalogFind.Character(catalog, "alden"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "orb_fireball"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "support_increased_area"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "support_burning"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "support_multicast"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "support_increased_damage"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "support_reduced_cost"));
+            loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "orb_fireball"));
 
             // When
-            var first = loadout.TryLinkSupport(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_area"));
-            var second = loadout.TryLinkSupport(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_burning"));
-            var third = loadout.TryLinkSupport(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_multicast"));
-            var fourth = loadout.TryLinkSupport(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_damage"));
-            var fifth = loadout.TryLinkSupport(CatalogFind.Character(catalog, "orin_s4"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_reduced_cost"));
+            var first = loadout.TryLinkSupport(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_area"));
+            var second = loadout.TryLinkSupport(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_burning"));
+            var third = loadout.TryLinkSupport(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_multicast"));
+            var fourth = loadout.TryLinkSupport(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_damage"));
+            var fifth = loadout.TryLinkSupport(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_reduced_cost"));
 
             // Then
             Assert.IsTrue(first.IsCompatible, first.Reason);
@@ -473,7 +488,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(third.IsCompatible, third.Reason);
             Assert.IsTrue(fourth.IsCompatible, fourth.Reason);
             Assert.IsFalse(fifth.IsCompatible);
-            Assert.AreEqual(4, loadout.CharacterOrbs(CatalogFind.Character(catalog, "orin_s4")).FindAbility(CatalogFind.Item(catalog, "orb_fireball")).SupportOrbs.Count);
+            Assert.AreEqual(4, loadout.CharacterOrbs(CatalogFind.Character(catalog, "alden")).FindAbility(CatalogFind.Item(catalog, "orb_fireball")).SupportOrbs.Count);
         }
 
         [Test]
@@ -481,16 +496,19 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
-            loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_vitality"));
-            loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_bulwark"));
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            loadout.TryAddItem(CatalogFind.Item(catalog, "passive_momentum"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "passive_executioner"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "passive_ironhide"));
+            loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "passive_vitality"));
+            loadout.TryUnequipPassiveOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "passive_bulwark"));
 
             // When
-            var first = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_vitality"));
-            var second = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_bulwark"));
-            var third = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_momentum"));
-            var fourth = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_executioner"));
-            var fifth = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "brakka_s4"), CatalogFind.Item(catalog, "passive_ironhide"));
+            var first = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "passive_vitality"));
+            var second = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "passive_bulwark"));
+            var third = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "passive_momentum"));
+            var fourth = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "passive_executioner"));
+            var fifth = loadout.TryEquipPassiveOrb(CatalogFind.Character(catalog, "rowan"), CatalogFind.Item(catalog, "passive_ironhide"));
 
             // Then
             Assert.IsTrue(first.IsCompatible, first.Reason);
@@ -498,7 +516,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(third.IsCompatible, third.Reason);
             Assert.IsTrue(fourth.IsCompatible, fourth.Reason);
             Assert.IsFalse(fifth.IsCompatible);
-            Assert.AreEqual(4, loadout.Evaluate(CatalogFind.Character(catalog, "brakka_s4")).PassiveOrbs.Count);
+            Assert.AreEqual(4, loadout.Evaluate(CatalogFind.Character(catalog, "rowan")).PassiveOrbs.Count);
         }
 
         [Test]
@@ -506,7 +524,7 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
 
             // When
             var result = loadout.TryPlaceActionBarItem(CatalogFind.Item(catalog, "health_potion"));
@@ -522,7 +540,7 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyModel.CreateSandbox(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
             loadout.TryPlaceActionBarItem(CatalogFind.Item(catalog, "health_potion"));
 
             // When
@@ -538,8 +556,8 @@ namespace Tactics.Tests.EditMode.Party
         public void GivenStaffEquipped_WhenAttackIsResolved_ThenWeaponRangeIsUsed()
         {
             // Given
-            var world = new CombatTestWorld("buildcraft_ambush");
-            var mage = world.PartyMember("orin_s4");
+            var world = new CombatTestWorld("ridge_watch");
+            var mage = world.PartyMember("alden");
 
             // When
             int attack = world.AbilityIndex(mage, "attack");

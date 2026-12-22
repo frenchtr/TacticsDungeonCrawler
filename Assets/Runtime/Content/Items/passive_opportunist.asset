@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Opportunist Orb
   slot: passive
   description: Deals 35% more damage to stunned, rooted, or taunted enemies.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 14fcc9f988f435b4ea7e9e77e7e1ffca, type: 3}
   power: 0
   toughness: 0
   speed: 0

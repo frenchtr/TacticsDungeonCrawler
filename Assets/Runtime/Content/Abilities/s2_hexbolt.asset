@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Hex Bolt
   iconId: skull
   description: A ranged curse bolt. Rocks block line of sight.
-  icon: {fileID: 21300000, guid: 2b20d68c673637348beacef952ef2b03, type: 3}
+  icon: {fileID: 21300000, guid: cf910d54d7ba61947902b187ce488b88, type: 3}
   actionPoints: 2
   range: 5
   areaRadius: 0
@@ -28,6 +28,7 @@ MonoBehaviour:
   tags:
   - ability
   - ranged
+  - s2_hexbolt
   projectiles: 1
   casts: 1
   durationBonus: 0

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: caster
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.CharacterTemplate
   id: caster
-  displayName: Caster
+  displayName: Goblin Hexer
   presetName: Goblin Caster
   roles: caster
   ai: caster
@@ -23,7 +23,7 @@ MonoBehaviour:
     b: 0.7607843
     a: 1
   bodyScale: 0.85
-  portrait: {fileID: 0}
+  portrait: {fileID: 2800000, guid: a07d3aa08b1c2f94ead121005b925636, type: 3}
   prefab: {fileID: 985535980651592532, guid: 99d92340a4fac48fa8934e752e3ebde1, type: 3}
   baseHealth: 16
   power: 5

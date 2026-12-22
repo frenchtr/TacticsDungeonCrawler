@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Iron Ring
   slot: accessory
   description: +1 Toughness.
-  icon: {fileID: 21300000, guid: 1cc0776585a6ffa4a9c2663c1cd994a9, type: 3}
+  icon: {fileID: 21300000, guid: dc98db267a2802645aad3aea072c9b9e, type: 3}
   power: 0
   toughness: 1
   speed: 0

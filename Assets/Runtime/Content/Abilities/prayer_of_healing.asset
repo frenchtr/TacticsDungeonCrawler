@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Prayer of Healing
   iconId: heart
   description: Restore health to allies in a small area.
-  icon: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
+  icon: {fileID: 21300000, guid: e03b183950a83474cb9c6026598d51a9, type: 3}
   actionPoints: 3
   range: 3
   areaRadius: 1
@@ -29,6 +29,7 @@ MonoBehaviour:
   - heal
   - ability
   - aoe
+  - prayer_of_healing
   projectiles: 1
   casts: 1
   durationBonus: 0

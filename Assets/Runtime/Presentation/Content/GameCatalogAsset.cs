@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Conditions;
+using Tactics.Runtime.Domain.Town;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -27,6 +29,10 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private ConditionTemplate[] conditions;
         [SerializeField] private EncounterTemplate[] encounters;
         [SerializeField] private EffectTemplate[] effects;
+        [SerializeField] private CampsiteTemplate[] campsites;
+        [SerializeField] private StartingStashItemData[] startingStash;
+        [SerializeField] private string[] stopPoolSkirmishIds;
+        [SerializeField] private string[] stopPoolCampsiteIds;
 
         public GameCatalog Create()
         {
@@ -41,7 +47,12 @@ namespace Tactics.Runtime.Presentation.Content
                 CopyItems(),
                 CopyConditions(),
                 CopyEncounters(),
-                CopyEffects());
+                CopyEffects(),
+                null,
+                CopyCampsites(),
+                CopyStartingStash(),
+                CopyIds(this.stopPoolSkirmishIds),
+                CopyIds(this.stopPoolCampsiteIds));
         }
 
         public void SetData(
@@ -52,12 +63,41 @@ namespace Tactics.Runtime.Presentation.Content
             EncounterTemplate[] encounterTemplates,
             EffectTemplate[] effectTemplates)
         {
+            this.SetData(
+                characterTemplates,
+                abilityTemplates,
+                itemTemplates,
+                conditionTemplates,
+                encounterTemplates,
+                effectTemplates,
+                this.campsites,
+                this.startingStash,
+                this.stopPoolSkirmishIds,
+                this.stopPoolCampsiteIds);
+        }
+
+        public void SetData(
+            CharacterTemplate[] characterTemplates,
+            AbilityTemplate[] abilityTemplates,
+            ItemTemplate[] itemTemplates,
+            ConditionTemplate[] conditionTemplates,
+            EncounterTemplate[] encounterTemplates,
+            EffectTemplate[] effectTemplates,
+            CampsiteTemplate[] campsiteTemplates,
+            StartingStashItemData[] startingStashItems,
+            string[] poolSkirmishIds,
+            string[] poolCampsiteIds)
+        {
             this.characters = characterTemplates ?? Array.Empty<CharacterTemplate>();
             this.abilities = abilityTemplates ?? Array.Empty<AbilityTemplate>();
             this.items = itemTemplates ?? Array.Empty<ItemTemplate>();
             this.conditions = conditionTemplates ?? Array.Empty<ConditionTemplate>();
             this.encounters = encounterTemplates ?? Array.Empty<EncounterTemplate>();
             this.effects = effectTemplates ?? Array.Empty<EffectTemplate>();
+            this.campsites = campsiteTemplates ?? Array.Empty<CampsiteTemplate>();
+            this.startingStash = startingStashItems ?? Array.Empty<StartingStashItemData>();
+            this.stopPoolSkirmishIds = poolSkirmishIds ?? Array.Empty<string>();
+            this.stopPoolCampsiteIds = poolCampsiteIds ?? Array.Empty<string>();
         }
 
         private IReadOnlyList<ICharacterTemplate> CopyCharacters()
@@ -88,6 +128,50 @@ namespace Tactics.Runtime.Presentation.Content
         private IReadOnlyList<IEffectTemplate> CopyEffects()
         {
             return Copy(this.effects);
+        }
+
+        private IReadOnlyList<ICampsiteTemplate> CopyCampsites()
+        {
+            return Copy(this.campsites);
+        }
+
+        private IReadOnlyList<StartingStashItem> CopyStartingStash()
+        {
+            var list = new List<StartingStashItem>();
+            if (this.startingStash == null)
+            {
+                return list;
+            }
+
+            for (int i = 0; i < this.startingStash.Length; i++)
+            {
+                StartingStashItemData entry = this.startingStash[i];
+                if (entry != null && entry.Item != null)
+                {
+                    list.Add(new StartingStashItem(entry.Item, entry.Count));
+                }
+            }
+
+            return list;
+        }
+
+        private static IReadOnlyList<string> CopyIds(string[] source)
+        {
+            var list = new List<string>();
+            if (source == null)
+            {
+                return list;
+            }
+
+            for (int i = 0; i < source.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(source[i]))
+                {
+                    list.Add(source[i]);
+                }
+            }
+
+            return list;
         }
 
         private static IReadOnlyList<TTemplate> Copy<TTemplate>(TTemplate[] source)
