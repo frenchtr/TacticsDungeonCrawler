@@ -12,8 +12,8 @@ The **Party** is four rebuilt **Characters**, one from each **Preset**. The curr
 
 Exact **Attributes**, **Abilities**, **Orbs**, and **Equipment** are authored with the fresh content. See [Items](../items/README.md).
 
-The same four **Characters** go on every **Adventure** for now. There is no **Party** swap at a **Campsite**.
+The starting **Party** is those four **Characters**. A **Killed** **Character** leaves the **Party**. There is no **Party** swap at a **Campsite**.
 
 ## After an Adventure
 
-**Town** restores every **Party** member to full **Health**, including **Killed** **Characters**. See [Town](../town/README.md).
+A **Killed** **Character** leaves the **Party**. **Town** restores remaining **Party** members to full **Health**. See [Town](../town/README.md).

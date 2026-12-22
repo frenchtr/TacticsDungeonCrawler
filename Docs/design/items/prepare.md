@@ -8,6 +8,6 @@ The **Prepare** screen shows the [Stash](stash.md), the [Inventory](inventory.md
 - **Items** left in the **Stash** stay in **Town**.
 - **Embark** is allowed with any chosen **Inventory**, including an empty one.
 
-**Prepare** does not yet choose who joins the **Party**. The same four **Characters** go on every **Adventure**. See [Party](../party/README.md).
+**Prepare** does not yet choose who joins the **Party**. The starting **Party** is four **Characters**. A **Killed** **Character** leaves the **Party** and does not appear on the next **Prepare**. See [Party](../party/README.md).
 
 After **Embark**, the **Adventure** begins at the [Outset](../adventure/outset.md).

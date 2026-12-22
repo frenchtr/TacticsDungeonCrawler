@@ -11,4 +11,4 @@ After a **Skirmish** **Victory** that does not complete the [Quest](../adventure
 
 A [Campsite](../adventure/campsite.md) can restore **Health** for **Characters** who are not **Killed**.
 
-After the **Adventure** ends, [Town](../town/README.md) restores every **Party** member to full **Health**, including **Killed** **Characters**. Carry-over lasts for one **Adventure** only.
+After the **Adventure** ends, a **Killed** **Character** leaves the **Party**. [Town](../town/README.md) restores remaining **Party** members to full **Health**. Carry-over lasts for one **Adventure** only.

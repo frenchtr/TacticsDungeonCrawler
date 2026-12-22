@@ -1,6 +1,6 @@
 # Party
 
-The **Party** is the recruited **Characters** on an **Adventure**. Every **Party** member takes part in **Combat**.
+The **Party** is the recruited **Characters** on an **Adventure**. Every **Party** member takes part in **Combat**. A **Killed** **Character** leaves the **Party** when the **Adventure** ends.
 
 The game is classless. **Characters** start from **Presets** and can diverge from them. See [ADR 0001](../../adr/0001-classless-presets.md).
 

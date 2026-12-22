@@ -29,6 +29,7 @@ namespace Tactics.Runtime.Domain.Party
         private readonly List<IItemTemplate> passiveOrbPool = new List<IItemTemplate>();
         private readonly List<IItemTemplate> actionBarItems = new List<IItemTemplate>();
         private readonly Dictionary<ICharacterTemplate, int> carriedHealth = new Dictionary<ICharacterTemplate, int>(TemplateIdentity<ICharacterTemplate>.Instance);
+        private readonly List<ICharacterTemplate> partyMembers;
 
         public Tactics.Runtime.Domain.Party.Inventory.Inventory Inventory { get; }
         public IReadOnlyList<IItemTemplate> EquipmentPool => this.equipmentPool;
@@ -36,7 +37,7 @@ namespace Tactics.Runtime.Domain.Party
         public IReadOnlyList<IItemTemplate> AbilityOrbPool => this.orbs.AbilityOrbPool;
         public IReadOnlyList<IItemTemplate> SupportOrbPool => this.orbs.SupportOrbPool;
         public IReadOnlyList<IItemTemplate> ActionBarItems => this.actionBarItems;
-        public IReadOnlyList<ICharacterTemplate> PartyMembers { get; }
+        public IReadOnlyList<ICharacterTemplate> PartyMembers => this.partyMembers;
 
         public Party(GameCatalog catalog)
             : this(catalog, ResolveStartingPartyMembers(catalog))
@@ -49,7 +50,7 @@ namespace Tactics.Runtime.Domain.Party
             this.evaluator = new LoadoutEvaluator(this.catalog);
             this.Inventory = new Tactics.Runtime.Domain.Party.Inventory.Inventory();
             this.orbs = new PartyOrbLoadout(this.catalog);
-            this.PartyMembers = partyMembers ?? Array.Empty<ICharacterTemplate>();
+            this.partyMembers = new List<ICharacterTemplate>(partyMembers ?? Array.Empty<ICharacterTemplate>());
         }
 
         /// <summary>
@@ -94,7 +95,29 @@ namespace Tactics.Runtime.Domain.Party
         }
 
         /// <summary>
-        /// Town restores every Party member to full Health, including Killed Characters.
+        /// A Killed Character leaves the Party. Remaining members stay.
+        /// </summary>
+        public void RemoveKilledMembers()
+        {
+            for (int i = this.partyMembers.Count - 1; i >= 0; i--)
+            {
+                ICharacterTemplate partyMember = this.partyMembers[i];
+                if (partyMember == null)
+                {
+                    this.partyMembers.RemoveAt(i);
+                    continue;
+                }
+
+                if (this.TryGetCarriedHealth(partyMember, out int health) && health <= 0)
+                {
+                    this.partyMembers.RemoveAt(i);
+                    this.carriedHealth.Remove(partyMember);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Town restores every remaining Party member to full Health.
         /// </summary>
         public void RestoreFullHealth()
         {

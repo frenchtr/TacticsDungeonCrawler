@@ -1678,9 +1678,14 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             ICharacterTemplate partyMember = this.partyBuildView != null ? this.partyBuildView.SelectedPartyMember : null;
-            if (partyMember == null && this.partyLoadout.PartyMembers.Count > 0)
+            if (!this.IsListedPreparePartyMember(partyMember) && this.partyLoadout.PartyMembers.Count > 0)
             {
                 partyMember = this.partyLoadout.PartyMembers[0];
+            }
+
+            if (partyMember == null)
+            {
+                return;
             }
 
             var build = this.partyLoadout.Evaluate(partyMember);
@@ -1756,6 +1761,24 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.abilities.Add(tile);
                 this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", true, partyMember));
             }
+        }
+
+        private bool IsListedPreparePartyMember(ICharacterTemplate candidate)
+        {
+            if (candidate == null || this.partyLoadout == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < this.partyLoadout.PartyMembers.Count; i++)
+            {
+                if (TemplateIdentity<ICharacterTemplate>.Same(this.partyLoadout.PartyMembers[i], candidate))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         internal Vector2 ScreenToHud(Vector2 screenBottomLeft)

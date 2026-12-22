@@ -88,11 +88,7 @@ namespace Tactics.Runtime.Presentation.Party
             this.catalog = gameCatalog;
             this.loadout = partyLoadout;
             this.game = gameSession;
-            if (this.partyMember == null && this.loadout != null && this.loadout.PartyMembers.Count > 0)
-            {
-                this.partyMember = this.loadout.PartyMembers[0];
-            }
-
+            this.EnsureSelectedPartyMember();
             this.SetFeedback("");
             this.Refresh();
         }
@@ -105,7 +101,17 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             this.host?.BeginSurface(this);
+            this.EnsureSelectedPartyMember();
             this.RebuildPartyMembers();
+            if (this.partyMember == null)
+            {
+                this.RebuildStash();
+                this.RebuildInventory();
+                this.RegisterDropTargets();
+                this.LoadoutChanged?.Invoke();
+                return;
+            }
+
             var build = this.loadout.Evaluate(this.partyMember);
             if (this.heroName != null)
             {
@@ -579,6 +585,41 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             return this.loadout.TryLinkSupport(this.partyMember, abilityOrb, supportOrb);
+        }
+
+        private void EnsureSelectedPartyMember()
+        {
+            if (this.loadout == null)
+            {
+                return;
+            }
+
+            if (this.IsListedPartyMember(this.partyMember))
+            {
+                return;
+            }
+
+            this.partyMember = this.loadout.PartyMembers.Count > 0
+                ? this.loadout.PartyMembers[0]
+                : null;
+        }
+
+        private bool IsListedPartyMember(ICharacterTemplate candidate)
+        {
+            if (candidate == null || this.loadout == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < this.loadout.PartyMembers.Count; i++)
+            {
+                if (TemplateIdentity<ICharacterTemplate>.Same(this.loadout.PartyMembers[i], candidate))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void RebuildPartyMembers()
