@@ -281,6 +281,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 92c64bf172ca42ae8b0ebddf2aa1e878, type: 2}
   - {fileID: 11400000, guid: 7523624b5bc84720a28e0b0be63ac8bf, type: 2}
   - {fileID: 11400000, guid: 9c9b04bb96094c288b7d229060aa5198, type: 2}
+  - {fileID: 11400000, guid: 958310b338dc73f92ab76b7b1ab42b25, type: 2}
   effects:
   - {fileID: 11400000, guid: 55a902f8e84b20f5287f8f2ac95daae4, type: 2}
   - {fileID: 11400000, guid: 3d7f74b5740655eb8b76caf4bb230421, type: 2}

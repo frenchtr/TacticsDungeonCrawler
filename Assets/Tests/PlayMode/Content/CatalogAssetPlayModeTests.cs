@@ -33,13 +33,17 @@ namespace Tactics.Tests.PlayMode.Content
             Assert.AreEqual("Ridge Watch", CatalogFind.Encounter(catalog, "ridge_watch").Name);
             Assert.IsTrue(CatalogFind.Encounter(catalog, "stone_ford") != null);
             Assert.IsTrue(CatalogFind.Encounter(catalog, "caster_hollow") != null);
+            Assert.AreEqual("prototype", CatalogFind.Encounter(catalog, "prototype").Id);
+            Assert.AreEqual("Prototype", CatalogFind.Encounter(catalog, "prototype").Name);
             Assert.IsTrue(CatalogFind.Item(catalog, "hunter_edge") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "iron_sword") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "orb_fireball") != null);
             Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
             Assert.AreEqual(4, CatalogFind.Encounter(catalog, "ridge_watch").PartyMembers.Length);
-            Assert.IsTrue(CatalogFind.Encounter(catalog, "ridge_watch") != null);
+            Assert.AreEqual(4, CatalogFind.Encounter(catalog, "prototype").PartyMembers.Length);
+            Assert.AreEqual(4, catalog.EncounterTemplates.Count);
+            Assert.AreEqual("ridge_watch", catalog.EncounterTemplates[0].Id);
         }
 
         [Test]

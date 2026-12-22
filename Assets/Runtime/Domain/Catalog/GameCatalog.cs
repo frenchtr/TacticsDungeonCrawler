@@ -269,6 +269,14 @@ namespace Tactics.Runtime.Domain.Catalog
                     new[] { V(6, 5), V(6, 10), V(9, 7) },
                     StartingPartySpawns(characters),
                     new[] { S(characters, "bruiser", 12, 7), S(characters, "caster", 14, 5), S(characters, "skirmisher", 13, 10) }),
+                Encounter(
+                    "prototype",
+                    "Prototype",
+                    20,
+                    20,
+                    new[] { V(9, 9), V(10, 8), V(10, 11) },
+                    StartingPartySpawns(characters),
+                    new[] { S(characters, "bruiser", 16, 9), S(characters, "skirmisher", 17, 7), S(characters, "skirmisher", 17, 11) }),
             };
         }
 

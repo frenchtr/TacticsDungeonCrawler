@@ -32,7 +32,7 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenCatalogEncounters_WhenPickerIdsAreListed_ThenOnlyThePlayableEncounterIsIncluded()
+        public void GivenCatalogEncounters_WhenPickerIdsAreListed_ThenPlayableEncountersAreIncluded()
         {
             // Given
             var catalog = new GameCatalog();
@@ -47,9 +47,10 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             CollectionAssert.AreEqual(
-                new[] { "ridge_watch", "stone_ford", "caster_hollow" },
+                new[] { "ridge_watch", "stone_ford", "caster_hollow", "prototype" },
                 ids);
             Assert.AreEqual("ridge_watch: Ridge Watch", EncounterPickerCatalog.ButtonLabel(CatalogFind.Encounter(catalog, "ridge_watch")));
+            Assert.AreEqual("prototype: Prototype", EncounterPickerCatalog.ButtonLabel(CatalogFind.Encounter(catalog, "prototype")));
         }
     }
 }
