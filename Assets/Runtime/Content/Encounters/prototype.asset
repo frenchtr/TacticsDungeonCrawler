@@ -25,18 +25,18 @@ MonoBehaviour:
   - x: 10
     z: 11
   partyMembers:
-  - character: {fileID: 11400000, guid: 22e96d500e33dd2228c82fa32767e85b, type: 2}
+  - character: {fileID: 11400000, guid: 84f61a4385214a639bbb1b36894d3ec7, type: 2}
+    x: 2
+    z: 6
+  - character: {fileID: 11400000, guid: 2376ef51a5224233be76d385c590d705, type: 2}
     x: 2
     z: 8
-  - character: {fileID: 11400000, guid: 16b26887a7193be66a3a0d00fe129eb5, type: 2}
-    x: 2
-    z: 10
-  - character: {fileID: 11400000, guid: 9319aeeb1285b53d5a1ddc96b77f1705, type: 2}
+  - character: {fileID: 11400000, guid: bbe0b117582f4905854ab5e78813aeb7, type: 2}
     x: 3
-    z: 7
-  - character: {fileID: 11400000, guid: e712f1299644b1ff18ec152a16acd2e1, type: 2}
+    z: 5
+  - character: {fileID: 11400000, guid: 26233644223941cdb8037fe198f4fb92, type: 2}
     x: 3
-    z: 11
+    z: 9
   enemies:
   - character: {fileID: 11400000, guid: 79e0c3df4fe3edf6589ba85aecb27742, type: 2}
     x: 16
@@ -59,6 +59,24 @@ MonoBehaviour:
   - scout_cloak
   - luck_charm
   - silk_robe
+  - knight_lance
+  - hunting_spear
+  - ritual_dagger
+  - crystal_wand
+  - iron_flail
+  - pilgrim_mace
+  - throwing_hatchet
+  - oak_staff
+  - scale_mail
+  - padded_jack
+  - hooded_cloak
+  - plate_harness
+  - pilgrim_vestments
+  - warden_torc
+  - assassin_signet
+  - sage_circlet
+  - traveler_boots
+  - holy_symbol
   victoryPassiveIds:
   - passive_executioner
   - passive_opportunist
@@ -67,12 +85,21 @@ MonoBehaviour:
   - passive_ironhide
   - passive_focus
   - passive_precision
+  - passive_bloodlust
+  - passive_regeneration
+  - passive_thick_hide
+  - passive_deadeye
+  - passive_guardian
+  - passive_second_wind
   defeatEquipmentIds:
   - leather_coat
   - scout_cloak
   - iron_ring
   - luck_charm
+  - padded_jack
+  - traveler_boots
   defeatPassiveIds:
   - passive_renewal
   - passive_vitality
   - passive_ironhide
+  - passive_second_wind

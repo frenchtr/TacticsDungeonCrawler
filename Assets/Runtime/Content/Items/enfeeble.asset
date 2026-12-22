@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Enfeeble
   slot: support
   description: Hits apply Weakened
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: a83a424210b233247b6babd28fd30d10, type: 3}
   power: 0
   toughness: 0
   speed: 0

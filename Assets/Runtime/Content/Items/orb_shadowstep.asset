@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Shadowstep Orb
   slot: ability
   description: Grants Shadowstep, a teleport to reposition.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 6e72f10b3315c8d4fb71d6483c7ad58b, type: 3}
   power: 0
   toughness: 0
   speed: 0

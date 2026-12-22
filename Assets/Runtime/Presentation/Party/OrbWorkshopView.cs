@@ -1327,7 +1327,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return System.Array.Empty<ICharacterTemplate>();
             }
 
-            return PartyModel.CreateSandbox(this.catalog).PartyMembers;
+            return PartyModel.CreateStartingParty(this.catalog).PartyMembers;
         }
     }
 }

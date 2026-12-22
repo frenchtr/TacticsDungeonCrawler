@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
@@ -9,6 +10,7 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party.Loadouts;
+using Tactics.Runtime.Domain.Town;
 
 namespace Tactics.Runtime.Domain.Catalog
 {
@@ -21,11 +23,14 @@ namespace Tactics.Runtime.Domain.Catalog
         public IReadOnlyList<IEncounterTemplate> EncounterTemplates { get; }
         public IReadOnlyList<IEffectTemplate> EffectTemplates { get; }
         public IReadOnlyList<IAbilityModifierTemplate> ModifierTemplates { get; }
+        public IReadOnlyList<ICampsiteTemplate> CampsiteTemplates { get; }
+        public IReadOnlyList<StartingStashItem> StartingStash { get; }
+        public AdventureStopPool StopPool { get; }
         public IAbilityTemplate AttackAbility { get; }
         public IAbilityTemplate DefendAbility { get; }
 
         public GameCatalog()
-            : this(BuildSliceTemplates())
+            : this(BuildCatalogTemplates())
         {
         }
 
@@ -45,6 +50,9 @@ namespace Tactics.Runtime.Domain.Catalog
             this.ModifierTemplates = templates.Modifiers.Count > 0
                 ? Copy(templates.Modifiers)
                 : BuildModifiersFromItems(this.ItemTemplates);
+            this.CampsiteTemplates = Copy(templates.Campsites);
+            this.StartingStash = CopyStartingStash(templates.StartingStash);
+            this.StopPool = BuildStopPool(this.EncounterTemplates, this.CampsiteTemplates, templates.StopPoolSkirmishIds, templates.StopPoolCampsiteIds);
             this.AttackAbility = FindAbilityById(this.AbilityTemplates, InnateAbilities.AttackId);
             this.DefendAbility = FindAbilityById(this.AbilityTemplates, InnateAbilities.DefendId);
         }
@@ -71,7 +79,11 @@ namespace Tactics.Runtime.Domain.Catalog
                 this.ConditionTemplates,
                 this.EncounterTemplates,
                 this.EffectTemplates,
-                this.ModifierTemplates);
+                this.ModifierTemplates,
+                this.CampsiteTemplates,
+                this.StartingStash,
+                StopPoolIds(this.StopPool.Skirmishes),
+                StopPoolCampsiteIds(this.StopPool.Campsites));
         }
 
         public bool Contains(IItemTemplate item)
@@ -114,7 +126,7 @@ namespace Tactics.Runtime.Domain.Catalog
             return new ColorRgba(((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f, 1f);
         }
 
-        private static CatalogTemplateSet BuildSliceTemplates()
+        private static CatalogTemplateSet BuildCatalogTemplates()
         {
             List<IConditionTemplate> conditions = BuildConditions();
             Dictionary<string, IConditionTemplate> statusById = Index(conditions, template => template.Id);
@@ -127,6 +139,8 @@ namespace Tactics.Runtime.Domain.Catalog
             List<ICharacterTemplate> characters = BuildCharacters(abilityById, itemById);
             Dictionary<string, ICharacterTemplate> characterById = Index(characters, template => template.Id);
             List<IEncounterTemplate> encounters = BuildEncounters(characterById);
+            List<ICampsiteTemplate> campsites = BuildCampsites();
+            List<StartingStashItem> startingStash = BuildStartingStash(itemById);
             return new CatalogTemplateSet(
                 characters,
                 abilities,
@@ -134,7 +148,11 @@ namespace Tactics.Runtime.Domain.Catalog
                 conditions,
                 encounters,
                 effects,
-                modifiers);
+                modifiers,
+                campsites,
+                startingStash,
+                new[] { "ridge_watch", "stone_ford", "caster_hollow" },
+                new[] { "trail_campsite" });
         }
 
         private static string[] T(params string[] t)
@@ -218,27 +236,254 @@ namespace Tactics.Runtime.Domain.Catalog
             return CatalogEffectTemplate.Teleport(abilityId + ":" + index);
         }
 
+        private static IEffectTemplate GainAp(string abilityId, int index, int amount)
+        {
+            return CatalogEffectTemplate.GainAp(abilityId + ":" + index, amount);
+        }
+
         private static List<IEncounterTemplate> BuildEncounters(Dictionary<string, ICharacterTemplate> characters)
         {
             return new List<IEncounterTemplate>
             {
                 Encounter(
-                    "buildcraft_ambush",
-                    "Buildcraft Ambush",
+                    "ridge_watch",
+                    "Ridge Watch",
                     16,
                     16,
-                    new[] { V(7, 7), V(8, 6), V(8, 9) },
-                    new[] { S(characters, "brakka_s4", 2, 6), S(characters, "iona_s4", 2, 8), S(characters, "vex_s4", 3, 5), S(characters, "orin_s4", 3, 9) },
-                    new[] { S(characters, "bruiser", 12, 7), S(characters, "skirmisher", 13, 5), S(characters, "skirmisher", 13, 9) }),
+                    new[] { V(6, 7), V(7, 8), V(9, 6) },
+                    StartingPartySpawns(characters),
+                    new[] { S(characters, "bruiser", 12, 8), S(characters, "skirmisher", 13, 4), S(characters, "skirmisher", 13, 11) }),
+                Encounter(
+                    "stone_ford",
+                    "Stone Ford",
+                    16,
+                    16,
+                    new[] { V(5, 4), V(8, 8), V(10, 5), V(7, 11) },
+                    StartingPartySpawns(characters),
+                    new[] { S(characters, "skirmisher", 12, 4), S(characters, "skirmisher", 12, 8), S(characters, "skirmisher", 13, 12), S(characters, "caster", 14, 7) }),
+                Encounter(
+                    "caster_hollow",
+                    "Caster Hollow",
+                    16,
+                    16,
+                    new[] { V(6, 5), V(6, 10), V(9, 7) },
+                    StartingPartySpawns(characters),
+                    new[] { S(characters, "bruiser", 12, 7), S(characters, "caster", 14, 5), S(characters, "skirmisher", 13, 10) }),
                 Encounter(
                     "prototype",
                     "Prototype",
                     20,
                     20,
                     new[] { V(9, 9), V(10, 8), V(10, 11) },
-                    new[] { S(characters, "brakka_s4", 2, 8), S(characters, "iona_s4", 2, 10), S(characters, "vex_s4", 3, 7), S(characters, "orin_s4", 3, 11) },
+                    StartingPartySpawns(characters),
                     new[] { S(characters, "bruiser", 16, 9), S(characters, "skirmisher", 17, 7), S(characters, "skirmisher", 17, 11) }),
             };
+        }
+
+        private static IEncounterSpawn[] StartingPartySpawns(Dictionary<string, ICharacterTemplate> characters)
+        {
+            return new[]
+            {
+                S(characters, "rowan", 2, 6),
+                S(characters, "sera", 2, 8),
+                S(characters, "nyx", 3, 5),
+                S(characters, "alden", 3, 9)
+            };
+        }
+
+        private static List<ICampsiteTemplate> BuildCampsites()
+        {
+            return new List<ICampsiteTemplate>
+            {
+                new CatalogCampsiteTemplate("trail_campsite", "Trail Campsite")
+            };
+        }
+
+        private static List<StartingStashItem> BuildStartingStash(Dictionary<string, IItemTemplate> items)
+        {
+            return new List<StartingStashItem>
+            {
+                StashItem(items, "war_hammer", 1),
+                StashItem(items, "chain_vest", 1),
+                StashItem(items, "iron_ring", 1),
+                StashItem(items, "blessed_mace", 1),
+                StashItem(items, "silk_robe", 2),
+                StashItem(items, "pendant_mercy", 1),
+                StashItem(items, "viper_fang", 1),
+                StashItem(items, "leather_coat", 1),
+                StashItem(items, "luck_charm", 1),
+                StashItem(items, "emberwood_staff", 1),
+                StashItem(items, "focus_band", 1),
+                StashItem(items, "iron_sword", 1),
+                StashItem(items, "oak_bow", 1),
+                StashItem(items, "scout_cloak", 1),
+                StashItem(items, "orb_shield_wall", 1),
+                StashItem(items, "orb_challenge", 1),
+                StashItem(items, "orb_healing_light", 1),
+                StashItem(items, "orb_ward", 1),
+                StashItem(items, "orb_shadowstep", 1),
+                StashItem(items, "orb_hamstring", 1),
+                StashItem(items, "orb_fireball", 1),
+                StashItem(items, "orb_frost_nova", 1),
+                StashItem(items, "support_increased_damage", 1),
+                StashItem(items, "support_extended_range", 1),
+                StashItem(items, "support_increased_area", 1),
+                StashItem(items, "support_burning", 1),
+                StashItem(items, "support_reduced_cost", 1),
+                StashItem(items, "passive_vitality", 1),
+                StashItem(items, "passive_bulwark", 1),
+                StashItem(items, "passive_renewal", 1),
+                StashItem(items, "passive_precision", 1),
+                StashItem(items, "passive_focus", 1),
+                StashItem(items, "health_potion", 2),
+                StashItem(items, "knight_lance", 1),
+                StashItem(items, "hunting_spear", 1),
+                StashItem(items, "ritual_dagger", 1),
+                StashItem(items, "crystal_wand", 1),
+                StashItem(items, "iron_flail", 1),
+                StashItem(items, "pilgrim_mace", 1),
+                StashItem(items, "throwing_hatchet", 1),
+                StashItem(items, "oak_staff", 1),
+                StashItem(items, "scale_mail", 1),
+                StashItem(items, "padded_jack", 1),
+                StashItem(items, "hooded_cloak", 1),
+                StashItem(items, "plate_harness", 1),
+                StashItem(items, "pilgrim_vestments", 1),
+                StashItem(items, "warden_torc", 1),
+                StashItem(items, "assassin_signet", 1),
+                StashItem(items, "sage_circlet", 1),
+                StashItem(items, "traveler_boots", 1),
+                StashItem(items, "holy_symbol", 1),
+                StashItem(items, "greater_health_potion", 1),
+                StashItem(items, "bandage", 1),
+                StashItem(items, "guard_tonic", 1),
+                StashItem(items, "barrier_draught", 1),
+                StashItem(items, "stamina_tonic", 1),
+                StashItem(items, "orb_hex_bolt", 1),
+                StashItem(items, "orb_cinder_burst", 1),
+                StashItem(items, "orb_hold_the_line", 1),
+                StashItem(items, "orb_rally", 1),
+                StashItem(items, "orb_smite", 1),
+                StashItem(items, "orb_lay_on_hands", 1),
+                StashItem(items, "orb_poison_blade", 1),
+                StashItem(items, "orb_fan_of_knives", 1),
+                StashItem(items, "orb_arcane_barrier", 1),
+                StashItem(items, "orb_lightning_bolt", 1),
+                StashItem(items, "orb_heavy_strike", 1),
+                StashItem(items, "orb_cleave", 1),
+                StashItem(items, "orb_shield_bash", 1),
+                StashItem(items, "orb_charge", 1),
+                StashItem(items, "orb_taunt", 1),
+                StashItem(items, "orb_prayer_of_healing", 1),
+                StashItem(items, "orb_mass_ward", 1),
+                StashItem(items, "orb_sanctuary", 1),
+                StashItem(items, "orb_blessing", 1),
+                StashItem(items, "orb_backstab", 1),
+                StashItem(items, "orb_kidney_shot", 1),
+                StashItem(items, "orb_throwing_knives", 1),
+                StashItem(items, "orb_hide", 1),
+                StashItem(items, "orb_smoke_bomb", 1),
+                StashItem(items, "orb_firebolt", 1),
+                StashItem(items, "orb_frost_snare", 1),
+                StashItem(items, "orb_blink", 1),
+                StashItem(items, "orb_ice_block", 1),
+                StashItem(items, "support_hemorrhage", 1),
+                StashItem(items, "support_enfeebling", 1),
+                StashItem(items, "support_lingering_magic", 1),
+                StashItem(items, "support_multicast", 1),
+                StashItem(items, "passive_retaliation", 1),
+                StashItem(items, "passive_executioner", 1),
+                StashItem(items, "passive_momentum", 1),
+                StashItem(items, "passive_opportunist", 1),
+                StashItem(items, "passive_ironhide", 1),
+                StashItem(items, "passive_bloodlust", 1),
+                StashItem(items, "passive_regeneration", 1),
+                StashItem(items, "passive_thick_hide", 1),
+                StashItem(items, "passive_deadeye", 1),
+                StashItem(items, "passive_guardian", 1),
+                StashItem(items, "passive_second_wind", 1),
+                StashItem(items, "support_attack_open_vein", 1),
+                StashItem(items, "support_attack_measured_blow", 1),
+                StashItem(items, "support_defend_hold_fast", 1),
+                StashItem(items, "support_defend_iron_resolve", 1),
+                StashItem(items, "support_fireball_meteor_heart", 1),
+                StashItem(items, "support_fireball_wildfire", 1),
+                StashItem(items, "support_heavy_strike_skullsplitter", 1),
+                StashItem(items, "support_heavy_strike_headsman", 1),
+                StashItem(items, "support_healing_light_merciful_ward", 1),
+                StashItem(items, "support_healing_light_distant_mercy", 1),
+                StashItem(items, "support_frost_nova_permafrost", 1),
+                StashItem(items, "support_frost_nova_shattering_cold", 1),
+                StashItem(items, "support_shield_wall_unyielding", 1),
+                StashItem(items, "support_shield_wall_tower_shield", 1),
+                StashItem(items, "support_shadowstep_umbral_reach", 1),
+                StashItem(items, "support_shadowstep_flicker", 1),
+                StashItem(items, "support_taunt_bellowing_challenge", 1),
+                StashItem(items, "support_taunt_goading", 1),
+                StashItem(items, "support_blessing_consecrated_ground", 1),
+                StashItem(items, "support_blessing_lasting_blessing", 1),
+                StashItem(items, "support_backstab_exposed_vein", 1),
+                StashItem(items, "support_backstab_assassinate", 1),
+                StashItem(items, "support_kidney_shot_crippling_blow", 1),
+                StashItem(items, "support_kidney_shot_dirty_fighting", 1),
+                StashItem(items, "support_cleave_whirlwind", 1),
+                StashItem(items, "support_cleave_blood_sweep", 1),
+                StashItem(items, "support_shield_bash_concussive", 1),
+                StashItem(items, "support_shield_bash_shield_charge", 1),
+                StashItem(items, "support_charge_thunderous_rush", 1),
+                StashItem(items, "support_charge_relentless", 1),
+                StashItem(items, "support_prayer_circle_of_mercy", 1),
+                StashItem(items, "support_prayer_shared_hymn", 1),
+                StashItem(items, "support_mass_ward_sanctified_circle", 1),
+                StashItem(items, "support_mass_ward_enduring_ward", 1),
+                StashItem(items, "support_sanctuary_greater_sanctuary", 1),
+                StashItem(items, "support_sanctuary_distant_sanctuary", 1),
+                StashItem(items, "support_knives_pinning_knife", 1),
+                StashItem(items, "support_knives_long_toss", 1),
+                StashItem(items, "support_hamstring_tendon_rip", 1),
+                StashItem(items, "support_hamstring_deep_cut", 1),
+                StashItem(items, "support_hide_deeper_shadow", 1),
+                StashItem(items, "support_hide_vanish", 1),
+                StashItem(items, "support_smoke_bomb_thick_smoke", 1),
+                StashItem(items, "support_smoke_bomb_quick_toss", 1),
+                StashItem(items, "support_firebolt_seeking_flame", 1),
+                StashItem(items, "support_firebolt_twin_bolt", 1),
+                StashItem(items, "support_frost_snare_deep_freeze", 1),
+                StashItem(items, "support_frost_snare_frostbite", 1),
+                StashItem(items, "support_blink_far_step", 1),
+                StashItem(items, "support_blink_afterimage", 1),
+                StashItem(items, "support_ice_block_glacial_tomb", 1),
+                StashItem(items, "support_ice_block_rapid_freeze", 1),
+                StashItem(items, "support_challenge_rallying_cry", 1),
+                StashItem(items, "support_challenge_provocation", 1),
+                StashItem(items, "support_ward_greater_ward", 1),
+                StashItem(items, "support_ward_distant_ward", 1),
+                StashItem(items, "support_hex_bolt_withering_hex", 1),
+                StashItem(items, "support_hex_bolt_long_hex", 1),
+                StashItem(items, "support_cinder_spreading_cinders", 1),
+                StashItem(items, "support_cinder_searing_burst", 1),
+                StashItem(items, "support_hold_the_line_shield_brothers", 1),
+                StashItem(items, "support_hold_the_line_stand_firm", 1),
+                StashItem(items, "support_rally_second_wind", 1),
+                StashItem(items, "support_rally_quick_rally", 1),
+                StashItem(items, "support_smite_righteous_reach", 1),
+                StashItem(items, "support_smite_judgment", 1),
+                StashItem(items, "support_lay_on_hands_overflowing_grace", 1),
+                StashItem(items, "support_lay_on_hands_prepared_hands", 1),
+                StashItem(items, "support_poison_blade_virulent_cut", 1),
+                StashItem(items, "support_poison_blade_twin_fang", 1),
+                StashItem(items, "support_fan_of_knives_wide_fan", 1),
+                StashItem(items, "support_fan_of_knives_barbed_knives", 1),
+                StashItem(items, "support_arcane_barrier_layered_barrier", 1),
+                StashItem(items, "support_arcane_barrier_hasty_barrier", 1),
+                StashItem(items, "support_lightning_bolt_chain_spark", 1),
+                StashItem(items, "support_lightning_bolt_far_strike", 1)
+            };
+        }
+
+        private static StartingStashItem StashItem(Dictionary<string, IItemTemplate> items, string id, int count)
+        {
+            return new StartingStashItem(items[id], count);
         }
 
         private static CatalogEncounterTemplate Encounter(
@@ -262,15 +507,21 @@ namespace Tactics.Runtime.Domain.Catalog
                 new[]
                 {
                     "hunter_edge", "aegis_mail", "focus_band", "serrated_blade", "executioner_axe",
-                    "oak_bow", "war_hammer", "bulwark_plate", "scout_cloak", "luck_charm", "silk_robe"
+                    "oak_bow", "war_hammer", "bulwark_plate", "scout_cloak", "luck_charm", "silk_robe",
+                    "knight_lance", "hunting_spear", "ritual_dagger", "crystal_wand", "iron_flail",
+                    "pilgrim_mace", "throwing_hatchet", "oak_staff", "scale_mail", "padded_jack",
+                    "hooded_cloak", "plate_harness", "pilgrim_vestments", "warden_torc", "assassin_signet",
+                    "sage_circlet", "traveler_boots", "holy_symbol"
                 },
                 new[]
                 {
                     "passive_executioner", "passive_opportunist", "passive_momentum", "passive_retaliation",
-                    "passive_ironhide", "passive_focus", "passive_precision"
+                    "passive_ironhide", "passive_focus", "passive_precision", "passive_bloodlust",
+                    "passive_regeneration", "passive_thick_hide", "passive_deadeye", "passive_guardian",
+                    "passive_second_wind"
                 },
-                new[] { "leather_coat", "scout_cloak", "iron_ring", "luck_charm" },
-                new[] { "passive_renewal", "passive_vitality", "passive_ironhide" });
+                new[] { "leather_coat", "scout_cloak", "iron_ring", "luck_charm", "padded_jack", "traveler_boots" },
+                new[] { "passive_renewal", "passive_vitality", "passive_ironhide", "passive_second_wind" });
         }
 
         private static List<IConditionTemplate> BuildConditions()
@@ -299,6 +550,10 @@ namespace Tactics.Runtime.Domain.Catalog
                 Granted("passive_renewal", "Renewal", "Restores 6 health after an encounter.", ConditionGrantTrigger.EncounterEnd, ConditionGrantKind.RestoreHealth, 6, 1f, 0f, 0, 0, 0),
                 Granted("passive_focus", "Focus", "Increases critical hit chance by 5%.", ConditionGrantTrigger.Always, ConditionGrantKind.CritChance, 5, 1f, 0f, 0, 0, 0),
                 Granted("passive_ironhide", "Ironhide", "Increases maximum health by 4.", ConditionGrantTrigger.Always, ConditionGrantKind.MaxHealth, 4, 1f, 0f, 0, 0, 0),
+                Granted("passive_thick_hide", "Thick Hide", "Increases maximum Health by 6.", ConditionGrantTrigger.Always, ConditionGrantKind.MaxHealth, 6, 1f, 0f, 0, 0, 0),
+                Granted("passive_deadeye", "Deadeye", "Increases critical hit chance by 8%.", ConditionGrantTrigger.Always, ConditionGrantKind.CritChance, 8, 1f, 0f, 0, 0, 0),
+                Granted("passive_guardian", "Guardian", "Takes 20% less damage while above 50% Health.", ConditionGrantTrigger.DamageReceived, ConditionGrantKind.DamageReductionAboveThreshold, 0, 0.8f, 0.5f, 0, 0, 0),
+                Granted("passive_second_wind", "Second Wind", "Restores 4 Health after an Encounter.", ConditionGrantTrigger.EncounterEnd, ConditionGrantKind.RestoreHealth, 4, 1f, 0f, 0, 0, 0),
             };
         }
 
@@ -347,36 +602,44 @@ namespace Tactics.Runtime.Domain.Catalog
         {
             return new List<IAbilityTemplate>
             {
-                A("attack", "Attack", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "Basic attack at weapon range.", effects, Dmg("attack", 0, 4, 6, StatKind.Power)),
-                A("defend", "Defend", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Brace and gain Defending until your next turn.", effects, ConditionFx(conditions, "defend", 0, "guard", 1)),
-                A("taunt", "Taunt", "megaphone", 2, 0, TargetKind.Self, T("control"), "Enemies within 2 Cells must attack you on their next turn.", effects, ConditionFx(conditions, "taunt", 0, "taunt", 1)).WithArea(2, AffectsKind.Enemy).WithCooldown(2),
-                A("blessing", "Blessing", "shield-plus", 3, 3, TargetKind.Area, T("buff", "ability", "aoe", "defensive"), "Shield allies in an area (absorbs 6 damage).", effects, ConditionFx(conditions, "blessing", 0, "shield", 2, 6)).WithArea(1, AffectsKind.Ally).WithCooldown(2),
-                A("stab", "Backstab", "knife", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A precise, deadly stab.", effects, Dmg("stab", 0, 5, 8, StatKind.Power)),
-                A("knives", "Throwing Knives", "crosshair", 2, 4, TargetKind.Enemy, T("attack", "ranged", "projectile"), "Hurl a knife at a distant foe.", effects, Dmg("knives", 0, 3, 5, StatKind.Power)),
-                A("kidney_shot", "Kidney Shot", "lightning", 3, 1, TargetKind.Enemy, T("attack", "melee", "control"), "Stun an adjacent enemy: it loses its next turn.", effects, Dmg("kidney_shot", 0, 2, 3, StatKind.Power), ConditionFx(conditions, "kidney_shot", 1, "stun", 1)).WithCooldown(2),
-                A("firebolt", "Firebolt", "fire", 3, 6, TargetKind.Enemy, T("ability", "ranged", "projectile", "fire"), "Launch a bolt of fire. Extra projectiles seek nearby enemies.", effects, Dmg("firebolt", 0, 5, 7, StatKind.Power)),
-                A("chill", "Frost Snare", "snowflake", 2, 5, TargetKind.Enemy, T("ability", "ranged", "control", "frost"), "Freeze an enemy in place: it cannot move next turn.", effects, Dmg("chill", 0, 2, 3, StatKind.Power), ConditionFx(conditions, "chill", 1, "root", 1)),
-                A("s2_challenge", "Challenge", "megaphone", 2, 0, TargetKind.Self, T("control"), "Enemies within 2 Cells must attack you on their next turn.", effects, ConditionFx(conditions, "s2_challenge", 0, "taunt", 1)).WithArea(2, AffectsKind.Enemy).WithCooldown(2),
-                A("s2_ward", "Ward", "shield-plus", 2, 3, TargetKind.Ally, T("buff", "ability", "defensive"), "Protect an ally with temporary damage reduction until their next turn.", effects, ConditionFx(conditions, "s2_ward", 0, "guard", 1)),
-                A("s2_hamstring", "Hamstring", "lightning", 2, 1, TargetKind.Enemy, T("attack", "melee", "control"), "Cut an adjacent enemy so they cannot move on their next turn.", effects, Dmg("s2_hamstring", 0, 2, 4, StatKind.Power), ConditionFx(conditions, "s2_hamstring", 1, "root", 1)).WithCooldown(1),
-                A("s2_hexbolt", "Hex Bolt", "skull", 2, 5, TargetKind.Enemy, T("ability", "ranged"), "A ranged curse bolt. Rocks block line of sight.", effects, Dmg("s2_hexbolt", 0, 3, 5, StatKind.Power)),
-                A("s2_cinder", "Cinder Burst", "bomb", 3, 4, TargetKind.Area, T("ability", "aoe"), "Scorch a small area from a distance.", effects, Dmg("s2_cinder", 0, 3, 5, StatKind.Power)).WithArea(1, AffectsKind.Enemy).WithCooldown(1),
-                A("s3_fireball", "Fireball", "bomb", 4, 5, TargetKind.Area, T("ability", "aoe", "fire"), "Explode a fireball in a target area.", effects, Dmg("s3_fireball", 0, 4, 6, StatKind.Power)).WithArea(1, AffectsKind.Enemy).WithCooldown(1),
-                A("s3_heavy_strike", "Heavy Strike", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee"), "A brutal melee blow.", effects, Dmg("s3_heavy_strike", 0, 6, 9, StatKind.Power)),
-                A("s3_healing_light", "Healing Light", "heart", 2, 4, TargetKind.Ally, T("heal", "ability"), "Restore health to an ally.", effects, Heal("s3_healing_light", 0, 6, 9, StatKind.Power)),
-                A("s3_frost_nova", "Frost Nova", "snowflake", 3, 0, TargetKind.Self, T("ability", "aoe", "control", "frost"), "Burst frost around you, damaging and rooting nearby enemies.", effects, Dmg("s3_frost_nova", 0, 3, 5, StatKind.Power), ConditionFx(conditions, "s3_frost_nova", 1, "root", 1)).WithArea(2, AffectsKind.Enemy).WithCooldown(2),
-                A("s3_shield_wall", "Shield Wall", "shield", 2, 0, TargetKind.Self, T("defensive", "buff"), "Raise a shield wall: +6 armor until your next turn.", effects, ConditionFx(conditions, "s3_shield_wall", 0, "bulwark", 1)),
-                A("s3_shadowstep", "Shadowstep", "ghost", 1, 4, TargetKind.Cell, T("movement"), "Teleport to an empty Cell, ignoring obstacles.", effects, Teleport("s3_shadowstep", 0)),
-                A("cleave", "Cleave", "sword", 3, 0, TargetKind.Self, T("attack", "melee", "aoe"), "Sweep your weapon through adjacent enemies.", effects, Dmg("cleave", 0, 4, 6, StatKind.Power)).WithArea(1, AffectsKind.Enemy).WithCooldown(1),
-                A("shield_bash", "Shield Bash", "shield", 2, 1, TargetKind.Enemy, T("attack", "melee", "control"), "Bash an adjacent enemy, damaging and stunning them.", effects, Dmg("shield_bash", 0, 3, 5, StatKind.Power), ConditionFx(conditions, "shield_bash", 1, "stun", 1)).WithCooldown(2),
-                A("charge", "Charge", "ghost", 1, 3, TargetKind.Cell, T("movement"), "Rush to an empty Cell, ignoring obstacles.", effects, Teleport("charge", 0)),
-                A("prayer_of_healing", "Prayer of Healing", "heart", 3, 3, TargetKind.Area, T("heal", "ability", "aoe"), "Restore health to allies in a small area.", effects, Heal("prayer_of_healing", 0, 4, 7, StatKind.Power)).WithArea(1, AffectsKind.Ally).WithCooldown(1),
-                A("mass_ward", "Mass Ward", "shield-plus", 3, 3, TargetKind.Area, T("buff", "ability", "aoe", "defensive"), "Grant Guard to allies in a small area.", effects, ConditionFx(conditions, "mass_ward", 0, "guard", 1)).WithArea(1, AffectsKind.Ally).WithCooldown(2),
-                A("sanctuary", "Sanctuary", "shield-plus", 2, 3, TargetKind.Ally, T("buff", "ability", "defensive"), "Shelter an ally in holy light, absorbing 8 damage.", effects, ConditionFx(conditions, "sanctuary", 0, "shield", 2, 8)).WithCooldown(2),
-                A("hide", "Hide", "eye", 2, 0, TargetKind.Self, T("utility"), "Slip from sight. Enemies ignore you until you attack.", effects, ConditionFx(conditions, "hide", 0, "hide", 2)).WithCooldown(2),
-                A("smoke_bomb", "Smoke Bomb", "ghost", 2, 0, TargetKind.Self, T("defensive", "buff"), "Vanish into smoke: +4 armor until your next turn.", effects, ConditionFx(conditions, "smoke_bomb", 0, "guard", 1)),
-                A("blink", "Blink", "ghost", 1, 4, TargetKind.Cell, T("movement", "ability"), "Teleport to an empty Cell, ignoring obstacles.", effects, Teleport("blink", 0)),
-                A("ice_block", "Ice Block", "snowflake", 2, 0, TargetKind.Self, T("defensive", "ability", "frost"), "Encases you in ice, absorbing 12 damage.", effects, ConditionFx(conditions, "ice_block", 0, "shield", 2, 12)).WithCooldown(2),
+                A("attack", "Attack", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee", "attack"), "Basic attack at weapon range.", effects, Dmg("attack", 0, 4, 6, StatKind.Power)),
+                A("defend", "Defend", "shield", 2, 0, TargetKind.Self, T("defensive", "buff", "defend"), "Brace and gain Defending until your next turn.", effects, ConditionFx(conditions, "defend", 0, "guard", 1)),
+                A("taunt", "Taunt", "megaphone", 2, 0, TargetKind.Self, T("control", "taunt"), "Enemies within 2 Cells must attack you on their next turn.", effects, ConditionFx(conditions, "taunt", 0, "taunt", 1)).WithArea(2, AffectsKind.Enemy).WithCooldown(2),
+                A("blessing", "Blessing", "shield-plus", 3, 3, TargetKind.Area, T("buff", "ability", "aoe", "defensive", "blessing"), "Shield allies in an area (absorbs 6 damage).", effects, ConditionFx(conditions, "blessing", 0, "shield", 2, 6)).WithArea(1, AffectsKind.Ally).WithCooldown(2),
+                A("stab", "Backstab", "knife", 2, 1, TargetKind.Enemy, T("attack", "melee", "stab"), "A precise, deadly stab.", effects, Dmg("stab", 0, 5, 8, StatKind.Power)),
+                A("knives", "Throwing Knives", "crosshair", 2, 4, TargetKind.Enemy, T("attack", "ranged", "projectile", "knives"), "Hurl a knife at a distant foe.", effects, Dmg("knives", 0, 3, 5, StatKind.Power)),
+                A("kidney_shot", "Kidney Shot", "lightning", 3, 1, TargetKind.Enemy, T("attack", "melee", "control", "kidney_shot"), "Stun an adjacent enemy: it loses its next turn.", effects, Dmg("kidney_shot", 0, 2, 3, StatKind.Power), ConditionFx(conditions, "kidney_shot", 1, "stun", 1)).WithCooldown(2),
+                A("firebolt", "Firebolt", "fire", 3, 6, TargetKind.Enemy, T("ability", "ranged", "projectile", "fire", "firebolt"), "Launch a bolt of fire. Extra projectiles seek nearby enemies.", effects, Dmg("firebolt", 0, 5, 7, StatKind.Power)),
+                A("chill", "Frost Snare", "snowflake", 2, 5, TargetKind.Enemy, T("ability", "ranged", "control", "frost", "chill"), "Freeze an enemy in place: it cannot move next turn.", effects, Dmg("chill", 0, 2, 3, StatKind.Power), ConditionFx(conditions, "chill", 1, "root", 1)),
+                A("s2_challenge", "Challenge", "megaphone", 2, 0, TargetKind.Self, T("control", "s2_challenge"), "Enemies within 2 Cells must attack you on their next turn.", effects, ConditionFx(conditions, "s2_challenge", 0, "taunt", 1)).WithArea(2, AffectsKind.Enemy).WithCooldown(2),
+                A("s2_ward", "Ward", "shield-plus", 2, 3, TargetKind.Ally, T("buff", "ability", "defensive", "s2_ward"), "Protect an ally with temporary damage reduction until their next turn.", effects, ConditionFx(conditions, "s2_ward", 0, "guard", 1)),
+                A("s2_hamstring", "Hamstring", "lightning", 2, 1, TargetKind.Enemy, T("attack", "melee", "control", "s2_hamstring"), "Cut an adjacent enemy so they cannot move on their next turn.", effects, Dmg("s2_hamstring", 0, 2, 4, StatKind.Power), ConditionFx(conditions, "s2_hamstring", 1, "root", 1)).WithCooldown(1),
+                A("s2_hexbolt", "Hex Bolt", "skull", 2, 5, TargetKind.Enemy, T("ability", "ranged", "s2_hexbolt"), "A ranged curse bolt. Rocks block line of sight.", effects, Dmg("s2_hexbolt", 0, 3, 5, StatKind.Power)),
+                A("s2_cinder", "Cinder Burst", "bomb", 3, 4, TargetKind.Area, T("ability", "aoe", "s2_cinder"), "Scorch a small area from a distance.", effects, Dmg("s2_cinder", 0, 3, 5, StatKind.Power)).WithArea(1, AffectsKind.Enemy).WithCooldown(1),
+                A("s3_fireball", "Fireball", "bomb", 4, 5, TargetKind.Area, T("ability", "aoe", "fire", "s3_fireball"), "Explode a fireball in a target area.", effects, Dmg("s3_fireball", 0, 4, 6, StatKind.Power)).WithArea(1, AffectsKind.Enemy).WithCooldown(1),
+                A("s3_heavy_strike", "Heavy Strike", "sword", 2, 1, TargetKind.Enemy, T("attack", "melee", "s3_heavy_strike"), "A brutal melee blow.", effects, Dmg("s3_heavy_strike", 0, 6, 9, StatKind.Power)),
+                A("s3_healing_light", "Healing Light", "heart", 2, 4, TargetKind.Ally, T("heal", "ability", "s3_healing_light"), "Restore health to an ally.", effects, Heal("s3_healing_light", 0, 6, 9, StatKind.Power)),
+                A("s3_frost_nova", "Frost Nova", "snowflake", 3, 0, TargetKind.Self, T("ability", "aoe", "control", "frost", "s3_frost_nova"), "Burst frost around you, damaging and rooting nearby enemies.", effects, Dmg("s3_frost_nova", 0, 3, 5, StatKind.Power), ConditionFx(conditions, "s3_frost_nova", 1, "root", 1)).WithArea(2, AffectsKind.Enemy).WithCooldown(2),
+                A("s3_shield_wall", "Shield Wall", "shield", 2, 0, TargetKind.Self, T("defensive", "buff", "s3_shield_wall"), "Raise a shield wall: +6 armor until your next turn.", effects, ConditionFx(conditions, "s3_shield_wall", 0, "bulwark", 1)),
+                A("s3_shadowstep", "Shadowstep", "ghost", 1, 4, TargetKind.Cell, T("movement", "s3_shadowstep"), "Teleport to an empty Cell, ignoring obstacles.", effects, Teleport("s3_shadowstep", 0)),
+                A("cleave", "Cleave", "sword", 3, 0, TargetKind.Self, T("attack", "melee", "aoe", "cleave"), "Sweep your weapon through adjacent enemies.", effects, Dmg("cleave", 0, 4, 6, StatKind.Power)).WithArea(1, AffectsKind.Enemy).WithCooldown(1),
+                A("shield_bash", "Shield Bash", "shield", 2, 1, TargetKind.Enemy, T("attack", "melee", "control", "shield_bash"), "Bash an adjacent enemy, damaging and stunning them.", effects, Dmg("shield_bash", 0, 3, 5, StatKind.Power), ConditionFx(conditions, "shield_bash", 1, "stun", 1)).WithCooldown(2),
+                A("charge", "Charge", "ghost", 1, 3, TargetKind.Cell, T("movement", "charge"), "Rush to an empty Cell, ignoring obstacles.", effects, Teleport("charge", 0)),
+                A("prayer_of_healing", "Prayer of Healing", "heart", 3, 3, TargetKind.Area, T("heal", "ability", "aoe", "prayer_of_healing"), "Restore health to allies in a small area.", effects, Heal("prayer_of_healing", 0, 4, 7, StatKind.Power)).WithArea(1, AffectsKind.Ally).WithCooldown(1),
+                A("mass_ward", "Mass Ward", "shield-plus", 3, 3, TargetKind.Area, T("buff", "ability", "aoe", "defensive", "mass_ward"), "Grant Guard to allies in a small area.", effects, ConditionFx(conditions, "mass_ward", 0, "guard", 1)).WithArea(1, AffectsKind.Ally).WithCooldown(2),
+                A("sanctuary", "Sanctuary", "shield-plus", 2, 3, TargetKind.Ally, T("buff", "ability", "defensive", "sanctuary"), "Shelter an ally in holy light, absorbing 8 damage.", effects, ConditionFx(conditions, "sanctuary", 0, "shield", 2, 8)).WithCooldown(2),
+                A("hide", "Hide", "eye", 2, 0, TargetKind.Self, T("utility", "hide"), "Slip from sight. Enemies ignore you until you attack.", effects, ConditionFx(conditions, "hide", 0, "hide", 2)).WithCooldown(2),
+                A("smoke_bomb", "Smoke Bomb", "ghost", 2, 0, TargetKind.Self, T("defensive", "buff", "smoke_bomb"), "Vanish into smoke: +4 armor until your next turn.", effects, ConditionFx(conditions, "smoke_bomb", 0, "guard", 1)),
+                A("blink", "Blink", "ghost", 1, 4, TargetKind.Cell, T("movement", "ability", "blink"), "Teleport to an empty Cell, ignoring obstacles.", effects, Teleport("blink", 0)),
+                A("ice_block", "Ice Block", "snowflake", 2, 0, TargetKind.Self, T("defensive", "ability", "frost", "ice_block"), "Encases you in ice, absorbing 12 damage.", effects, ConditionFx(conditions, "ice_block", 0, "shield", 2, 12)).WithCooldown(2),
+                A("hold_the_line", "Hold the Line", "shield", 2, 0, TargetKind.Self, T("defensive", "buff", "aoe", "hold_the_line"), "Brace and grant Guard to nearby allies.", effects, ConditionFx(conditions, "hold_the_line", 0, "guard", 1)).WithArea(1, AffectsKind.Ally).WithCooldown(2),
+                A("rally", "Rally", "megaphone", 2, 0, TargetKind.Self, T("utility", "buff", "rally"), "Call the Party to action, restoring 2 Action Points and granting Guard.", effects, GainAp("rally", 0, 2), ConditionFx(conditions, "rally", 1, "guard", 1)),
+                A("smite", "Smite", "holy", 3, 3, TargetKind.Enemy, T("ability", "ranged", "smite"), "Strike a foe with holy force.", effects, Dmg("smite", 0, 4, 7, StatKind.Power)),
+                A("lay_on_hands", "Lay on Hands", "heart", 3, 1, TargetKind.Ally, T("heal", "ability", "lay_on_hands"), "Restore a large amount of Health to an adjacent ally.", effects, Heal("lay_on_hands", 0, 10, 14, StatKind.Power)).WithCooldown(2),
+                A("poison_blade", "Poison Blade", "knife", 2, 1, TargetKind.Enemy, T("attack", "melee", "poison_blade"), "Cut an adjacent foe and leave a bleeding wound.", effects, Dmg("poison_blade", 0, 3, 5, StatKind.Power), ConditionFx(conditions, "poison_blade", 1, "bleed", 3)),
+                A("fan_of_knives", "Fan of Knives", "crosshair", 3, 0, TargetKind.Self, T("attack", "aoe", "fan_of_knives"), "Fling knives through adjacent enemies.", effects, Dmg("fan_of_knives", 0, 3, 5, StatKind.Power)).WithArea(1, AffectsKind.Enemy).WithCooldown(1),
+                A("arcane_barrier", "Arcane Barrier", "shield", 2, 0, TargetKind.Self, T("defensive", "ability", "arcane_barrier"), "Raise a mage barrier, absorbing 8 damage.", effects, ConditionFx(conditions, "arcane_barrier", 0, "shield", 2, 8)).WithCooldown(2),
+                A("lightning_bolt", "Lightning Bolt", "lightning", 3, 6, TargetKind.Enemy, T("ability", "ranged", "lightning_bolt"), "Hurl a bolt of lightning at a distant foe.", effects, Dmg("lightning_bolt", 0, 5, 8, StatKind.Power)),
             };
         }
 
@@ -426,7 +689,30 @@ namespace Tactics.Runtime.Domain.Catalog
                 EquipmentPerk("pendant_mercy", "Pendant of Mercy", "accessory", "+1 Power. Heals also grant a 4-point Shield.", 1, 0, 0, 0, 0, 0, 0, 1, EquipmentPerkKind.AbilityMod, 0, 0, 1f, "Mercy", T("heal"), 0, 0, 0, 0, 0, 1f, ConditionEffect(effects, conditions, "pendant_mercy:perk", "shield", 2, 4)),
                 AfterHeal("focus_band", "Focus Band", "accessory", "+1 Power. After using a healing ability, restore 3 health and gain 1 AP.", 1, 0, 0, 0, 0, 0, 0, 1, 3, 1, effects),
                 Equipment("luck_charm", "Luck Charm", "accessory", "+1 Speed, +5% crit chance.", 0, 0, 1, 0, 0, 0, 5, 1),
+                Equipment("knight_lance", "Knight Lance", "weapon", "+1 Power, +1 Toughness. Attack range 2.", 1, 1, 0, 0, 0, 0, 0, 2),
+                Equipment("hunting_spear", "Hunting Spear", "weapon", "+1 Speed. Attack range 2.", 0, 0, 1, 0, 0, 0, 0, 2),
+                Equipment("ritual_dagger", "Ritual Dagger", "weapon", "+1 Power, +8% crit chance. Attack range 1.", 1, 0, 0, 0, 0, 0, 8, 1),
+                Equipment("crystal_wand", "Crystal Wand", "weapon", "+3 Power. Attack range 3.", 3, 0, 0, 0, 0, 0, 0, 3),
+                Equipment("iron_flail", "Iron Flail", "weapon", "+1 Power, +2 damage. Attack range 1.", 1, 0, 0, 0, 0, 2, 0, 1),
+                Equipment("pilgrim_mace", "Pilgrim Mace", "weapon", "+1 Power, +1 Toughness. Attack range 1.", 1, 1, 0, 0, 0, 0, 0, 1),
+                Equipment("throwing_hatchet", "Throwing Hatchet", "weapon", "+1 Speed, +1 damage. Attack range 3.", 0, 0, 1, 0, 0, 1, 0, 3),
+                Equipment("oak_staff", "Oak Staff", "weapon", "+1 Power, +1 Toughness. Attack range 2.", 1, 1, 0, 0, 0, 0, 0, 2),
+                Equipment("scale_mail", "Scale Mail", "armor", "+2 armor, +1 Toughness.", 0, 1, 0, 2, 0, 0, 0, 1),
+                Equipment("padded_jack", "Padded Jack", "armor", "+1 armor, +2 max Health.", 0, 0, 0, 1, 2, 0, 0, 1),
+                Equipment("hooded_cloak", "Hooded Cloak", "armor", "+1 Speed, +4% crit chance.", 0, 0, 1, 0, 0, 0, 4, 1),
+                Equipment("plate_harness", "Plate Harness", "armor", "+3 armor, -1 Speed.", 0, 0, -1, 3, 0, 0, 0, 1),
+                Equipment("pilgrim_vestments", "Pilgrim Vestments", "armor", "+1 Power, +1 Toughness.", 1, 1, 0, 0, 0, 0, 0, 1),
+                Equipment("warden_torc", "Warden Torc", "accessory", "+1 Toughness, +2 max Health.", 0, 1, 0, 0, 2, 0, 0, 1),
+                Equipment("assassin_signet", "Assassin Signet", "accessory", "+8% crit chance.", 0, 0, 0, 0, 0, 0, 8, 1),
+                Equipment("sage_circlet", "Sage Circlet", "accessory", "+2 Power.", 2, 0, 0, 0, 0, 0, 0, 1),
+                Equipment("traveler_boots", "Traveler Boots", "accessory", "+2 Speed.", 0, 0, 2, 0, 0, 0, 0, 1),
+                Equipment("holy_symbol", "Holy Symbol", "accessory", "+1 Power, +1 Toughness.", 1, 1, 0, 0, 0, 0, 0, 1),
                 Consumable("health_potion", "Health Potion", "Drink to restore health. Spends 1 Action Point in Combat.", effects),
+                ConsumableHeal("greater_health_potion", "Greater Health Potion", "Drink to restore a large amount of Health. Spends 1 Action Point in Combat.", 12, effects),
+                ConsumableHeal("bandage", "Bandage", "Bind wounds to restore a little Health. Spends 1 Action Point in Combat.", 4, effects),
+                ConsumableCondition("guard_tonic", "Guard Tonic", "Drink to gain Defending until your next turn. Spends 1 Action Point in Combat.", conditions, "guard", 1, 0, effects),
+                ConsumableCondition("barrier_draught", "Barrier Draught", "Drink to gain a Shield that absorbs 8 damage. Spends 1 Action Point in Combat.", conditions, "shield", 2, 8, effects),
+                ConsumableAp("stamina_tonic", "Stamina Tonic", "Drink to restore 2 Action Points. Spends 1 Action Point in Combat.", 2, effects),
             };
 
             AddAbilityOrbs(items, abilities);
@@ -456,7 +742,7 @@ namespace Tactics.Runtime.Domain.Catalog
             items.Add(AbilityOrb("orb_heavy_strike", "Heavy Strike Orb", "Grants Heavy Strike, a high-damage melee attack.", abilities["s3_heavy_strike"]));
             items.Add(AbilityOrb("orb_healing_light", "Healing Light Orb", "Grants Healing Light, a single-target heal.", abilities["s3_healing_light"]));
             items.Add(AbilityOrb("orb_frost_nova", "Frost Nova Orb", "Grants Frost Nova, area damage and crowd control.", abilities["s3_frost_nova"]));
-            items.Add(AbilityOrb("orb_shield_wall", "Shield Wall Orb", "Grants Shield Wall, a warrior tank defensive brace.", abilities["s3_shield_wall"]));
+            items.Add(AbilityOrb("orb_shield_wall", "Shield Wall Orb", "Grants Shield Wall, a defensive brace.", abilities["s3_shield_wall"]));
             items.Add(AbilityOrb("orb_shadowstep", "Shadowstep Orb", "Grants Shadowstep, a teleport to reposition.", abilities["s3_shadowstep"]));
             items.Add(AbilityOrb("orb_taunt", "Taunt Orb", "Grants Taunt, forcing nearby enemies to attack you.", abilities["taunt"]));
             items.Add(AbilityOrb("orb_blessing", "Blessing Orb", "Grants Blessing, shielding allies in an area.", abilities["blessing"]));
@@ -468,16 +754,26 @@ namespace Tactics.Runtime.Domain.Catalog
             items.Add(AbilityOrb("orb_prayer_of_healing", "Prayer of Healing Orb", "Grants Prayer of Healing, an area heal.", abilities["prayer_of_healing"]));
             items.Add(AbilityOrb("orb_mass_ward", "Mass Ward Orb", "Grants Mass Ward, protecting nearby allies.", abilities["mass_ward"]));
             items.Add(AbilityOrb("orb_sanctuary", "Sanctuary Orb", "Grants Sanctuary, a holy shield for an ally.", abilities["sanctuary"]));
-            items.Add(AbilityOrb("orb_throwing_knives", "Throwing Knives Orb", "Grants Throwing Knives, a ranged rogue attack.", abilities["knives"]));
+            items.Add(AbilityOrb("orb_throwing_knives", "Throwing Knives Orb", "Grants Throwing Knives, a ranged thrown attack.", abilities["knives"]));
             items.Add(AbilityOrb("orb_hamstring", "Hamstring Orb", "Grants Hamstring, a melee cut that roots the target.", abilities["s2_hamstring"]));
             items.Add(AbilityOrb("orb_hide", "Hide Orb", "Grants Hide, hiding from enemies until you attack.", abilities["hide"]));
-            items.Add(AbilityOrb("orb_smoke_bomb", "Smoke Bomb Orb", "Grants Smoke Bomb, a rogue defensive vanish.", abilities["smoke_bomb"]));
+            items.Add(AbilityOrb("orb_smoke_bomb", "Smoke Bomb Orb", "Grants Smoke Bomb, a defensive vanish.", abilities["smoke_bomb"]));
             items.Add(AbilityOrb("orb_firebolt", "Firebolt Orb", "Grants Firebolt, a single-target fire Ability.", abilities["firebolt"]));
             items.Add(AbilityOrb("orb_frost_snare", "Frost Snare Orb", "Grants Frost Snare, rooting a distant enemy.", abilities["chill"]));
-            items.Add(AbilityOrb("orb_blink", "Blink Orb", "Grants Blink, a mage teleport to reposition.", abilities["blink"]));
-            items.Add(AbilityOrb("orb_ice_block", "Ice Block Orb", "Grants Ice Block, a mage defensive freeze.", abilities["ice_block"]));
+            items.Add(AbilityOrb("orb_blink", "Blink Orb", "Grants Blink, a teleport to reposition.", abilities["blink"]));
+            items.Add(AbilityOrb("orb_ice_block", "Ice Block Orb", "Grants Ice Block, a defensive freeze.", abilities["ice_block"]));
             items.Add(AbilityOrb("orb_challenge", "Challenge Orb", "Grants Challenge, forcing nearby enemies to attack you.", abilities["s2_challenge"]));
             items.Add(AbilityOrb("orb_ward", "Ward Orb", "Grants Ward, protecting an ally with Defending.", abilities["s2_ward"]));
+            items.Add(AbilityOrb("orb_hex_bolt", "Hex Bolt Orb", "Grants Hex Bolt, a ranged curse.", abilities["s2_hexbolt"]));
+            items.Add(AbilityOrb("orb_cinder_burst", "Cinder Burst Orb", "Grants Cinder Burst, a short-range fire blast.", abilities["s2_cinder"]));
+            items.Add(AbilityOrb("orb_hold_the_line", "Hold the Line Orb", "Grants Hold the Line, a frontline Guard for nearby allies.", abilities["hold_the_line"]));
+            items.Add(AbilityOrb("orb_rally", "Rally Orb", "Grants Rally, restoring Action Points to keep the front moving.", abilities["rally"]));
+            items.Add(AbilityOrb("orb_smite", "Smite Orb", "Grants Smite, a holy ranged strike.", abilities["smite"]));
+            items.Add(AbilityOrb("orb_lay_on_hands", "Lay on Hands Orb", "Grants Lay on Hands, a close, powerful heal.", abilities["lay_on_hands"]));
+            items.Add(AbilityOrb("orb_poison_blade", "Poison Blade Orb", "Grants Poison Blade, a bleeding melee cut.", abilities["poison_blade"]));
+            items.Add(AbilityOrb("orb_fan_of_knives", "Fan of Knives Orb", "Grants Fan of Knives, an area knife attack.", abilities["fan_of_knives"]));
+            items.Add(AbilityOrb("orb_arcane_barrier", "Arcane Barrier Orb", "Grants Arcane Barrier, a defensive shield.", abilities["arcane_barrier"]));
+            items.Add(AbilityOrb("orb_lightning_bolt", "Lightning Bolt Orb", "Grants Lightning Bolt, a long-range strike.", abilities["lightning_bolt"]));
         }
 
         private static void AddSupportOrbs(
@@ -485,12 +781,91 @@ namespace Tactics.Runtime.Domain.Catalog
             List<IEffectTemplate> effects,
             Dictionary<string, IConditionTemplate> conditions)
         {
-            items.Add(SupportOrb("support_increased_area", "Increased Area", "Expands the ability's affected area by 1.", true, false, false, false, false, false, 0, 0, 1, 0, 0, 1f, null, null));
+            items.Add(SupportOrb("support_increased_area", "Increased Area", "Expands the affected area by 1.", true, false, false, false, false, false, 0, 0, 1, 0, 0, 1f, null, null));
             items.Add(SupportOrb("support_increased_damage", "Increased Damage", "Increases damage dealt by 30%.", false, true, false, false, false, false, 0, 0, 0, 0, 0, 1.3f, null, null));
-            items.Add(SupportOrb("support_multicast", "Multicast", "Repeats the ability once at 70% effectiveness.", false, false, false, false, true, true, 0, 0, 0, 1, 0, 0.7f, null, null));
+            items.Add(SupportOrb("support_multicast", "Multicast", "Repeats once at 70% effectiveness.", false, false, false, false, true, true, 0, 0, 0, 1, 0, 0.7f, null, null));
             items.Add(SupportOrb("support_burning", "Burning", "Hits apply Burn for 2 turns.", false, true, false, false, false, true, 0, 0, 0, 0, 0, 1f, null, ConditionEffect(effects, conditions, "support_burning:orb", "burn", 2)));
             items.Add(SupportOrb("support_extended_range", "Extended Range", "Increases targeting range by 2.", false, false, false, true, false, false, 0, 2, 0, 0, 0, 1f, null, null));
             items.Add(SupportOrb("support_reduced_cost", "Reduced Cost", "Reduces AP cost by 1, to a minimum of 1.", false, false, false, false, false, false, -1, 0, 0, 0, 0, 1f, null, null));
+            items.Add(SupportOrb("support_hemorrhage", "Hemorrhage", "Hits apply Bleed for 3 turns.", false, true, false, false, false, true, 0, 0, 0, 0, 0, 1f, null, ConditionEffect(effects, conditions, "support_hemorrhage:orb", "bleed", 3)));
+            items.Add(SupportOrb("support_enfeebling", "Enfeebling", "Hits apply Weakened for 2 turns.", false, false, false, false, false, true, 0, 0, 0, 0, 0, 1f, T("attack", "ability"), ConditionEffect(effects, conditions, "support_enfeebling:orb", "weaken", 2)));
+            items.Add(SupportOrb("support_lingering_magic", "Lingering", "Conditions last 1 turn longer.", false, false, false, false, false, false, 0, 0, 0, 0, 1, 1f, T("control", "buff", "defensive"), null));
+            items.Add(SupportOrb("support_attack_open_vein", "Open Vein", "Hits apply Bleed for 3 turns.", false, true, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("attack"), ConditionEffect(effects, conditions, "support_attack_open_vein:orb", "bleed", 3, 0)));
+            items.Add(SupportOrb("support_attack_measured_blow", "Measured Blow", "Costs 1 less Action Point, to a minimum of 1.", false, false, false, false, false, true, -1, 0, 0, 0, 0, 1.0f, T("attack"), null));
+            items.Add(SupportOrb("support_defend_hold_fast", "Hold Fast", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("defend"), null));
+            items.Add(SupportOrb("support_defend_iron_resolve", "Iron Resolve", "Costs 1 less Action Point, to a minimum of 1.", false, false, false, false, false, true, -1, 0, 0, 0, 0, 1.0f, T("defend"), null));
+            items.Add(SupportOrb("support_fireball_meteor_heart", "Wider Burst", "Covers 1 extra Cell of area.", true, false, false, false, false, true, 0, 0, 1, 0, 0, 1.0f, T("s3_fireball"), null));
+            items.Add(SupportOrb("support_fireball_wildfire", "Wildfire", "Hits apply Burn for 2 turns.", false, true, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("s3_fireball"), ConditionEffect(effects, conditions, "support_fireball_wildfire:orb", "burn", 2, 0)));
+            items.Add(SupportOrb("support_heavy_strike_skullsplitter", "Stunning Blow", "Hits Stun the target for 1 turn.", false, false, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("s3_heavy_strike"), ConditionEffect(effects, conditions, "support_heavy_strike_skullsplitter:orb", "stun", 1, 0)));
+            items.Add(SupportOrb("support_heavy_strike_headsman", "Headsman", "Deals 25% more damage.", false, true, false, false, false, true, 0, 0, 0, 0, 0, 1.25f, T("s3_heavy_strike"), null));
+            items.Add(SupportOrb("support_healing_light_merciful_ward", "Added Shield", "Also grants a 4-point Shield.", false, false, true, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("s3_healing_light"), ConditionEffect(effects, conditions, "support_healing_light_merciful_ward:orb", "shield", 2, 4)));
+            items.Add(SupportOrb("support_healing_light_distant_mercy", "Distant Heal", "Gains 2 targeting range.", false, false, false, true, false, true, 0, 2, 0, 0, 0, 1.0f, T("s3_healing_light"), null));
+            items.Add(SupportOrb("support_frost_nova_permafrost", "Permafrost", "Root lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("s3_frost_nova"), null));
+            items.Add(SupportOrb("support_frost_nova_shattering_cold", "Shattering Cold", "Deals 25% more damage.", false, true, false, false, false, true, 0, 0, 0, 0, 0, 1.25f, T("s3_frost_nova"), null));
+            items.Add(SupportOrb("support_shield_wall_unyielding", "Unyielding", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("s3_shield_wall"), null));
+            items.Add(SupportOrb("support_shield_wall_tower_shield", "Cheaper Brace", "Costs 1 less Action Point, to a minimum of 1.", false, false, false, false, false, true, -1, 0, 0, 0, 0, 1.0f, T("s3_shield_wall"), null));
+            items.Add(SupportOrb("support_shadowstep_umbral_reach", "Far Shadow", "Gains 2 targeting range.", false, false, false, true, false, true, 0, 2, 0, 0, 0, 1.0f, T("s3_shadowstep"), null));
+            items.Add(SupportOrb("support_shadowstep_flicker", "Flicker", "Costs 1 less Action Point, to a minimum of 1.", false, false, false, false, false, true, -1, 0, 0, 0, 0, 1.0f, T("s3_shadowstep"), null));
+            items.Add(SupportOrb("support_taunt_bellowing_challenge", "Wider Shout", "Covers 1 extra Cell of area.", true, false, false, false, false, true, 0, 0, 1, 0, 0, 1.0f, T("taunt"), null));
+            items.Add(SupportOrb("support_taunt_goading", "Goading", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("taunt"), null));
+            items.Add(SupportOrb("support_blessing_consecrated_ground", "Wider Ground", "Covers 1 extra Cell of area.", true, false, false, false, false, true, 0, 0, 1, 0, 0, 1.0f, T("blessing"), null));
+            items.Add(SupportOrb("support_blessing_lasting_blessing", "Lasting Boon", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("blessing"), null));
+            items.Add(SupportOrb("support_backstab_exposed_vein", "Exposed Vein", "Hits apply Bleed for 3 turns.", false, true, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("stab"), ConditionEffect(effects, conditions, "support_backstab_exposed_vein:orb", "bleed", 3, 0)));
+            items.Add(SupportOrb("support_backstab_assassinate", "Precise Finish", "Deals 25% more damage.", false, true, false, false, false, true, 0, 0, 0, 0, 0, 1.25f, T("stab"), null));
+            items.Add(SupportOrb("support_kidney_shot_crippling_blow", "Crippling Blow", "Also Roots the target for 1 turn.", false, false, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("kidney_shot"), ConditionEffect(effects, conditions, "support_kidney_shot_crippling_blow:orb", "root", 1, 0)));
+            items.Add(SupportOrb("support_kidney_shot_dirty_fighting", "Dirty Fighting", "Hits apply Weakened for 2 turns.", false, false, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("kidney_shot"), ConditionEffect(effects, conditions, "support_kidney_shot_dirty_fighting:orb", "weaken", 2, 0)));
+            items.Add(SupportOrb("support_cleave_whirlwind", "Whirlwind", "Covers 1 extra Cell of area.", true, false, false, false, false, true, 0, 0, 1, 0, 0, 1.0f, T("cleave"), null));
+            items.Add(SupportOrb("support_cleave_blood_sweep", "Blood Sweep", "Hits apply Bleed for 3 turns.", false, true, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("cleave"), ConditionEffect(effects, conditions, "support_cleave_blood_sweep:orb", "bleed", 3, 0)));
+            items.Add(SupportOrb("support_shield_bash_concussive", "Concussive", "Stun lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("shield_bash"), null));
+            items.Add(SupportOrb("support_shield_bash_shield_charge", "Closing Strike", "Gains 1 targeting range.", false, false, false, true, false, true, 0, 1, 0, 0, 0, 1.0f, T("shield_bash"), null));
+            items.Add(SupportOrb("support_charge_thunderous_rush", "Thunderous Rush", "Gains 2 targeting range.", false, false, false, true, false, true, 0, 2, 0, 0, 0, 1.0f, T("charge"), null));
+            items.Add(SupportOrb("support_charge_relentless", "Relentless", "Costs 1 less Action Point, to a minimum of 1.", false, false, false, false, false, true, -1, 0, 0, 0, 0, 1.0f, T("charge"), null));
+            items.Add(SupportOrb("support_prayer_circle_of_mercy", "Circle of Mercy", "Covers 1 extra Cell of area.", true, false, false, false, false, true, 0, 0, 1, 0, 0, 1.0f, T("prayer_of_healing"), null));
+            items.Add(SupportOrb("support_prayer_shared_hymn", "Shared Repeat", "Repeats once at 70% effectiveness.", false, false, true, false, true, true, 0, 0, 0, 1, 0, 0.7f, T("prayer_of_healing"), null));
+            items.Add(SupportOrb("support_mass_ward_sanctified_circle", "Wider Circle", "Covers 1 extra Cell of area.", true, false, false, false, false, true, 0, 0, 1, 0, 0, 1.0f, T("mass_ward"), null));
+            items.Add(SupportOrb("support_mass_ward_enduring_ward", "Enduring Guard", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("mass_ward"), null));
+            items.Add(SupportOrb("support_sanctuary_greater_sanctuary", "Greater Guard", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("sanctuary"), null));
+            items.Add(SupportOrb("support_sanctuary_distant_sanctuary", "Distant Guard", "Gains 2 targeting range.", false, false, false, true, false, true, 0, 2, 0, 0, 0, 1.0f, T("sanctuary"), null));
+            items.Add(SupportOrb("support_knives_pinning_knife", "Pinning Shot", "Roots the target for 1 turn.", false, false, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("knives"), ConditionEffect(effects, conditions, "support_knives_pinning_knife:orb", "root", 1, 0)));
+            items.Add(SupportOrb("support_knives_long_toss", "Long Shot", "Gains 2 targeting range.", false, false, false, true, false, true, 0, 2, 0, 0, 0, 1.0f, T("knives"), null));
+            items.Add(SupportOrb("support_hamstring_tendon_rip", "Tendon Rip", "Hits apply Weakened for 2 turns.", false, false, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("s2_hamstring"), ConditionEffect(effects, conditions, "support_hamstring_tendon_rip:orb", "weaken", 2, 0)));
+            items.Add(SupportOrb("support_hamstring_deep_cut", "Deep Cut", "Hits apply Bleed for 3 turns.", false, true, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("s2_hamstring"), ConditionEffect(effects, conditions, "support_hamstring_deep_cut:orb", "bleed", 3, 0)));
+            items.Add(SupportOrb("support_hide_deeper_shadow", "Deeper Concealment", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("hide"), null));
+            items.Add(SupportOrb("support_hide_vanish", "Quick Conceal", "Costs 1 less Action Point, to a minimum of 1.", false, false, false, false, false, true, -1, 0, 0, 0, 0, 1.0f, T("hide"), null));
+            items.Add(SupportOrb("support_smoke_bomb_thick_smoke", "Thick Cover", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("smoke_bomb"), null));
+            items.Add(SupportOrb("support_smoke_bomb_quick_toss", "Quick Use", "Costs 1 less Action Point, to a minimum of 1.", false, false, false, false, false, true, -1, 0, 0, 0, 0, 1.0f, T("smoke_bomb"), null));
+            items.Add(SupportOrb("support_firebolt_seeking_flame", "Seeking Shot", "Gains 2 targeting range.", false, false, false, true, false, true, 0, 2, 0, 0, 0, 1.0f, T("firebolt"), null));
+            items.Add(SupportOrb("support_firebolt_twin_bolt", "Twin Strike", "Repeats once at 70% effectiveness.", false, true, false, false, true, true, 0, 0, 0, 1, 0, 0.7f, T("firebolt"), null));
+            items.Add(SupportOrb("support_frost_snare_deep_freeze", "Lasting Root", "Root lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("chill"), null));
+            items.Add(SupportOrb("support_frost_snare_frostbite", "Harder Chill", "Deals 25% more damage.", false, true, false, false, false, true, 0, 0, 0, 0, 0, 1.25f, T("chill"), null));
+            items.Add(SupportOrb("support_blink_far_step", "Far Step", "Gains 2 targeting range.", false, false, false, true, false, true, 0, 2, 0, 0, 0, 1.0f, T("blink"), null));
+            items.Add(SupportOrb("support_blink_afterimage", "Afterimage", "Costs 1 less Action Point, to a minimum of 1.", false, false, false, false, false, true, -1, 0, 0, 0, 0, 1.0f, T("blink"), null));
+            items.Add(SupportOrb("support_ice_block_glacial_tomb", "Lasting Freeze", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("ice_block"), null));
+            items.Add(SupportOrb("support_ice_block_rapid_freeze", "Quick Freeze", "Costs 1 less Action Point, to a minimum of 1.", false, false, false, false, false, true, -1, 0, 0, 0, 0, 1.0f, T("ice_block"), null));
+            items.Add(SupportOrb("support_challenge_rallying_cry", "Wider Call", "Covers 1 extra Cell of area.", true, false, false, false, false, true, 0, 0, 1, 0, 0, 1.0f, T("s2_challenge"), null));
+            items.Add(SupportOrb("support_challenge_provocation", "Provocation", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("s2_challenge"), null));
+            items.Add(SupportOrb("support_ward_greater_ward", "Greater Protection", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("s2_ward"), null));
+            items.Add(SupportOrb("support_ward_distant_ward", "Distant Protection", "Gains 2 targeting range.", false, false, false, true, false, true, 0, 2, 0, 0, 0, 1.0f, T("s2_ward"), null));
+            items.Add(SupportOrb("support_hex_bolt_withering_hex", "Withering Hit", "Hits apply Weakened for 2 turns.", false, false, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("s2_hexbolt"), ConditionEffect(effects, conditions, "support_hex_bolt_withering_hex:orb", "weaken", 2, 0)));
+            items.Add(SupportOrb("support_hex_bolt_long_hex", "Far Curse", "Gains 2 targeting range.", false, false, false, true, false, true, 0, 2, 0, 0, 0, 1.0f, T("s2_hexbolt"), null));
+            items.Add(SupportOrb("support_cinder_spreading_cinders", "Spreading Burst", "Covers 1 extra Cell of area.", true, false, false, false, false, true, 0, 0, 1, 0, 0, 1.0f, T("s2_cinder"), null));
+            items.Add(SupportOrb("support_cinder_searing_burst", "Searing Burst", "Hits apply Burn for 2 turns.", false, true, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("s2_cinder"), ConditionEffect(effects, conditions, "support_cinder_searing_burst:orb", "burn", 2, 0)));
+            items.Add(SupportOrb("support_hold_the_line_shield_brothers", "Shared Guard", "Covers 1 extra Cell of area.", true, false, false, false, false, true, 0, 0, 1, 0, 0, 1.0f, T("hold_the_line"), null));
+            items.Add(SupportOrb("support_hold_the_line_stand_firm", "Stand Firm", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("hold_the_line"), null));
+            items.Add(SupportOrb("support_rally_second_wind", "Echo Repeat", "Repeats once at 70% effectiveness.", false, false, false, false, true, true, 0, 0, 0, 1, 0, 0.7f, T("rally"), null));
+            items.Add(SupportOrb("support_rally_quick_rally", "Quick Restore", "Costs 1 less Action Point, to a minimum of 1.", false, false, false, false, false, true, -1, 0, 0, 0, 0, 1.0f, T("rally"), null));
+            items.Add(SupportOrb("support_smite_righteous_reach", "Holy Reach", "Gains 2 targeting range.", false, false, false, true, false, true, 0, 2, 0, 0, 0, 1.0f, T("smite"), null));
+            items.Add(SupportOrb("support_smite_judgment", "Judgment", "Deals 25% more damage.", false, true, false, false, false, true, 0, 0, 0, 0, 0, 1.25f, T("smite"), null));
+            items.Add(SupportOrb("support_lay_on_hands_overflowing_grace", "Overflowing Grace", "Repeats once at 70% effectiveness.", false, false, true, false, true, true, 0, 0, 0, 1, 0, 0.7f, T("lay_on_hands"), null));
+            items.Add(SupportOrb("support_lay_on_hands_prepared_hands", "Prepared Cast", "Costs 1 less Action Point, to a minimum of 1.", false, false, false, false, false, true, -1, 0, 0, 0, 0, 1.0f, T("lay_on_hands"), null));
+            items.Add(SupportOrb("support_poison_blade_virulent_cut", "Virulent Cut", "Bleed lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("poison_blade"), null));
+            items.Add(SupportOrb("support_poison_blade_twin_fang", "Second Cut", "Repeats once at 70% effectiveness.", false, true, false, false, true, true, 0, 0, 0, 1, 0, 0.7f, T("poison_blade"), null));
+            items.Add(SupportOrb("support_fan_of_knives_wide_fan", "Wider Sweep", "Covers 1 extra Cell of area.", true, false, false, false, false, true, 0, 0, 1, 0, 0, 1.0f, T("fan_of_knives"), null));
+            items.Add(SupportOrb("support_fan_of_knives_barbed_knives", "Barbed Hits", "Hits apply Bleed for 3 turns.", false, true, false, false, true, true, 0, 0, 0, 0, 0, 1.0f, T("fan_of_knives"), ConditionEffect(effects, conditions, "support_fan_of_knives_barbed_knives:orb", "bleed", 3, 0)));
+            items.Add(SupportOrb("support_arcane_barrier_layered_barrier", "Layered Guard", "Lasts 1 turn longer.", false, false, false, false, true, true, 0, 0, 0, 0, 1, 1.0f, T("arcane_barrier"), null));
+            items.Add(SupportOrb("support_arcane_barrier_hasty_barrier", "Hasty Guard", "Costs 1 less Action Point, to a minimum of 1.", false, false, false, false, false, true, -1, 0, 0, 0, 0, 1.0f, T("arcane_barrier"), null));
+            items.Add(SupportOrb("support_lightning_bolt_chain_spark", "Echo Strike", "Repeats once at 70% effectiveness.", false, true, false, false, true, true, 0, 0, 0, 1, 0, 0.7f, T("lightning_bolt"), null));
+            items.Add(SupportOrb("support_lightning_bolt_far_strike", "Far Strike", "Gains 2 targeting range.", false, false, false, true, false, true, 0, 2, 0, 0, 0, 1.0f, T("lightning_bolt"), null));
         }
 
         private static void AddPassiveOrbs(List<IItemTemplate> items, Dictionary<string, IConditionTemplate> conditions)
@@ -505,6 +880,12 @@ namespace Tactics.Runtime.Domain.Catalog
             items.Add(PassiveOrb("passive_renewal", "Renewal", "Restores 6 health after an encounter.", conditions["passive_renewal"]));
             items.Add(PassiveOrb("passive_focus", "Focus", "Increases critical hit chance by 5%.", conditions["passive_focus"]));
             items.Add(PassiveOrb("passive_ironhide", "Ironhide", "Increases maximum health by 4.", conditions["passive_ironhide"]));
+            items.Add(PassiveOrb("passive_bloodlust", "Bloodlust", "Killing an enemy restores 2 Action Points.", conditions["bloodlust"]));
+            items.Add(PassiveOrb("passive_regeneration", "Regeneration", "Heal 2 at the start of your turn.", conditions["regen"]));
+            items.Add(PassiveOrb("passive_thick_hide", "Thick Hide", "Increases maximum Health by 6.", conditions["passive_thick_hide"]));
+            items.Add(PassiveOrb("passive_deadeye", "Deadeye", "Increases critical hit chance by 8%.", conditions["passive_deadeye"]));
+            items.Add(PassiveOrb("passive_guardian", "Guardian", "Takes 20% less damage while above 50% Health.", conditions["passive_guardian"]));
+            items.Add(PassiveOrb("passive_second_wind", "Second Wind", "Restores 4 Health after an Encounter.", conditions["passive_second_wind"]));
         }
 
         private static CatalogItemTemplate Equipment(string id, string name, string slot, string description, int power, int toughness, int speed, int armor, int maxHealth, int damage, int critChance, int range)
@@ -606,8 +987,40 @@ namespace Tactics.Runtime.Domain.Catalog
 
         private static CatalogItemTemplate Consumable(string id, string name, string description, List<IEffectTemplate> effects)
         {
-            IEffectTemplate heal = CatalogEffectTemplate.Heal(id + ":heal", 6, 6, StatKind.None);
+            return ConsumableHeal(id, name, description, 6, effects);
+        }
+
+        private static CatalogItemTemplate ConsumableHeal(string id, string name, string description, int amount, List<IEffectTemplate> effects)
+        {
+            IEffectTemplate heal = CatalogEffectTemplate.Heal(id + ":heal", amount, amount, StatKind.None);
             effects.Add(heal);
+            return ConsumableWithEffects(id, name, description, new IEffectTemplate[] { heal });
+        }
+
+        private static CatalogItemTemplate ConsumableCondition(
+            string id,
+            string name,
+            string description,
+            Dictionary<string, IConditionTemplate> conditions,
+            string conditionId,
+            int duration,
+            int amount,
+            List<IEffectTemplate> effects)
+        {
+            IEffectTemplate condition = CatalogEffectTemplate.ApplyCondition(id + ":condition", conditions[conditionId], duration, amount);
+            effects.Add(condition);
+            return ConsumableWithEffects(id, name, description, new IEffectTemplate[] { condition });
+        }
+
+        private static CatalogItemTemplate ConsumableAp(string id, string name, string description, int amount, List<IEffectTemplate> effects)
+        {
+            IEffectTemplate gainAp = CatalogEffectTemplate.GainAp(id + ":ap", amount);
+            effects.Add(gainAp);
+            return ConsumableWithEffects(id, name, description, new IEffectTemplate[] { gainAp });
+        }
+
+        private static CatalogItemTemplate ConsumableWithEffects(string id, string name, string description, IEffectTemplate[] useEffects)
+        {
             return new CatalogItemTemplate(
                 id,
                 name,
@@ -626,7 +1039,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 null,
                 ItemKind.Consumable,
                 ItemSlot.Consumable,
-                useEffects: new IEffectTemplate[] { heal },
+                useEffects: useEffects,
                 useActionPoints: 1);
         }
 
@@ -772,13 +1185,16 @@ namespace Tactics.Runtime.Domain.Catalog
         {
             return new List<ICharacterTemplate>
             {
-                PartyMember("brakka_s4", "Brakka", "Warrior", "Tank / Damage", Hex("4A7BD0"), 6, 7, 2, 2, 4, 3, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
-                PartyMember("iona_s4", "Iona", "Cleric", "Healer / Support", Hex("E8C55A"), 6, 5, 2, 1, 4, 2, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
-                PartyMember("vex_s4", "Vex", "Rogue", "Damage / Controller", Hex("4FB477"), 7, 4, 7, 0, 5, 7, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
-                PartyMember("orin_s4", "Orin", "Mage", "Damage / Controller", Hex("9B6BE0"), 7, 3, 3, 0, 4, 4, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
-                Enemy("bruiser", "Bruiser", "Ogre Bruiser", "bruiser", Hex("8E2B2B"), 1.2f, 30, 2, 3, 2, 6, 5, 1, abilities, Array.Empty<string>()),
-                Enemy("skirmisher", "Skirmisher", "Goblin Skirmisher", "skirmisher", Hex("D9863A"), 0.82f, 14, 0, 5, 6, 6, 2, 6, abilities, Array.Empty<string>()),
-                Enemy("caster", "Caster", "Goblin Caster", "caster", Hex("A15CC2"), 0.85f, 16, 0, 3, 4, 5, 2, 3, abilities, new[] { "s2_hexbolt", "s2_cinder" }),
+                PartyMember("rowan", "Rowan", "Warrior", "Tank / Frontline", Hex("3D6FBF"), 6, 7, 3, 2, 4, 3, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
+                PartyMember("sera", "Sera", "Cleric", "Healer / Support", Hex("E0B84A"), 6, 6, 3, 1, 4, 3, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
+                PartyMember("nyx", "Nyx", "Rogue", "Damage / Control", Hex("3FA36A"), 6, 4, 6, 0, 5, 6, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
+                PartyMember("alden", "Alden", "Mage", "Ranged / Control", Hex("8B5AD6"), 7, 4, 4, 0, 4, 4, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
+                Enemy("bruiser", "Ogre Bruiser", "Ogre Bruiser", "bruiser", Hex("8E2B2B"), 1.2f, 30, 2, 3, 2, 6, 5, 1, abilities, Array.Empty<string>()),
+                Enemy("skirmisher", "Goblin Skirmisher", "Goblin Skirmisher", "skirmisher", Hex("D9863A"), 0.82f, 14, 0, 5, 6, 6, 2, 6, abilities, Array.Empty<string>()),
+                Enemy("caster", "Goblin Hexer", "Goblin Caster", "caster", Hex("A15CC2"), 0.85f, 16, 0, 3, 4, 5, 2, 3, abilities, new[] { "s2_hexbolt", "s2_cinder" }),
+                Enemy("ogre_captain", "Ogre Captain", "Ogre Captain", "bruiser", Hex("6B1F1F"), 1.35f, 38, 3, 3, 3, 7, 6, 1, abilities, new[] { "s3_heavy_strike" }),
+                Enemy("goblin_cutthroat", "Goblin Cutthroat", "Goblin Cutthroat", "skirmisher", Hex("C46A2A"), 0.8f, 12, 0, 6, 7, 6, 2, 7, abilities, new[] { "s2_hamstring" }),
+                Enemy("goblin_shaman", "Goblin Shaman", "Goblin Shaman", "caster", Hex("7A4AA8"), 0.88f, 18, 0, 3, 4, 6, 2, 3, abilities, new[] { "s2_hexbolt", "chill" }),
             };
         }
 
@@ -935,6 +1351,119 @@ namespace Tactics.Runtime.Domain.Catalog
                 item.SupportDuration,
                 item.SupportDamageMultiplier,
                 added);
+        }
+
+        private static IReadOnlyList<StartingStashItem> CopyStartingStash(IReadOnlyList<StartingStashItem> source)
+        {
+            var list = new List<StartingStashItem>();
+            if (source == null)
+            {
+                return list;
+            }
+
+            for (int i = 0; i < source.Count; i++)
+            {
+                StartingStashItem entry = source[i];
+                if (entry != null && entry.Item != null && entry.Count > 0)
+                {
+                    list.Add(entry);
+                }
+            }
+
+            return list;
+        }
+
+        private static AdventureStopPool BuildStopPool(
+            IReadOnlyList<IEncounterTemplate> encounters,
+            IReadOnlyList<ICampsiteTemplate> campsites,
+            IReadOnlyList<string> skirmishIds,
+            IReadOnlyList<string> campsiteIds)
+        {
+            var skirmishes = new List<IEncounterTemplate>();
+            if (skirmishIds != null)
+            {
+                for (int i = 0; i < skirmishIds.Count; i++)
+                {
+                    IEncounterTemplate encounter = FindEncounterById(encounters, skirmishIds[i]);
+                    if (encounter != null)
+                    {
+                        skirmishes.Add(encounter);
+                    }
+                }
+            }
+
+            var poolCampsites = new List<ICampsiteTemplate>();
+            if (campsiteIds != null)
+            {
+                for (int i = 0; i < campsiteIds.Count; i++)
+                {
+                    ICampsiteTemplate campsite = FindCampsiteById(campsites, campsiteIds[i]);
+                    if (campsite != null)
+                    {
+                        poolCampsites.Add(campsite);
+                    }
+                }
+            }
+
+            return new AdventureStopPool(skirmishes, poolCampsites);
+        }
+
+        private static string[] StopPoolIds(IReadOnlyList<IEncounterTemplate> encounters)
+        {
+            var ids = new string[encounters == null ? 0 : encounters.Count];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                ids[i] = encounters[i] != null ? encounters[i].Id : string.Empty;
+            }
+
+            return ids;
+        }
+
+        private static string[] StopPoolCampsiteIds(IReadOnlyList<ICampsiteTemplate> campsites)
+        {
+            var ids = new string[campsites == null ? 0 : campsites.Count];
+            for (int i = 0; i < ids.Length; i++)
+            {
+                ids[i] = campsites[i] != null ? campsites[i].Id : string.Empty;
+            }
+
+            return ids;
+        }
+
+        private static IEncounterTemplate FindEncounterById(IReadOnlyList<IEncounterTemplate> encounters, string id)
+        {
+            if (encounters == null || string.IsNullOrEmpty(id))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < encounters.Count; i++)
+            {
+                if (encounters[i] != null && encounters[i].Id == id)
+                {
+                    return encounters[i];
+                }
+            }
+
+            return null;
+        }
+
+        private static ICampsiteTemplate FindCampsiteById(IReadOnlyList<ICampsiteTemplate> campsites, string id)
+        {
+            if (campsites == null || string.IsNullOrEmpty(id))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < campsites.Count; i++)
+            {
+                if (campsites[i] != null && campsites[i].Id == id)
+                {
+                    return campsites[i];
+                }
+            }
+
+            return null;
         }
 
         private static IReadOnlyList<TTemplate> Copy<TTemplate>(IReadOnlyList<TTemplate> source)

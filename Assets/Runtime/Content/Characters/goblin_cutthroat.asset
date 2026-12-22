@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2b148fe1ac37984da6b827e977f97b9, type: 3}
+  m_Name: goblin_cutthroat
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.CharacterTemplate
+  id: goblin_cutthroat
+  displayName: Goblin Cutthroat
+  presetName: Goblin Cutthroat
+  roles: skirmisher
+  ai: skirmisher
+  color:
+    r: 0.76862746
+    g: 0.41568628
+    b: 0.16470589
+    a: 1
+  bodyScale: 0.8
+  portrait: {fileID: 2800000, guid: af2ff6e7d60203647bddb91c3e7f7505, type: 3}
+  prefab: {fileID: 985535980651592532, guid: 99d92340a4fac48fa8934e752e3ebde1, type: 3}
+  baseHealth: 12
+  power: 6
+  toughness: 2
+  speed: 7
+  armor: 0
+  moveRange: 6
+  initiative: 7
+  attackRange: 1
+  equipment: []
+  conditions: []
+  startingAbilityOrbs: []
+  abilities:
+  - ability: {fileID: 11400000, guid: 7e6a719201d5c2d5ab081ac2d3fa2aff, type: 2}
+    supports: []

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Shield Bash
   iconId: shield
   description: Bash an adjacent enemy, damaging and stunning them.
-  icon: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
+  icon: {fileID: 21300000, guid: 558726ffc0f72af49b10c0fce14deff9, type: 3}
   actionPoints: 2
   range: 1
   areaRadius: 0
@@ -29,6 +29,7 @@ MonoBehaviour:
   - attack
   - melee
   - control
+  - shield_bash
   projectiles: 1
   casts: 1
   durationBonus: 0

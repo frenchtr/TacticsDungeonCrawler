@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Firebolt Orb
   slot: ability
   description: Grants Firebolt, a single-target fire Ability.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: f1bf981ecea7d56448c26971cc66683a, type: 3}
   power: 0
   toughness: 0
   speed: 0

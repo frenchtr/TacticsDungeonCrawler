@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Prayer of Healing Orb
   slot: ability
   description: Grants Prayer of Healing, an area heal.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e03b183950a83474cb9c6026598d51a9, type: 3}
   power: 0
   toughness: 0
   speed: 0

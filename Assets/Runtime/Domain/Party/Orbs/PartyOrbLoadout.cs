@@ -58,27 +58,14 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             return loadout;
         }
 
-        public static PartyOrbLoadout CreateSandbox(GameCatalog catalog)
+        public void ReplacePools(IReadOnlyList<IItemTemplate> abilityOrbs, IReadOnlyList<IItemTemplate> supportOrbs)
         {
-            Party party = Party.CreateSandbox(catalog);
-            var loadout = CreateWithPools(catalog);
-            IReadOnlyList<ICharacterTemplate> members = party.PartyMembers;
-            for (int i = 0; i < members.Count; i++)
-            {
-                ICharacterTemplate member = members[i];
-                CharacterOrbLoadout character = party.CharacterOrbs(member);
-                for (int a = 0; a < character.AbilityOrbs.Count; a++)
-                {
-                    EquippedAbilityOrb equipped = character.AbilityOrbs[a];
-                    loadout.TryEquipAbilityOrb(member, equipped.AbilityOrb);
-                    for (int s = 0; s < equipped.SupportOrbs.Count; s++)
-                    {
-                        loadout.TryLinkSupport(member, equipped.AbilityOrb, equipped.SupportOrbs[s]);
-                    }
-                }
-            }
-
-            return loadout;
+            this.abilityOrbPool.Clear();
+            this.supportOrbPool.Clear();
+            this.AddPoolItems(this.abilityOrbPool, abilityOrbs);
+            this.AddPoolItems(this.supportOrbPool, supportOrbs);
+            this.abilityOrbPool.Sort(CompareItems);
+            this.supportOrbPool.Sort(CompareItems);
         }
 
         public CharacterOrbLoadout EnsureCharacter(ICharacterTemplate partyMember)
@@ -386,6 +373,22 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 {
                     items.RemoveAt(i);
                     return;
+                }
+            }
+        }
+
+        private void AddPoolItems(List<IItemTemplate> pool, IReadOnlyList<IItemTemplate> items)
+        {
+            if (items == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i] != null)
+                {
+                    pool.Add(items[i]);
                 }
             }
         }

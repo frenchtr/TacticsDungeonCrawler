@@ -13,245 +13,753 @@ MonoBehaviour:
   m_Name: HudArtCatalog
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Shell.HudArtCatalog
   portraits:
-  - defId: brakka_s1
-    texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
-  - defId: brakka
-    texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
-  - defId: vex_s1
-    texture: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
-  - defId: vex
-    texture: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
-  - defId: iona
-    texture: {fileID: 2800000, guid: 675e3048d7b8a1a46acf1fa92354afa2, type: 3}
-  - defId: orin
-    texture: {fileID: 2800000, guid: 4a72f5b56602d264fa3838e8b2f2c528, type: 3}
-  - defId: grunt
-    texture: {fileID: 2800000, guid: 7975b548afde8b14aba236480f092337, type: 3}
-  - defId: archer
-    texture: {fileID: 2800000, guid: f3ec92c7cd8e23a43a7fcf8c6b264fbe, type: 3}
-  - defId: shaman
-    texture: {fileID: 2800000, guid: a07d3aa08b1c2f94ead121005b925636, type: 3}
-  - defId: brute
-    texture: {fileID: 2800000, guid: 3a0831b9a560570479faf9f865d5a734, type: 3}
-  - defId: brakka_s2
-    texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
-  - defId: iona_s2
-    texture: {fileID: 2800000, guid: 675e3048d7b8a1a46acf1fa92354afa2, type: 3}
-  - defId: vex_s2
-    texture: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
-  - defId: orin_s2
-    texture: {fileID: 2800000, guid: 4a72f5b56602d264fa3838e8b2f2c528, type: 3}
   - defId: bruiser
     texture: {fileID: 2800000, guid: 3a0831b9a560570479faf9f865d5a734, type: 3}
   - defId: skirmisher
     texture: {fileID: 2800000, guid: f3ec92c7cd8e23a43a7fcf8c6b264fbe, type: 3}
   - defId: caster
     texture: {fileID: 2800000, guid: a07d3aa08b1c2f94ead121005b925636, type: 3}
-  - defId: brakka_s3
+  - defId: rowan
     texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
-  - defId: iona_s3
+  - defId: sera
     texture: {fileID: 2800000, guid: 675e3048d7b8a1a46acf1fa92354afa2, type: 3}
-  - defId: vex_s3
+  - defId: nyx
     texture: {fileID: 2800000, guid: b1df3213390453e419fec3c8e3ca73d5, type: 3}
-  - defId: orin_s3
+  - defId: alden
     texture: {fileID: 2800000, guid: 4a72f5b56602d264fa3838e8b2f2c528, type: 3}
+  - defId: ogre_captain
+    texture: {fileID: 2800000, guid: cb7e7965759348646b0be681424aa5eb, type: 3}
+  - defId: goblin_cutthroat
+    texture: {fileID: 2800000, guid: af2ff6e7d60203647bddb91c3e7f7505, type: 3}
+  - defId: goblin_shaman
+    texture: {fileID: 2800000, guid: 78157023c2ff9b346bed4ff367a4393b, type: 3}
   abilityIcons:
   - abilityId: attack
-    sprite: {fileID: 21300000, guid: 0597f54c28a314f45b756bfd90e63689, type: 3}
+    sprite: {fileID: 21300000, guid: 0a55a60e62fba3f49bf7c8c27543be74, type: 3}
   - abilityId: defend
-    sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
-  - abilityId: melee_attack
-    sprite: {fileID: 21300000, guid: 0597f54c28a314f45b756bfd90e63689, type: 3}
-  - abilityId: ranged_attack
-    sprite: {fileID: 21300000, guid: bffc8ade0162fd547b9bf8e6efbc3dd3, type: 3}
-  - abilityId: heavy_strike
-    sprite: {fileID: 21300000, guid: 20a317df46daa3346a96f68f0b6dd8fc, type: 3}
+    sprite: {fileID: 21300000, guid: a570e827ffdc0204ea8d547cc4e074d1, type: 3}
   - abilityId: taunt
-    sprite: {fileID: 21300000, guid: fbd632ef653a6f243919fcd15e305313, type: 3}
-  - abilityId: shield_wall
-    sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
-  - abilityId: smite
-    sprite: {fileID: 21300000, guid: 8ffd55e22ab06884987888c82690dc8e, type: 3}
-  - abilityId: heal
-    sprite: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
+    sprite: {fileID: 21300000, guid: 34fa1d5d7d2c6ff4dabe52d71acc19f4, type: 3}
   - abilityId: blessing
-    sprite: {fileID: 21300000, guid: 4277d6e027ece9447866ae90b991b81a, type: 3}
+    sprite: {fileID: 21300000, guid: c112b191ee9970a4db6450df8f889ca0, type: 3}
   - abilityId: stab
-    sprite: {fileID: 21300000, guid: 9978c2413c7ccd34a878ce8a2de1d5d3, type: 3}
+    sprite: {fileID: 21300000, guid: 6dd35fe78b5f35f419315d6003448409, type: 3}
   - abilityId: knives
-    sprite: {fileID: 21300000, guid: 9f4e2b7d41118cb4a84964ad89d52016, type: 3}
-  - abilityId: shadowstep
-    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+    sprite: {fileID: 21300000, guid: 4dbe66e0327247644b43fd5dc1028300, type: 3}
   - abilityId: kidney_shot
-    sprite: {fileID: 21300000, guid: 3670c09a996619f489f101046b20b291, type: 3}
+    sprite: {fileID: 21300000, guid: 98f4911e38298b542a32c92b606da2c4, type: 3}
   - abilityId: firebolt
-    sprite: {fileID: 21300000, guid: dddff5c17c3909840b06b38d83d20e39, type: 3}
-  - abilityId: fireball
-    sprite: {fileID: 21300000, guid: cc5887a7055f4e049910cfd007fd01a4, type: 3}
+    sprite: {fileID: 21300000, guid: f1bf981ecea7d56448c26971cc66683a, type: 3}
   - abilityId: chill
-    sprite: {fileID: 21300000, guid: 7d64987803082f84f854dc48de571837, type: 3}
-  - abilityId: slash
-    sprite: {fileID: 21300000, guid: 0cf9b5f4c67e4924cbb86a873a2b3fb3, type: 3}
-  - abilityId: shoot
-    sprite: {fileID: 21300000, guid: bffc8ade0162fd547b9bf8e6efbc3dd3, type: 3}
-  - abilityId: mend
-    sprite: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
-  - abilityId: hex
-    sprite: {fileID: 21300000, guid: 2b20d68c673637348beacef952ef2b03, type: 3}
-  - abilityId: smash
-    sprite: {fileID: 21300000, guid: 020da19832d84ac4aac66f3b9a1ccf9c, type: 3}
-  - abilityId: ground_slam
-    sprite: {fileID: 21300000, guid: b7f5b5e45837aa14587f55c25b149fa4, type: 3}
-  - abilityId: s2_strike
-    sprite: {fileID: 21300000, guid: 20a317df46daa3346a96f68f0b6dd8fc, type: 3}
-  - abilityId: s2_guard
-    sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
+    sprite: {fileID: 21300000, guid: 367151813aa18944897e82d5a453656b, type: 3}
   - abilityId: s2_challenge
-    sprite: {fileID: 21300000, guid: fbd632ef653a6f243919fcd15e305313, type: 3}
-  - abilityId: s2_smite
-    sprite: {fileID: 21300000, guid: 8ffd55e22ab06884987888c82690dc8e, type: 3}
-  - abilityId: s2_heal
-    sprite: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
+    sprite: {fileID: 21300000, guid: 2d7841a698f07ad45832650711bd7fef, type: 3}
   - abilityId: s2_ward
-    sprite: {fileID: 21300000, guid: 4277d6e027ece9447866ae90b991b81a, type: 3}
-  - abilityId: s2_stab
-    sprite: {fileID: 21300000, guid: 9978c2413c7ccd34a878ce8a2de1d5d3, type: 3}
-  - abilityId: s2_step
-    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+    sprite: {fileID: 21300000, guid: b93b65bbf12319c4380593832b037d55, type: 3}
   - abilityId: s2_hamstring
-    sprite: {fileID: 21300000, guid: 3670c09a996619f489f101046b20b291, type: 3}
-  - abilityId: s2_bolt
-    sprite: {fileID: 21300000, guid: dddff5c17c3909840b06b38d83d20e39, type: 3}
-  - abilityId: s2_burst
-    sprite: {fileID: 21300000, guid: cc5887a7055f4e049910cfd007fd01a4, type: 3}
-  - abilityId: s2_snare
-    sprite: {fileID: 21300000, guid: 7d64987803082f84f854dc48de571837, type: 3}
-  - abilityId: s2_crush
-    sprite: {fileID: 21300000, guid: 020da19832d84ac4aac66f3b9a1ccf9c, type: 3}
-  - abilityId: s2_lunge
-    sprite: {fileID: 21300000, guid: 9978c2413c7ccd34a878ce8a2de1d5d3, type: 3}
+    sprite: {fileID: 21300000, guid: 8f1b3a63b66343445b289fe3244cd442, type: 3}
   - abilityId: s2_hexbolt
-    sprite: {fileID: 21300000, guid: 2b20d68c673637348beacef952ef2b03, type: 3}
+    sprite: {fileID: 21300000, guid: cf910d54d7ba61947902b187ce488b88, type: 3}
   - abilityId: s2_cinder
-    sprite: {fileID: 21300000, guid: cc5887a7055f4e049910cfd007fd01a4, type: 3}
+    sprite: {fileID: 21300000, guid: 83ad9209b7fe3bd40a388944f5c37e71, type: 3}
   - abilityId: s3_fireball
-    sprite: {fileID: 21300000, guid: cc5887a7055f4e049910cfd007fd01a4, type: 3}
+    sprite: {fileID: 21300000, guid: 283caa0b1939b814cbead1d8328ec874, type: 3}
   - abilityId: s3_heavy_strike
-    sprite: {fileID: 21300000, guid: 20a317df46daa3346a96f68f0b6dd8fc, type: 3}
+    sprite: {fileID: 21300000, guid: 459583f90c4a80d4194d44912c3a1e3a, type: 3}
   - abilityId: s3_healing_light
-    sprite: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
+    sprite: {fileID: 21300000, guid: cf6623ee825825048815e9c862897a81, type: 3}
   - abilityId: s3_frost_nova
-    sprite: {fileID: 21300000, guid: 7d64987803082f84f854dc48de571837, type: 3}
+    sprite: {fileID: 21300000, guid: 048a2705ec116db4ab58c8c977380ffa, type: 3}
   - abilityId: s3_shield_wall
-    sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
+    sprite: {fileID: 21300000, guid: a5f0058db96db7d45acedb40d73ccae6, type: 3}
   - abilityId: s3_shadowstep
-    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
-  - abilityId: attack_warrior
-    sprite: {fileID: 21300000, guid: 0597f54c28a314f45b756bfd90e63689, type: 3}
-  - abilityId: attack_cleric
-    sprite: {fileID: 21300000, guid: 8ffd55e22ab06884987888c82690dc8e, type: 3}
-  - abilityId: attack_rogue
-    sprite: {fileID: 21300000, guid: 9978c2413c7ccd34a878ce8a2de1d5d3, type: 3}
-  - abilityId: attack_mage
-    sprite: {fileID: 21300000, guid: dddff5c17c3909840b06b38d83d20e39, type: 3}
-  - abilityId: defend
-    sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
+    sprite: {fileID: 21300000, guid: 6e72f10b3315c8d4fb71d6483c7ad58b, type: 3}
   - abilityId: cleave
-    sprite: {fileID: 21300000, guid: 20a317df46daa3346a96f68f0b6dd8fc, type: 3}
+    sprite: {fileID: 21300000, guid: 7aec95fa138adeb40ae8f4dc71c2f3ea, type: 3}
   - abilityId: shield_bash
-    sprite: {fileID: 21300000, guid: eb5a511b6d5e42a47afec3ddc65432c1, type: 3}
+    sprite: {fileID: 21300000, guid: 558726ffc0f72af49b10c0fce14deff9, type: 3}
   - abilityId: charge
-    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+    sprite: {fileID: 21300000, guid: 303818a577b464349a647d87bdfdab5b, type: 3}
   - abilityId: prayer_of_healing
-    sprite: {fileID: 21300000, guid: cd4d0c25ee299964d9d985c29d536d68, type: 3}
+    sprite: {fileID: 21300000, guid: e03b183950a83474cb9c6026598d51a9, type: 3}
   - abilityId: mass_ward
-    sprite: {fileID: 21300000, guid: 4277d6e027ece9447866ae90b991b81a, type: 3}
+    sprite: {fileID: 21300000, guid: b32607ad5407d94438786a7e4179ff09, type: 3}
   - abilityId: sanctuary
-    sprite: {fileID: 21300000, guid: 4277d6e027ece9447866ae90b991b81a, type: 3}
-  - abilityId: hamstring
-    sprite: {fileID: 21300000, guid: 3670c09a996619f489f101046b20b291, type: 3}
+    sprite: {fileID: 21300000, guid: 7ace1a010f528e64f8e09501d0adf78e, type: 3}
   - abilityId: hide
-    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+    sprite: {fileID: 21300000, guid: ac04c3248582a664e94410c15edc05a1, type: 3}
   - abilityId: smoke_bomb
-    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+    sprite: {fileID: 21300000, guid: d5474dba5fbd02742b378240843d3917, type: 3}
   - abilityId: blink
-    sprite: {fileID: 21300000, guid: d7e8a37026051e34dbc4ced99d31077d, type: 3}
+    sprite: {fileID: 21300000, guid: 52413c7d16601c248b5889fc944dae85, type: 3}
   - abilityId: ice_block
-    sprite: {fileID: 21300000, guid: 7d64987803082f84f854dc48de571837, type: 3}
+    sprite: {fileID: 21300000, guid: 8ec7bd96767ba514599d87af900d153b, type: 3}
+  - abilityId: hold_the_line
+    sprite: {fileID: 21300000, guid: 0e31c9b6b0862c647bc180388d1a80ea, type: 3}
+  - abilityId: rally
+    sprite: {fileID: 21300000, guid: 1dbbe72cc53c1dc4c9f4ce1db1603015, type: 3}
+  - abilityId: smite
+    sprite: {fileID: 21300000, guid: aed8ea22ae027164bbf31e1843677501, type: 3}
+  - abilityId: lay_on_hands
+    sprite: {fileID: 21300000, guid: 132212d726fc4714aba37a1cddde3646, type: 3}
+  - abilityId: poison_blade
+    sprite: {fileID: 21300000, guid: bf95627bb701f3a418b9b25238fae338, type: 3}
+  - abilityId: fan_of_knives
+    sprite: {fileID: 21300000, guid: 46dd9f7f38294ea4abe96d3b9687f83b, type: 3}
+  - abilityId: arcane_barrier
+    sprite: {fileID: 21300000, guid: 587c92d2cf8c32b429e845a59cd8dc27, type: 3}
+  - abilityId: lightning_bolt
+    sprite: {fileID: 21300000, guid: 916436e1d72c30341bd86818b7699f9c, type: 3}
+  - abilityId: melee_attack
+    sprite: {fileID: 21300000, guid: 2d7841a698f07ad45832650711bd7fef, type: 3}
+  - abilityId: ranged_attack
+    sprite: {fileID: 21300000, guid: 0870bd4878870b7478b9a05e47246e23, type: 3}
+  - abilityId: heavy_strike
+    sprite: {fileID: 21300000, guid: ffa71b38b8d202844a1ce1a608258156, type: 3}
+  - abilityId: shield_wall
+    sprite: {fileID: 21300000, guid: 7262afd02a13b7a48b0ea47f347ee467, type: 3}
+  - abilityId: heal
+    sprite: {fileID: 21300000, guid: e8c960f326250de4c85b68b17ba52968, type: 3}
+  - abilityId: shadowstep
+    sprite: {fileID: 21300000, guid: 1dbbe72cc53c1dc4c9f4ce1db1603015, type: 3}
+  - abilityId: fireball
+    sprite: {fileID: 21300000, guid: 98f4911e38298b542a32c92b606da2c4, type: 3}
+  - abilityId: slash
+    sprite: {fileID: 21300000, guid: f507b7b6982bb5f46a7320a41406538d, type: 3}
+  - abilityId: shoot
+    sprite: {fileID: 21300000, guid: 424d37ce5b22ef14f8201cd539cf4216, type: 3}
+  - abilityId: mend
+    sprite: {fileID: 21300000, guid: 5e8095f0868ca0343ad28eab03d45c91, type: 3}
+  - abilityId: hex
+    sprite: {fileID: 21300000, guid: 4abc9cb8b11b80a4184701d670ff206e, type: 3}
+  - abilityId: smash
+    sprite: {fileID: 21300000, guid: 6065823be4ca73f4f9388f0bcdf3a24b, type: 3}
+  - abilityId: ground_slam
+    sprite: {fileID: 21300000, guid: 611ec56800050004d8ad44e91945c50e, type: 3}
+  - abilityId: s2_strike
+    sprite: {fileID: 21300000, guid: 3540cc6ac6674af40809b632ade6e5c4, type: 3}
+  - abilityId: s2_guard
+    sprite: {fileID: 21300000, guid: 89d3961cced96684e93938e32907e58b, type: 3}
+  - abilityId: s2_smite
+    sprite: {fileID: 21300000, guid: ce73526d48696bd46897e14eb7d7230a, type: 3}
+  - abilityId: s2_heal
+    sprite: {fileID: 21300000, guid: 90551851d86068a49849b26fdfa0360a, type: 3}
+  - abilityId: s2_stab
+    sprite: {fileID: 21300000, guid: 4c08cd97aaa0c804e9237ec66d2d3ba0, type: 3}
+  - abilityId: s2_step
+    sprite: {fileID: 21300000, guid: 8d75ff7d071e57f4eac86e0c57302c06, type: 3}
+  - abilityId: s2_bolt
+    sprite: {fileID: 21300000, guid: 32e02340b33e4124e814c84c9ffec8d6, type: 3}
+  - abilityId: s2_burst
+    sprite: {fileID: 21300000, guid: 705928ca9f1b60345b8a885e8d818e68, type: 3}
+  - abilityId: s2_snare
+    sprite: {fileID: 21300000, guid: 8e2e36464aea3a94fadbf6c1e8e853ad, type: 3}
+  - abilityId: s2_crush
+    sprite: {fileID: 21300000, guid: 621cf605b04fede4c9936022739982e5, type: 3}
+  - abilityId: s2_lunge
+    sprite: {fileID: 21300000, guid: 256f3020c3b1560419bafebd8e2b236d, type: 3}
+  - abilityId: hamstring
+    sprite: {fileID: 21300000, guid: 2be40c3fba8a8714d8250fce4a8bef11, type: 3}
+  - abilityId: attack_warrior
+    sprite: {fileID: 21300000, guid: 1fbfdc029528d914a83f88d5a8695ef7, type: 3}
+  - abilityId: attack_cleric
+    sprite: {fileID: 21300000, guid: 01def773c683855488d3810b4b47a940, type: 3}
+  - abilityId: attack_rogue
+    sprite: {fileID: 21300000, guid: f8fa75499a82ef84996fb4fe9731a262, type: 3}
+  - abilityId: attack_mage
+    sprite: {fileID: 21300000, guid: 8805c9a6775786e46b9a292c5dbee30c, type: 3}
   supportIcons:
+  - supportId: multishot
+    sprite: {fileID: 21300000, guid: 8a4ad88fea06a3c4d928ed85d1386ddd, type: 3}
+  - supportId: ignite
+    sprite: {fileID: 21300000, guid: fe4fff83777891943895777f45e61569, type: 3}
+  - supportId: reach
+    sprite: {fileID: 21300000, guid: 487955796f30c3440bce4589f4a2f1d1, type: 3}
+  - supportId: enfeeble
+    sprite: {fileID: 21300000, guid: a83a424210b233247b6babd28fd30d10, type: 3}
+  - supportId: efficiency
+    sprite: {fileID: 21300000, guid: f23a34fa6fcbeff4e88fbcf9c95314d8, type: 3}
+  - supportId: amplify
+    sprite: {fileID: 21300000, guid: 8a2921fd36923404f93710a4da075237, type: 3}
+  - supportId: lingering
+    sprite: {fileID: 21300000, guid: 6db2c0c98f8069041ab37c0696ff11d8, type: 3}
   - supportId: support_increased_area
-    sprite: {fileID: 21300000, guid: b7f5b5e45837aa14587f55c25b149fa4, type: 3}
+    sprite: {fileID: 21300000, guid: 996f52fdb199baf40bc1450899fca57b, type: 3}
   - supportId: support_increased_damage
-    sprite: {fileID: 21300000, guid: bb46350ecac096741abfc2f3bab6158f, type: 3}
+    sprite: {fileID: 21300000, guid: 903fe2f5d54cac64a9d0e7a88f22f2f0, type: 3}
   - supportId: support_multicast
-    sprite: {fileID: 21300000, guid: 2eb69bdaa5ef1364eb65407bcebe30c6, type: 3}
+    sprite: {fileID: 21300000, guid: 87a7f475d20c72c449d0c337cdfd3646, type: 3}
   - supportId: support_burning
-    sprite: {fileID: 21300000, guid: b5ba603f95dcf9243b48e9a5e3f032ed, type: 3}
+    sprite: {fileID: 21300000, guid: 13a212c8b140e7646993e6056ac2946d, type: 3}
   - supportId: support_extended_range
-    sprite: {fileID: 21300000, guid: 9cdeb3e197c54f947845812367c10737, type: 3}
+    sprite: {fileID: 21300000, guid: 78c95d8584377b84f8c4bb20ed66568b, type: 3}
   - supportId: support_reduced_cost
-    sprite: {fileID: 21300000, guid: ead0a84c6c9777944ab888d66b7e9d6c, type: 3}
+    sprite: {fileID: 21300000, guid: 33bd9b8be98cf1b40ae7ff4d7091cf01, type: 3}
+  - supportId: support_hemorrhage
+    sprite: {fileID: 21300000, guid: 31b14479496b8664f8f51fe19fd698ec, type: 3}
+  - supportId: support_enfeebling
+    sprite: {fileID: 21300000, guid: 60c2d57b9c6ed4744bc45198161b8f0d, type: 3}
+  - supportId: support_lingering_magic
+    sprite: {fileID: 21300000, guid: 640492cb242cca249b3c5353b0dfb508, type: 3}
+  - supportId: support_attack_open_vein
+    sprite: {fileID: 21300000, guid: aad7c886f08120a449a2ffcd5bc2d42d, type: 3}
+  - supportId: support_attack_measured_blow
+    sprite: {fileID: 21300000, guid: a31a0e69be4a60144be80c7a40cf2a83, type: 3}
+  - supportId: support_defend_hold_fast
+    sprite: {fileID: 21300000, guid: 5bd5dfd2bce5f7643816e7b6634aeb25, type: 3}
+  - supportId: support_defend_iron_resolve
+    sprite: {fileID: 21300000, guid: d9973dee7ce21e94cabd7015cee4d239, type: 3}
+  - supportId: support_fireball_meteor_heart
+    sprite: {fileID: 21300000, guid: 04cd0b09cc0f6cc4e996d90c35d836b0, type: 3}
+  - supportId: support_fireball_wildfire
+    sprite: {fileID: 21300000, guid: cceb790026605a04b94a6305d9f38e5b, type: 3}
+  - supportId: support_heavy_strike_skullsplitter
+    sprite: {fileID: 21300000, guid: 0fdbd11df7542ce4db27a407057904c3, type: 3}
+  - supportId: support_heavy_strike_headsman
+    sprite: {fileID: 21300000, guid: 726bfed81a41a7040a30454ee9c5040a, type: 3}
+  - supportId: support_healing_light_merciful_ward
+    sprite: {fileID: 21300000, guid: 74daf5e0a1e5a154fbadd3cb8b20074f, type: 3}
+  - supportId: support_healing_light_distant_mercy
+    sprite: {fileID: 21300000, guid: 24b4413c56f927444b4bc94382a38b89, type: 3}
+  - supportId: support_frost_nova_permafrost
+    sprite: {fileID: 21300000, guid: f48938109db9e5d4d895d1597399dd71, type: 3}
+  - supportId: support_frost_nova_shattering_cold
+    sprite: {fileID: 21300000, guid: 947ae0d58db1d3d43a6e69c6c6ebc808, type: 3}
+  - supportId: support_shield_wall_unyielding
+    sprite: {fileID: 21300000, guid: b969e34d7f715d34287c7f2af2689995, type: 3}
+  - supportId: support_shield_wall_tower_shield
+    sprite: {fileID: 21300000, guid: 96cfeff6859415248aa8962925c411e5, type: 3}
+  - supportId: support_shadowstep_umbral_reach
+    sprite: {fileID: 21300000, guid: 908a3285bad8fdb4893f93ac86a65c3d, type: 3}
+  - supportId: support_shadowstep_flicker
+    sprite: {fileID: 21300000, guid: b9458d3cfc1d21448b1a2d418077f0e3, type: 3}
+  - supportId: support_taunt_bellowing_challenge
+    sprite: {fileID: 21300000, guid: fac40f8e4fcaebf42803a2a68211c0b4, type: 3}
+  - supportId: support_taunt_goading
+    sprite: {fileID: 21300000, guid: 17f4eadfc4a86be4aabb92d02f5b981e, type: 3}
+  - supportId: support_blessing_consecrated_ground
+    sprite: {fileID: 21300000, guid: eb93f7d2849e0304e9ecf58e2c40e68e, type: 3}
+  - supportId: support_blessing_lasting_blessing
+    sprite: {fileID: 21300000, guid: fca5cb922b72be84f94054a1b5e66652, type: 3}
+  - supportId: support_backstab_exposed_vein
+    sprite: {fileID: 21300000, guid: 8df03d4ea5f9c924cb1815e15a9de266, type: 3}
+  - supportId: support_backstab_assassinate
+    sprite: {fileID: 21300000, guid: f0853bc45872ecf439a04c1f5594fb55, type: 3}
+  - supportId: support_kidney_shot_crippling_blow
+    sprite: {fileID: 21300000, guid: c594a177e3bc01c4fbcf7975f555cc29, type: 3}
+  - supportId: support_kidney_shot_dirty_fighting
+    sprite: {fileID: 21300000, guid: d7a38e1473a5a1149ab7276f7e267ebc, type: 3}
+  - supportId: support_cleave_whirlwind
+    sprite: {fileID: 21300000, guid: c04f82740bbf03c46aec2c24ed1fbe91, type: 3}
+  - supportId: support_cleave_blood_sweep
+    sprite: {fileID: 21300000, guid: 4b443bd0c1c85d94ca7c42088693f225, type: 3}
+  - supportId: support_shield_bash_concussive
+    sprite: {fileID: 21300000, guid: 4ed856e439b64df4f9da91a20df23b91, type: 3}
+  - supportId: support_shield_bash_shield_charge
+    sprite: {fileID: 21300000, guid: fca6641c1732a2e429e1797321265f21, type: 3}
+  - supportId: support_charge_thunderous_rush
+    sprite: {fileID: 21300000, guid: 031166cbc5765bc43acc3ca62dc8f462, type: 3}
+  - supportId: support_charge_relentless
+    sprite: {fileID: 21300000, guid: e9588f8d2cdd6e34a987178f70235b1a, type: 3}
+  - supportId: support_prayer_circle_of_mercy
+    sprite: {fileID: 21300000, guid: 6ec0b6708034c6f4fa119365d87a9976, type: 3}
+  - supportId: support_prayer_shared_hymn
+    sprite: {fileID: 21300000, guid: 0a681618e102ae44a8ebe190f67a8bc5, type: 3}
+  - supportId: support_mass_ward_sanctified_circle
+    sprite: {fileID: 21300000, guid: bd985615f63e50e478248e243f54aa7d, type: 3}
+  - supportId: support_mass_ward_enduring_ward
+    sprite: {fileID: 21300000, guid: e6c95b954096cb64496ba6afbc56179a, type: 3}
+  - supportId: support_sanctuary_greater_sanctuary
+    sprite: {fileID: 21300000, guid: b68560298e0017942a8edebc447c1f01, type: 3}
+  - supportId: support_sanctuary_distant_sanctuary
+    sprite: {fileID: 21300000, guid: b5d02bcd5a99c4d4993a09234a572511, type: 3}
+  - supportId: support_knives_pinning_knife
+    sprite: {fileID: 21300000, guid: f82dc05e3b4bc9a4aa81ebfc8fab9353, type: 3}
+  - supportId: support_knives_long_toss
+    sprite: {fileID: 21300000, guid: baf72a3c9b3feee44bf2635425e5e0c0, type: 3}
+  - supportId: support_hamstring_tendon_rip
+    sprite: {fileID: 21300000, guid: 4279739de0f4d734aafb2f7bb694c1af, type: 3}
+  - supportId: support_hamstring_deep_cut
+    sprite: {fileID: 21300000, guid: 1fe94861045fbc943af38a71eeaaa7ab, type: 3}
+  - supportId: support_hide_deeper_shadow
+    sprite: {fileID: 21300000, guid: 44f2d5d5123cc804c88cf7af6c874790, type: 3}
+  - supportId: support_hide_vanish
+    sprite: {fileID: 21300000, guid: 1725549e9a6a55f48a3bd7402dba2cb4, type: 3}
+  - supportId: support_smoke_bomb_thick_smoke
+    sprite: {fileID: 21300000, guid: a84550c08f64ff645ae56d0e4e38cd30, type: 3}
+  - supportId: support_smoke_bomb_quick_toss
+    sprite: {fileID: 21300000, guid: 8388363873fda6d4d8ab4e73106c4c35, type: 3}
+  - supportId: support_firebolt_seeking_flame
+    sprite: {fileID: 21300000, guid: af3387a802cb9c74cafdde946a0cb52b, type: 3}
+  - supportId: support_firebolt_twin_bolt
+    sprite: {fileID: 21300000, guid: 0783aa727e4f05a44b33551b731479ab, type: 3}
+  - supportId: support_frost_snare_deep_freeze
+    sprite: {fileID: 21300000, guid: 1a9052fcb1bf7d34d8e99cabcbf386ac, type: 3}
+  - supportId: support_frost_snare_frostbite
+    sprite: {fileID: 21300000, guid: a817696be7beca44982a5a89b6028636, type: 3}
+  - supportId: support_blink_far_step
+    sprite: {fileID: 21300000, guid: dfd30363a740b7e48803d6404c07cde4, type: 3}
+  - supportId: support_blink_afterimage
+    sprite: {fileID: 21300000, guid: 0eb855d37880e914ea0f2e7f1b19a2b4, type: 3}
+  - supportId: support_ice_block_glacial_tomb
+    sprite: {fileID: 21300000, guid: 149a128230e92d2429f18c9f064fd6c0, type: 3}
+  - supportId: support_ice_block_rapid_freeze
+    sprite: {fileID: 21300000, guid: a7baee22fdecd334aabd518ecd4e57db, type: 3}
+  - supportId: support_challenge_rallying_cry
+    sprite: {fileID: 21300000, guid: dfb9f679e35f2b8468252baaf23615ce, type: 3}
+  - supportId: support_challenge_provocation
+    sprite: {fileID: 21300000, guid: 93f5b41702ad84f4984cfc86a4b68a9a, type: 3}
+  - supportId: support_ward_greater_ward
+    sprite: {fileID: 21300000, guid: af5cede456ba01a4a931854ce8e0d7aa, type: 3}
+  - supportId: support_ward_distant_ward
+    sprite: {fileID: 21300000, guid: 239be0ad562887f48af4849077047d5d, type: 3}
+  - supportId: support_hex_bolt_withering_hex
+    sprite: {fileID: 21300000, guid: 031c1d1b0e2d61c40b49a278cb287261, type: 3}
+  - supportId: support_hex_bolt_long_hex
+    sprite: {fileID: 21300000, guid: b982682ba3150864c954d9d7e8943c41, type: 3}
+  - supportId: support_cinder_spreading_cinders
+    sprite: {fileID: 21300000, guid: f03f71abd9b1cfb40ae33577d988413e, type: 3}
+  - supportId: support_cinder_searing_burst
+    sprite: {fileID: 21300000, guid: 1954c5c0b172ba24cb1ccca09fc24c9d, type: 3}
+  - supportId: support_hold_the_line_shield_brothers
+    sprite: {fileID: 21300000, guid: 014b16f678df4994db55ad934ce47365, type: 3}
+  - supportId: support_hold_the_line_stand_firm
+    sprite: {fileID: 21300000, guid: bcfd43ba3b8bb264092151623a99f4ca, type: 3}
+  - supportId: support_rally_second_wind
+    sprite: {fileID: 21300000, guid: f9d98b4314e34664eb060d1598ef5869, type: 3}
+  - supportId: support_rally_quick_rally
+    sprite: {fileID: 21300000, guid: f16456c6409bdf740a004ad820c419f2, type: 3}
+  - supportId: support_smite_righteous_reach
+    sprite: {fileID: 21300000, guid: 10ce360416e99654a845ce4e4cdf083c, type: 3}
+  - supportId: support_smite_judgment
+    sprite: {fileID: 21300000, guid: fe60d0ae9b1c50a43b6d7d31b25607b4, type: 3}
+  - supportId: support_lay_on_hands_overflowing_grace
+    sprite: {fileID: 21300000, guid: d5098f545eb7b2c4c9cc5d2513d8cde1, type: 3}
+  - supportId: support_lay_on_hands_prepared_hands
+    sprite: {fileID: 21300000, guid: 39f3553e45421404ebd43bbf0aa8d805, type: 3}
+  - supportId: support_poison_blade_virulent_cut
+    sprite: {fileID: 21300000, guid: c5357073a673c2246b45713417a79d78, type: 3}
+  - supportId: support_poison_blade_twin_fang
+    sprite: {fileID: 21300000, guid: 062b5a987d6ddc84389d67b917f38e42, type: 3}
+  - supportId: support_fan_of_knives_wide_fan
+    sprite: {fileID: 21300000, guid: ee41231acf4e057428c9d6bff75531d9, type: 3}
+  - supportId: support_fan_of_knives_barbed_knives
+    sprite: {fileID: 21300000, guid: ce45a882db5071241b1cf597e353340d, type: 3}
+  - supportId: support_arcane_barrier_layered_barrier
+    sprite: {fileID: 21300000, guid: ce5afe054d281a9468698d71f2781cfd, type: 3}
+  - supportId: support_arcane_barrier_hasty_barrier
+    sprite: {fileID: 21300000, guid: 3c8b92b2e52bc204ba621f426a0bcd95, type: 3}
+  - supportId: support_lightning_bolt_chain_spark
+    sprite: {fileID: 21300000, guid: c1d4fbdd0ad593844946ae2a07f19e72, type: 3}
+  - supportId: support_lightning_bolt_far_strike
+    sprite: {fileID: 21300000, guid: fc30166baad7465429370135b41916cf, type: 3}
   itemIcons:
   - itemId: iron_sword
-    sprite: {fileID: 21300000, guid: c8a1c475403aa7e46bd3f9b23b7e3508, type: 3}
+    sprite: {fileID: 21300000, guid: 7d4d695a6d2b7994daaec14f59abbc20, type: 3}
   - itemId: serrated_blade
-    sprite: {fileID: 21300000, guid: d180fad2a3f2ff64988207d3fc585b47, type: 3}
+    sprite: {fileID: 21300000, guid: 33c38c013a626144795b4f9f32318e58, type: 3}
   - itemId: hunter_edge
-    sprite: {fileID: 21300000, guid: c8c2cc35e6752b948ad2a8d33914857f, type: 3}
+    sprite: {fileID: 21300000, guid: c8a1c475403aa7e46bd3f9b23b7e3508, type: 3}
   - itemId: blessed_mace
     sprite: {fileID: 21300000, guid: a8d5322758cc42045a87daf4b1980c34, type: 3}
   - itemId: viper_fang
-    sprite: {fileID: 21300000, guid: 33c38c013a626144795b4f9f32318e58, type: 3}
+    sprite: {fileID: 21300000, guid: c8c2cc35e6752b948ad2a8d33914857f, type: 3}
   - itemId: emberwood_staff
-    sprite: {fileID: 21300000, guid: aaaf4452dacfc704795acdc0c6f90e4c, type: 3}
+    sprite: {fileID: 21300000, guid: fc3436e7c16eec04383fc50d3df38608, type: 3}
   - itemId: executioner_axe
     sprite: {fileID: 21300000, guid: a577a5b3d09f9c34fac1412e0a0f9b0f, type: 3}
   - itemId: oak_bow
     sprite: {fileID: 21300000, guid: 15715d98366802a4b99852328cdb06ae, type: 3}
   - itemId: war_hammer
-    sprite: {fileID: 21300000, guid: 7a1bba80465a3ad409805a62cf61f763, type: 3}
+    sprite: {fileID: 21300000, guid: 9c62096e4d41c0043986b851341e3696, type: 3}
+  - itemId: knight_lance
+    sprite: {fileID: 21300000, guid: ccbd64fba6f18bf4eb5a8da06645b306, type: 3}
+  - itemId: hunting_spear
+    sprite: {fileID: 21300000, guid: 627b731c13e824843907efb68921b36e, type: 3}
+  - itemId: ritual_dagger
+    sprite: {fileID: 21300000, guid: 225874084aa85f849afa62ae6cd681de, type: 3}
+  - itemId: crystal_wand
+    sprite: {fileID: 21300000, guid: 9e10128e60776ca45af532bb4681d356, type: 3}
+  - itemId: iron_flail
+    sprite: {fileID: 21300000, guid: 280b468eec703e243bbe6cf1b026a2d2, type: 3}
+  - itemId: pilgrim_mace
+    sprite: {fileID: 21300000, guid: 02baff8e55ac1294a9172206809abefe, type: 3}
+  - itemId: throwing_hatchet
+    sprite: {fileID: 21300000, guid: 13dd328863b5c20468b1f7733e98e831, type: 3}
+  - itemId: oak_staff
+    sprite: {fileID: 21300000, guid: fa434ce26a197ce4a8d27e21392a8f02, type: 3}
   - itemId: chain_vest
-    sprite: {fileID: 21300000, guid: f57785237cf5df4419ae6385cc6f0e54, type: 3}
+    sprite: {fileID: 21300000, guid: dac8f31c751735c4d8b32e1d68e0c6b7, type: 3}
   - itemId: bulwark_plate
-    sprite: {fileID: 21300000, guid: 7f1e6c7a724fa834c94ac9e7595d991a, type: 3}
+    sprite: {fileID: 21300000, guid: 7c3f4472a3f84f547ba3ceac450916b7, type: 3}
   - itemId: aegis_mail
-    sprite: {fileID: 21300000, guid: f74cf6050df73d64e93ce9baa9749304, type: 3}
+    sprite: {fileID: 21300000, guid: b82dfa3f306d22d4fb166b20ea868861, type: 3}
   - itemId: leather_coat
-    sprite: {fileID: 21300000, guid: 5cc1fcc8a18f79342b7c8fef65089231, type: 3}
+    sprite: {fileID: 21300000, guid: c2eab42ca064b7149a0761875bc8d32f, type: 3}
   - itemId: silk_robe
-    sprite: {fileID: 21300000, guid: 1e44cae2744e90747bbbab2f93047edf, type: 3}
+    sprite: {fileID: 21300000, guid: 0d4fb392edb53dd409b2f7461f71e203, type: 3}
   - itemId: scout_cloak
-    sprite: {fileID: 21300000, guid: 451cbd2b39e23204ba5ed85041d4eb5a, type: 3}
+    sprite: {fileID: 21300000, guid: 6cb33b4ab4c5fdf4cbcce6d0282ffec7, type: 3}
+  - itemId: scale_mail
+    sprite: {fileID: 21300000, guid: 80b7fde1c3cf1f24185d27f1605ccdbb, type: 3}
+  - itemId: padded_jack
+    sprite: {fileID: 21300000, guid: 1fb85b64351f2b04fa0dc0722d681c8c, type: 3}
+  - itemId: hooded_cloak
+    sprite: {fileID: 21300000, guid: f15ff79c3b8ab664e9800a246ef28beb, type: 3}
+  - itemId: plate_harness
+    sprite: {fileID: 21300000, guid: c7c35ed4d20d5804da939207f250be33, type: 3}
+  - itemId: pilgrim_vestments
+    sprite: {fileID: 21300000, guid: 3baec754321b07449ae4d8a0cb03a47b, type: 3}
   - itemId: iron_ring
-    sprite: {fileID: 21300000, guid: 1cc0776585a6ffa4a9c2663c1cd994a9, type: 3}
+    sprite: {fileID: 21300000, guid: dc98db267a2802645aad3aea072c9b9e, type: 3}
   - itemId: pendant_mercy
-    sprite: {fileID: 21300000, guid: b3b976254640dad4abff028d5cca4e92, type: 3}
-  - itemId: focus_band
     sprite: {fileID: 21300000, guid: 45cb7528b6419864391d5cadb9da7c39, type: 3}
+  - itemId: focus_band
+    sprite: {fileID: 21300000, guid: a63de6e713b97744896224b40d478603, type: 3}
   - itemId: luck_charm
     sprite: {fileID: 21300000, guid: 3af432681662bba4c9f3fe7392126d66, type: 3}
+  - itemId: warden_torc
+    sprite: {fileID: 21300000, guid: e6d9b3c2f37ca89498e2f5617309a8ac, type: 3}
+  - itemId: assassin_signet
+    sprite: {fileID: 21300000, guid: 1f94319cc431f974f9751d5b6eb85588, type: 3}
+  - itemId: sage_circlet
+    sprite: {fileID: 21300000, guid: e4fe3724e26e4f34cb7b223039710131, type: 3}
+  - itemId: traveler_boots
+    sprite: {fileID: 21300000, guid: 67a0065621b5002438911fe11d9e5b9c, type: 3}
+  - itemId: holy_symbol
+    sprite: {fileID: 21300000, guid: fb34635b1c916494b8b2a4c87cfd9be7, type: 3}
   - itemId: health_potion
-    sprite: {fileID: 21300000, guid: efe8b468950f8a641b1314685a129e4c, type: 3}
+    sprite: {fileID: 21300000, guid: 3f6438928399aec4b91e8935013c9002, type: 3}
+  - itemId: greater_health_potion
+    sprite: {fileID: 21300000, guid: 4501398f1f742234687344e432041319, type: 3}
+  - itemId: bandage
+    sprite: {fileID: 21300000, guid: 38d1fcbd4217967448c2905fb29fa218, type: 3}
+  - itemId: guard_tonic
+    sprite: {fileID: 21300000, guid: 95cf1dcad76a12e4a9178caf66fbc213, type: 3}
+  - itemId: barrier_draught
+    sprite: {fileID: 21300000, guid: ec2524c8e078b2a4a8e1734a1c6e5eeb, type: 3}
+  - itemId: stamina_tonic
+    sprite: {fileID: 21300000, guid: 6c047ed8ff4c4c54a97fa67055dbaebe, type: 3}
+  - itemId: orb_fireball
+    sprite: {fileID: 21300000, guid: 283caa0b1939b814cbead1d8328ec874, type: 3}
+  - itemId: orb_heavy_strike
+    sprite: {fileID: 21300000, guid: 459583f90c4a80d4194d44912c3a1e3a, type: 3}
+  - itemId: orb_healing_light
+    sprite: {fileID: 21300000, guid: cf6623ee825825048815e9c862897a81, type: 3}
+  - itemId: orb_frost_nova
+    sprite: {fileID: 21300000, guid: 048a2705ec116db4ab58c8c977380ffa, type: 3}
+  - itemId: orb_shield_wall
+    sprite: {fileID: 21300000, guid: a5f0058db96db7d45acedb40d73ccae6, type: 3}
+  - itemId: orb_shadowstep
+    sprite: {fileID: 21300000, guid: 6e72f10b3315c8d4fb71d6483c7ad58b, type: 3}
+  - itemId: orb_taunt
+    sprite: {fileID: 21300000, guid: 34fa1d5d7d2c6ff4dabe52d71acc19f4, type: 3}
+  - itemId: orb_blessing
+    sprite: {fileID: 21300000, guid: c112b191ee9970a4db6450df8f889ca0, type: 3}
+  - itemId: orb_backstab
+    sprite: {fileID: 21300000, guid: 6dd35fe78b5f35f419315d6003448409, type: 3}
+  - itemId: orb_kidney_shot
+    sprite: {fileID: 21300000, guid: 98f4911e38298b542a32c92b606da2c4, type: 3}
+  - itemId: orb_cleave
+    sprite: {fileID: 21300000, guid: 7aec95fa138adeb40ae8f4dc71c2f3ea, type: 3}
+  - itemId: orb_shield_bash
+    sprite: {fileID: 21300000, guid: 558726ffc0f72af49b10c0fce14deff9, type: 3}
+  - itemId: orb_charge
+    sprite: {fileID: 21300000, guid: 303818a577b464349a647d87bdfdab5b, type: 3}
+  - itemId: orb_prayer_of_healing
+    sprite: {fileID: 21300000, guid: e03b183950a83474cb9c6026598d51a9, type: 3}
+  - itemId: orb_mass_ward
+    sprite: {fileID: 21300000, guid: b32607ad5407d94438786a7e4179ff09, type: 3}
+  - itemId: orb_sanctuary
+    sprite: {fileID: 21300000, guid: 7ace1a010f528e64f8e09501d0adf78e, type: 3}
+  - itemId: orb_throwing_knives
+    sprite: {fileID: 21300000, guid: 4dbe66e0327247644b43fd5dc1028300, type: 3}
+  - itemId: orb_hamstring
+    sprite: {fileID: 21300000, guid: 8f1b3a63b66343445b289fe3244cd442, type: 3}
+  - itemId: orb_hide
+    sprite: {fileID: 21300000, guid: ac04c3248582a664e94410c15edc05a1, type: 3}
+  - itemId: orb_smoke_bomb
+    sprite: {fileID: 21300000, guid: d5474dba5fbd02742b378240843d3917, type: 3}
+  - itemId: orb_firebolt
+    sprite: {fileID: 21300000, guid: f1bf981ecea7d56448c26971cc66683a, type: 3}
+  - itemId: orb_frost_snare
+    sprite: {fileID: 21300000, guid: 367151813aa18944897e82d5a453656b, type: 3}
+  - itemId: orb_blink
+    sprite: {fileID: 21300000, guid: 52413c7d16601c248b5889fc944dae85, type: 3}
+  - itemId: orb_ice_block
+    sprite: {fileID: 21300000, guid: 8ec7bd96767ba514599d87af900d153b, type: 3}
+  - itemId: orb_challenge
+    sprite: {fileID: 21300000, guid: 2d7841a698f07ad45832650711bd7fef, type: 3}
+  - itemId: orb_ward
+    sprite: {fileID: 21300000, guid: b93b65bbf12319c4380593832b037d55, type: 3}
+  - itemId: orb_hex_bolt
+    sprite: {fileID: 21300000, guid: cf910d54d7ba61947902b187ce488b88, type: 3}
+  - itemId: orb_cinder_burst
+    sprite: {fileID: 21300000, guid: 83ad9209b7fe3bd40a388944f5c37e71, type: 3}
+  - itemId: orb_hold_the_line
+    sprite: {fileID: 21300000, guid: 0e31c9b6b0862c647bc180388d1a80ea, type: 3}
+  - itemId: orb_rally
+    sprite: {fileID: 21300000, guid: 1dbbe72cc53c1dc4c9f4ce1db1603015, type: 3}
+  - itemId: orb_smite
+    sprite: {fileID: 21300000, guid: aed8ea22ae027164bbf31e1843677501, type: 3}
+  - itemId: orb_lay_on_hands
+    sprite: {fileID: 21300000, guid: 132212d726fc4714aba37a1cddde3646, type: 3}
+  - itemId: orb_poison_blade
+    sprite: {fileID: 21300000, guid: bf95627bb701f3a418b9b25238fae338, type: 3}
+  - itemId: orb_fan_of_knives
+    sprite: {fileID: 21300000, guid: 46dd9f7f38294ea4abe96d3b9687f83b, type: 3}
+  - itemId: orb_arcane_barrier
+    sprite: {fileID: 21300000, guid: 587c92d2cf8c32b429e845a59cd8dc27, type: 3}
+  - itemId: orb_lightning_bolt
+    sprite: {fileID: 21300000, guid: 916436e1d72c30341bd86818b7699f9c, type: 3}
+  - itemId: multishot
+    sprite: {fileID: 21300000, guid: 8a4ad88fea06a3c4d928ed85d1386ddd, type: 3}
+  - itemId: ignite
+    sprite: {fileID: 21300000, guid: fe4fff83777891943895777f45e61569, type: 3}
+  - itemId: reach
+    sprite: {fileID: 21300000, guid: 487955796f30c3440bce4589f4a2f1d1, type: 3}
+  - itemId: enfeeble
+    sprite: {fileID: 21300000, guid: a83a424210b233247b6babd28fd30d10, type: 3}
+  - itemId: efficiency
+    sprite: {fileID: 21300000, guid: f23a34fa6fcbeff4e88fbcf9c95314d8, type: 3}
+  - itemId: amplify
+    sprite: {fileID: 21300000, guid: 8a2921fd36923404f93710a4da075237, type: 3}
+  - itemId: lingering
+    sprite: {fileID: 21300000, guid: 6db2c0c98f8069041ab37c0696ff11d8, type: 3}
+  - itemId: support_increased_area
+    sprite: {fileID: 21300000, guid: 996f52fdb199baf40bc1450899fca57b, type: 3}
+  - itemId: support_increased_damage
+    sprite: {fileID: 21300000, guid: 903fe2f5d54cac64a9d0e7a88f22f2f0, type: 3}
+  - itemId: support_multicast
+    sprite: {fileID: 21300000, guid: 87a7f475d20c72c449d0c337cdfd3646, type: 3}
+  - itemId: support_burning
+    sprite: {fileID: 21300000, guid: 13a212c8b140e7646993e6056ac2946d, type: 3}
+  - itemId: support_extended_range
+    sprite: {fileID: 21300000, guid: 78c95d8584377b84f8c4bb20ed66568b, type: 3}
+  - itemId: support_reduced_cost
+    sprite: {fileID: 21300000, guid: 33bd9b8be98cf1b40ae7ff4d7091cf01, type: 3}
+  - itemId: support_hemorrhage
+    sprite: {fileID: 21300000, guid: 31b14479496b8664f8f51fe19fd698ec, type: 3}
+  - itemId: support_enfeebling
+    sprite: {fileID: 21300000, guid: 60c2d57b9c6ed4744bc45198161b8f0d, type: 3}
+  - itemId: support_lingering_magic
+    sprite: {fileID: 21300000, guid: 640492cb242cca249b3c5353b0dfb508, type: 3}
+  - itemId: support_attack_open_vein
+    sprite: {fileID: 21300000, guid: aad7c886f08120a449a2ffcd5bc2d42d, type: 3}
+  - itemId: support_attack_measured_blow
+    sprite: {fileID: 21300000, guid: a31a0e69be4a60144be80c7a40cf2a83, type: 3}
+  - itemId: support_defend_hold_fast
+    sprite: {fileID: 21300000, guid: 5bd5dfd2bce5f7643816e7b6634aeb25, type: 3}
+  - itemId: support_defend_iron_resolve
+    sprite: {fileID: 21300000, guid: d9973dee7ce21e94cabd7015cee4d239, type: 3}
+  - itemId: support_fireball_meteor_heart
+    sprite: {fileID: 21300000, guid: 04cd0b09cc0f6cc4e996d90c35d836b0, type: 3}
+  - itemId: support_fireball_wildfire
+    sprite: {fileID: 21300000, guid: cceb790026605a04b94a6305d9f38e5b, type: 3}
+  - itemId: support_heavy_strike_skullsplitter
+    sprite: {fileID: 21300000, guid: 0fdbd11df7542ce4db27a407057904c3, type: 3}
+  - itemId: support_heavy_strike_headsman
+    sprite: {fileID: 21300000, guid: 726bfed81a41a7040a30454ee9c5040a, type: 3}
+  - itemId: support_healing_light_merciful_ward
+    sprite: {fileID: 21300000, guid: 74daf5e0a1e5a154fbadd3cb8b20074f, type: 3}
+  - itemId: support_healing_light_distant_mercy
+    sprite: {fileID: 21300000, guid: 24b4413c56f927444b4bc94382a38b89, type: 3}
+  - itemId: support_frost_nova_permafrost
+    sprite: {fileID: 21300000, guid: f48938109db9e5d4d895d1597399dd71, type: 3}
+  - itemId: support_frost_nova_shattering_cold
+    sprite: {fileID: 21300000, guid: 947ae0d58db1d3d43a6e69c6c6ebc808, type: 3}
+  - itemId: support_shield_wall_unyielding
+    sprite: {fileID: 21300000, guid: b969e34d7f715d34287c7f2af2689995, type: 3}
+  - itemId: support_shield_wall_tower_shield
+    sprite: {fileID: 21300000, guid: 96cfeff6859415248aa8962925c411e5, type: 3}
+  - itemId: support_shadowstep_umbral_reach
+    sprite: {fileID: 21300000, guid: 908a3285bad8fdb4893f93ac86a65c3d, type: 3}
+  - itemId: support_shadowstep_flicker
+    sprite: {fileID: 21300000, guid: b9458d3cfc1d21448b1a2d418077f0e3, type: 3}
+  - itemId: support_taunt_bellowing_challenge
+    sprite: {fileID: 21300000, guid: fac40f8e4fcaebf42803a2a68211c0b4, type: 3}
+  - itemId: support_taunt_goading
+    sprite: {fileID: 21300000, guid: 17f4eadfc4a86be4aabb92d02f5b981e, type: 3}
+  - itemId: support_blessing_consecrated_ground
+    sprite: {fileID: 21300000, guid: eb93f7d2849e0304e9ecf58e2c40e68e, type: 3}
+  - itemId: support_blessing_lasting_blessing
+    sprite: {fileID: 21300000, guid: fca5cb922b72be84f94054a1b5e66652, type: 3}
+  - itemId: support_backstab_exposed_vein
+    sprite: {fileID: 21300000, guid: 8df03d4ea5f9c924cb1815e15a9de266, type: 3}
+  - itemId: support_backstab_assassinate
+    sprite: {fileID: 21300000, guid: f0853bc45872ecf439a04c1f5594fb55, type: 3}
+  - itemId: support_kidney_shot_crippling_blow
+    sprite: {fileID: 21300000, guid: c594a177e3bc01c4fbcf7975f555cc29, type: 3}
+  - itemId: support_kidney_shot_dirty_fighting
+    sprite: {fileID: 21300000, guid: d7a38e1473a5a1149ab7276f7e267ebc, type: 3}
+  - itemId: support_cleave_whirlwind
+    sprite: {fileID: 21300000, guid: c04f82740bbf03c46aec2c24ed1fbe91, type: 3}
+  - itemId: support_cleave_blood_sweep
+    sprite: {fileID: 21300000, guid: 4b443bd0c1c85d94ca7c42088693f225, type: 3}
+  - itemId: support_shield_bash_concussive
+    sprite: {fileID: 21300000, guid: 4ed856e439b64df4f9da91a20df23b91, type: 3}
+  - itemId: support_shield_bash_shield_charge
+    sprite: {fileID: 21300000, guid: fca6641c1732a2e429e1797321265f21, type: 3}
+  - itemId: support_charge_thunderous_rush
+    sprite: {fileID: 21300000, guid: 031166cbc5765bc43acc3ca62dc8f462, type: 3}
+  - itemId: support_charge_relentless
+    sprite: {fileID: 21300000, guid: e9588f8d2cdd6e34a987178f70235b1a, type: 3}
+  - itemId: support_prayer_circle_of_mercy
+    sprite: {fileID: 21300000, guid: 6ec0b6708034c6f4fa119365d87a9976, type: 3}
+  - itemId: support_prayer_shared_hymn
+    sprite: {fileID: 21300000, guid: 0a681618e102ae44a8ebe190f67a8bc5, type: 3}
+  - itemId: support_mass_ward_sanctified_circle
+    sprite: {fileID: 21300000, guid: bd985615f63e50e478248e243f54aa7d, type: 3}
+  - itemId: support_mass_ward_enduring_ward
+    sprite: {fileID: 21300000, guid: e6c95b954096cb64496ba6afbc56179a, type: 3}
+  - itemId: support_sanctuary_greater_sanctuary
+    sprite: {fileID: 21300000, guid: b68560298e0017942a8edebc447c1f01, type: 3}
+  - itemId: support_sanctuary_distant_sanctuary
+    sprite: {fileID: 21300000, guid: b5d02bcd5a99c4d4993a09234a572511, type: 3}
+  - itemId: support_knives_pinning_knife
+    sprite: {fileID: 21300000, guid: f82dc05e3b4bc9a4aa81ebfc8fab9353, type: 3}
+  - itemId: support_knives_long_toss
+    sprite: {fileID: 21300000, guid: baf72a3c9b3feee44bf2635425e5e0c0, type: 3}
+  - itemId: support_hamstring_tendon_rip
+    sprite: {fileID: 21300000, guid: 4279739de0f4d734aafb2f7bb694c1af, type: 3}
+  - itemId: support_hamstring_deep_cut
+    sprite: {fileID: 21300000, guid: 1fe94861045fbc943af38a71eeaaa7ab, type: 3}
+  - itemId: support_hide_deeper_shadow
+    sprite: {fileID: 21300000, guid: 44f2d5d5123cc804c88cf7af6c874790, type: 3}
+  - itemId: support_hide_vanish
+    sprite: {fileID: 21300000, guid: 1725549e9a6a55f48a3bd7402dba2cb4, type: 3}
+  - itemId: support_smoke_bomb_thick_smoke
+    sprite: {fileID: 21300000, guid: a84550c08f64ff645ae56d0e4e38cd30, type: 3}
+  - itemId: support_smoke_bomb_quick_toss
+    sprite: {fileID: 21300000, guid: 8388363873fda6d4d8ab4e73106c4c35, type: 3}
+  - itemId: support_firebolt_seeking_flame
+    sprite: {fileID: 21300000, guid: af3387a802cb9c74cafdde946a0cb52b, type: 3}
+  - itemId: support_firebolt_twin_bolt
+    sprite: {fileID: 21300000, guid: 0783aa727e4f05a44b33551b731479ab, type: 3}
+  - itemId: support_frost_snare_deep_freeze
+    sprite: {fileID: 21300000, guid: 1a9052fcb1bf7d34d8e99cabcbf386ac, type: 3}
+  - itemId: support_frost_snare_frostbite
+    sprite: {fileID: 21300000, guid: a817696be7beca44982a5a89b6028636, type: 3}
+  - itemId: support_blink_far_step
+    sprite: {fileID: 21300000, guid: dfd30363a740b7e48803d6404c07cde4, type: 3}
+  - itemId: support_blink_afterimage
+    sprite: {fileID: 21300000, guid: 0eb855d37880e914ea0f2e7f1b19a2b4, type: 3}
+  - itemId: support_ice_block_glacial_tomb
+    sprite: {fileID: 21300000, guid: 149a128230e92d2429f18c9f064fd6c0, type: 3}
+  - itemId: support_ice_block_rapid_freeze
+    sprite: {fileID: 21300000, guid: a7baee22fdecd334aabd518ecd4e57db, type: 3}
+  - itemId: support_challenge_rallying_cry
+    sprite: {fileID: 21300000, guid: dfb9f679e35f2b8468252baaf23615ce, type: 3}
+  - itemId: support_challenge_provocation
+    sprite: {fileID: 21300000, guid: 93f5b41702ad84f4984cfc86a4b68a9a, type: 3}
+  - itemId: support_ward_greater_ward
+    sprite: {fileID: 21300000, guid: af5cede456ba01a4a931854ce8e0d7aa, type: 3}
+  - itemId: support_ward_distant_ward
+    sprite: {fileID: 21300000, guid: 239be0ad562887f48af4849077047d5d, type: 3}
+  - itemId: support_hex_bolt_withering_hex
+    sprite: {fileID: 21300000, guid: 031c1d1b0e2d61c40b49a278cb287261, type: 3}
+  - itemId: support_hex_bolt_long_hex
+    sprite: {fileID: 21300000, guid: b982682ba3150864c954d9d7e8943c41, type: 3}
+  - itemId: support_cinder_spreading_cinders
+    sprite: {fileID: 21300000, guid: f03f71abd9b1cfb40ae33577d988413e, type: 3}
+  - itemId: support_cinder_searing_burst
+    sprite: {fileID: 21300000, guid: 1954c5c0b172ba24cb1ccca09fc24c9d, type: 3}
+  - itemId: support_hold_the_line_shield_brothers
+    sprite: {fileID: 21300000, guid: 014b16f678df4994db55ad934ce47365, type: 3}
+  - itemId: support_hold_the_line_stand_firm
+    sprite: {fileID: 21300000, guid: bcfd43ba3b8bb264092151623a99f4ca, type: 3}
+  - itemId: support_rally_second_wind
+    sprite: {fileID: 21300000, guid: f9d98b4314e34664eb060d1598ef5869, type: 3}
+  - itemId: support_rally_quick_rally
+    sprite: {fileID: 21300000, guid: f16456c6409bdf740a004ad820c419f2, type: 3}
+  - itemId: support_smite_righteous_reach
+    sprite: {fileID: 21300000, guid: 10ce360416e99654a845ce4e4cdf083c, type: 3}
+  - itemId: support_smite_judgment
+    sprite: {fileID: 21300000, guid: fe60d0ae9b1c50a43b6d7d31b25607b4, type: 3}
+  - itemId: support_lay_on_hands_overflowing_grace
+    sprite: {fileID: 21300000, guid: d5098f545eb7b2c4c9cc5d2513d8cde1, type: 3}
+  - itemId: support_lay_on_hands_prepared_hands
+    sprite: {fileID: 21300000, guid: 39f3553e45421404ebd43bbf0aa8d805, type: 3}
+  - itemId: support_poison_blade_virulent_cut
+    sprite: {fileID: 21300000, guid: c5357073a673c2246b45713417a79d78, type: 3}
+  - itemId: support_poison_blade_twin_fang
+    sprite: {fileID: 21300000, guid: 062b5a987d6ddc84389d67b917f38e42, type: 3}
+  - itemId: support_fan_of_knives_wide_fan
+    sprite: {fileID: 21300000, guid: ee41231acf4e057428c9d6bff75531d9, type: 3}
+  - itemId: support_fan_of_knives_barbed_knives
+    sprite: {fileID: 21300000, guid: ce45a882db5071241b1cf597e353340d, type: 3}
+  - itemId: support_arcane_barrier_layered_barrier
+    sprite: {fileID: 21300000, guid: ce5afe054d281a9468698d71f2781cfd, type: 3}
+  - itemId: support_arcane_barrier_hasty_barrier
+    sprite: {fileID: 21300000, guid: 3c8b92b2e52bc204ba621f426a0bcd95, type: 3}
+  - itemId: support_lightning_bolt_chain_spark
+    sprite: {fileID: 21300000, guid: c1d4fbdd0ad593844946ae2a07f19e72, type: 3}
+  - itemId: support_lightning_bolt_far_strike
+    sprite: {fileID: 21300000, guid: fc30166baad7465429370135b41916cf, type: 3}
+  - itemId: passive_vitality
+    sprite: {fileID: 21300000, guid: 6ca00e4a29cfb6c42b476597b2f227dc, type: 3}
+  - itemId: passive_precision
+    sprite: {fileID: 21300000, guid: 3321c308998627f479be880b8c2fc9e1, type: 3}
+  - itemId: passive_retaliation
+    sprite: {fileID: 21300000, guid: b0abe13be3344c34ca527fa0b1ba015e, type: 3}
+  - itemId: passive_executioner
+    sprite: {fileID: 21300000, guid: ebe265a1a0af3b74383b5db92b64939c, type: 3}
+  - itemId: passive_momentum
+    sprite: {fileID: 21300000, guid: ffd1105736ceae8428f53e8c82fb4358, type: 3}
+  - itemId: passive_bulwark
+    sprite: {fileID: 21300000, guid: 61fff5f72ce56a44aba816c589442f5b, type: 3}
+  - itemId: passive_opportunist
+    sprite: {fileID: 21300000, guid: 14fcc9f988f435b4ea7e9e77e7e1ffca, type: 3}
+  - itemId: passive_renewal
+    sprite: {fileID: 21300000, guid: 460a99dd186aee641925c365ea06c88a, type: 3}
+  - itemId: passive_focus
+    sprite: {fileID: 21300000, guid: ca3c3dc7c340c2940ad3fab08ef12977, type: 3}
+  - itemId: passive_ironhide
+    sprite: {fileID: 21300000, guid: 22a631b1b49aa9342abd5ad03925e8c6, type: 3}
+  - itemId: passive_bloodlust
+    sprite: {fileID: 21300000, guid: 30489e6121e4a3d4da895859ab886073, type: 3}
+  - itemId: passive_regeneration
+    sprite: {fileID: 21300000, guid: e13628096021dfb479934680d734f124, type: 3}
+  - itemId: passive_thick_hide
+    sprite: {fileID: 21300000, guid: 314e5e34cbf53ab409d33f9e3d1b0e8c, type: 3}
+  - itemId: passive_deadeye
+    sprite: {fileID: 21300000, guid: e29a501b0767d3e40a8844ac739614f8, type: 3}
+  - itemId: passive_guardian
+    sprite: {fileID: 21300000, guid: 2516c901d105c74468003519721d598e, type: 3}
+  - itemId: passive_second_wind
+    sprite: {fileID: 21300000, guid: b0ba4cc3207b31b4086b58b129ed19c6, type: 3}
   passiveIcons:
   - passiveId: passive_vitality
-    sprite: {fileID: 21300000, guid: 0910744aa682384469e9726c19a42e9e, type: 3}
+    sprite: {fileID: 21300000, guid: 6ca00e4a29cfb6c42b476597b2f227dc, type: 3}
   - passiveId: passive_precision
-    sprite: {fileID: 21300000, guid: 9588a59213097a94da98448bc148fdbe, type: 3}
+    sprite: {fileID: 21300000, guid: 3321c308998627f479be880b8c2fc9e1, type: 3}
   - passiveId: passive_retaliation
-    sprite: {fileID: 21300000, guid: b2146da42d6e1b0409eed22eea4954de, type: 3}
+    sprite: {fileID: 21300000, guid: b0abe13be3344c34ca527fa0b1ba015e, type: 3}
   - passiveId: passive_executioner
-    sprite: {fileID: 21300000, guid: 85c575590133e5a4cb0b31b0a07638b5, type: 3}
+    sprite: {fileID: 21300000, guid: ebe265a1a0af3b74383b5db92b64939c, type: 3}
   - passiveId: passive_momentum
-    sprite: {fileID: 21300000, guid: 30489e6121e4a3d4da895859ab886073, type: 3}
+    sprite: {fileID: 21300000, guid: ffd1105736ceae8428f53e8c82fb4358, type: 3}
   - passiveId: passive_bulwark
-    sprite: {fileID: 21300000, guid: 2516c901d105c74468003519721d598e, type: 3}
+    sprite: {fileID: 21300000, guid: 61fff5f72ce56a44aba816c589442f5b, type: 3}
   - passiveId: passive_opportunist
-    sprite: {fileID: 21300000, guid: e4c0aa8377a34c94b8f74b6a72ce3589, type: 3}
+    sprite: {fileID: 21300000, guid: 14fcc9f988f435b4ea7e9e77e7e1ffca, type: 3}
   - passiveId: passive_renewal
-    sprite: {fileID: 21300000, guid: 2bc0fc460aceca04689a1d5b2021b3c1, type: 3}
+    sprite: {fileID: 21300000, guid: 460a99dd186aee641925c365ea06c88a, type: 3}
   - passiveId: passive_focus
-    sprite: {fileID: 21300000, guid: 81e3d7f6fb209df4ebca973609cc448d, type: 3}
+    sprite: {fileID: 21300000, guid: ca3c3dc7c340c2940ad3fab08ef12977, type: 3}
   - passiveId: passive_ironhide
-    sprite: {fileID: 21300000, guid: 27aca80703bd8ec4da550ed7a6fbb813, type: 3}
+    sprite: {fileID: 21300000, guid: 22a631b1b49aa9342abd5ad03925e8c6, type: 3}
+  - passiveId: passive_bloodlust
+    sprite: {fileID: 21300000, guid: 30489e6121e4a3d4da895859ab886073, type: 3}
+  - passiveId: passive_regeneration
+    sprite: {fileID: 21300000, guid: e13628096021dfb479934680d734f124, type: 3}
+  - passiveId: passive_thick_hide
+    sprite: {fileID: 21300000, guid: 314e5e34cbf53ab409d33f9e3d1b0e8c, type: 3}
+  - passiveId: passive_deadeye
+    sprite: {fileID: 21300000, guid: e29a501b0767d3e40a8844ac739614f8, type: 3}
+  - passiveId: passive_guardian
+    sprite: {fileID: 21300000, guid: 2516c901d105c74468003519721d598e, type: 3}
+  - passiveId: passive_second_wind
+    sprite: {fileID: 21300000, guid: b0ba4cc3207b31b4086b58b129ed19c6, type: 3}
   endTurnIcon: {fileID: 21300000, guid: a049e92b7fb73784da5ed6da8fa99fc7, type: 3}
   logIcon: {fileID: 0}

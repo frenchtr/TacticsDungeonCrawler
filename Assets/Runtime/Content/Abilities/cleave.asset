@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Cleave
   iconId: sword
   description: Sweep your weapon through adjacent enemies.
-  icon: {fileID: 21300000, guid: 20a317df46daa3346a96f68f0b6dd8fc, type: 3}
+  icon: {fileID: 21300000, guid: 7aec95fa138adeb40ae8f4dc71c2f3ea, type: 3}
   actionPoints: 3
   range: 0
   areaRadius: 1
@@ -29,6 +29,7 @@ MonoBehaviour:
   - attack
   - melee
   - aoe
+  - cleave
   projectiles: 1
   casts: 1
   durationBonus: 0

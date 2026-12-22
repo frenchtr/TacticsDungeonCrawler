@@ -84,7 +84,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.Encounter = encounter;
             this.Rules = rules ?? new CombatRules();
             this.EnemyStepDelay = enemyStepDelay;
-            this.Party = partyLoadout ?? Party.CreateSandbox(this.Catalog);
+            this.Party = partyLoadout ?? Party.CreateStartingParty(this.Catalog);
         }
 
         public void Build()
@@ -105,12 +105,21 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.Ai = new EnemyTurn(this, planner, this.Actions);
 
             int uid = 0;
-            foreach (var h in this.Encounter.PartyMembers)
+            int partySpawnCount = this.Encounter.PartyMembers.Length;
+            if (this.Party.PartyMembers.Count < partySpawnCount)
+            {
+                partySpawnCount = this.Party.PartyMembers.Count;
+            }
+
+            for (int i = 0; i < partySpawnCount; i++)
             {
                 uid++;
-                var character = this.Spawn("party", h.Character, new CellCoord(h.X, h.Z), uid);
-                character.ApplyLoadout(this.Party.Evaluate(h.Character), this.Rules);
-                character.ReplaceAbilities(this.Party.LoadoutAbilities(h.Character));
+                IEncounterSpawn spawn = this.Encounter.PartyMembers[i];
+                ICharacterTemplate partyMember = this.Party.PartyMembers[i] ?? spawn.Character;
+                var character = this.Spawn("party", partyMember, new CellCoord(spawn.X, spawn.Z), uid);
+                character.ApplyLoadout(this.Party.Evaluate(partyMember), this.Rules);
+                character.ReplaceAbilities(this.Party.LoadoutAbilities(partyMember));
+                this.ApplyCarriedHealth(character, partyMember);
 
                 this.PartyMemberUids.Add(uid);
                 this.Characters[uid] = character;
@@ -141,9 +150,30 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
             foreach (var c in this.Characters.Values.OrderBy(c => c.Uid))
             {
-                this.Grid.Register(c);
                 this.Turns.Register(c);
+                if (!c.IsAlive)
+                {
+                    continue;
+                }
+
+                this.Grid.Register(c);
             }
+        }
+
+        private void ApplyCarriedHealth(Character character, ICharacterTemplate partyMember)
+        {
+            if (!this.Party.TryGetCarriedHealth(partyMember, out int carriedHealth))
+            {
+                return;
+            }
+
+            int nextHealth = carriedHealth;
+            if (nextHealth > character.MaxHealth)
+            {
+                nextHealth = character.MaxHealth;
+            }
+
+            character.SetHealth(nextHealth);
         }
 
         private Character Spawn(string side, ICharacterTemplate template, CellCoord cell, int uid)

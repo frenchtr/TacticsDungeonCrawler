@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Precision
   slot: passive
   description: Increases critical hit chance by 10%.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 3321c308998627f479be880b8c2fc9e1, type: 3}
   power: 0
   toughness: 0
   speed: 0

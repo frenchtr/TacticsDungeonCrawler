@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Amplify
   slot: support
   description: +1 area radius, +1 AP cost
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 8a2921fd36923404f93710a4da075237, type: 3}
   power: 0
   toughness: 0
   speed: 0

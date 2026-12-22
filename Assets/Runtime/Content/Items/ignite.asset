@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Ignite
   slot: support
   description: Hits apply Burn
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: fe4fff83777891943895777f45e61569, type: 3}
   power: 0
   toughness: 0
   speed: 0

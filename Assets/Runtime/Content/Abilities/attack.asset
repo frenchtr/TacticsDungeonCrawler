@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Attack
   iconId: sword
   description: Basic attack at weapon range.
-  icon: {fileID: 21300000, guid: 0597f54c28a314f45b756bfd90e63689, type: 3}
+  icon: {fileID: 21300000, guid: 0a55a60e62fba3f49bf7c8c27543be74, type: 3}
   actionPoints: 2
   range: 1
   areaRadius: 0
@@ -28,6 +28,7 @@ MonoBehaviour:
   tags:
   - attack
   - melee
+  - attack
   projectiles: 1
   casts: 1
   durationBonus: 0

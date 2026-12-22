@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Health Potion
   slot: consumable
   description: Drink to restore health. Spends 1 Action Point in Combat.
-  icon: {fileID: 21300000, guid: efe8b468950f8a641b1314685a129e4c, type: 3}
+  icon: {fileID: 21300000, guid: 3f6438928399aec4b91e8935013c9002, type: 3}
   power: 0
   toughness: 0
   speed: 0

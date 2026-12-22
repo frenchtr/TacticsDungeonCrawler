@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Cinder Burst
   iconId: bomb
   description: Scorch a small area from a distance.
-  icon: {fileID: 21300000, guid: cc5887a7055f4e049910cfd007fd01a4, type: 3}
+  icon: {fileID: 21300000, guid: 83ad9209b7fe3bd40a388944f5c37e71, type: 3}
   actionPoints: 3
   range: 4
   areaRadius: 1
@@ -28,6 +28,7 @@ MonoBehaviour:
   tags:
   - ability
   - aoe
+  - s2_cinder
   projectiles: 1
   casts: 1
   durationBonus: 0

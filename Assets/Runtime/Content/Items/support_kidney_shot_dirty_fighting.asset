@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0271082a9e4ab05e99007042923041a6, type: 3}
+  m_Name: support_kidney_shot_dirty_fighting
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
+  id: support_kidney_shot_dirty_fighting
+  displayName: Dirty Fighting
+  slot: support
+  description: Hits apply Weakened for 2 turns.
+  icon: {fileID: 21300000, guid: d7a38e1473a5a1149ab7276f7e267ebc, type: 3}
+  power: 0
+  toughness: 0
+  speed: 0
+  armor: 0
+  maxHealth: 0
+  damage: 0
+  critChance: 0
+  range: 0
+  isUsable: 0
+  isConsumable: 0
+  slotKind: 2
+  kind: 3
+  itemSlot: 5
+  perkKind: 1
+  perkAmount: 0
+  perkActionPoints: 0
+  perkMultiplier: 1
+  perkName: Dirty Fighting
+  perkDescription: Hits apply Weakened for 2 turns.
+  perkRequires:
+  - kidney_shot
+  perkAbilityActionPoints: 0
+  perkRange: 0
+  perkAreaRadius: 0
+  perkProjectiles: 0
+  perkDuration: 0
+  perkDamageMultiplier: 1
+  perkEffect: {fileID: 11400000, guid: 5519502fee4a3a6b58312d152f7fc0ff, type: 2}
+  perkEffects:
+  - {fileID: 11400000, guid: 5519502fee4a3a6b58312d152f7fc0ff, type: 2}
+  useEffects: []
+  useActionPoints: 0
+  grantedAbility: {fileID: 0}
+  maxLinkedSupportOrbs: 0
+  grantedCondition: {fileID: 0}
+  supportRequiresAnyTags:
+  - kidney_shot
+  supportRequiresAllTags: []
+  supportForbidsTags: []
+  supportRequiresArea: 0
+  supportRequiresDamage: 0
+  supportRequiresHeal: 0
+  supportRequiresPositiveRange: 0
+  supportRequiresRepeatableEffects: 1
+  supportUniquePerAbility: 1
+  supportActionPoints: 0
+  supportRange: 0
+  supportAreaRadius: 0
+  supportExtraCasts: 0
+  supportDuration: 0
+  supportDamageMultiplier: 1

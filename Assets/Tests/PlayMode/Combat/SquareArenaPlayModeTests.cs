@@ -20,7 +20,7 @@ namespace Tactics.Tests.PlayMode.Combat
             // Given
             var catalog = new GameCatalog();
             var session = new CombatSession(
-                CatalogFind.Encounter(catalog, "buildcraft_ambush"),
+                CatalogFind.Encounter(catalog, "ridge_watch"),
                 new CombatRules(),
                 0f,
                 catalog,
@@ -63,7 +63,7 @@ namespace Tactics.Tests.PlayMode.Combat
                 Assert.IsNotNull(ring);
                 Assert.AreEqual(new Vector3(0.5f, 0.45f, 0.5f), body.localScale);
                 Assert.AreEqual(new Vector3(0.9f, 0.02f, 0.9f), ring.localScale);
-                Assert.AreEqual(1f, CatalogFind.Character(catalog, "brakka_s4").BodyScale);
+                Assert.AreEqual(1f, CatalogFind.Character(catalog, "rowan").BodyScale);
             }
             finally
             {

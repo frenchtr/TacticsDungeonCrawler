@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Frost Snare
   iconId: snowflake
   description: 'Freeze an enemy in place: it cannot move next turn.'
-  icon: {fileID: 21300000, guid: 7d64987803082f84f854dc48de571837, type: 3}
+  icon: {fileID: 21300000, guid: 367151813aa18944897e82d5a453656b, type: 3}
   actionPoints: 2
   range: 5
   areaRadius: 0
@@ -30,6 +30,7 @@ MonoBehaviour:
   - ranged
   - control
   - frost
+  - chill
   projectiles: 1
   casts: 1
   durationBonus: 0

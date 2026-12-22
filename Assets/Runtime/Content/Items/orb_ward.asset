@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Ward Orb
   slot: ability
   description: Grants Ward, protecting an ally with Defending.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: b93b65bbf12319c4380593832b037d55, type: 3}
   power: 0
   toughness: 0
   speed: 0

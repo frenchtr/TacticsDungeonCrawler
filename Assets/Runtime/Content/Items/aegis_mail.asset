@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Aegis Mail
   slot: armor
   description: +2 armor. Defensive abilities grant 3 extra armor.
-  icon: {fileID: 21300000, guid: f74cf6050df73d64e93ce9baa9749304, type: 3}
+  icon: {fileID: 21300000, guid: b82dfa3f306d22d4fb166b20ea868861, type: 3}
   power: 0
   toughness: 0
   speed: 0

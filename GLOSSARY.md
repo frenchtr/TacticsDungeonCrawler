@@ -223,8 +223,16 @@ The place where **Reserve** **Characters** and the **Stash** stay, and where the
 _Avoid_: Hub, base
 
 **Adventure**:
-An outing that contains a series of **Encounters** and other stops, including **Campsite**, **Shop**, and **Event**. A single **Adventure** may include one or more **Quests**. An **Adventure** ends in **Defeat** or when a **Quest** is completed.
+An outing that begins at an **Outset** and continues through a series of **Stops**. A single **Adventure** may include one or more **Quests**. An **Adventure** ends in **Defeat** or when a **Quest** is completed.
 _Avoid_: Run, expedition, delve, dungeon
+
+**Stop**:
+One visit on an **Adventure**. A **Stop** is an **Outset**, **Encounter**, **Campsite**, **Shop**, or **Event**.
+_Avoid_: Node, visit, room
+
+**Outset**:
+The peaceful **Stop** where an **Adventure** begins and the first door choice happens.
+_Avoid_: Entrance, gate, trailhead, camp, Town
 
 **Prepare**:
 The stage immediately before **Embark**, used to choose who joins the **Party**, stock **Rations**, and outfit **Characters**.
@@ -235,11 +243,11 @@ The **Items** a **Character** has equipped.
 _Avoid_: Build, kit, setup
 
 **Campsite**:
-An **Adventure** stop where the **Party** can **Rest**.
+An **Adventure** **Stop** where the **Party** can **Rest**.
 _Avoid_: Camp, rest stop, Town
 
 **Shop**:
-A place to buy or sell **Items**, in **Town** or as an **Adventure** stop.
+A place to buy or sell **Items**, in **Town** or as an **Adventure** **Stop**.
 _Avoid_: Vendor, merchant, store
 
 **Rest**:
@@ -247,7 +255,7 @@ An action the **Party** can take at a **Campsite** to recover.
 _Avoid_: Heal stop, downtime, camp
 
 **Event**:
-An optional **Adventure** stop built around a situation the **Party** can respond to. The **Adventure** can continue whether or not the **Party** engages.
+An optional **Adventure** **Stop** built around a situation the **Party** can respond to. The **Adventure** can continue whether or not the **Party** engages.
 _Avoid_: Encounter, incident
 
 **Embark**:

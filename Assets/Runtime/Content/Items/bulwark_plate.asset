@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Bulwark Plate
   slot: armor
   description: +2 armor, +4 max Health. Defensive buffs last 1 turn longer.
-  icon: {fileID: 21300000, guid: 7f1e6c7a724fa834c94ac9e7595d991a, type: 3}
+  icon: {fileID: 21300000, guid: 7c3f4472a3f84f547ba3ceac450916b7, type: 3}
   power: 0
   toughness: 0
   speed: 0

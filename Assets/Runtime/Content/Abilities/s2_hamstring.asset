@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Hamstring
   iconId: lightning
   description: Cut an adjacent enemy so they cannot move on their next turn.
-  icon: {fileID: 21300000, guid: 3670c09a996619f489f101046b20b291, type: 3}
+  icon: {fileID: 21300000, guid: 8f1b3a63b66343445b289fe3244cd442, type: 3}
   actionPoints: 2
   range: 1
   areaRadius: 0
@@ -29,6 +29,7 @@ MonoBehaviour:
   - attack
   - melee
   - control
+  - s2_hamstring
   projectiles: 1
   casts: 1
   durationBonus: 0

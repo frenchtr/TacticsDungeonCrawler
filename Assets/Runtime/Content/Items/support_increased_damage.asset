@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Increased Damage
   slot: support
   description: Increases damage dealt by 30%.
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 903fe2f5d54cac64a9d0e7a88f22f2f0, type: 3}
   power: 0
   toughness: 0
   speed: 0

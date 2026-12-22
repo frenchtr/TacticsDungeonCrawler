@@ -2,6 +2,7 @@
     <ui:Style src="CombatHud.uss" />
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
         <ui:VisualElement name="prepare-screen" class="prepare-screen" picking-mode="Ignore">
+            <ui:Label name="prepare-quest" class="quest-progress adventure-quest" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" style="display: none;" />
             <ui:VisualElement class="prepare-actions">
                 <ui:Button name="prepare-start-combat" class="hud-nav-button" text="Embark" />
                 <ui:Button name="prepare-title" class="hud-nav-button" text="Return to Title" />
@@ -76,6 +77,7 @@
         </ui:VisualElement>
 
         <ui:VisualElement name="top-row" class="top-row" picking-mode="Ignore">
+            <ui:Label name="combat-quest" class="quest-progress combat-quest" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" />
             <ui:VisualElement name="initiative" class="initiative" picking-mode="Ignore" />
         </ui:VisualElement>
 
@@ -158,6 +160,11 @@
                     <ui:VisualElement class="party-build-column party-build-side">
                         <ui:Label class="orb-section-title" text="Abilities" picking-mode="Ignore" />
                         <ui:VisualElement name="build-ability-slots" class="build-ability-slots" />
+                        <ui:VisualElement name="build-stash-column" class="party-build-stash">
+                            <ui:Label class="orb-section-title" text="Stash" picking-mode="Ignore" />
+                            <ui:Label class="orb-section-hint" text="Take an Item to move it into the Inventory." picking-mode="Ignore" />
+                            <ui:ScrollView name="build-stash" class="build-stash-scroll" />
+                        </ui:VisualElement>
                         <ui:VisualElement name="build-inventory-column" class="party-build-inventory">
                             <ui:Label class="orb-section-title" text="Inventory" picking-mode="Ignore" />
                             <ui:ScrollView name="build-inventory" class="build-inventory-scroll" />
@@ -204,6 +211,54 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <ui:VisualElement name="outset-screen" class="outset-screen">
+            <ui:VisualElement class="outset-chamber">
+                <ui:Label class="title-name" text="Outset" picking-mode="Ignore" />
+                <ui:Label class="town-copy" text="The emblem above each door shows the upcoming Stop. Enter a door to begin it." picking-mode="Ignore" />
+                <ui:Label name="outset-quest" class="quest-progress" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" />
+                <ui:VisualElement class="outset-doors">
+                    <ui:VisualElement name="outset-door-0" class="hades-door" focusable="true">
+                        <ui:VisualElement class="hades-door-boon" picking-mode="Ignore">
+                            <ui:Label name="outset-door-0-type" class="hades-door-type" text="Skirmish" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="hades-door-frame" picking-mode="Ignore">
+                            <ui:VisualElement class="hades-door-arch" picking-mode="Ignore" />
+                            <ui:VisualElement class="hades-door-opening" picking-mode="Ignore">
+                                <ui:VisualElement class="hades-door-glow" picking-mode="Ignore" />
+                                <ui:Label name="outset-door-0-name" class="hades-door-stop" text="" picking-mode="Ignore" />
+                                <ui:Label class="hades-door-enter" text="Enter" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="outset-door-1" class="hades-door" focusable="true">
+                        <ui:VisualElement class="hades-door-boon" picking-mode="Ignore">
+                            <ui:Label name="outset-door-1-type" class="hades-door-type" text="Campsite" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="hades-door-frame" picking-mode="Ignore">
+                            <ui:VisualElement class="hades-door-arch" picking-mode="Ignore" />
+                            <ui:VisualElement class="hades-door-opening" picking-mode="Ignore">
+                                <ui:VisualElement class="hades-door-glow" picking-mode="Ignore" />
+                                <ui:Label name="outset-door-1-name" class="hades-door-stop" text="" picking-mode="Ignore" />
+                                <ui:Label class="hades-door-enter" text="Enter" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Button name="outset-title" class="title-action" text="Return to Title" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="campsite-screen" class="campsite-screen">
+            <ui:VisualElement class="title-stack">
+                <ui:Label class="title-name" text="Campsite" picking-mode="Ignore" />
+                <ui:Label name="campsite-name" class="town-copy" text="" picking-mode="Ignore" />
+                <ui:Label name="campsite-rest" class="town-copy" text="" picking-mode="Ignore" />
+                <ui:Label name="campsite-quest" class="quest-progress" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" />
+                <ui:Button name="campsite-continue" class="title-action" text="Continue" />
+                <ui:Button name="campsite-title" class="title-action" text="Return to Title" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <ui:VisualElement name="pause-overlay" class="result-overlay">
             <ui:VisualElement class="result-card">
                 <ui:Label class="result-title" text="Paused" picking-mode="Ignore" />
@@ -216,9 +271,11 @@
         <ui:VisualElement name="rewards-overlay" class="result-overlay">
             <ui:VisualElement class="result-card rewards-card">
                 <ui:Label name="rewards-title" class="result-title victory" text="Reward" picking-mode="Ignore" />
+                <ui:Label name="rewards-quest" class="quest-progress" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" style="display: none;" />
                 <ui:VisualElement name="rewards-icons" class="rewards-icons" />
                 <ui:Label name="rewards-body" class="result-body" picking-mode="Ignore" />
                 <ui:Button name="rewards-inspect" class="play-again" text="Inspect &amp; equip" />
+                <ui:Button name="rewards-continue" class="play-again" text="Continue" style="display: none;" />
                 <ui:Button name="rewards-title-btn" class="play-again" text="Title" />
             </ui:VisualElement>
         </ui:VisualElement>
