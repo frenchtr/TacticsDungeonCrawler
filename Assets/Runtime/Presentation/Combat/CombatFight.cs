@@ -308,17 +308,22 @@ namespace Tactics.Runtime.Presentation.Combat
             this.cameraOriginalLocalRotation = this.cam.transform.localRotation;
 
             IEncounterTemplate encounter = this.session.Encounter;
-            Vector3 center = GridWorld.ToWorld(new CellCoord((encounter.Width - 1) / 2, (encounter.Height - 1) / 2));
+            Vector3 center = ArenaFraming.LookCenter(encounter.Width, encounter.Height);
             this.cameraRig = Object.Instantiate(this.cameraRigPrefab);
             this.cameraRig.name = "CameraRig";
             this.cameraRig.transform.position = center;
-            this.cameraRig.transform.rotation = Quaternion.Euler(0, 45, 0);
+            this.cameraRig.transform.rotation = Quaternion.Euler(0f, ArenaFraming.DefaultYaw, 0f);
             this.cam.transform.SetParent(this.cameraRig.transform, false);
-            this.cam.transform.localPosition = new Vector3(0, 11.47f, -16.38f);
-            this.cam.transform.localRotation = Quaternion.Euler(35, 0, 0);
+            this.cam.transform.localPosition = ArenaFraming.CameraLocalPosition(encounter.Width, encounter.Height);
+            this.cam.transform.localRotation = Quaternion.Euler(ArenaFraming.DefaultPitch, 0f, 0f);
             this.cam.orthographic = true;
-            float span = Mathf.Max(encounter.Width, encounter.Height) * GridWorld.CellSize;
-            float ortho = 5f + span * 0.35f;
+            float aspect = this.cam.aspect;
+            if (aspect <= 0f)
+            {
+                aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 4f / 3f;
+            }
+
+            float ortho = ArenaFraming.StartOrthographicSize(encounter.Width, encounter.Height, aspect);
             this.cam.orthographicSize = ortho;
             this.cam.clearFlags = CameraClearFlags.SolidColor;
             this.cam.backgroundColor = ColorUtil.Hex("23201C");
@@ -328,7 +333,14 @@ namespace Tactics.Runtime.Presentation.Combat
                 throw new System.InvalidOperationException("Camera rig prefab is missing TacticsCamera.");
             }
 
-            this.tacticsCamera.Configure(this.cam, this.tacticsInput, center, 4.5f, ortho + 3.5f, 3.5f + span * 0.35f, () => this.hud != null && this.hud.IsMouseOverUI);
+            this.tacticsCamera.Configure(
+                this.cam,
+                this.tacticsInput,
+                center,
+                ArenaFraming.MinZoom,
+                ArenaFraming.MaxZoom(ortho),
+                ArenaFraming.PanLimit(encounter.Width, encounter.Height),
+                () => this.hud != null && this.hud.IsMouseOverUI);
         }
 
         private void OnMoved(MoveResult result)
