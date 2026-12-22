@@ -43,11 +43,11 @@ The fill toward the next **Rank** of a **Skill**.
 _Avoid_: XP, experience, skill points
 
 **Inventory**:
-All **Items** held by the **Party**, including equipped **Items**.
-_Avoid_: Bag, loot pool
+The unequipped **Items** the **Party** is carrying on an **Adventure**. The **Inventory** is a **Container**. Equipped **Items** are not in the **Inventory**.
+_Avoid_: Bag, loot pool, Loadout
 
 **Stash**:
-All **Items** and other holdings kept in **Town** rather than taken on an **Adventure**, including **Items** equipped by **Reserve** **Characters**. The **Stash** is not lost on **Defeat**.
+The unequipped **Items** kept in **Town** rather than taken on an **Adventure**. The **Stash** is a **Container**. The **Stash** is not lost on **Defeat**.
 _Avoid_: Inventory, storage, vault, bank
 
 ### Items
@@ -55,6 +55,18 @@ _Avoid_: Inventory, storage, vault, bank
 **Item**:
 Anything a **Character** or the **Party** can hold, equip, or use. **Equipment**, **Consumable**, **Ration**, and **Orb** are kinds of **Item**.
 _Avoid_: Loot, gear, pickup
+
+**Container**:
+A named group of **Action Slots**. The **Stash**, the **Inventory**, each part of a **Loadout**, and each **Ability Orb**'s Support **Container** hold **Items** in those **Action Slots**. An **Item** is in exactly one **Container**.
+_Avoid_: Bag, panel, window
+
+**Action Slot**:
+A place that holds one **Action Button**. In the **Stash**, **Inventory**, and **Loadout**, that button is bound to an **Item**, or a stack of identical **Items**, that lives in that **Action Slot**. "Item slot" means an **Action Slot** that holds an **Item**.
+_Avoid_: Slot, item slot, action button slot, socket, pocket, cell
+
+**Action Button**:
+A clickable control that exposes a Default Action, a context menu, and optional drag. An **Action Button** is bound to an **Item**, an **Ability**, or another action, and sits in an **Action Slot**.
+_Avoid_: icon, tile, widget
 
 **Equipment**:
 A weapon, armor, or accessory **Item**. Being usable does not decide whether an **Item** is **Equipment**.
@@ -77,7 +89,7 @@ An **Orb** that grants an **Ability** when equipped. Attack and Defend do not co
 _Avoid_: Skill gem, ability item, ability grant
 
 **Support Orb**:
-An **Orb** that modifies an **Ability**. A **Support Orb** is equipped by linking it to an **Ability Orb**.
+An **Orb** that modifies an **Ability**. A **Support Orb** is linked to an **Ability Orb** and stays in that **Ability Orb**'s Support **Container** until unlinked.
 _Avoid_: Support gem, modifier item, support socket
 
 **Passive Orb**:
@@ -93,6 +105,10 @@ _Avoid_: Battle, fight
 **Ability**:
 A named **Combat** action a **Character** can take, such as Attack, Defend, Hide, or Fireball. A **Character** can have an **Ability** without an **Ability Orb**. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
 _Avoid_: Spell, Skill, power
+
+**Ability Library**:
+The list of **Abilities** a **Character** currently has, including Attack, Defend, and **Abilities** from equipped **Ability Orbs**. It is the source of truth for that **Character**'s **Abilities**.
+_Avoid_: Spell book, Ability Book, spellbook
 
 **Resource**:
 A pool with a current amount and a maximum amount. The current amount can be spent, lost, or restored. **Health**, **Armor**, **Mana**, and **Action Points** are **Resources**.
@@ -205,7 +221,7 @@ The successful outcome of a **Combat Encounter**. A **Combat Encounter** that en
 _Avoid_: Win, success, cleared
 
 **Defeat**:
-The outcome when every **Party** member is killed during an **Adventure**, whether in **Combat**, a **Puzzle**, or an **Event**. The **Adventure** ends, every **Item** in the **Inventory** is lost, and the **Party** sees the **Summary** before returning to **Town**.
+The outcome when every **Party** member is killed during an **Adventure**, whether in **Combat**, a **Puzzle**, or an **Event**. The **Adventure** ends, every **Item** in the **Inventory** and in **Party** **Loadouts** is lost, and the **Party** sees the **Summary** before returning to **Town**.
 _Avoid_: Loss, wipe, TPK, falls
 
 **Reward**:
@@ -239,8 +255,12 @@ The stage immediately before **Embark**, used to choose who joins the **Party**,
 _Avoid_: Loadout screen, setup
 
 **Loadout**:
-The **Items** a **Character** has equipped.
+The **Items** a **Character** has equipped. A **Loadout** is made of separate **Containers**: Equipment, Ability Orbs, Passive Orbs, and the Support Orb **Container** of each equipped Ability Orb.
 _Avoid_: Build, kit, setup
+
+**Action Bar**:
+A row of **Action Slots** whose **Action Buttons** are shortcuts to **Abilities** and **Items**. An **Action Bar** button does not hold the **Item**; the **Item** stays in its **Container**.
+_Avoid_: hotbar, Container, Loadout
 
 **Campsite**:
 An **Adventure** **Stop** where the **Party** can **Rest**.
