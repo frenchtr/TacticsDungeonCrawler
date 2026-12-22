@@ -314,7 +314,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.cameraRig.transform.position = center;
             this.cameraRig.transform.rotation = Quaternion.Euler(0f, ArenaFraming.DefaultYaw, 0f);
             this.cam.transform.SetParent(this.cameraRig.transform, false);
-            this.cam.transform.localPosition = ArenaFraming.CameraLocalPosition;
+            this.cam.transform.localPosition = ArenaFraming.CameraLocalPosition(encounter.Width, encounter.Height);
             this.cam.transform.localRotation = Quaternion.Euler(ArenaFraming.DefaultPitch, 0f, 0f);
             this.cam.orthographic = true;
             float aspect = this.cam.aspect;

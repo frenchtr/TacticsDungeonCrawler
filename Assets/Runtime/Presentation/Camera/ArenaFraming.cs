@@ -16,11 +16,19 @@ namespace Tactics.Runtime.Presentation.Cameras
         public const float CellBottomY = -0.25f;
         public const float CellTopY = 0f;
         public const float ViewportEdgeMargin = 0.01f;
-        public static readonly Vector3 CameraLocalPosition = new Vector3(0f, 11.47f, -16.38f);
+        public const float MinimumCameraPull = 16.38f;
+        public const float NearClearance = 1f;
 
         public static Vector3 LookCenter(int width, int height)
         {
             return GridWorld.ToWorld(new CellCoord((width - 1) / 2, (height - 1) / 2));
+        }
+
+        public static Vector3 CameraLocalPosition(int width, int height)
+        {
+            float pull = CameraPull(width, height);
+            float cameraHeight = pull * Mathf.Tan(DefaultPitch * Mathf.Deg2Rad);
+            return new Vector3(0f, cameraHeight, -pull);
         }
 
         public static float StartOrthographicSize(int width, int height, float aspect)
@@ -28,7 +36,7 @@ namespace Tactics.Runtime.Presentation.Cameras
             float safeAspect = aspect > 0f ? aspect : 4f / 3f;
             Vector3 center = LookCenter(width, height);
             Quaternion rigRotation = Quaternion.Euler(0f, DefaultYaw, 0f);
-            Vector3 cameraPosition = center + rigRotation * CameraLocalPosition;
+            Vector3 cameraPosition = center + rigRotation * CameraLocalPosition(width, height);
             Quaternion cameraRotation = rigRotation * Quaternion.Euler(DefaultPitch, 0f, 0f);
             Vector3 right = cameraRotation * Vector3.right;
             Vector3 up = cameraRotation * Vector3.up;
@@ -43,6 +51,31 @@ namespace Tactics.Runtime.Presentation.Cameras
             }
 
             return required * (1f + ViewportEdgeMargin);
+        }
+
+        public static float CameraPull(int width, int height)
+        {
+            float low = MinimumCameraPull;
+            float high = MinimumCameraPull;
+            while (!CornersAreInFrontOfCamera(width, height, high) && high < 128f)
+            {
+                high *= 2f;
+            }
+
+            for (int i = 0; i < 16; i++)
+            {
+                float mid = (low + high) * 0.5f;
+                if (CornersAreInFrontOfCamera(width, height, mid))
+                {
+                    high = mid;
+                }
+                else
+                {
+                    low = mid;
+                }
+            }
+
+            return high;
         }
 
         public static float MaxZoom(float startOrthographicSize)
@@ -109,11 +142,31 @@ namespace Tactics.Runtime.Presentation.Cameras
             }
 
             Vector3 viewport = camera.WorldToViewportPoint(worldPoint);
-            return viewport.z > 0f
+            return viewport.z > camera.nearClipPlane
                 && viewport.x >= 0f
                 && viewport.x <= 1f
                 && viewport.y >= 0f
                 && viewport.y <= 1f;
+        }
+
+        private static bool CornersAreInFrontOfCamera(int width, int height, float pull)
+        {
+            Vector3 center = LookCenter(width, height);
+            Quaternion rigRotation = Quaternion.Euler(0f, DefaultYaw, 0f);
+            float cameraHeight = pull * Mathf.Tan(DefaultPitch * Mathf.Deg2Rad);
+            Vector3 cameraPosition = center + rigRotation * new Vector3(0f, cameraHeight, -pull);
+            Quaternion cameraRotation = rigRotation * Quaternion.Euler(DefaultPitch, 0f, 0f);
+            Vector3 forward = cameraRotation * Vector3.forward;
+
+            foreach (Vector3 corner in GridSlabCorners(width, height))
+            {
+                if (Vector3.Dot(corner - cameraPosition, forward) <= NearClearance)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         public static bool IsCellInsideCameraView(Camera camera, CellCoord cell)
