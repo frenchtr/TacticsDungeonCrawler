@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_shield_wall_tower_shield
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_shield_wall_tower_shield
-  displayName: Tower Shield
+  displayName: Cheaper Brace
   slot: support
-  description: Shield Wall costs 1 less Action Point, to a minimum of 1.
-  icon: {fileID: 21300000, guid: 581ba8a5697101d4fa9122295680ab2c, type: 3}
+  description: Costs 1 less Action Point, to a minimum of 1.
+  icon: {fileID: 21300000, guid: 96cfeff6859415248aa8962925c411e5, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Tower Shield
-  perkDescription: Shield Wall costs 1 less Action Point, to a minimum of 1.
+  perkName: Cheaper Brace
+  perkDescription: Costs 1 less Action Point, to a minimum of 1.
   perkRequires:
   - s3_shield_wall
   perkAbilityActionPoints: -1

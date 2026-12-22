@@ -15,8 +15,8 @@ MonoBehaviour:
   id: orb_arcane_barrier
   displayName: Arcane Barrier Orb
   slot: ability
-  description: Grants Arcane Barrier, a mage defensive shield.
-  icon: {fileID: 21300000, guid: 34228878888779a41b529203dee4b98a, type: 3}
+  description: Grants Arcane Barrier, a defensive shield.
+  icon: {fileID: 21300000, guid: 587c92d2cf8c32b429e845a59cd8dc27, type: 3}
   power: 0
   toughness: 0
   speed: 0

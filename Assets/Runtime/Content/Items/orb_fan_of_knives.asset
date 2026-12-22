@@ -15,8 +15,8 @@ MonoBehaviour:
   id: orb_fan_of_knives
   displayName: Fan of Knives Orb
   slot: ability
-  description: Grants Fan of Knives, a rogue area attack.
-  icon: {fileID: 21300000, guid: b795ab8c27118644b9b05251a09fbf40, type: 3}
+  description: Grants Fan of Knives, an area knife attack.
+  icon: {fileID: 21300000, guid: 46dd9f7f38294ea4abe96d3b9687f83b, type: 3}
   power: 0
   toughness: 0
   speed: 0

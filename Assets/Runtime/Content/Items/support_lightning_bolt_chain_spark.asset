@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_lightning_bolt_chain_spark
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_lightning_bolt_chain_spark
-  displayName: Chain Spark
+  displayName: Echo Strike
   slot: support
-  description: Lightning Bolt repeats once at 70% effectiveness.
-  icon: {fileID: 21300000, guid: a9018ba34d00d6441b63b348610fc0c3, type: 3}
+  description: Repeats once at 70% effectiveness.
+  icon: {fileID: 21300000, guid: c1d4fbdd0ad593844946ae2a07f19e72, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Chain Spark
-  perkDescription: Lightning Bolt repeats once at 70% effectiveness.
+  perkName: Echo Strike
+  perkDescription: Repeats once at 70% effectiveness.
   perkRequires:
   - lightning_bolt
   perkAbilityActionPoints: 0

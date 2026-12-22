@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_frost_nova_permafrost
   displayName: Permafrost
   slot: support
-  description: Frost Nova Root lasts 1 turn longer.
-  icon: {fileID: 21300000, guid: 0465ae951cd117447aa73fb6d0878d3d, type: 3}
+  description: Root lasts 1 turn longer.
+  icon: {fileID: 21300000, guid: f48938109db9e5d4d895d1597399dd71, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Permafrost
-  perkDescription: Frost Nova Root lasts 1 turn longer.
+  perkDescription: Root lasts 1 turn longer.
   perkRequires:
   - s3_frost_nova
   perkAbilityActionPoints: 0

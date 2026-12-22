@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Sanctuary
   iconId: shield-plus
   description: Shelter an ally in holy light, absorbing 8 damage.
-  icon: {fileID: 21300000, guid: bb7090c4a4c682e4bb09e02b0079ed9e, type: 3}
+  icon: {fileID: 21300000, guid: 7ace1a010f528e64f8e09501d0adf78e, type: 3}
   actionPoints: 2
   range: 3
   areaRadius: 0

@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_cleave_blood_sweep
   displayName: Blood Sweep
   slot: support
-  description: Cleave hits apply Bleed for 3 turns.
-  icon: {fileID: 21300000, guid: 0f4a2b7a21791b04289a93f840f7fe93, type: 3}
+  description: Hits apply Bleed for 3 turns.
+  icon: {fileID: 21300000, guid: 4b443bd0c1c85d94ca7c42088693f225, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Blood Sweep
-  perkDescription: Cleave hits apply Bleed for 3 turns.
+  perkDescription: Hits apply Bleed for 3 turns.
   perkRequires:
   - cleave
   perkAbilityActionPoints: 0

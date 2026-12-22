@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Defend
   iconId: shield
   description: Brace and gain Defending until your next turn.
-  icon: {fileID: 21300000, guid: 119e1de2486a50b418ff6856349cbe48, type: 3}
+  icon: {fileID: 21300000, guid: a570e827ffdc0204ea8d547cc4e074d1, type: 3}
   actionPoints: 2
   range: 0
   areaRadius: 0

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Kidney Shot
   iconId: lightning
   description: 'Stun an adjacent enemy: it loses its next turn.'
-  icon: {fileID: 21300000, guid: ccaa2e5a151b4dd45b147401e7b50a29, type: 3}
+  icon: {fileID: 21300000, guid: 98f4911e38298b542a32c92b606da2c4, type: 3}
   actionPoints: 3
   range: 1
   areaRadius: 0

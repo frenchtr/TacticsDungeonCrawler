@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_attack_open_vein
   displayName: Open Vein
   slot: support
-  description: Attack hits apply Bleed for 3 turns.
-  icon: {fileID: 21300000, guid: a42cadf72182e3445b0eba8d506a7e6a, type: 3}
+  description: Hits apply Bleed for 3 turns.
+  icon: {fileID: 21300000, guid: aad7c886f08120a449a2ffcd5bc2d42d, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Open Vein
-  perkDescription: Attack hits apply Bleed for 3 turns.
+  perkDescription: Hits apply Bleed for 3 turns.
   perkRequires:
   - attack
   perkAbilityActionPoints: 0

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Retaliation
   slot: passive
   description: Deals 3 damage to an attacker that strikes this character.
-  icon: {fileID: 21300000, guid: e54fbe3dec4669542ade8e80637fd3dd, type: 3}
+  icon: {fileID: 21300000, guid: b0abe13be3344c34ca527fa0b1ba015e, type: 3}
   power: 0
   toughness: 0
   speed: 0

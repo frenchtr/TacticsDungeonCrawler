@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_lay_on_hands_prepared_hands
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_lay_on_hands_prepared_hands
-  displayName: Prepared Hands
+  displayName: Prepared Cast
   slot: support
-  description: Lay on Hands costs 1 less Action Point, to a minimum of 1.
-  icon: {fileID: 21300000, guid: e4ac03f352882b446939fa6334ebdad0, type: 3}
+  description: Costs 1 less Action Point, to a minimum of 1.
+  icon: {fileID: 21300000, guid: 39f3553e45421404ebd43bbf0aa8d805, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Prepared Hands
-  perkDescription: Lay on Hands costs 1 less Action Point, to a minimum of 1.
+  perkName: Prepared Cast
+  perkDescription: Costs 1 less Action Point, to a minimum of 1.
   perkRequires:
   - lay_on_hands
   perkAbilityActionPoints: -1

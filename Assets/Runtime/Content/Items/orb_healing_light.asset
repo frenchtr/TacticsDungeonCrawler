@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Healing Light Orb
   slot: ability
   description: Grants Healing Light, a single-target heal.
-  icon: {fileID: 21300000, guid: a7baee22fdecd334aabd518ecd4e57db, type: 3}
+  icon: {fileID: 21300000, guid: cf6623ee825825048815e9c862897a81, type: 3}
   power: 0
   toughness: 0
   speed: 0

@@ -15,8 +15,8 @@ MonoBehaviour:
   id: orb_lightning_bolt
   displayName: Lightning Bolt Orb
   slot: ability
-  description: Grants Lightning Bolt, a long-range mage strike.
-  icon: {fileID: 21300000, guid: 191f8bde3dbc64f42a9b384b454aec75, type: 3}
+  description: Grants Lightning Bolt, a long-range strike.
+  icon: {fileID: 21300000, guid: 916436e1d72c30341bd86818b7699f9c, type: 3}
   power: 0
   toughness: 0
   speed: 0

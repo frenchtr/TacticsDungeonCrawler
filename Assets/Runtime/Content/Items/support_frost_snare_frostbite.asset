@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_frost_snare_frostbite
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_frost_snare_frostbite
-  displayName: Frostbite
+  displayName: Harder Chill
   slot: support
-  description: Frost Snare deals 25% more damage.
-  icon: {fileID: 21300000, guid: d5d4f8e585ffee745af83e970eb9fbfc, type: 3}
+  description: Deals 25% more damage.
+  icon: {fileID: 21300000, guid: a817696be7beca44982a5a89b6028636, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Frostbite
-  perkDescription: Frost Snare deals 25% more damage.
+  perkName: Harder Chill
+  perkDescription: Deals 25% more damage.
   perkRequires:
   - chill
   perkAbilityActionPoints: 0

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Second Wind
   slot: passive
   description: Restores 4 Health after an Encounter.
-  icon: {fileID: 21300000, guid: 618fc3dceef5c50448112a53d5e963ec, type: 3}
+  icon: {fileID: 21300000, guid: b0ba4cc3207b31b4086b58b129ed19c6, type: 3}
   power: 0
   toughness: 0
   speed: 0

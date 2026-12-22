@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_rally_second_wind
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_rally_second_wind
-  displayName: Second Wind
+  displayName: Echo Repeat
   slot: support
-  description: Rally repeats once at 70% effectiveness.
-  icon: {fileID: 21300000, guid: cc59cefe80f3d474882ffdce183148ef, type: 3}
+  description: Repeats once at 70% effectiveness.
+  icon: {fileID: 21300000, guid: f9d98b4314e34664eb060d1598ef5869, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Second Wind
-  perkDescription: Rally repeats once at 70% effectiveness.
+  perkName: Echo Repeat
+  perkDescription: Repeats once at 70% effectiveness.
   perkRequires:
   - rally
   perkAbilityActionPoints: 0

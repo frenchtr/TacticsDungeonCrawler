@@ -15,8 +15,8 @@ MonoBehaviour:
   id: orb_smoke_bomb
   displayName: Smoke Bomb Orb
   slot: ability
-  description: Grants Smoke Bomb, a rogue defensive vanish.
-  icon: {fileID: 21300000, guid: e4f8e53368da2124192d74bc8f906610, type: 3}
+  description: Grants Smoke Bomb, a defensive vanish.
+  icon: {fileID: 21300000, guid: d5474dba5fbd02742b378240843d3917, type: 3}
   power: 0
   toughness: 0
   speed: 0

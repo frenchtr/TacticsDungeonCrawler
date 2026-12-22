@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_smoke_bomb_thick_smoke
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_smoke_bomb_thick_smoke
-  displayName: Thick Smoke
+  displayName: Thick Cover
   slot: support
-  description: Smoke Bomb lasts 1 turn longer.
-  icon: {fileID: 21300000, guid: f0dae6fabd644b24893a469e9f25d606, type: 3}
+  description: Lasts 1 turn longer.
+  icon: {fileID: 21300000, guid: a84550c08f64ff645ae56d0e4e38cd30, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Thick Smoke
-  perkDescription: Smoke Bomb lasts 1 turn longer.
+  perkName: Thick Cover
+  perkDescription: Lasts 1 turn longer.
   perkRequires:
   - smoke_bomb
   perkAbilityActionPoints: 0

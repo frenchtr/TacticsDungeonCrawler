@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_blink_afterimage
   displayName: Afterimage
   slot: support
-  description: Blink costs 1 less Action Point, to a minimum of 1.
-  icon: {fileID: 21300000, guid: d938e619e661f7047ab122990c471001, type: 3}
+  description: Costs 1 less Action Point, to a minimum of 1.
+  icon: {fileID: 21300000, guid: 0eb855d37880e914ea0f2e7f1b19a2b4, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Afterimage
-  perkDescription: Blink costs 1 less Action Point, to a minimum of 1.
+  perkDescription: Costs 1 less Action Point, to a minimum of 1.
   perkRequires:
   - blink
   perkAbilityActionPoints: -1

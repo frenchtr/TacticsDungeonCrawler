@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_lingering_magic
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_lingering_magic
-  displayName: Lingering Magic
+  displayName: Lingering
   slot: support
   description: Conditions last 1 turn longer.
-  icon: {fileID: 21300000, guid: 848b057b4e2fa9c448b7ffbfe56f1f0d, type: 3}
+  icon: {fileID: 21300000, guid: 640492cb242cca249b3c5353b0dfb508, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,7 +34,7 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Lingering Magic
+  perkName: Lingering
   perkDescription: Conditions last 1 turn longer.
   perkRequires:
   - control

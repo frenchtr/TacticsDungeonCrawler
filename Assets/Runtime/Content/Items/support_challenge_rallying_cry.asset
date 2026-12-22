@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_challenge_rallying_cry
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_challenge_rallying_cry
-  displayName: Rallying Cry
+  displayName: Wider Call
   slot: support
-  description: Challenge covers 1 extra Cell of area.
-  icon: {fileID: 21300000, guid: 18b3f98a314f22f4382914ac37a51d9a, type: 3}
+  description: Covers 1 extra Cell of area.
+  icon: {fileID: 21300000, guid: dfb9f679e35f2b8468252baaf23615ce, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Rallying Cry
-  perkDescription: Challenge covers 1 extra Cell of area.
+  perkName: Wider Call
+  perkDescription: Covers 1 extra Cell of area.
   perkRequires:
   - s2_challenge
   perkAbilityActionPoints: 0

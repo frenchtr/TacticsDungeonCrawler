@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_knives_long_toss
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_knives_long_toss
-  displayName: Long Toss
+  displayName: Long Shot
   slot: support
-  description: Throwing Knives gain 2 targeting range.
-  icon: {fileID: 21300000, guid: 2750009041122a848890f808f8e40af0, type: 3}
+  description: Gains 2 targeting range.
+  icon: {fileID: 21300000, guid: baf72a3c9b3feee44bf2635425e5e0c0, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Long Toss
-  perkDescription: Throwing Knives gain 2 targeting range.
+  perkName: Long Shot
+  perkDescription: Gains 2 targeting range.
   perkRequires:
   - knives
   perkAbilityActionPoints: 0

@@ -15,8 +15,8 @@ MonoBehaviour:
   id: orb_throwing_knives
   displayName: Throwing Knives Orb
   slot: ability
-  description: Grants Throwing Knives, a ranged rogue attack.
-  icon: {fileID: 21300000, guid: 44f2d5d5123cc804c88cf7af6c874790, type: 3}
+  description: Grants Throwing Knives, a ranged thrown attack.
+  icon: {fileID: 21300000, guid: 4dbe66e0327247644b43fd5dc1028300, type: 3}
   power: 0
   toughness: 0
   speed: 0

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Vitality
   slot: passive
   description: Increases maximum health by 8.
-  icon: {fileID: 21300000, guid: 3a976a4904edc404bb34adcc481eaac6, type: 3}
+  icon: {fileID: 21300000, guid: 6ca00e4a29cfb6c42b476597b2f227dc, type: 3}
   power: 0
   toughness: 0
   speed: 0

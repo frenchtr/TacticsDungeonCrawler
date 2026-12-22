@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_shadowstep_umbral_reach
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_shadowstep_umbral_reach
-  displayName: Umbral Reach
+  displayName: Far Shadow
   slot: support
-  description: Shadowstep gains 2 targeting range.
-  icon: {fileID: 21300000, guid: 34c533bddcb6c5247ad49854865f25f4, type: 3}
+  description: Gains 2 targeting range.
+  icon: {fileID: 21300000, guid: 908a3285bad8fdb4893f93ac86a65c3d, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Umbral Reach
-  perkDescription: Shadowstep gains 2 targeting range.
+  perkName: Far Shadow
+  perkDescription: Gains 2 targeting range.
   perkRequires:
   - s3_shadowstep
   perkAbilityActionPoints: 0

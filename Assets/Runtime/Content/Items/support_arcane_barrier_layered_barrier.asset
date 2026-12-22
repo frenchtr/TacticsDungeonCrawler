@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_arcane_barrier_layered_barrier
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_arcane_barrier_layered_barrier
-  displayName: Layered Barrier
+  displayName: Layered Guard
   slot: support
-  description: Arcane Barrier lasts 1 turn longer.
-  icon: {fileID: 21300000, guid: feaa6ca1fdbcf1b42aced0ad4d2d7237, type: 3}
+  description: Lasts 1 turn longer.
+  icon: {fileID: 21300000, guid: ce5afe054d281a9468698d71f2781cfd, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Layered Barrier
-  perkDescription: Arcane Barrier lasts 1 turn longer.
+  perkName: Layered Guard
+  perkDescription: Lasts 1 turn longer.
   perkRequires:
   - arcane_barrier
   perkAbilityActionPoints: 0

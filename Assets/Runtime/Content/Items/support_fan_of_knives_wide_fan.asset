@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_fan_of_knives_wide_fan
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_fan_of_knives_wide_fan
-  displayName: Wide Fan
+  displayName: Wider Sweep
   slot: support
-  description: Fan of Knives covers 1 extra Cell of area.
-  icon: {fileID: 21300000, guid: 470e4fd8a6c304146a97b6e830e4773d, type: 3}
+  description: Covers 1 extra Cell of area.
+  icon: {fileID: 21300000, guid: ee41231acf4e057428c9d6bff75531d9, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Wide Fan
-  perkDescription: Fan of Knives covers 1 extra Cell of area.
+  perkName: Wider Sweep
+  perkDescription: Covers 1 extra Cell of area.
   perkRequires:
   - fan_of_knives
   perkAbilityActionPoints: 0

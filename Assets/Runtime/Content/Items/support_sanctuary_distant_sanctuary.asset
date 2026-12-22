@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_sanctuary_distant_sanctuary
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_sanctuary_distant_sanctuary
-  displayName: Distant Sanctuary
+  displayName: Distant Guard
   slot: support
-  description: Sanctuary gains 2 targeting range.
-  icon: {fileID: 21300000, guid: 3665d97a41f92e741ba4e32ca762bc76, type: 3}
+  description: Gains 2 targeting range.
+  icon: {fileID: 21300000, guid: b5d02bcd5a99c4d4993a09234a572511, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Distant Sanctuary
-  perkDescription: Sanctuary gains 2 targeting range.
+  perkName: Distant Guard
+  perkDescription: Gains 2 targeting range.
   perkRequires:
   - sanctuary
   perkAbilityActionPoints: 0

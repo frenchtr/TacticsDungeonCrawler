@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Ironhide
   slot: passive
   description: Increases maximum health by 4.
-  icon: {fileID: 21300000, guid: 17f4eadfc4a86be4aabb92d02f5b981e, type: 3}
+  icon: {fileID: 21300000, guid: 22a631b1b49aa9342abd5ad03925e8c6, type: 3}
   power: 0
   toughness: 0
   speed: 0

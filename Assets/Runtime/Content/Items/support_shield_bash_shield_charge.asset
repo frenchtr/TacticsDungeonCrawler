@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_shield_bash_shield_charge
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_shield_bash_shield_charge
-  displayName: Shield Charge
+  displayName: Closing Strike
   slot: support
-  description: Shield Bash gains 1 targeting range.
-  icon: {fileID: 21300000, guid: d2c3557891aaf2e47bb8a52fbd36220a, type: 3}
+  description: Gains 1 targeting range.
+  icon: {fileID: 21300000, guid: fca6641c1732a2e429e1797321265f21, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Shield Charge
-  perkDescription: Shield Bash gains 1 targeting range.
+  perkName: Closing Strike
+  perkDescription: Gains 1 targeting range.
   perkRequires:
   - shield_bash
   perkAbilityActionPoints: 0

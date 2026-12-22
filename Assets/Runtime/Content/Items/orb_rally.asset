@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Rally Orb
   slot: ability
   description: Grants Rally, restoring Action Points to keep the front moving.
-  icon: {fileID: 21300000, guid: 86654da51978fe343bc7d08af791d01c, type: 3}
+  icon: {fileID: 21300000, guid: 1dbbe72cc53c1dc4c9f4ce1db1603015, type: 3}
   power: 0
   toughness: 0
   speed: 0

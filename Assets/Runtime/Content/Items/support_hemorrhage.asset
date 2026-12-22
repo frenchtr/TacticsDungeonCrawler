@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Hemorrhage
   slot: support
   description: Hits apply Bleed for 3 turns.
-  icon: {fileID: 21300000, guid: 8caaba1d97c32f645a6da17273ea19d7, type: 3}
+  icon: {fileID: 21300000, guid: 31b14479496b8664f8f51fe19fd698ec, type: 3}
   power: 0
   toughness: 0
   speed: 0

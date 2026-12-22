@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Thick Hide
   slot: passive
   description: Increases maximum Health by 6.
-  icon: {fileID: 21300000, guid: d5f045e36c58de04e8c9f430078e9a04, type: 3}
+  icon: {fileID: 21300000, guid: 314e5e34cbf53ab409d33f9e3d1b0e8c, type: 3}
   power: 0
   toughness: 0
   speed: 0

@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_healing_light_merciful_ward
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_healing_light_merciful_ward
-  displayName: Merciful Ward
+  displayName: Added Shield
   slot: support
-  description: Healing Light also grants a 4-point Shield.
-  icon: {fileID: 21300000, guid: 44af1c34a7a52d34487f0535b125ea61, type: 3}
+  description: Also grants a 4-point Shield.
+  icon: {fileID: 21300000, guid: 74daf5e0a1e5a154fbadd3cb8b20074f, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Merciful Ward
-  perkDescription: Healing Light also grants a 4-point Shield.
+  perkName: Added Shield
+  perkDescription: Also grants a 4-point Shield.
   perkRequires:
   - s3_healing_light
   perkAbilityActionPoints: 0

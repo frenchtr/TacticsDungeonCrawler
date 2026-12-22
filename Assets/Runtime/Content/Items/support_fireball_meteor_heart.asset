@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_fireball_meteor_heart
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_fireball_meteor_heart
-  displayName: Meteor Heart
+  displayName: Wider Burst
   slot: support
-  description: Fireball covers 1 extra Cell of area.
-  icon: {fileID: 21300000, guid: 7ce41f753de8c3641a7a4dca1c03e978, type: 3}
+  description: Covers 1 extra Cell of area.
+  icon: {fileID: 21300000, guid: 04cd0b09cc0f6cc4e996d90c35d836b0, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Meteor Heart
-  perkDescription: Fireball covers 1 extra Cell of area.
+  perkName: Wider Burst
+  perkDescription: Covers 1 extra Cell of area.
   perkRequires:
   - s3_fireball
   perkAbilityActionPoints: 0

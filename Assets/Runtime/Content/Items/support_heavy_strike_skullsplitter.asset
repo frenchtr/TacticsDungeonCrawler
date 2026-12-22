@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_heavy_strike_skullsplitter
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_heavy_strike_skullsplitter
-  displayName: Skullsplitter
+  displayName: Stunning Blow
   slot: support
-  description: Heavy Strike hits Stun the target for 1 turn.
-  icon: {fileID: 21300000, guid: 52653e17c8e98124fa9b4b9c06a94bbd, type: 3}
+  description: Hits Stun the target for 1 turn.
+  icon: {fileID: 21300000, guid: 0fdbd11df7542ce4db27a407057904c3, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Skullsplitter
-  perkDescription: Heavy Strike hits Stun the target for 1 turn.
+  perkName: Stunning Blow
+  perkDescription: Hits Stun the target for 1 turn.
   perkRequires:
   - s3_heavy_strike
   perkAbilityActionPoints: 0

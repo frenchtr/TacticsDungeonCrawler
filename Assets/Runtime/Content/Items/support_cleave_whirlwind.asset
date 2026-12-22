@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_cleave_whirlwind
   displayName: Whirlwind
   slot: support
-  description: Cleave covers 1 extra Cell of area.
-  icon: {fileID: 21300000, guid: f82b2de0ac4c0b6498b7c194b11b1991, type: 3}
+  description: Covers 1 extra Cell of area.
+  icon: {fileID: 21300000, guid: c04f82740bbf03c46aec2c24ed1fbe91, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Whirlwind
-  perkDescription: Cleave covers 1 extra Cell of area.
+  perkDescription: Covers 1 extra Cell of area.
   perkRequires:
   - cleave
   perkAbilityActionPoints: 0

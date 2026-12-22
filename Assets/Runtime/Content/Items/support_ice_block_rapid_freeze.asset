@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_ice_block_rapid_freeze
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_ice_block_rapid_freeze
-  displayName: Rapid Freeze
+  displayName: Quick Freeze
   slot: support
-  description: Ice Block costs 1 less Action Point, to a minimum of 1.
-  icon: {fileID: 21300000, guid: e4e2e7177fc258d43b56374fc26f9d32, type: 3}
+  description: Costs 1 less Action Point, to a minimum of 1.
+  icon: {fileID: 21300000, guid: a7baee22fdecd334aabd518ecd4e57db, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Rapid Freeze
-  perkDescription: Ice Block costs 1 less Action Point, to a minimum of 1.
+  perkName: Quick Freeze
+  perkDescription: Costs 1 less Action Point, to a minimum of 1.
   perkRequires:
   - ice_block
   perkAbilityActionPoints: -1

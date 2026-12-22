@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_hide_vanish
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_hide_vanish
-  displayName: Vanish
+  displayName: Quick Conceal
   slot: support
-  description: Hide costs 1 less Action Point, to a minimum of 1.
-  icon: {fileID: 21300000, guid: 20f91699f05e9d74291e49cd6b192380, type: 3}
+  description: Costs 1 less Action Point, to a minimum of 1.
+  icon: {fileID: 21300000, guid: 1725549e9a6a55f48a3bd7402dba2cb4, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Vanish
-  perkDescription: Hide costs 1 less Action Point, to a minimum of 1.
+  perkName: Quick Conceal
+  perkDescription: Costs 1 less Action Point, to a minimum of 1.
   perkRequires:
   - hide
   perkAbilityActionPoints: -1

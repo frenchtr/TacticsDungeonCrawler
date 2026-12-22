@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Enfeebling
   slot: support
   description: Hits apply Weakened for 2 turns.
-  icon: {fileID: 21300000, guid: 8b38516d31ab0bc409b92ae389896066, type: 3}
+  icon: {fileID: 21300000, guid: 60c2d57b9c6ed4744bc45198161b8f0d, type: 3}
   power: 0
   toughness: 0
   speed: 0

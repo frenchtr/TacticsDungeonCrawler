@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Guardian
   slot: passive
   description: Takes 20% less damage while above 50% Health.
-  icon: {fileID: 21300000, guid: d20472dacae73ed4b9e69701f71b1608, type: 3}
+  icon: {fileID: 21300000, guid: 2516c901d105c74468003519721d598e, type: 3}
   power: 0
   toughness: 0
   speed: 0

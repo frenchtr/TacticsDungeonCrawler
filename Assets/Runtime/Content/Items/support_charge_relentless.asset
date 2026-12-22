@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_charge_relentless
   displayName: Relentless
   slot: support
-  description: Charge costs 1 less Action Point, to a minimum of 1.
-  icon: {fileID: 21300000, guid: 30a212997c417c3488bcfa624c306603, type: 3}
+  description: Costs 1 less Action Point, to a minimum of 1.
+  icon: {fileID: 21300000, guid: e9588f8d2cdd6e34a987178f70235b1a, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Relentless
-  perkDescription: Charge costs 1 less Action Point, to a minimum of 1.
+  perkDescription: Costs 1 less Action Point, to a minimum of 1.
   perkRequires:
   - charge
   perkAbilityActionPoints: -1

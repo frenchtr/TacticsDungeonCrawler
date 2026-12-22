@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_sanctuary_greater_sanctuary
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_sanctuary_greater_sanctuary
-  displayName: Greater Sanctuary
+  displayName: Greater Guard
   slot: support
-  description: Sanctuary lasts 1 turn longer.
-  icon: {fileID: 21300000, guid: 4100d7e22586ded4b947d1701fe77867, type: 3}
+  description: Lasts 1 turn longer.
+  icon: {fileID: 21300000, guid: b68560298e0017942a8edebc447c1f01, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Greater Sanctuary
-  perkDescription: Sanctuary lasts 1 turn longer.
+  perkName: Greater Guard
+  perkDescription: Lasts 1 turn longer.
   perkRequires:
   - sanctuary
   perkAbilityActionPoints: 0

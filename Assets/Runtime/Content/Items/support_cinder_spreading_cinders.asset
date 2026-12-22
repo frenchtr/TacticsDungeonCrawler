@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_cinder_spreading_cinders
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_cinder_spreading_cinders
-  displayName: Spreading Cinders
+  displayName: Spreading Burst
   slot: support
-  description: Cinder Burst covers 1 extra Cell of area.
-  icon: {fileID: 21300000, guid: f7d89f09d78862e408286aaa96961ce1, type: 3}
+  description: Covers 1 extra Cell of area.
+  icon: {fileID: 21300000, guid: f03f71abd9b1cfb40ae33577d988413e, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Spreading Cinders
-  perkDescription: Cinder Burst covers 1 extra Cell of area.
+  perkName: Spreading Burst
+  perkDescription: Covers 1 extra Cell of area.
   perkRequires:
   - s2_cinder
   perkAbilityActionPoints: 0

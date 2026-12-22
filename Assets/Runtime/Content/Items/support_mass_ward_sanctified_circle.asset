@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_mass_ward_sanctified_circle
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_mass_ward_sanctified_circle
-  displayName: Sanctified Circle
+  displayName: Wider Circle
   slot: support
-  description: Mass Ward covers 1 extra Cell of area.
-  icon: {fileID: 21300000, guid: 0644ac49cdd526b4ea3f8889082bb418, type: 3}
+  description: Covers 1 extra Cell of area.
+  icon: {fileID: 21300000, guid: bd985615f63e50e478248e243f54aa7d, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Sanctified Circle
-  perkDescription: Mass Ward covers 1 extra Cell of area.
+  perkName: Wider Circle
+  perkDescription: Covers 1 extra Cell of area.
   perkRequires:
   - mass_ward
   perkAbilityActionPoints: 0

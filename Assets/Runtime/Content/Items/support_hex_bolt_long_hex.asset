@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_hex_bolt_long_hex
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_hex_bolt_long_hex
-  displayName: Long Hex
+  displayName: Far Curse
   slot: support
-  description: Hex Bolt gains 2 targeting range.
-  icon: {fileID: 21300000, guid: 749fa44e525941a41a6ba1cc53063c82, type: 3}
+  description: Gains 2 targeting range.
+  icon: {fileID: 21300000, guid: b982682ba3150864c954d9d7e8943c41, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Long Hex
-  perkDescription: Hex Bolt gains 2 targeting range.
+  perkName: Far Curse
+  perkDescription: Gains 2 targeting range.
   perkRequires:
   - s2_hexbolt
   perkAbilityActionPoints: 0

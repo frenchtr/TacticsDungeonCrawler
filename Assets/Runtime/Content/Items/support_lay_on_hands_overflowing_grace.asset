@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_lay_on_hands_overflowing_grace
   displayName: Overflowing Grace
   slot: support
-  description: Lay on Hands repeats once at 70% effectiveness.
-  icon: {fileID: 21300000, guid: 6aec9811dd5814b40bdf0ee27224c69c, type: 3}
+  description: Repeats once at 70% effectiveness.
+  icon: {fileID: 21300000, guid: d5098f545eb7b2c4c9cc5d2513d8cde1, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Overflowing Grace
-  perkDescription: Lay on Hands repeats once at 70% effectiveness.
+  perkDescription: Repeats once at 70% effectiveness.
   perkRequires:
   - lay_on_hands
   perkAbilityActionPoints: 0

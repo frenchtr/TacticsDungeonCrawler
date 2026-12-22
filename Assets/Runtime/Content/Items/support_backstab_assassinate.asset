@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_backstab_assassinate
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_backstab_assassinate
-  displayName: Assassinate
+  displayName: Precise Finish
   slot: support
-  description: Backstab deals 25% more damage.
-  icon: {fileID: 21300000, guid: 61b3d05b2b2246f4fa7f4ae285b310ea, type: 3}
+  description: Deals 25% more damage.
+  icon: {fileID: 21300000, guid: f0853bc45872ecf439a04c1f5594fb55, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Assassinate
-  perkDescription: Backstab deals 25% more damage.
+  perkName: Precise Finish
+  perkDescription: Deals 25% more damage.
   perkRequires:
   - stab
   perkAbilityActionPoints: 0

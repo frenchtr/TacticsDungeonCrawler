@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_cinder_searing_burst
   displayName: Searing Burst
   slot: support
-  description: Cinder Burst hits apply Burn for 2 turns.
-  icon: {fileID: 21300000, guid: 7de4567110c3d3e49891f80c694c22bb, type: 3}
+  description: Hits apply Burn for 2 turns.
+  icon: {fileID: 21300000, guid: 1954c5c0b172ba24cb1ccca09fc24c9d, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Searing Burst
-  perkDescription: Cinder Burst hits apply Burn for 2 turns.
+  perkDescription: Hits apply Burn for 2 turns.
   perkRequires:
   - s2_cinder
   perkAbilityActionPoints: 0

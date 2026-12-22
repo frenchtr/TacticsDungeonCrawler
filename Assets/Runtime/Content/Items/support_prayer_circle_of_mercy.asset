@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_prayer_circle_of_mercy
   displayName: Circle of Mercy
   slot: support
-  description: Prayer of Healing covers 1 extra Cell of area.
-  icon: {fileID: 21300000, guid: 1b532f098526d3c44928394340411661, type: 3}
+  description: Covers 1 extra Cell of area.
+  icon: {fileID: 21300000, guid: 6ec0b6708034c6f4fa119365d87a9976, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Circle of Mercy
-  perkDescription: Prayer of Healing covers 1 extra Cell of area.
+  perkDescription: Covers 1 extra Cell of area.
   perkRequires:
   - prayer_of_healing
   perkAbilityActionPoints: 0

@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_healing_light_distant_mercy
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_healing_light_distant_mercy
-  displayName: Distant Mercy
+  displayName: Distant Heal
   slot: support
-  description: Healing Light gains 2 targeting range.
-  icon: {fileID: 21300000, guid: 1a942061440cdba45957dea8438d49e8, type: 3}
+  description: Gains 2 targeting range.
+  icon: {fileID: 21300000, guid: 24b4413c56f927444b4bc94382a38b89, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Distant Mercy
-  perkDescription: Healing Light gains 2 targeting range.
+  perkName: Distant Heal
+  perkDescription: Gains 2 targeting range.
   perkRequires:
   - s3_healing_light
   perkAbilityActionPoints: 0

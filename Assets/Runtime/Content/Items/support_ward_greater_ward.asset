@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_ward_greater_ward
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_ward_greater_ward
-  displayName: Greater Ward
+  displayName: Greater Protection
   slot: support
-  description: Ward lasts 1 turn longer.
-  icon: {fileID: 21300000, guid: 37cbe382a39b7354f83f954a0ec686ee, type: 3}
+  description: Lasts 1 turn longer.
+  icon: {fileID: 21300000, guid: af5cede456ba01a4a931854ce8e0d7aa, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Greater Ward
-  perkDescription: Ward lasts 1 turn longer.
+  perkName: Greater Protection
+  perkDescription: Lasts 1 turn longer.
   perkRequires:
   - s2_ward
   perkAbilityActionPoints: 0

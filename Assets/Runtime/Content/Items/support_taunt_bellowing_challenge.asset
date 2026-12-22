@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_taunt_bellowing_challenge
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_taunt_bellowing_challenge
-  displayName: Bellowing Challenge
+  displayName: Wider Shout
   slot: support
-  description: Taunt covers 1 extra Cell of area.
-  icon: {fileID: 21300000, guid: 969c1d75544c2e34b954b51ac36644a7, type: 3}
+  description: Covers 1 extra Cell of area.
+  icon: {fileID: 21300000, guid: fac40f8e4fcaebf42803a2a68211c0b4, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Bellowing Challenge
-  perkDescription: Taunt covers 1 extra Cell of area.
+  perkName: Wider Shout
+  perkDescription: Covers 1 extra Cell of area.
   perkRequires:
   - taunt
   perkAbilityActionPoints: 0

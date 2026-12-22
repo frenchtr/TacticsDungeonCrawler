@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Multiple Projectiles
   slot: support
   description: +2 projectiles, 70% damage each
-  icon: {fileID: 21300000, guid: aaf4679a35d0fd245892f1d462ce1deb, type: 3}
+  icon: {fileID: 21300000, guid: 8a4ad88fea06a3c4d928ed85d1386ddd, type: 3}
   power: 0
   toughness: 0
   speed: 0

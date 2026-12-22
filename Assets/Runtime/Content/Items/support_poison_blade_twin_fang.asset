@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_poison_blade_twin_fang
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_poison_blade_twin_fang
-  displayName: Twin Fang
+  displayName: Second Cut
   slot: support
-  description: Poison Blade repeats once at 70% effectiveness.
-  icon: {fileID: 21300000, guid: ca88a7195efa3a548896bffd86feebfe, type: 3}
+  description: Repeats once at 70% effectiveness.
+  icon: {fileID: 21300000, guid: 062b5a987d6ddc84389d67b917f38e42, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Twin Fang
-  perkDescription: Poison Blade repeats once at 70% effectiveness.
+  perkName: Second Cut
+  perkDescription: Repeats once at 70% effectiveness.
   perkRequires:
   - poison_blade
   perkAbilityActionPoints: 0

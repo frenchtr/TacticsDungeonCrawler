@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_fan_of_knives_barbed_knives
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_fan_of_knives_barbed_knives
-  displayName: Barbed Knives
+  displayName: Barbed Hits
   slot: support
-  description: Fan of Knives hits apply Bleed for 3 turns.
-  icon: {fileID: 21300000, guid: bce4b49508441d849af0817f0d1a83e4, type: 3}
+  description: Hits apply Bleed for 3 turns.
+  icon: {fileID: 21300000, guid: ce45a882db5071241b1cf597e353340d, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Barbed Knives
-  perkDescription: Fan of Knives hits apply Bleed for 3 turns.
+  perkName: Barbed Hits
+  perkDescription: Hits apply Bleed for 3 turns.
   perkRequires:
   - fan_of_knives
   perkAbilityActionPoints: 0

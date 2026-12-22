@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_blessing_lasting_blessing
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_blessing_lasting_blessing
-  displayName: Lasting Blessing
+  displayName: Lasting Boon
   slot: support
-  description: Blessing lasts 1 turn longer.
-  icon: {fileID: 21300000, guid: d91dd4341086ee44e8a94cd809104852, type: 3}
+  description: Lasts 1 turn longer.
+  icon: {fileID: 21300000, guid: fca5cb922b72be84f94054a1b5e66652, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Lasting Blessing
-  perkDescription: Blessing lasts 1 turn longer.
+  perkName: Lasting Boon
+  perkDescription: Lasts 1 turn longer.
   perkRequires:
   - blessing
   perkAbilityActionPoints: 0

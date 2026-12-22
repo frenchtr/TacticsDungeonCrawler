@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_blessing_consecrated_ground
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_blessing_consecrated_ground
-  displayName: Consecrated Ground
+  displayName: Wider Ground
   slot: support
-  description: Blessing covers 1 extra Cell of area.
-  icon: {fileID: 21300000, guid: b9a9f7b383304834cbe61b6421c23b12, type: 3}
+  description: Covers 1 extra Cell of area.
+  icon: {fileID: 21300000, guid: eb93f7d2849e0304e9ecf58e2c40e68e, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Consecrated Ground
-  perkDescription: Blessing covers 1 extra Cell of area.
+  perkName: Wider Ground
+  perkDescription: Covers 1 extra Cell of area.
   perkRequires:
   - blessing
   perkAbilityActionPoints: 0

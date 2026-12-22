@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_attack_measured_blow
   displayName: Measured Blow
   slot: support
-  description: Attack costs 1 less Action Point, to a minimum of 1.
-  icon: {fileID: 21300000, guid: 09a2e96a73d028345b5e42d9c14600e2, type: 3}
+  description: Costs 1 less Action Point, to a minimum of 1.
+  icon: {fileID: 21300000, guid: a31a0e69be4a60144be80c7a40cf2a83, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Measured Blow
-  perkDescription: Attack costs 1 less Action Point, to a minimum of 1.
+  perkDescription: Costs 1 less Action Point, to a minimum of 1.
   perkRequires:
   - attack
   perkAbilityActionPoints: -1

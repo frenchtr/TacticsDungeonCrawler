@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Poison Blade
   iconId: knife
   description: Cut an adjacent foe and leave a bleeding wound.
-  icon: {fileID: 21300000, guid: f768954ba300f8f4dac2a97cefbf2c75, type: 3}
+  icon: {fileID: 21300000, guid: bf95627bb701f3a418b9b25238fae338, type: 3}
   actionPoints: 2
   range: 1
   areaRadius: 0

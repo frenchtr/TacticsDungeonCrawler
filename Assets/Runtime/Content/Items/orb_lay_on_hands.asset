@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Lay on Hands Orb
   slot: ability
   description: Grants Lay on Hands, a close, powerful heal.
-  icon: {fileID: 21300000, guid: 80e5b4bab4209ba45946cde7eff1efb4, type: 3}
+  icon: {fileID: 21300000, guid: 132212d726fc4714aba37a1cddde3646, type: 3}
   power: 0
   toughness: 0
   speed: 0

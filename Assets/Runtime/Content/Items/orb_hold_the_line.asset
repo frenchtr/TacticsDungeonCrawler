@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Hold the Line Orb
   slot: ability
   description: Grants Hold the Line, a frontline Guard for nearby allies.
-  icon: {fileID: 21300000, guid: fc2d31c6ad381f647b05198017467a0f, type: 3}
+  icon: {fileID: 21300000, guid: 0e31c9b6b0862c647bc180388d1a80ea, type: 3}
   power: 0
   toughness: 0
   speed: 0

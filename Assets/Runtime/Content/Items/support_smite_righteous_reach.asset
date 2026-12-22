@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_smite_righteous_reach
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_smite_righteous_reach
-  displayName: Righteous Reach
+  displayName: Holy Reach
   slot: support
-  description: Smite gains 2 targeting range.
-  icon: {fileID: 21300000, guid: 3bee4506c900a4345bfd6241e501418b, type: 3}
+  description: Gains 2 targeting range.
+  icon: {fileID: 21300000, guid: 10ce360416e99654a845ce4e4cdf083c, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Righteous Reach
-  perkDescription: Smite gains 2 targeting range.
+  perkName: Holy Reach
+  perkDescription: Gains 2 targeting range.
   perkRequires:
   - smite
   perkAbilityActionPoints: 0

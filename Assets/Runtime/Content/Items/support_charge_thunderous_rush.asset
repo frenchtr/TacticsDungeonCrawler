@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_charge_thunderous_rush
   displayName: Thunderous Rush
   slot: support
-  description: Charge gains 2 targeting range.
-  icon: {fileID: 21300000, guid: 08959f34d2d58bd4a8f1142a378b43e6, type: 3}
+  description: Gains 2 targeting range.
+  icon: {fileID: 21300000, guid: 031166cbc5765bc43acc3ca62dc8f462, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Thunderous Rush
-  perkDescription: Charge gains 2 targeting range.
+  perkDescription: Gains 2 targeting range.
   perkRequires:
   - charge
   perkAbilityActionPoints: 0

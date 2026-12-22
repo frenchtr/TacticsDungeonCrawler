@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_ice_block_glacial_tomb
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_ice_block_glacial_tomb
-  displayName: Glacial Tomb
+  displayName: Lasting Freeze
   slot: support
-  description: Ice Block lasts 1 turn longer.
-  icon: {fileID: 21300000, guid: 4b7a4f1e3ae628a438cb884dc81d5285, type: 3}
+  description: Lasts 1 turn longer.
+  icon: {fileID: 21300000, guid: 149a128230e92d2429f18c9f064fd6c0, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Glacial Tomb
-  perkDescription: Ice Block lasts 1 turn longer.
+  perkName: Lasting Freeze
+  perkDescription: Lasts 1 turn longer.
   perkRequires:
   - ice_block
   perkAbilityActionPoints: 0

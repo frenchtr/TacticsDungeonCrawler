@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_hamstring_deep_cut
   displayName: Deep Cut
   slot: support
-  description: Hamstring hits apply Bleed for 3 turns.
-  icon: {fileID: 21300000, guid: 9b9a770f41412c045977aa3ffc3b68c8, type: 3}
+  description: Hits apply Bleed for 3 turns.
+  icon: {fileID: 21300000, guid: 1fe94861045fbc943af38a71eeaaa7ab, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Deep Cut
-  perkDescription: Hamstring hits apply Bleed for 3 turns.
+  perkDescription: Hits apply Bleed for 3 turns.
   perkRequires:
   - s2_hamstring
   perkAbilityActionPoints: 0

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Extended Range
   slot: support
   description: Increases targeting range by 2.
-  icon: {fileID: 21300000, guid: 4150286090ccb574fad5c1d8229a567f, type: 3}
+  icon: {fileID: 21300000, guid: 78c95d8584377b84f8c4bb20ed66568b, type: 3}
   power: 0
   toughness: 0
   speed: 0

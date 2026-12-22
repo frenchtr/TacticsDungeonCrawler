@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Heavy Strike
   iconId: sword
   description: A brutal melee blow.
-  icon: {fileID: 21300000, guid: 0d9a65cd05c5c794bbba410a7f4da85f, type: 3}
+  icon: {fileID: 21300000, guid: 459583f90c4a80d4194d44912c3a1e3a, type: 3}
   actionPoints: 2
   range: 1
   areaRadius: 0

@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_hide_deeper_shadow
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_hide_deeper_shadow
-  displayName: Deeper Shadow
+  displayName: Deeper Concealment
   slot: support
-  description: Hide lasts 1 turn longer.
-  icon: {fileID: 21300000, guid: 983fe4edd4676de44938e7fd2ca8dfa2, type: 3}
+  description: Lasts 1 turn longer.
+  icon: {fileID: 21300000, guid: 44f2d5d5123cc804c88cf7af6c874790, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Deeper Shadow
-  perkDescription: Hide lasts 1 turn longer.
+  perkName: Deeper Concealment
+  perkDescription: Lasts 1 turn longer.
   perkRequires:
   - hide
   perkAbilityActionPoints: 0

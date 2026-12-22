@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_rally_quick_rally
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_rally_quick_rally
-  displayName: Quick Rally
+  displayName: Quick Restore
   slot: support
-  description: Rally costs 1 less Action Point, to a minimum of 1.
-  icon: {fileID: 21300000, guid: 5ac7449cea49d3e49bde39ad0ba231c8, type: 3}
+  description: Costs 1 less Action Point, to a minimum of 1.
+  icon: {fileID: 21300000, guid: f16456c6409bdf740a004ad820c419f2, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Quick Rally
-  perkDescription: Rally costs 1 less Action Point, to a minimum of 1.
+  perkName: Quick Restore
+  perkDescription: Costs 1 less Action Point, to a minimum of 1.
   perkRequires:
   - rally
   perkAbilityActionPoints: -1

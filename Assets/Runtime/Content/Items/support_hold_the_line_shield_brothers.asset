@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_hold_the_line_shield_brothers
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_hold_the_line_shield_brothers
-  displayName: Shield Brothers
+  displayName: Shared Guard
   slot: support
-  description: Hold the Line covers 1 extra Cell of area.
-  icon: {fileID: 21300000, guid: 9ae68d0117bd7f0449979a27347ce2f0, type: 3}
+  description: Covers 1 extra Cell of area.
+  icon: {fileID: 21300000, guid: 014b16f678df4994db55ad934ce47365, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Shield Brothers
-  perkDescription: Hold the Line covers 1 extra Cell of area.
+  perkName: Shared Guard
+  perkDescription: Covers 1 extra Cell of area.
   perkRequires:
   - hold_the_line
   perkAbilityActionPoints: 0

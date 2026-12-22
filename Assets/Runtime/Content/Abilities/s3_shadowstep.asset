@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Shadowstep
   iconId: ghost
   description: Teleport to an empty Cell, ignoring obstacles.
-  icon: {fileID: 21300000, guid: 6e236fa3772923b4a9db730f72f576b9, type: 3}
+  icon: {fileID: 21300000, guid: 6e72f10b3315c8d4fb71d6483c7ad58b, type: 3}
   actionPoints: 1
   range: 4
   areaRadius: 0

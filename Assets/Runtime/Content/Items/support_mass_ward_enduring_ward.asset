@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_mass_ward_enduring_ward
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_mass_ward_enduring_ward
-  displayName: Enduring Ward
+  displayName: Enduring Guard
   slot: support
-  description: Mass Ward lasts 1 turn longer.
-  icon: {fileID: 21300000, guid: ed602382c610d194c9eb6821eb557599, type: 3}
+  description: Lasts 1 turn longer.
+  icon: {fileID: 21300000, guid: e6c95b954096cb64496ba6afbc56179a, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Enduring Ward
-  perkDescription: Mass Ward lasts 1 turn longer.
+  perkName: Enduring Guard
+  perkDescription: Lasts 1 turn longer.
   perkRequires:
   - mass_ward
   perkAbilityActionPoints: 0

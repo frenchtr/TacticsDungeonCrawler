@@ -15,8 +15,8 @@ MonoBehaviour:
   id: support_hold_the_line_stand_firm
   displayName: Stand Firm
   slot: support
-  description: Hold the Line lasts 1 turn longer.
-  icon: {fileID: 21300000, guid: 27ea60153caa6d94fa812d0e6473455c, type: 3}
+  description: Lasts 1 turn longer.
+  icon: {fileID: 21300000, guid: bcfd43ba3b8bb264092151623a99f4ca, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -35,7 +35,7 @@ MonoBehaviour:
   perkActionPoints: 0
   perkMultiplier: 1
   perkName: Stand Firm
-  perkDescription: Hold the Line lasts 1 turn longer.
+  perkDescription: Lasts 1 turn longer.
   perkRequires:
   - hold_the_line
   perkAbilityActionPoints: 0

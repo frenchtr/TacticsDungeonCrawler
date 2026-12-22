@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_arcane_barrier_hasty_barrier
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_arcane_barrier_hasty_barrier
-  displayName: Hasty Barrier
+  displayName: Hasty Guard
   slot: support
-  description: Arcane Barrier costs 1 less Action Point, to a minimum of 1.
-  icon: {fileID: 21300000, guid: dbead030d95bec74eb1a8820399d35ff, type: 3}
+  description: Costs 1 less Action Point, to a minimum of 1.
+  icon: {fileID: 21300000, guid: 3c8b92b2e52bc204ba621f426a0bcd95, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Hasty Barrier
-  perkDescription: Arcane Barrier costs 1 less Action Point, to a minimum of 1.
+  perkName: Hasty Guard
+  perkDescription: Costs 1 less Action Point, to a minimum of 1.
   perkRequires:
   - arcane_barrier
   perkAbilityActionPoints: -1

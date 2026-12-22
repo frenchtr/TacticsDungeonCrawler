@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Focus
   slot: passive
   description: Increases critical hit chance by 5%.
-  icon: {fileID: 21300000, guid: 5e57ba1b45aad284fba20c84f3bfa78f, type: 3}
+  icon: {fileID: 21300000, guid: ca3c3dc7c340c2940ad3fab08ef12977, type: 3}
   power: 0
   toughness: 0
   speed: 0

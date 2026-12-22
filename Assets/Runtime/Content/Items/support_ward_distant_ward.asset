@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: support_ward_distant_ward
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ItemTemplate
   id: support_ward_distant_ward
-  displayName: Distant Ward
+  displayName: Distant Protection
   slot: support
-  description: Ward gains 2 targeting range.
-  icon: {fileID: 21300000, guid: 7bb2083af10112f438658ddf2e9a4a4c, type: 3}
+  description: Gains 2 targeting range.
+  icon: {fileID: 21300000, guid: 239be0ad562887f48af4849077047d5d, type: 3}
   power: 0
   toughness: 0
   speed: 0
@@ -34,8 +34,8 @@ MonoBehaviour:
   perkAmount: 0
   perkActionPoints: 0
   perkMultiplier: 1
-  perkName: Distant Ward
-  perkDescription: Ward gains 2 targeting range.
+  perkName: Distant Protection
+  perkDescription: Gains 2 targeting range.
   perkRequires:
   - s2_ward
   perkAbilityActionPoints: 0

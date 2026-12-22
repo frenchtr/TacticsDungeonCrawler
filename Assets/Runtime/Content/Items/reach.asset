@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Extended Reach
   slot: support
   description: +2 range
-  icon: {fileID: 21300000, guid: 3f7ebb5fb843f7e42b4582597c46f9a5, type: 3}
+  icon: {fileID: 21300000, guid: 487955796f30c3440bce4589f4a2f1d1, type: 3}
   power: 0
   toughness: 0
   speed: 0

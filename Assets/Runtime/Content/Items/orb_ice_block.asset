@@ -15,7 +15,7 @@ MonoBehaviour:
   id: orb_ice_block
   displayName: Ice Block Orb
   slot: ability
-  description: Grants Ice Block, a mage defensive freeze.
+  description: Grants Ice Block, a defensive freeze.
   icon: {fileID: 21300000, guid: 8ec7bd96767ba514599d87af900d153b, type: 3}
   power: 0
   toughness: 0

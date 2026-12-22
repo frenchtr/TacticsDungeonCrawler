@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Charge
   iconId: ghost
   description: Rush to an empty Cell, ignoring obstacles.
-  icon: {fileID: 21300000, guid: 7cb18397ca9eb5148be2d163bb66f995, type: 3}
+  icon: {fileID: 21300000, guid: 303818a577b464349a647d87bdfdab5b, type: 3}
   actionPoints: 1
   range: 3
   areaRadius: 0
