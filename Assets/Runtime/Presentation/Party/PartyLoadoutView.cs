@@ -421,98 +421,37 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (this.IsStashPayload(payload))
             {
-                return target.Kind == "inventory"
-                    || target.Kind == "equipment"
-                    || target.Kind == "passive"
-                    || target.Kind == "ability-orb"
-                    || target.Kind == "support-orb"
-                    || target.Kind == "party"
-                    || target.Kind == "action-bar";
+                return this.CanDropTakenStashItem(payload, target);
             }
 
             if (target.Kind == "stash")
             {
-                return this.CanReachStash && !this.IsStashPayload(payload) && payload.Kind != HudIconKind.Ability;
+                return this.CanReachStash && payload.Kind != HudIconKind.Ability;
             }
 
             if (payload.Kind == HudIconKind.Consumable)
             {
-                return (target.Kind == "inventory" && payload.FromPool) || target.Kind == "action-bar";
+                return this.CanDropConsumable(payload, target);
             }
 
             if (payload.Kind == HudIconKind.Equipment)
             {
-                if (target.Kind == "inventory")
-                {
-                    return !payload.FromPool;
-                }
-
-                if (target.Kind == "equipment")
-                {
-                    return payload.Item != null && payload.Item.Kind == ItemKind.Equipment && payload.Item.SlotKind == target.Slot;
-                }
-
-                return target.Kind == "party" && payload.Item != null && payload.Item.Kind == ItemKind.Equipment;
+                return this.CanDropEquipment(payload, target);
             }
 
             if (payload.Kind == HudIconKind.Passive)
             {
-                if (target.Kind == "inventory")
-                {
-                    return !payload.FromPool;
-                }
-
-                if (target.Kind == "passive")
-                {
-                    if (target.IsEmpty)
-                    {
-                        return true;
-                    }
-
-                    return this.CanSwapOntoOccupiedPassiveSlot(payload, target);
-                }
-
-                return target.Kind == "party";
+                return this.CanDropPassive(payload, target);
             }
 
             if (payload.Kind == HudIconKind.AbilityOrb)
             {
-                if (target.Kind == "inventory")
-                {
-                    return !payload.FromPool;
-                }
-
-                if (target.Kind == "ability-orb")
-                {
-                    if (target.IsEmpty)
-                    {
-                        return true;
-                    }
-
-                    return this.CanSwapOntoOccupiedAbilityOrbSlot(payload, target);
-                }
-
-                return target.Kind == "party";
+                return this.CanDropAbilityOrb(payload, target);
             }
 
             if (payload.Kind == HudIconKind.SupportOrb)
             {
-                if (target.Kind == "inventory")
-                {
-                    return !payload.FromPool;
-                }
-
-                if (target.Kind != "support-orb" || target.AbilityOrb == null)
-                {
-                    return false;
-                }
-
-                if (target.IsEmpty)
-                {
-                    return true;
-                }
-
-                return this.CanSwapOntoOccupiedSupportSlot(payload, target);
+                return this.CanDropSupportOrb(payload, target);
             }
 
             return false;
@@ -734,6 +673,359 @@ namespace Tactics.Runtime.Presentation.Party
         {
             this.SetFeedback(this.UnequipPayload(payload));
             this.Refresh();
+        }
+
+        private bool CanDropTakenStashItem(HudIconPayload payload, HudDropTarget target)
+        {
+            if (payload == null || payload.Item == null || target == null)
+            {
+                return false;
+            }
+
+            if (target.Kind == "inventory")
+            {
+                return true;
+            }
+
+            HudIconKind kind = this.KindForItem(payload.Item);
+            if (kind == HudIconKind.AbilityOrb && target.Kind == "ability-orb" && !target.IsEmpty)
+            {
+                return this.CanSwapStashAbilityOrbOntoOccupiedSlot(payload, target);
+            }
+
+            if (kind == HudIconKind.Passive && target.Kind == "passive" && !target.IsEmpty)
+            {
+                return this.CanSwapStashPassiveOntoOccupiedSlot(payload, target);
+            }
+
+            if (kind == HudIconKind.SupportOrb && target.Kind == "support-orb" && !target.IsEmpty)
+            {
+                return this.CanSwapStashSupportOntoOccupiedSlot(payload, target);
+            }
+
+            var takenPayload = new HudIconPayload(
+                kind,
+                "inventory",
+                true,
+                payload.Sprite,
+                payload.Caption,
+                payload.Item);
+            return this.CanDrop(takenPayload, target);
+        }
+
+        private bool CanSwapStashAbilityOrbOntoOccupiedSlot(HudIconPayload payload, HudDropTarget target)
+        {
+            if (payload == null || payload.Item == null || target == null || target.AbilityOrb == null || this.loadout == null)
+            {
+                return false;
+            }
+
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+            return this.loadout.CanSwapOccupiedAbilityOrb(
+                destinationPartyMember,
+                target.AbilityOrb,
+                payload.Item,
+                null,
+                true,
+                false).IsCompatible;
+        }
+
+        private bool CanSwapStashPassiveOntoOccupiedSlot(HudIconPayload payload, HudDropTarget target)
+        {
+            IItemTemplate occupant = this.PassiveOrbOccupant(target);
+            if (payload == null || payload.Item == null || occupant == null || this.loadout == null)
+            {
+                return false;
+            }
+
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+            return this.loadout.CanSwapOccupiedPassiveOrb(
+                destinationPartyMember,
+                occupant,
+                payload.Item,
+                null,
+                true,
+                false).IsCompatible;
+        }
+
+        private bool CanSwapStashSupportOntoOccupiedSlot(HudIconPayload payload, HudDropTarget target)
+        {
+            IItemTemplate occupant = this.SupportOrbOccupant(target);
+            if (payload == null || payload.Item == null || occupant == null || target.AbilityOrb == null || this.loadout == null)
+            {
+                return false;
+            }
+
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+            return this.loadout.CanSwapOccupiedSupportOrb(
+                destinationPartyMember,
+                target.AbilityOrb,
+                occupant,
+                payload.Item,
+                null,
+                null,
+                true,
+                false).IsCompatible;
+        }
+
+        private bool CanDropConsumable(HudIconPayload payload, HudDropTarget target)
+        {
+            if (target.Kind == "inventory")
+            {
+                return payload.FromPool;
+            }
+
+            if (target.Kind != "action-bar" || payload.Item == null || this.loadout == null)
+            {
+                return false;
+            }
+
+            if (this.ContainsActionBarItem(payload.Item))
+            {
+                return true;
+            }
+
+            return this.loadout.ActionBarItems.Count < PartyModel.MaxActionBarItems;
+        }
+
+        private bool CanDropEquipment(HudIconPayload payload, HudDropTarget target)
+        {
+            if (payload.Item == null || payload.Item.Kind != ItemKind.Equipment)
+            {
+                return false;
+            }
+
+            if (target.Kind == "inventory")
+            {
+                return !payload.FromPool;
+            }
+
+            if (target.Kind == "equipment")
+            {
+                return payload.Item.SlotKind == target.Slot;
+            }
+
+            return target.Kind == "party";
+        }
+
+        private bool CanDropPassive(HudIconPayload payload, HudDropTarget target)
+        {
+            if (payload.Item == null || payload.Item.Kind != ItemKind.PassiveOrb || this.loadout == null)
+            {
+                return false;
+            }
+
+            if (target.Kind == "inventory")
+            {
+                return !payload.FromPool;
+            }
+
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+            if (target.Kind == "party")
+            {
+                return this.HasEmptyPassiveOrbSlot(destinationPartyMember)
+                    || this.IsPassiveEquippedOn(destinationPartyMember, payload.Item);
+            }
+
+            if (target.Kind != "passive")
+            {
+                return false;
+            }
+
+            if (!target.IsEmpty)
+            {
+                return this.CanSwapOntoOccupiedPassiveSlot(payload, target);
+            }
+
+            if (!payload.FromPool)
+            {
+                ICharacterTemplate sourcePartyMember = payload.PartyMember ?? this.partyMember;
+                if (TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember))
+                {
+                    return true;
+                }
+            }
+
+            return this.HasEmptyPassiveOrbSlot(destinationPartyMember);
+        }
+
+        private bool CanDropAbilityOrb(HudIconPayload payload, HudDropTarget target)
+        {
+            if (payload.Item == null || payload.Item.Kind != ItemKind.AbilityOrb || this.loadout == null)
+            {
+                return false;
+            }
+
+            if (target.Kind == "inventory")
+            {
+                return !payload.FromPool;
+            }
+
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+            if (target.Kind == "party")
+            {
+                if (!payload.FromPool
+                    && TemplateIdentity<ICharacterTemplate>.Same(payload.PartyMember ?? this.partyMember, destinationPartyMember)
+                    && this.loadout.CharacterOrbs(destinationPartyMember)?.FindAbility(payload.Item) != null)
+                {
+                    return true;
+                }
+
+                return this.CanPlaceAbilityOrbOnCharacter(payload, destinationPartyMember);
+            }
+
+            if (target.Kind != "ability-orb")
+            {
+                return false;
+            }
+
+            if (!target.IsEmpty)
+            {
+                return this.CanSwapOntoOccupiedAbilityOrbSlot(payload, target);
+            }
+
+            if (!payload.FromPool)
+            {
+                ICharacterTemplate sourcePartyMember = payload.PartyMember ?? this.partyMember;
+                if (TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember))
+                {
+                    return true;
+                }
+            }
+
+            return this.CanPlaceAbilityOrbOnCharacter(payload, destinationPartyMember);
+        }
+
+        private bool CanDropSupportOrb(HudIconPayload payload, HudDropTarget target)
+        {
+            if (payload.Item == null || payload.Item.Kind != ItemKind.SupportOrb || this.loadout == null)
+            {
+                return false;
+            }
+
+            if (target.Kind == "inventory")
+            {
+                return !payload.FromPool;
+            }
+
+            if (target.Kind != "support-orb" || target.AbilityOrb == null)
+            {
+                return false;
+            }
+
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+            CharacterOrbLoadout destinationLoadout = this.loadout.CharacterOrbs(destinationPartyMember);
+            EquippedAbilityOrb equipped = destinationLoadout != null
+                ? destinationLoadout.FindAbility(target.AbilityOrb)
+                : null;
+            if (equipped == null)
+            {
+                return false;
+            }
+
+            int slotLimit = System.Math.Min(PartyOrbLoadout.MaxSupportOrbsPerAbility, target.AbilityOrb.MaxLinkedSupportOrbs);
+            if (target.SlotIndex >= slotLimit)
+            {
+                return false;
+            }
+
+            if (!payload.FromPool)
+            {
+                ICharacterTemplate sourcePartyMember = payload.PartyMember ?? this.partyMember;
+                if (TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember)
+                    && TemplateIdentity<IItemTemplate>.Same(payload.SourceItem, target.AbilityOrb))
+                {
+                    if (target.SlotIndex < 0)
+                    {
+                        return true;
+                    }
+
+                    IItemTemplate occupant = equipped.SupportOrbAt(target.SlotIndex);
+                    if (occupant == null)
+                    {
+                        return true;
+                    }
+
+                    if (TemplateIdentity<IItemTemplate>.Same(occupant, payload.Item))
+                    {
+                        return false;
+                    }
+
+                    return this.CanSwapOntoOccupiedSupportSlot(payload, target);
+                }
+            }
+
+            if (!target.IsEmpty)
+            {
+                return this.CanSwapOntoOccupiedSupportSlot(payload, target);
+            }
+
+            if (equipped.OccupiedSupportOrbCount >= slotLimit)
+            {
+                return false;
+            }
+
+            if (payload.Item.SupportUniquePerAbility && this.AbilityAlreadyHasSupport(equipped, payload.Item))
+            {
+                return false;
+            }
+
+            return this.loadout.PreviewLink(target.AbilityOrb, payload.Item).IsCompatible;
+        }
+
+        private bool CanPlaceAbilityOrbOnCharacter(HudIconPayload payload, ICharacterTemplate destinationPartyMember)
+        {
+            CharacterOrbLoadout destinationLoadout = this.loadout.CharacterOrbs(destinationPartyMember);
+            if (destinationLoadout == null)
+            {
+                return false;
+            }
+
+            if (destinationLoadout.FindAbility(payload.Item) != null)
+            {
+                return false;
+            }
+
+            return destinationLoadout.FirstEmptyAbilityOrbSlot() >= 0;
+        }
+
+        private bool HasEmptyPassiveOrbSlot(ICharacterTemplate partyMember)
+        {
+            CharacterLoadout character = this.loadout.EnsureCharacter(partyMember);
+            return character != null && character.FirstEmptyPassiveOrbSlot() >= 0;
+        }
+
+        private bool IsPassiveEquippedOn(ICharacterTemplate partyMember, IItemTemplate passiveOrb)
+        {
+            CharacterLoadout character = this.loadout.EnsureCharacter(partyMember);
+            return character != null && character.SlotIndexOfPassiveOrb(passiveOrb) >= 0;
+        }
+
+        private bool AbilityAlreadyHasSupport(EquippedAbilityOrb equipped, IItemTemplate supportOrb)
+        {
+            for (int i = 0; i < equipped.SupportOrbs.Count; i++)
+            {
+                if (TemplateIdentity<IItemTemplate>.Same(equipped.SupportOrbs[i], supportOrb))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool ContainsActionBarItem(IItemTemplate item)
+        {
+            IReadOnlyList<IItemTemplate> actionBarItems = this.loadout.ActionBarItems;
+            for (int i = 0; i < actionBarItems.Count; i++)
+            {
+                if (TemplateIdentity<IItemTemplate>.Same(actionBarItems[i], item))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private bool CanSwapOntoOccupiedAbilityOrbSlot(HudIconPayload payload, HudDropTarget target)

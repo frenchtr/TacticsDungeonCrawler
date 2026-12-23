@@ -2106,7 +2106,37 @@ namespace Tactics.Runtime.Presentation.Shell
                 return false;
             }
 
-            return payload.Kind == HudIconKind.Ability || payload.Kind == HudIconKind.Consumable;
+            if (payload.Kind == HudIconKind.Ability)
+            {
+                return true;
+            }
+
+            if (payload.Kind != HudIconKind.Consumable || payload.Item == null || this.partyLoadout == null)
+            {
+                return false;
+            }
+
+            if (this.ContainsActionBarItem(payload.Item))
+            {
+                return true;
+            }
+
+            return this.partyLoadout.AvailableCount(payload.Item) > 0
+                && this.partyLoadout.ActionBarItems.Count < PartyModel.MaxActionBarItems;
+        }
+
+        private bool ContainsActionBarItem(IItemTemplate item)
+        {
+            IReadOnlyList<IItemTemplate> actionBarItems = this.partyLoadout.ActionBarItems;
+            for (int i = 0; i < actionBarItems.Count; i++)
+            {
+                if (TemplateIdentity<IItemTemplate>.Same(actionBarItems[i], item))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public void ApplyDrop(HudIconPayload payload, HudDropTarget target)
