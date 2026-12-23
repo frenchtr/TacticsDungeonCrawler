@@ -352,7 +352,16 @@ namespace Tactics.Runtime.Domain.Party
                 return unequipped;
             }
 
-            this.Inventory.Add(abilityOrb);
+            Item abilityItem = this.orbs.FindAbilityOrbItem(abilityOrb);
+            if (abilityItem != null)
+            {
+                this.Inventory.Add(abilityItem);
+            }
+            else
+            {
+                this.Inventory.Add(abilityOrb);
+            }
+
             this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
@@ -395,7 +404,16 @@ namespace Tactics.Runtime.Domain.Party
             if (incomingFromInventory)
             {
                 this.Inventory.Remove(incoming);
-                this.Inventory.Add(occupant);
+                Item occupantItem = this.orbs.FindAbilityOrbItem(occupant);
+                if (occupantItem != null)
+                {
+                    this.Inventory.Add(occupantItem);
+                }
+                else
+                {
+                    this.Inventory.Add(occupant);
+                }
+
                 this.RebuildAvailablePools();
             }
 
@@ -934,6 +952,56 @@ namespace Tactics.Runtime.Domain.Party
             return CompatibilityResult.Compatible();
         }
 
+        public CompatibilityResult TryAddItemInstance(Item item)
+        {
+            if (item == null || item.Template == null || !this.catalog.Contains(item.Template))
+            {
+                return CompatibilityResult.Incompatible("Unknown item.");
+            }
+
+            if (item.Kind == ItemKind.AbilityOrb)
+            {
+                return this.TryAddAbilityOrbItem(item);
+            }
+
+            this.Inventory.Add(item);
+            this.RebuildAvailablePools();
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryPlaceInventoryItem(Item item, int slotIndex)
+        {
+            if (item == null || item.Template == null || !this.catalog.Contains(item.Template))
+            {
+                return CompatibilityResult.Incompatible("Unknown item.");
+            }
+
+            if (slotIndex < 0)
+            {
+                return this.TryAddItemInstance(item);
+            }
+
+            if (!this.Inventory.TryPlaceAt(slotIndex, item))
+            {
+                return CompatibilityResult.Incompatible("That Inventory Action Slot cannot take " + item.Name + ".");
+            }
+
+            this.RebuildAvailablePools();
+            return CompatibilityResult.Compatible();
+        }
+
+        public Item TakeInventoryItemAt(int slotIndex)
+        {
+            Item item = this.Inventory.TakeAt(slotIndex);
+            if (item != null)
+            {
+                this.RebuildAvailablePools();
+                this.ClearMissingActionBarItems();
+            }
+
+            return item;
+        }
+
         public CompatibilityResult TryAddAbilityOrbItem(Item abilityItem)
         {
             if (abilityItem == null || abilityItem.Template == null || !this.catalog.Contains(abilityItem.Template))
@@ -946,8 +1014,7 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible(abilityItem.Name + " is not an Ability Orb.");
             }
 
-            this.orbs.AddUnequippedAbilityOrb(abilityItem);
-            this.Inventory.Add(abilityItem.Template);
+            this.Inventory.Add(abilityItem);
             this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
@@ -965,12 +1032,11 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible(abilityOrb.Name + " is not available in the Inventory.");
             }
 
-            if (!this.orbs.TryTakeUnequippedAbilityOrb(abilityOrb, out abilityItem))
+            if (!this.Inventory.TryTakeAbilityOrb(abilityOrb, out abilityItem))
             {
                 return CompatibilityResult.Incompatible(abilityOrb.Name + " is not available in the Inventory.");
             }
 
-            this.Inventory.Remove(abilityOrb);
             this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
@@ -1095,28 +1161,7 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.orbs.ReplacePools(abilityOrbs, supportOrbs);
-            this.orbs.SyncUnequippedAbilityOrbs(this.CollectInventoryAbilityOrbCopies());
-        }
-
-        private List<IItemTemplate> CollectInventoryAbilityOrbCopies()
-        {
-            var copies = new List<IItemTemplate>();
-            for (int i = 0; i < this.Inventory.Items.Count; i++)
-            {
-                IItemTemplate item = this.Inventory.Items[i];
-                if (item == null || item.Kind != ItemKind.AbilityOrb)
-                {
-                    continue;
-                }
-
-                int count = this.Inventory.Count(item);
-                for (int copy = 0; copy < count; copy++)
-                {
-                    copies.Add(item);
-                }
-            }
-
-            return copies;
+            this.orbs.SyncUnequippedAbilityOrbItems(this.Inventory.OccupiedAbilityOrbs());
         }
 
         private bool HasAvailableCopy(IItemTemplate item)

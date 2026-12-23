@@ -95,6 +95,29 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             }
         }
 
+        /// <summary>
+        /// Keeps unequipped Ability Orb Items aligned with the live Inventory Action Slot instances.
+        /// </summary>
+        public void SyncUnequippedAbilityOrbItems(IReadOnlyList<Item> abilityOrbItems)
+        {
+            this.unequippedAbilityOrbs.Clear();
+            if (abilityOrbItems == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < abilityOrbItems.Count; i++)
+            {
+                Item abilityItem = abilityOrbItems[i];
+                if (abilityItem == null || abilityItem.Kind != ItemKind.AbilityOrb)
+                {
+                    continue;
+                }
+
+                this.unequippedAbilityOrbs.Add(abilityItem);
+            }
+        }
+
         public Item FindAbilityOrbItem(IItemTemplate abilityOrb)
         {
             Item equipped = this.FindAbilityItem(abilityOrb);
