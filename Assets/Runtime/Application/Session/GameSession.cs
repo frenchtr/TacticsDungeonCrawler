@@ -126,6 +126,37 @@ namespace Tactics.Runtime.Application.Session
             return CompatibilityResult.Compatible();
         }
 
+        public CompatibilityResult TryPerformStashDefaultAction(
+            ICharacterTemplate partyMember,
+            IItemTemplate item,
+            IItemTemplate selectedAbilityOrb = null)
+        {
+            if (item != null && (item.IsConsumable || item.Kind == ItemKind.Consumable))
+            {
+                if (this.Party.IsInventoryLocked)
+                {
+                    return CompatibilityResult.Incompatible("The Inventory cannot accept that Item.");
+                }
+
+                return this.TryTakeFromStash(item);
+            }
+
+            CompatibilityResult taken = this.TryTakeFromStash(item);
+            if (!taken.IsCompatible)
+            {
+                return taken;
+            }
+
+            CompatibilityResult placed = this.Party.TryPerformDefaultAction(partyMember, item, true, selectedAbilityOrb);
+            if (placed.IsCompatible)
+            {
+                return placed;
+            }
+
+            CompatibilityResult returned = this.TryReturnToStash(item);
+            return returned.IsCompatible ? placed : returned;
+        }
+
         public CompatibilityResult TryReturnToStash(IItemTemplate item)
         {
             if (!this.CanReachStash)

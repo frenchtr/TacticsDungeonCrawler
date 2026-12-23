@@ -4,6 +4,7 @@ using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.ActionSlots;
 using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Domain.Party.Loadouts;
 
@@ -433,6 +434,12 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                     return incomingFits;
                 }
 
+                ActionSlot destinationSlot = destination.AbilityOrbActionSlot(destination.SlotIndexOfAbility(occupant));
+                if (destinationSlot != null && destinationSlot.IsLocked)
+                {
+                    return CompatibilityResult.Incompatible("That Action Slot is locked.");
+                }
+
                 return this.CanOccupyInventory(occupant);
             }
 
@@ -445,6 +452,13 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             if (source.FindAbility(incoming) == null)
             {
                 return CompatibilityResult.Incompatible("That Ability Orb is not equipped on this Character.");
+            }
+
+            if (!ActionSlot.CanSwap(
+                source.AbilityOrbActionSlot(source.SlotIndexOfAbility(incoming)),
+                destination.AbilityOrbActionSlot(destination.SlotIndexOfAbility(occupant))))
+            {
+                return CompatibilityResult.Incompatible("Those Action Slots cannot swap.");
             }
 
             if (incoming.GrantedAbility == null)
@@ -770,6 +784,12 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                     return CompatibilityResult.Incompatible(incoming.Name + " is already linked.");
                 }
 
+                ActionSlot destinationSlot = destinationAbility.SupportActionSlot(destinationAbility.SlotIndexOfSupport(occupant));
+                if (destinationSlot != null && destinationSlot.IsLocked)
+                {
+                    return CompatibilityResult.Incompatible("That Action Slot is locked.");
+                }
+
                 return this.CanSupportOccupyAbility(destinationAbilityOrb, destinationAbility, incoming, occupant, null);
             }
 
@@ -783,6 +803,13 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             if (sourceAbility == null || !this.Contains(sourceAbility.SupportOrbs, incoming))
             {
                 return CompatibilityResult.Incompatible("That Support Orb is not linked to this ability.");
+            }
+
+            if (!ActionSlot.CanSwap(
+                sourceAbility.SupportActionSlot(sourceAbility.SlotIndexOfSupport(incoming)),
+                destinationAbility.SupportActionSlot(destinationAbility.SlotIndexOfSupport(occupant))))
+            {
+                return CompatibilityResult.Incompatible("Those Action Slots cannot swap.");
             }
 
             bool sameAbility = TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember)

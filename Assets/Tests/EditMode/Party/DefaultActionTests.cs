@@ -25,9 +25,10 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
 
             // When
-            fixture.View.PerformDefault(fixture.InventoryEquipmentPayload(fixture.WarHammer));
+            CompatibilityResult result = fixture.Party.TryPerformDefaultAction(fixture.Rowan, fixture.WarHammer, true);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.AreEqual(fixture.WarHammer.Id, fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon).Id);
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WarHammer));
         }
@@ -41,9 +42,10 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(fixture.Party.TryEquip(fixture.Rowan, fixture.WarHammer).IsCompatible);
 
             // When
-            fixture.View.PerformDefault(fixture.EquippedEquipmentPayload(fixture.WarHammer, EquipmentSlot.Weapon));
+            CompatibilityResult result = fixture.Party.TryPerformDefaultAction(fixture.Rowan, fixture.WarHammer, false);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
             Assert.IsTrue(fixture.Party.ContainsInInventory(fixture.WarHammer));
         }
@@ -58,9 +60,10 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(fixture.Party.TryEquipAbilityOrbAt(fixture.Rowan, fixture.FrostNova, 3).IsCompatible);
 
             // When
-            fixture.View.PerformDefault(fixture.InventoryAbilityOrbPayload(fixture.Fireball));
+            CompatibilityResult result = fixture.Party.TryPerformDefaultAction(fixture.Rowan, fixture.Fireball, true);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             CharacterLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
             Assert.AreEqual(fixture.Fireball.Id, loadout.AbilityOrbAt(0).AbilityOrb.Id);
             Assert.IsNull(loadout.AbilityOrbAt(1));
@@ -78,9 +81,10 @@ namespace Tactics.Tests.EditMode.Party
             IItemTemplate firstOccupied = fixture.Party.CharacterOrbs(fixture.Rowan).AbilityOrbAt(0).AbilityOrb;
 
             // When
-            fixture.View.PerformDefault(fixture.InventoryAbilityOrbPayload(fixture.Challenge));
+            CompatibilityResult result = fixture.Party.TryPerformDefaultAction(fixture.Rowan, fixture.Challenge, true);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             CharacterLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
             Assert.AreEqual(fixture.Challenge.Id, loadout.AbilityOrbAt(0).AbilityOrb.Id);
             Assert.AreEqual(fixture.FrostNova.Id, loadout.AbilityOrbAt(1).AbilityOrb.Id);
@@ -97,10 +101,10 @@ namespace Tactics.Tests.EditMode.Party
             IItemTemplate displaced = fixture.Party.CharacterOrbs(fixture.Rowan).AbilityOrbAt(0).AbilityOrb;
 
             // When
-            fixture.View.PerformDefault(fixture.InventoryAbilityOrbPayload(fixture.Challenge));
-            fixture.View.Refresh();
+            CompatibilityResult result = fixture.Party.TryPerformDefaultAction(fixture.Rowan, fixture.Challenge, true);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.IsTrue(fixture.Party.ContainsInInventory(displaced));
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.Challenge));
         }
@@ -115,9 +119,10 @@ namespace Tactics.Tests.EditMode.Party
             IItemTemplate displaced = fixture.Party.CharacterOrbs(fixture.Rowan).AbilityOrbAt(0).AbilityOrb;
 
             // When
-            fixture.View.PerformDefault(fixture.StashAbilityOrbPayload(fixture.Challenge));
+            CompatibilityResult result = fixture.Session.TryPerformStashDefaultAction(fixture.Rowan, fixture.Challenge);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.AreEqual(fixture.Challenge.Id, fixture.Party.CharacterOrbs(fixture.Rowan).AbilityOrbAt(0).AbilityOrb.Id);
             Assert.IsTrue(fixture.Party.ContainsInInventory(displaced));
             Assert.AreEqual(0, fixture.Session.Town.Stash.Count(displaced));
@@ -133,12 +138,13 @@ namespace Tactics.Tests.EditMode.Party
             fixture.FillAbilityOrbActionSlots();
             fixture.Party.TryAddItem(fixture.Challenge);
             IItemTemplate firstOccupied = fixture.Party.CharacterOrbs(fixture.Rowan).AbilityOrbAt(0).AbilityOrb;
-            fixture.View.LockContainer("Inventory");
+            fixture.Party.LockInventory();
 
             // When
-            fixture.View.PerformDefault(fixture.InventoryAbilityOrbPayload(fixture.Challenge));
+            CompatibilityResult result = fixture.Party.TryPerformDefaultAction(fixture.Rowan, fixture.Challenge, true);
 
             // Then
+            Assert.IsFalse(result.IsCompatible);
             CharacterLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
             Assert.AreEqual(firstOccupied.Id, loadout.AbilityOrbAt(0).AbilityOrb.Id);
             Assert.AreEqual(fixture.Fireball.Id, loadout.FindAbility(fixture.Fireball).AbilityOrb.Id);
@@ -161,9 +167,10 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(fixture.Party.PreviewLink(fixture.Fireball, fixture.WiderBurst).IsCompatible);
 
             // When
-            fixture.View.PerformDefault(fixture.InventorySupportOrbPayload(fixture.WiderBurst));
+            CompatibilityResult result = fixture.Party.TryPerformDefaultAction(fixture.Rowan, fixture.WiderBurst, true);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             CharacterLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
             Assert.AreEqual(0, loadout.FindAbility(fixture.ShieldWall).SupportOrbs.Count);
             Assert.AreEqual(fixture.WiderBurst.Id, loadout.FindAbility(fixture.Fireball).SupportOrbAt(0).Id);
@@ -183,9 +190,10 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(fixture.Party.TryLinkSupport(fixture.Rowan, fixture.Fireball, fixture.Burning).IsCompatible);
 
             // When
-            fixture.View.PerformDefault(fixture.InventoryAbilityOrbPayload(fixture.Challenge));
+            CompatibilityResult result = fixture.Party.TryPerformDefaultAction(fixture.Rowan, fixture.Challenge, true);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.AreEqual(fixture.Challenge.Id, fixture.Party.CharacterOrbs(fixture.Rowan).AbilityOrbAt(0).AbilityOrb.Id);
             Assert.IsTrue(fixture.Party.ContainsInInventory(fixture.Fireball));
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.IncreasedArea));
@@ -204,9 +212,10 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(fixture.Party.TryEquipPassiveOrb(fixture.Rowan, fixture.Focus).IsCompatible);
 
             // When
-            fixture.View.PerformDefault(fixture.EquippedPassivePayload(fixture.Focus));
+            CompatibilityResult result = fixture.Party.TryPerformDefaultAction(fixture.Rowan, fixture.Focus, false);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.AreEqual(-1, fixture.Party.EnsureCharacter(fixture.Rowan).SlotIndexOfPassiveOrb(fixture.Focus));
             Assert.IsTrue(fixture.Party.ContainsInInventory(fixture.Focus));
         }
@@ -218,12 +227,13 @@ namespace Tactics.Tests.EditMode.Party
             DefaultActionFixture fixture = DefaultActionFixture.CreateAdventure();
             fixture.Party.TryAddItem(fixture.WarHammer);
             Assert.IsTrue(fixture.Party.TryEquip(fixture.Rowan, fixture.WarHammer).IsCompatible);
-            fixture.View.LockContainer("Loadout");
+            fixture.Party.LockLoadouts();
 
             // When
-            fixture.View.PerformDefault(fixture.EquippedEquipmentPayload(fixture.WarHammer, EquipmentSlot.Weapon));
+            CompatibilityResult result = fixture.Party.TryPerformDefaultAction(fixture.Rowan, fixture.WarHammer, false);
 
             // Then
+            Assert.IsFalse(result.IsCompatible);
             Assert.AreEqual(fixture.WarHammer.Id, fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon).Id);
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WarHammer));
         }
@@ -290,9 +300,10 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
 
             // When
-            fixture.View.PerformDefault(fixture.StashEquipmentPayload(fixture.WarHammer));
+            CompatibilityResult result = fixture.Session.TryPerformStashDefaultAction(fixture.Rowan, fixture.WarHammer);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.AreEqual(fixture.WarHammer.Id, fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon).Id);
             Assert.AreEqual(stashBefore - 1, fixture.Session.Town.Stash.Count(fixture.WarHammer));
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WarHammer));
@@ -307,9 +318,10 @@ namespace Tactics.Tests.EditMode.Party
             Assert.Greater(stashBefore, 0);
 
             // When
-            fixture.View.PerformDefault(fixture.StashConsumablePayload(fixture.HealthPotion));
+            CompatibilityResult result = fixture.Session.TryPerformStashDefaultAction(fixture.Rowan, fixture.HealthPotion);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.AreEqual(stashBefore - 1, fixture.Session.Town.Stash.Count(fixture.HealthPotion));
             Assert.IsTrue(fixture.Party.ContainsInInventory(fixture.HealthPotion));
         }
@@ -319,15 +331,16 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             DefaultActionFixture fixture = DefaultActionFixture.CreatePrepare();
-            fixture.View.LockContainer("Inventory");
+            fixture.Party.LockInventory();
             int stashBefore = fixture.Session.Town.Stash.Count(fixture.WarHammer);
             Assert.Greater(stashBefore, 0);
             Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
 
             // When
-            fixture.View.PerformDefault(fixture.StashEquipmentPayload(fixture.WarHammer));
+            CompatibilityResult result = fixture.Session.TryPerformStashDefaultAction(fixture.Rowan, fixture.WarHammer);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.AreEqual(fixture.WarHammer.Id, fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon).Id);
             Assert.AreEqual(stashBefore - 1, fixture.Session.Town.Stash.Count(fixture.WarHammer));
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WarHammer));
@@ -350,9 +363,10 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(fixture.Party.TryLinkSupport(fixture.Rowan, fixture.Fireball, fixture.Burning).IsCompatible);
 
             // When
-            fixture.View.PerformDefault(fixture.InventorySupportOrbPayload(fixture.Burning));
+            CompatibilityResult result = fixture.Party.TryPerformDefaultAction(fixture.Rowan, fixture.Burning, true);
 
             // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
             CharacterLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
             Assert.AreEqual(fixture.Burning.Id, loadout.FindAbility(fixture.Fireball).SupportOrbAt(0).Id);
             Assert.AreEqual(fixture.Burning.Id, loadout.FindAbility(fixture.FrostNova).SupportOrbAt(0).Id);
@@ -377,6 +391,28 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
             Assert.AreEqual(stashBefore - 1, fixture.Session.Town.Stash.Count(fixture.WarHammer));
             Assert.IsTrue(fixture.Party.ContainsInInventory(fixture.WarHammer));
+        }
+
+        [Test]
+        public void GivenOccupiedLoadoutActionSlots_WhenSwapIsAsked_ThenActionSlotCanSwapJoinsThePlayPath()
+        {
+            // Given
+            DefaultActionFixture fixture = DefaultActionFixture.CreateAdventure();
+            fixture.Party.TryAddItem(fixture.WarHammer);
+            Assert.IsTrue(fixture.Party.TryEquip(fixture.Rowan, fixture.WarHammer).IsCompatible);
+            CharacterLoadout loadout = fixture.Party.EnsureCharacter(fixture.Rowan);
+
+            // When
+            bool canSwap = Tactics.Runtime.Domain.ActionSlots.ActionSlot.CanSwap(
+                loadout.EquipmentActionSlot(EquipmentSlot.Weapon),
+                loadout.EquipmentActionSlot(EquipmentSlot.Weapon));
+
+            // Then
+            Assert.IsTrue(canSwap);
+            fixture.Party.LockLoadouts();
+            Assert.IsFalse(Tactics.Runtime.Domain.ActionSlots.ActionSlot.CanSwap(
+                loadout.EquipmentActionSlot(EquipmentSlot.Weapon),
+                loadout.EquipmentActionSlot(EquipmentSlot.Armor)));
         }
 
         private sealed class DefaultActionFixture
@@ -505,43 +541,9 @@ namespace Tactics.Tests.EditMode.Party
                     this.Rowan);
             }
 
-            public HudIconPayload InventoryAbilityOrbPayload(IItemTemplate abilityOrb)
-            {
-                return new HudIconPayload(HudIconKind.AbilityOrb, "inventory", true, null, abilityOrb.Name, abilityOrb);
-            }
-
-            public HudIconPayload StashAbilityOrbPayload(IItemTemplate abilityOrb)
-            {
-                return new HudIconPayload(HudIconKind.AbilityOrb, "stash", true, null, abilityOrb.Name, abilityOrb);
-            }
-
-            public HudIconPayload InventorySupportOrbPayload(IItemTemplate supportOrb)
-            {
-                return new HudIconPayload(HudIconKind.SupportOrb, "inventory", true, null, supportOrb.Name, supportOrb);
-            }
-
-            public HudIconPayload EquippedPassivePayload(IItemTemplate passiveOrb)
-            {
-                return new HudIconPayload(
-                    HudIconKind.Passive,
-                    "assigned",
-                    false,
-                    null,
-                    passiveOrb.Name,
-                    passiveOrb,
-                    null,
-                    null,
-                    this.Rowan);
-            }
-
             public HudIconPayload StashEquipmentPayload(IItemTemplate item)
             {
                 return new HudIconPayload(HudIconKind.Equipment, "stash", true, null, item.Name, item);
-            }
-
-            public HudIconPayload StashConsumablePayload(IItemTemplate item)
-            {
-                return new HudIconPayload(HudIconKind.Consumable, "stash", true, null, item.Name, item);
             }
 
             public HudIconPayload AbilityLibraryPayload(Tactics.Runtime.Domain.Abilities.IAbilityTemplate ability)
