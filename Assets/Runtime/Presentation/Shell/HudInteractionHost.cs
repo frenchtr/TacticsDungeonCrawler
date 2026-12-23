@@ -251,13 +251,15 @@ namespace Tactics.Runtime.Presentation.Shell
             foreach (var element in this.dropTargets)
             {
                 var target = element.userData as HudDropTarget;
-                bool valid = this.Surface != null
+                bool locked = target != null && target.IsLocked;
+                bool valid = !locked
+                    && this.Surface != null
                     && target != null
                     && ActionButtonControls.CanDrop(payload, target)
                     && this.Surface.CanDrop(payload, target);
                 element.EnableInClassList("drop-valid", valid);
                 element.EnableInClassList("drop-invalid", !valid);
-                element.EnableInClassList("locked", target != null && target.IsLocked);
+                element.EnableInClassList("locked", locked);
             }
         }
 
