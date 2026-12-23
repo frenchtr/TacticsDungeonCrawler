@@ -19,6 +19,7 @@ namespace Tactics.Runtime.Presentation.Shell
         public bool IsEmpty { get; }
         public bool IsLocked { get; }
         public ActionButtonKind[] AcceptedKinds { get; }
+        public int SlotIndex { get; }
 
         public HudDropTarget(
             string kind,
@@ -27,7 +28,8 @@ namespace Tactics.Runtime.Presentation.Shell
             IItemTemplate abilityOrb = null,
             EquipmentSlot slot = EquipmentSlot.Weapon,
             bool isLocked = false,
-            ActionButtonKind[] acceptedKinds = null)
+            ActionButtonKind[] acceptedKinds = null,
+            int slotIndex = -1)
         {
             this.Kind = kind;
             this.IsEmpty = isEmpty;
@@ -36,6 +38,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.Slot = slot;
             this.IsLocked = isLocked;
             this.AcceptedKinds = acceptedKinds;
+            this.SlotIndex = slotIndex;
         }
 
         public bool Accepts(ActionButtonKind kind)
