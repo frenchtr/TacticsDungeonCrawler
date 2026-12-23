@@ -181,7 +181,7 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenAnEquippedItem_WhenInventoryMembershipIsQueried_ThenTheItemRemainsInInventory()
+        public void GivenAnEquippedItem_WhenInventoryMembershipIsQueried_ThenTheItemIsNotInTheInventory()
         {
             // Given
             var catalog = new GameCatalog();
@@ -193,9 +193,10 @@ namespace Tactics.Tests.EditMode.Combat
             int available = party.AvailableCount(sword);
 
             // Then
-            Assert.IsTrue(inInventory);
-            Assert.AreEqual(1, party.InventoryCount(sword));
+            Assert.IsFalse(inInventory);
+            Assert.AreEqual(0, party.InventoryCount(sword));
             Assert.AreEqual(0, available);
+            Assert.IsTrue(party.HasItem(sword));
             CollectionAssert.DoesNotContain(party.EquipmentPool, sword);
         }
 
