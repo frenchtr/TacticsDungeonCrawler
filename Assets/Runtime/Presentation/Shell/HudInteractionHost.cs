@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Tactics.Runtime.Presentation.ActionSlots;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -20,6 +21,10 @@ namespace Tactics.Runtime.Presentation.Shell
 
         public IHudIconSurface Surface { get; set; }
 
+        public bool HasActiveDrag => this.activeDrag != null;
+
+        public HudIconPayload ActiveDrag => this.activeDrag;
+
         public HudInteractionHost(VisualElement overlayRoot)
         {
             this.overlayRoot = overlayRoot;
@@ -30,6 +35,8 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.overlayRoot != null)
             {
                 this.overlayRoot.RegisterCallback<PointerDownEvent>(this.OnOverlayPointerDown, TrickleDown.TrickleDown);
+                this.overlayRoot.RegisterCallback<PointerMoveEvent>(this.OnOverlayPointerMove, TrickleDown.TrickleDown);
+                this.overlayRoot.RegisterCallback<PointerUpEvent>(this.OnOverlayPointerUp, TrickleDown.TrickleDown);
             }
         }
 
@@ -42,6 +49,22 @@ namespace Tactics.Runtime.Presentation.Shell
             this.ClearDragVisuals();
         }
 
+        public void BeginSurfacePreservingDrag(IHudIconSurface surface)
+        {
+            this.Surface = surface;
+            this.dropTargets.Clear();
+            this.HideTooltip();
+            this.HideMenu();
+        }
+
+        public void RestoreActiveDragHighlights()
+        {
+            if (this.activeDrag != null)
+            {
+                this.HighlightDropTargets(this.activeDrag);
+            }
+        }
+
         public void RegisterDropTarget(VisualElement element, HudDropTarget target)
         {
             if (element == null || target == null)
@@ -50,6 +73,7 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             element.userData = target;
+            element.EnableInClassList("locked", target.IsLocked);
             if (!this.dropTargets.Contains(element))
             {
                 this.dropTargets.Add(element);
@@ -63,9 +87,11 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
+            bool canPickUp = canDrag && ActionButtonControls.CanPickUp(payload);
+            tile.EnableInClassList("locked", payload.IsLocked);
             tile.AddManipulator(new HudIconManipulator(
                 payload,
-                canDrag,
+                canPickUp,
                 this.OnIconClicked,
                 this.OnIconContext,
                 this.OnDragStarted,
@@ -110,6 +136,11 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void OnDragStarted(HudIconPayload payload, Vector2 panelPosition)
         {
+            if (!ActionButtonControls.CanPickUp(payload))
+            {
+                return;
+            }
+
             this.HideTooltip();
             this.HideMenu();
             this.activeDrag = payload;
@@ -127,6 +158,11 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             var target = this.FindDropTarget(panelPosition);
             this.ClearDragVisuals();
+            if (!ActionButtonControls.CanDrop(payload, target))
+            {
+                return;
+            }
+
             this.Surface?.ApplyDrop(payload, target);
         }
 
@@ -216,6 +252,18 @@ namespace Tactics.Runtime.Presentation.Shell
             }
         }
 
+        public bool IsPreservingDragRebuild { get; private set; }
+
+        public void BeginDragRebuild()
+        {
+            this.IsPreservingDragRebuild = true;
+        }
+
+        public void EndDragRebuild()
+        {
+            this.IsPreservingDragRebuild = false;
+        }
+
         private void OnOverlayPointerDown(PointerDownEvent evt)
         {
             if (this.contextMenu == null || !this.contextMenu.ClassListContains("visible"))
@@ -232,14 +280,40 @@ namespace Tactics.Runtime.Presentation.Shell
             this.HideMenu();
         }
 
+        private void OnOverlayPointerMove(PointerMoveEvent evt)
+        {
+            if (this.activeDrag == null)
+            {
+                return;
+            }
+
+            this.OnDragMoved(evt.position);
+        }
+
+        private void OnOverlayPointerUp(PointerUpEvent evt)
+        {
+            if (this.activeDrag == null || evt.button != (int)MouseButton.LeftMouse)
+            {
+                return;
+            }
+
+            this.OnDragEnded(this.activeDrag, evt.position);
+        }
+
         private void HighlightDropTargets(HudIconPayload payload)
         {
             foreach (var element in this.dropTargets)
             {
                 var target = element.userData as HudDropTarget;
-                bool valid = this.Surface != null && target != null && this.Surface.CanDrop(payload, target);
+                bool locked = target != null && target.IsLocked;
+                bool valid = !locked
+                    && this.Surface != null
+                    && target != null
+                    && ActionButtonControls.CanDrop(payload, target)
+                    && this.Surface.CanDrop(payload, target);
                 element.EnableInClassList("drop-valid", valid);
                 element.EnableInClassList("drop-invalid", !valid);
+                element.EnableInClassList("locked", locked);
             }
         }
 

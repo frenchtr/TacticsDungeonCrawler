@@ -22,6 +22,7 @@ namespace Tactics.Runtime.Presentation.Shell
         public bool FromPool { get; }
         public Sprite Sprite { get; }
         public string Caption { get; }
+        public bool IsLocked { get; }
 
         public HudIconPayload(
             HudIconKind kind,
@@ -33,7 +34,8 @@ namespace Tactics.Runtime.Presentation.Shell
             IAbilityTemplate ability = null,
             IItemTemplate sourceItem = null,
             ICharacterTemplate partyMember = null,
-            string sourceId = null)
+            string sourceId = null,
+            bool isLocked = false)
         {
             this.Kind = kind;
             this.Item = item;
@@ -45,6 +47,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.FromPool = fromPool;
             this.Sprite = sprite;
             this.Caption = caption;
+            this.IsLocked = isLocked;
             this.SourceId = !string.IsNullOrEmpty(sourceId)
                 ? sourceId
                 : (sourceItem != null ? sourceItem.Id : string.Empty);

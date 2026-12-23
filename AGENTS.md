@@ -21,6 +21,10 @@ Cursor also loads the same rules from `.cursor/rules/`.
 
 Issues live in Jira project TAC on frenchtr.atlassian.net (board 73). See `Docs/agents/issue-tracker.md`.
 
+### Software factory
+
+The factory workflow is in `Docs/agents/software-factory.md`. TAC config is in `Docs/agents/factory-config.tac.md`. The factory is on. Treat that config as the durable start record. Do not wait for Travis to repeat the start command in the current session.
+
 ### Triage labels
 
 The five canonical triage roles use the same label strings in TAC. See `Docs/agents/triage-labels.md`.

@@ -6,7 +6,8 @@ using Tactics.Runtime.Domain.Party;
 namespace Tactics.Runtime.Domain.Party.Inventory
 {
     /// <summary>
-    /// All Items held by the Party, including equipped Items.
+    /// Unequipped Items the Party is carrying on an Adventure.
+    /// Equipped Items live in Loadout Containers, not here.
     /// </summary>
     public sealed class Inventory
     {

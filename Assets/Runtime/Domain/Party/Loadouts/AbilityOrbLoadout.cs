@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.ActionSlots;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
@@ -14,16 +15,70 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
         public const int MaxAbilityItems = 4;
         public const int MaxSupportItems = 4;
 
-        private readonly List<Item> abilityItems = new List<Item>();
+        private readonly PositionalActionSlots<Item> abilityItemSlots = new PositionalActionSlots<Item>(MaxAbilityItems);
+        private readonly List<Item> occupiedAbilityItems = new List<Item>();
 
-        public IReadOnlyList<Item> AbilityItems => this.abilityItems;
+        public IReadOnlyList<Item> AbilityItems => this.occupiedAbilityItems;
+
+        public Item AbilityItemAt(int slotIndex)
+        {
+            return this.abilityItemSlots[slotIndex];
+        }
 
         public void Clear()
         {
-            this.abilityItems.Clear();
+            this.abilityItemSlots.ClearAll();
+            this.RebuildOccupiedAbilityItems();
         }
 
         public CompatibilityResult TryGrant(Item abilityItem)
+        {
+            return this.TryGrantAt(this.abilityItemSlots.FirstEmptyIndex(), abilityItem);
+        }
+
+        public CompatibilityResult TryGrantAt(int slotIndex, Item abilityItem)
+        {
+            CompatibilityResult granted = this.CanGrant(abilityItem);
+            if (!granted.IsCompatible)
+            {
+                return granted;
+            }
+
+            if (!this.abilityItemSlots.IsValidSlot(slotIndex))
+            {
+                return CompatibilityResult.Incompatible("That Ability Orb Action Slot is not available.");
+            }
+
+            if (!this.abilityItemSlots.IsEmpty(slotIndex))
+            {
+                return CompatibilityResult.Incompatible("That Ability Orb Action Slot is occupied.");
+            }
+
+            if (this.abilityItemSlots.OccupiedCount >= MaxAbilityItems)
+            {
+                return CompatibilityResult.Incompatible("This character already has " + MaxAbilityItems + " ability items.");
+            }
+
+            this.abilityItemSlots.TryPlace(slotIndex, abilityItem);
+            this.RebuildOccupiedAbilityItems();
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryUnequip(IItemTemplate abilityItem, out Item removed)
+        {
+            removed = null;
+            int slotIndex = this.IndexOf(abilityItem);
+            if (slotIndex < 0)
+            {
+                return CompatibilityResult.Incompatible("That ability item is not granted.");
+            }
+
+            removed = this.abilityItemSlots.Clear(slotIndex);
+            this.RebuildOccupiedAbilityItems();
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult CanGrant(Item abilityItem)
         {
             if (abilityItem == null)
             {
@@ -40,37 +95,78 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
                 return CompatibilityResult.Incompatible(abilityItem.Name + " has no granted ability.");
             }
 
-            if (this.abilityItems.Count >= MaxAbilityItems)
+            for (int i = 0; i < this.occupiedAbilityItems.Count; i++)
             {
-                return CompatibilityResult.Incompatible("This character already has " + MaxAbilityItems + " ability items.");
-            }
-
-            for (int i = 0; i < this.abilityItems.Count; i++)
-            {
-                if (TemplateIdentity<IItemTemplate>.Same(this.abilityItems[i].Template, abilityItem.Template))
+                if (TemplateIdentity<IItemTemplate>.Same(this.occupiedAbilityItems[i].Template, abilityItem.Template))
                 {
                     return CompatibilityResult.Incompatible(abilityItem.Name + " is already granted.");
                 }
             }
 
-            this.abilityItems.Add(abilityItem);
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryUnequip(IItemTemplate abilityItem, out Item removed)
+        public CompatibilityResult TrySwap(IItemTemplate firstAbilityItem, IItemTemplate secondAbilityItem)
         {
-            removed = null;
-            for (int i = 0; i < this.abilityItems.Count; i++)
+            int firstIndex = this.IndexOf(firstAbilityItem);
+            int secondIndex = this.IndexOf(secondAbilityItem);
+            if (firstIndex < 0 || secondIndex < 0)
             {
-                if (TemplateIdentity<IItemTemplate>.Same(this.abilityItems[i].Template, abilityItem))
-                {
-                    removed = this.abilityItems[i];
-                    this.abilityItems.RemoveAt(i);
-                    return CompatibilityResult.Compatible();
-                }
+                return CompatibilityResult.Incompatible("That ability item is not granted.");
             }
 
-            return CompatibilityResult.Incompatible("That ability item is not granted.");
+            if (firstIndex == secondIndex)
+            {
+                return CompatibilityResult.Compatible();
+            }
+
+            this.abilityItemSlots.TrySwap(firstIndex, secondIndex);
+            this.RebuildOccupiedAbilityItems();
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryMove(IItemTemplate abilityItem, int toSlotIndex)
+        {
+            int fromSlotIndex = this.IndexOf(abilityItem);
+            if (fromSlotIndex < 0)
+            {
+                return CompatibilityResult.Incompatible("That ability item is not granted.");
+            }
+
+            if (!this.abilityItemSlots.IsValidSlot(toSlotIndex))
+            {
+                return CompatibilityResult.Incompatible("That Ability Orb Action Slot is not available.");
+            }
+
+            if (!this.abilityItemSlots.IsEmpty(toSlotIndex) && fromSlotIndex != toSlotIndex)
+            {
+                return CompatibilityResult.Incompatible("That Ability Orb Action Slot is occupied.");
+            }
+
+            this.abilityItemSlots.TryMove(fromSlotIndex, toSlotIndex);
+            this.RebuildOccupiedAbilityItems();
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryReplace(IItemTemplate occupant, Item incoming, out Item removed)
+        {
+            removed = null;
+            int occupantIndex = this.IndexOf(occupant);
+            if (occupantIndex < 0)
+            {
+                return CompatibilityResult.Incompatible("That ability item is not granted.");
+            }
+
+            CompatibilityResult granted = this.CanGrant(incoming);
+            if (!granted.IsCompatible)
+            {
+                return granted;
+            }
+
+            removed = this.abilityItemSlots.Clear(occupantIndex);
+            this.abilityItemSlots.TryPlace(occupantIndex, incoming);
+            this.RebuildOccupiedAbilityItems();
+            return CompatibilityResult.Compatible();
         }
 
         public CompatibilityResult TryLinkSupport(IItemTemplate abilityItem, Item supportItem)
@@ -98,15 +194,32 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
 
         private Item Find(IItemTemplate abilityItem)
         {
-            for (int i = 0; i < this.abilityItems.Count; i++)
+            int index = this.IndexOf(abilityItem);
+            return index < 0 ? null : this.abilityItemSlots[index];
+        }
+
+        private int IndexOf(IItemTemplate abilityItem)
+        {
+            for (int i = 0; i < this.abilityItemSlots.SlotCount; i++)
             {
-                if (TemplateIdentity<IItemTemplate>.Same(this.abilityItems[i].Template, abilityItem))
+                Item granted = this.abilityItemSlots[i];
+                if (granted != null && TemplateIdentity<IItemTemplate>.Same(granted.Template, abilityItem))
                 {
-                    return this.abilityItems[i];
+                    return i;
                 }
             }
 
-            return null;
+            return -1;
+        }
+
+        private void RebuildOccupiedAbilityItems()
+        {
+            this.occupiedAbilityItems.Clear();
+            List<Item> occupied = this.abilityItemSlots.OccupiedInSlotOrder();
+            for (int i = 0; i < occupied.Count; i++)
+            {
+                this.occupiedAbilityItems.Add(occupied[i]);
+            }
         }
     }
 }

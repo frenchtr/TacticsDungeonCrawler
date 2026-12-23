@@ -2342,6 +2342,15 @@
     background-color: #161310;
 }
 
+.icon-slot.locked,
+.party-build-inventory-column.locked,
+.party-build-stash.locked,
+.build-inventory-scroll.locked,
+.build-stash-scroll.locked,
+.build-ability-slots.locked {
+    opacity: 0.55;
+}
+
 .icon-slot.selected,
 .icon-slot:hover,
 .unity-button.icon-slot.selected,
@@ -2561,6 +2570,40 @@
     opacity: 0.22;
     background-color: #030202;
     border-color: #14110E;
+}
+
+.icon-slot.drop-valid:hover,
+.icon-slot.empty.drop-valid,
+.icon-slot.build-support-link.drop-valid,
+.unity-button.icon-slot.drop-valid,
+.unity-button.icon-slot.drop-valid:hover,
+.unity-button.ability.drop-valid,
+.unity-button.ability.drop-valid:hover {
+    border-width: 2px;
+    border-color: #B6F0B8;
+    border-left-color: #B6F0B8;
+    border-right-color: #B6F0B8;
+    border-top-color: #B6F0B8;
+    border-bottom-color: #B6F0B8;
+    background-color: #245028;
+    background-image: none;
+}
+
+.icon-slot.drop-invalid:hover,
+.icon-slot.locked.drop-invalid,
+.icon-slot.build-support-link.drop-invalid,
+.unity-button.icon-slot.drop-invalid,
+.unity-button.icon-slot.drop-invalid:hover,
+.unity-button.ability.drop-invalid,
+.unity-button.ability.drop-invalid:hover {
+    opacity: 0.22;
+    background-color: #030202;
+    background-image: none;
+    border-color: #14110E;
+    border-left-color: #14110E;
+    border-right-color: #14110E;
+    border-top-color: #14110E;
+    border-bottom-color: #14110E;
 }
 
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Items;
@@ -17,6 +18,42 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 return CompatibilityResult.Incompatible("No ability is selected.");
             }
 
+            return Evaluate(
+                support,
+                ability.HasTag,
+                ability.Matches,
+                ability.AreaRadius,
+                ability.AreaShape,
+                ability.Range,
+                kind => HasEffect(ability, kind));
+        }
+
+        public static CompatibilityResult Evaluate(Ability ability, IItemTemplate support)
+        {
+            if (ability == null)
+            {
+                return CompatibilityResult.Incompatible("No ability is selected.");
+            }
+
+            return Evaluate(
+                support,
+                ability.HasTag,
+                ability.Matches,
+                ability.AreaRadius,
+                ability.AreaShape,
+                ability.Range,
+                kind => HasEffect(ability.Effects, kind));
+        }
+
+        private static CompatibilityResult Evaluate(
+            IItemTemplate support,
+            System.Func<string, bool> hasTag,
+            System.Func<string[], bool> matchesAny,
+            int areaRadius,
+            AreaShape areaShape,
+            int range,
+            System.Func<EffectKind, bool> hasEffect)
+        {
             if (support == null)
             {
                 return CompatibilityResult.Incompatible("No Support Orb is selected.");
@@ -27,7 +64,7 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 for (int i = 0; i < support.SupportForbidsTags.Length; i++)
                 {
                     string tag = support.SupportForbidsTags[i];
-                    if (ability.HasTag(tag))
+                    if (hasTag(tag))
                     {
                         return CompatibilityResult.Incompatible($"{support.Name} cannot modify abilities tagged {tag}.");
                     }
@@ -39,7 +76,7 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 for (int i = 0; i < support.SupportRequiresAllTags.Length; i++)
                 {
                     string tag = support.SupportRequiresAllTags[i];
-                    if (!ability.HasTag(tag))
+                    if (!hasTag(tag))
                     {
                         return CompatibilityResult.Incompatible($"{support.Name} requires the {tag} tag.");
                     }
@@ -48,32 +85,35 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 
             if (support.SupportRequiresAnyTags != null
                 && support.SupportRequiresAnyTags.Length > 0
-                && !ability.Matches(support.SupportRequiresAnyTags))
+                && !matchesAny(support.SupportRequiresAnyTags))
             {
                 return CompatibilityResult.Incompatible($"{support.Name} requires one of: {string.Join(", ", support.SupportRequiresAnyTags)}.");
             }
 
-            if (support.SupportRequiresArea && ability.AreaRadius <= 0 && ability.AreaShape != AreaShape.Line)
+            if (support.SupportRequiresArea && areaRadius <= 0 && areaShape != AreaShape.Line)
             {
                 return CompatibilityResult.Incompatible($"{support.Name} can only modify area abilities.");
             }
 
-            if (support.SupportRequiresDamage && !HasEffect(ability, EffectKind.Damage))
+            if (support.SupportRequiresDamage && !hasEffect(EffectKind.Damage))
             {
                 return CompatibilityResult.Incompatible($"{support.Name} can only modify abilities that deal damage.");
             }
 
-            if (support.SupportRequiresHeal && !HasEffect(ability, EffectKind.Heal))
+            if (support.SupportRequiresHeal && !hasEffect(EffectKind.Heal))
             {
                 return CompatibilityResult.Incompatible($"{support.Name} can only modify healing abilities.");
             }
 
-            if (support.SupportRequiresPositiveRange && ability.Range <= 0)
+            if (support.SupportRequiresPositiveRange && range <= 0)
             {
                 return CompatibilityResult.Incompatible($"{support.Name} can only modify abilities with a targeting range.");
             }
 
-            if (support.SupportRequiresRepeatableEffects && !HasRepeatableEffects(ability))
+            if (support.SupportRequiresRepeatableEffects
+                && !hasEffect(EffectKind.Damage)
+                && !hasEffect(EffectKind.Heal)
+                && !hasEffect(EffectKind.Condition))
             {
                 return CompatibilityResult.Incompatible($"{support.Name} can only modify abilities that apply damage, healing, or conditions.");
             }
@@ -83,14 +123,19 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 
         public static bool HasEffect(IAbilityTemplate ability, EffectKind kind)
         {
-            if (ability?.Effects == null)
+            return HasEffect(ability?.Effects, kind);
+        }
+
+        private static bool HasEffect(IReadOnlyList<IEffectTemplate> effects, EffectKind kind)
+        {
+            if (effects == null)
             {
                 return false;
             }
 
-            for (int i = 0; i < ability.Effects.Count; i++)
+            for (int i = 0; i < effects.Count; i++)
             {
-                IEffectTemplate effect = ability.Effects[i];
+                IEffectTemplate effect = effects[i];
                 if (effect != null && effect.Kind == kind)
                 {
                     return true;
@@ -98,13 +143,6 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             }
 
             return false;
-        }
-
-        private static bool HasRepeatableEffects(IAbilityTemplate ability)
-        {
-            return HasEffect(ability, EffectKind.Damage)
-                || HasEffect(ability, EffectKind.Heal)
-                || HasEffect(ability, EffectKind.Condition);
         }
     }
 }
