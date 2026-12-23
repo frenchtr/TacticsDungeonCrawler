@@ -2069,6 +2069,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (payload != null && payload.Kind == HudIconKind.Ability && this.wantsPrepare)
             {
+                this.ShowAbilityInspect(payload);
                 return;
             }
 
@@ -2083,12 +2084,32 @@ namespace Tactics.Runtime.Presentation.Shell
             }
         }
 
+        private void ShowAbilityInspect(HudIconPayload payload)
+        {
+            if (this.inspectName != null)
+            {
+                this.inspectName.text = payload.Caption ?? payload.Ability?.Name ?? "Ability";
+            }
+
+            if (this.inspectBody != null)
+            {
+                this.inspectBody.text = this.TooltipFor(payload);
+            }
+        }
+
         public IReadOnlyList<HudMenuAction> MenuFor(HudIconPayload payload)
         {
             var actions = new List<HudMenuAction>();
             if (payload != null && payload.Kind == HudIconKind.Ability && !this.wantsRewards)
             {
-                actions.Add(new HudMenuAction("Use", () => this.PerformDefault(payload)));
+                if (this.wantsPrepare)
+                {
+                    actions.Add(new HudMenuAction("Inspect", () => this.PerformDefault(payload)));
+                }
+                else
+                {
+                    actions.Add(new HudMenuAction("Use", () => this.PerformDefault(payload)));
+                }
             }
 
             return actions;

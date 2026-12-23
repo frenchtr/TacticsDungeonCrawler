@@ -68,6 +68,10 @@ _Avoid_: Slot, item slot, action button slot, socket, pocket, cell
 A clickable control that exposes a Default Action, a context menu, and optional drag. An **Action Button** is bound to an **Item**, an **Ability**, or another action, and sits in an **Action Slot**.
 _Avoid_: icon, tile, widget
 
+**Default Action**:
+The action a left-click runs on an **Action Button**. Default Action prefers the first legal **Action Slot** in display order, using an empty or merge **Action Slot** before a swap.
+_Avoid_: primary action, auto-equip, quick equip
+
 **Equipment**:
 A weapon, armor, or accessory **Item**. Being usable does not decide whether an **Item** is **Equipment**.
 _Avoid_: Gear, wearable
