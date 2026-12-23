@@ -149,11 +149,14 @@ namespace Tactics.Runtime.Domain.Items
                 return CompatibilityResult.Incompatible("This ability item has no empty Support Orb links.");
             }
 
-            for (int i = 0; i < this.linkedSupports.Count; i++)
+            if (supportItem.Template != null && supportItem.Template.SupportUniquePerAbility)
             {
-                if (SameTemplate(this.linkedSupports[i].Template, supportItem.Template))
+                for (int i = 0; i < this.linkedSupports.Count; i++)
                 {
-                    return CompatibilityResult.Incompatible(supportItem.Name + " is already linked.");
+                    if (SameTemplate(this.linkedSupports[i].Template, supportItem.Template))
+                    {
+                        return CompatibilityResult.Incompatible(supportItem.Name + " is already linked.");
+                    }
                 }
             }
 

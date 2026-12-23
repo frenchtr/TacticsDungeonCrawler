@@ -61,6 +61,19 @@ namespace Tactics.Runtime.Presentation.Party
 
         public ICharacterTemplate SelectedPartyMember => this.partyMember;
 
+        public void SelectPartyMember(ICharacterTemplate partyMember)
+        {
+            if (partyMember == null)
+            {
+                return;
+            }
+
+            this.partyMember = partyMember;
+            this.selectedAbilityOrb = null;
+            this.Refresh();
+            this.PartyMemberChanged?.Invoke();
+        }
+
         public void LockContainer(string containerName)
         {
             this.ContainerNamed(containerName)?.Lock();
@@ -139,7 +152,19 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             this.ApplyLoadoutCombatLock();
-            this.host?.BeginSurface(this);
+            bool preserveLoadoutDrag = this.host != null
+                && this.host.HasActiveDrag
+                && this.IsLoadoutItemAction(this.host.ActiveDrag);
+            if (preserveLoadoutDrag)
+            {
+                this.host.BeginDragRebuild();
+                this.host.BeginSurfacePreservingDrag(this);
+            }
+            else
+            {
+                this.host?.BeginSurface(this);
+            }
+
             this.RebuildPartyMembers();
             var build = this.loadout.Evaluate(this.partyMember);
             if (this.heroName != null)
@@ -162,6 +187,12 @@ namespace Tactics.Runtime.Presentation.Party
             this.RebuildStash();
             this.RebuildInventory();
             this.RegisterDropTargets();
+            if (preserveLoadoutDrag)
+            {
+                this.host.RestoreActiveDragHighlights();
+                this.host.EndDragRebuild();
+            }
+
             this.LoadoutChanged?.Invoke();
         }
 
@@ -512,6 +543,19 @@ namespace Tactics.Runtime.Presentation.Party
             ICharacterTemplate sourcePartyMember = payload.PartyMember ?? this.partyMember;
             if (payload.Kind == HudIconKind.Equipment)
             {
+                if (!payload.FromPool
+                    && target.Kind == "equipment"
+                    && !TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember))
+                {
+                    EquipmentSlot slot = target.Slot;
+                    CompatibilityResult movedEquipment = target.IsEmpty
+                        ? this.loadout.TryMoveEquipmentToCharacterActionSlot(sourcePartyMember, destinationPartyMember, slot)
+                        : this.loadout.TrySwapOccupiedEquipment(destinationPartyMember, slot, payload.Item, sourcePartyMember);
+                    this.SetFeedback(movedEquipment);
+                    this.Refresh();
+                    return;
+                }
+
                 if (!payload.FromPool)
                 {
                     var unequip = this.loadout.TryUnequip(sourcePartyMember, this.SlotFromLocation(payload.Location));
@@ -541,10 +585,16 @@ namespace Tactics.Runtime.Presentation.Party
 
                 if (!payload.FromPool
                     && target.Kind == "passive"
-                    && target.IsEmpty
-                    && TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember))
+                    && target.IsEmpty)
                 {
-                    this.SetFeedback(this.loadout.TryMovePassiveOrbToActionSlot(sourcePartyMember, payload.Item, target.SlotIndex));
+                    CompatibilityResult movedPassive = TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember)
+                        ? this.loadout.TryMovePassiveOrbToActionSlot(sourcePartyMember, payload.Item, target.SlotIndex)
+                        : this.loadout.TryMovePassiveOrbToCharacterActionSlot(
+                            sourcePartyMember,
+                            destinationPartyMember,
+                            payload.Item,
+                            target.SlotIndex);
+                    this.SetFeedback(movedPassive);
                     this.Refresh();
                     return;
                 }
@@ -579,13 +629,18 @@ namespace Tactics.Runtime.Presentation.Party
 
                 if (!payload.FromPool
                     && target.Kind == "ability-orb"
-                    && target.IsEmpty
-                    && TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember))
+                    && target.IsEmpty)
                 {
-                    CompatibilityResult moved = this.loadout.TryMoveAbilityOrbToActionSlot(
-                        sourcePartyMember,
-                        payload.Item,
-                        target.SlotIndex);
+                    CompatibilityResult moved = TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember)
+                        ? this.loadout.TryMoveAbilityOrbToActionSlot(
+                            sourcePartyMember,
+                            payload.Item,
+                            target.SlotIndex)
+                        : this.loadout.TryMoveAbilityOrbToCharacterActionSlot(
+                            sourcePartyMember,
+                            destinationPartyMember,
+                            payload.Item,
+                            target.SlotIndex);
                     this.SetFeedback(moved);
                     if (moved.IsCompatible)
                     {
@@ -625,15 +680,23 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (!payload.FromPool
                 && target.Kind == "support-orb"
-                && target.IsEmpty
-                && TemplateIdentity<IItemTemplate>.Same(payload.SourceItem, target.AbilityOrb)
-                && TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember))
+                && target.IsEmpty)
             {
-                this.SetFeedback(this.loadout.TryMoveSupportOrbToActionSlot(
-                    destinationPartyMember,
-                    target.AbilityOrb,
-                    payload.Item,
-                    target.SlotIndex));
+                CompatibilityResult movedSupport = TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember)
+                    && TemplateIdentity<IItemTemplate>.Same(payload.SourceItem, target.AbilityOrb)
+                    ? this.loadout.TryMoveSupportOrbToActionSlot(
+                        destinationPartyMember,
+                        target.AbilityOrb,
+                        payload.Item,
+                        target.SlotIndex)
+                    : this.loadout.TryMoveSupportOrbToCharacterActionSlot(
+                        sourcePartyMember,
+                        payload.SourceItem,
+                        destinationPartyMember,
+                        target.AbilityOrb,
+                        payload.Item,
+                        target.SlotIndex);
+                this.SetFeedback(movedSupport);
                 this.selectedAbilityOrb = target.AbilityOrb;
                 this.Refresh();
                 return;
@@ -802,7 +865,26 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (target.Kind == "equipment")
             {
-                return payload.Item.SlotKind == target.Slot;
+                if (payload.Item.SlotKind != target.Slot)
+                {
+                    return false;
+                }
+
+                if (!payload.FromPool && !target.IsEmpty)
+                {
+                    ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+                    ICharacterTemplate sourcePartyMember = payload.PartyMember ?? this.partyMember;
+                    if (!TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember))
+                    {
+                        return this.loadout.CanSwapOccupiedEquipment(
+                            destinationPartyMember,
+                            target.Slot,
+                            payload.Item,
+                            sourcePartyMember).IsCompatible;
+                    }
+                }
+
+                return true;
             }
 
             return target.Kind == "party";
@@ -843,6 +925,12 @@ namespace Tactics.Runtime.Presentation.Party
                 if (TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember))
                 {
                     return true;
+                }
+
+                if (target.SlotIndex >= 0)
+                {
+                    CharacterLoadout destination = this.loadout.EnsureCharacter(destinationPartyMember);
+                    return destination.PassiveOrbAt(target.SlotIndex) == null;
                 }
             }
 
@@ -890,6 +978,17 @@ namespace Tactics.Runtime.Presentation.Party
                 if (TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember))
                 {
                     return true;
+                }
+
+                CharacterOrbLoadout destinationLoadout = this.loadout.CharacterOrbs(destinationPartyMember);
+                if (destinationLoadout == null || destinationLoadout.FindAbility(payload.Item) != null)
+                {
+                    return false;
+                }
+
+                if (target.SlotIndex >= 0)
+                {
+                    return destinationLoadout.AbilityOrbAt(target.SlotIndex) == null;
                 }
             }
 
@@ -970,7 +1069,8 @@ namespace Tactics.Runtime.Presentation.Party
                 return false;
             }
 
-            return this.loadout.PreviewLink(target.AbilityOrb, payload.Item).IsCompatible;
+            ModifiedAbility composed = this.loadout.Compose(destinationPartyMember, target.AbilityOrb);
+            return SupportCompatibility.Evaluate(composed.Runtime, payload.Item).IsCompatible;
         }
 
         private bool CanPlaceAbilityOrbOnCharacter(HudIconPayload payload, ICharacterTemplate destinationPartyMember)
@@ -1212,10 +1312,21 @@ namespace Tactics.Runtime.Presentation.Party
                 pick.RegisterCallback<ClickEvent>(_ =>
                 {
                     this.uiClicked?.Invoke();
-                    this.partyMember = capturedPartyMember;
-                    this.selectedAbilityOrb = null;
-                    this.Refresh();
-                    this.PartyMemberChanged?.Invoke();
+                    this.SelectPartyMember(capturedPartyMember);
+                });
+                pick.RegisterCallback<PointerDownEvent>(evt =>
+                {
+                    if (evt.button != (int)MouseButton.LeftMouse
+                        || this.host == null
+                        || !this.host.HasActiveDrag
+                        || !this.IsLoadoutItemAction(this.host.ActiveDrag))
+                    {
+                        return;
+                    }
+
+                    this.uiClicked?.Invoke();
+                    this.SelectPartyMember(capturedPartyMember);
+                    evt.StopPropagation();
                 });
                 this.heroRow.Add(pick);
                 this.host?.RegisterDropTarget(pick, new HudDropTarget("party", true, capturedPartyMember, null, EquipmentSlot.Weapon, this.loadoutContainer.IsLocked, ActionButtonKinds.ItemKinds));
