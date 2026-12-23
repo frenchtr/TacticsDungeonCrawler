@@ -21,8 +21,8 @@
 #
 # This workflow starts only for pull requests that target main, and on manual
 # dispatch. Merging into an integration branch does not run CI. Merging that
-# integration branch into main does. The edited type is included so retargeting
-# a pull request onto main starts CI; main requires these checks before merge.
+# integration branch into main does. If a pull request is retargeted onto main,
+# push a commit or reopen it so these required checks can run.
 #
 # Pull requests that only change documentation or .github/workflows skip lint,
 # tests, and the player build. Documentation is Docs/, README.md, GLOSSARY.md,
@@ -39,11 +39,6 @@ on:
   pull_request:
     branches:
       - main
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - edited
   workflow_dispatch:
 
 concurrency:
