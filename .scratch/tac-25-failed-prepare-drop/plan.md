@@ -8,12 +8,12 @@ Plan approval: TAC-25 moved from Plan to Implement at 2026-12-22T20:20-0800, bef
 
 Checked Wednesday 23 Dec 2026, 04:20 UTC.
 
-- Jira TAC-25 is **Plan**. It is not Flagged. Assignee remains Travis French. There is still no written rejection comment after the return from Done at 2026-12-22T20:08-0800.
+- Jira TAC-25 moved from Plan to Implement at 2026-12-22T20:20-0800. It is not Flagged. Assignee remains Travis French. There is still no written rejection comment after the return from Done at 2026-12-22T20:08-0800.
 - `origin/main` is `9e7531b136ebaebec91e3eb73ac78a2f9a4b6455` (`Improve Action Slot experience (#86)`).
-- Ticket branch `cursor/tac-25-ticket-agent-e2fc` is at that same `main` commit.
+- Ticket branch `cursor/tac-25-ticket-agent-e2fc` started from that `main` commit.
 - PR #72 merged to `cursor/tac-23-action-slots-8ca0` at `86b8079492db55934fa9aa5ed8dac0ac2c905c55`.
 - PR #86 squash-merged that integration branch into `main` at `9e7531b136ebaebec91e3eb73ac78a2f9a4b6455`. Combined TAC-23 review is no longer pending.
-- TAC-34 through TAC-39 remain open. TAC-34 is still in Plan.
+- TAC-34 is Done in Jira, but no TAC-34 pull request landed. Current `main` still uses take-then-equip. TAC-25 does not absorb one-drag Stash-to-Loadout equip. TAC-35 through TAC-39 remain open.
 
 ## Current-main finding
 
@@ -126,7 +126,7 @@ None. ADR-0006 already assigns Stash ownership to Town and Inventory/Loadout own
 
 ## Ticket split
 
-None. TAC-25 stays in Plan with its current scope.
+None. TAC-25 keeps its current scope.
 
 ## Out-of-scope tickets
 
