@@ -1006,6 +1006,7 @@ namespace Tactics.Runtime.Presentation.Party
 
         private void ApplyStashDrop(HudIconPayload payload, HudDropTarget target)
         {
+            int availableBeforeTake = this.AvailableInventoryCount(payload.Item);
             CompatibilityResult taken = this.TakeFromStash(payload.Item);
             if (!taken.IsCompatible)
             {
@@ -1023,6 +1024,76 @@ namespace Tactics.Runtime.Presentation.Party
 
             HudIconPayload takenPayload = new HudIconPayload(payload.Kind, "inventory", true, payload.Sprite, payload.Caption, payload.Item);
             this.ApplyDrop(takenPayload, target);
+            this.ReturnFailedLoadoutDropToStash(payload.Item, target, availableBeforeTake);
+        }
+
+        private void ReturnFailedLoadoutDropToStash(IItemTemplate item, HudDropTarget target, int availableBeforeTake)
+        {
+            if (!this.IsLoadoutDropTarget(target) || this.AvailableInventoryCount(item) <= availableBeforeTake)
+            {
+                return;
+            }
+
+            CompatibilityResult returned = this.game != null
+                ? this.game.TryReturnToStash(item)
+                : CompatibilityResult.Incompatible("The Stash is unreachable until Town.");
+            if (!returned.IsCompatible)
+            {
+                this.SetFeedback(returned);
+            }
+
+            this.Refresh();
+        }
+
+        private bool IsLoadoutDropTarget(HudDropTarget target)
+        {
+            if (target == null)
+            {
+                return false;
+            }
+
+            return target.Kind == "equipment"
+                || target.Kind == "passive"
+                || target.Kind == "ability-orb"
+                || target.Kind == "support-orb"
+                || target.Kind == "party";
+        }
+
+        private int AvailableInventoryCount(IItemTemplate item)
+        {
+            if (this.loadout == null || item == null)
+            {
+                return 0;
+            }
+
+            if (item.Kind == ItemKind.PassiveOrb)
+            {
+                return this.loadout.AvailablePassiveCount(item);
+            }
+
+            if (item.Kind == ItemKind.AbilityOrb || item.Kind == ItemKind.SupportOrb)
+            {
+                return this.CountAvailableOrbs(item);
+            }
+
+            return this.loadout.AvailableCount(item);
+        }
+
+        private int CountAvailableOrbs(IItemTemplate item)
+        {
+            IReadOnlyList<IItemTemplate> pool = item.Kind == ItemKind.AbilityOrb
+                ? this.loadout.AbilityOrbPool
+                : this.loadout.SupportOrbPool;
+            int count = 0;
+            for (int i = 0; i < pool.Count; i++)
+            {
+                if (TemplateIdentity<IItemTemplate>.Same(pool[i], item))
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private HudIconKind KindForItem(IItemTemplate item)
