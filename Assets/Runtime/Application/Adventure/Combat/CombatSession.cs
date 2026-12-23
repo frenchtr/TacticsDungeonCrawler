@@ -896,6 +896,21 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 snapshots[i] = this.Snapshot(present[i]);
             }
 
+            int hoverOccupant = this.InBounds(this.Hover) ? this.Occupant(this.Hover) : 0;
+            int inspectUid = hoverOccupant > 0 ? hoverOccupant : this.Selected;
+            var readyUids = new List<int>();
+            var forecasts = new Dictionary<int, CombatForecast>();
+            for (int i = 0; i < present.Count; i++)
+            {
+                int uid = present[i];
+                if (this.CanAct(uid))
+                {
+                    readyUids.Add(uid);
+                }
+
+                forecasts[uid] = this.Forecast(uid);
+            }
+
             return new CombatEncounterSnapshot(
                 this.isReady,
                 this.isOver,
@@ -915,7 +930,15 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 this.PartyMemberUids,
                 present,
                 snapshots,
-                this.Outcome());
+                this.Outcome(),
+                hoverOccupant,
+                this.Selected > 0 && this.CanAct(this.Selected),
+                readyUids,
+                this.LegalActions(),
+                this.LegalItems(),
+                this.PreviewSpend(),
+                forecasts,
+                inspectUid > 0 ? this.InspectForecastLine(inspectUid) : string.Empty);
         }
 
         public CombatOutcome Outcome()

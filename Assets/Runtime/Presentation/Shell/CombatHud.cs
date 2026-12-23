@@ -28,7 +28,7 @@ using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Runtime.Presentation.Shell
 {
-    public class CombatHud : MonoBehaviour, IHudIconSurface
+    public class CombatHud : MonoBehaviour, IHudIconSurface, ICombatHudChromeHost
     {
         [Header("Dependencies")]
         [SerializeField] private Camera cam;
@@ -51,7 +51,7 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.session = combatSession;
             this.input = tacticsInput;
-            this.chrome = combatSession != null ? new CombatHudChrome(this) : null;
+            this.BindChrome();
         }
 
         public void SetCatalog(GameCatalog catalog)
@@ -69,25 +69,15 @@ namespace Tactics.Runtime.Presentation.Shell
         public VisualElement Root { get; private set; }
 
         private int uiVersion = -1;
-        internal VisualElement PartyStrip => this.party;
         private VisualElement party;
-        internal VisualElement Initiative => this.initiative;
         private VisualElement initiative;
-        internal VisualElement Abilities => this.abilities;
         private VisualElement abilities;
-        internal VisualElement Plates => this.plates;
         private VisualElement plates;
-        internal VisualElement CharacterAp => this.characterAp;
         private VisualElement characterAp;
-        internal VisualElement Tooltip => this.tooltip;
         private VisualElement tooltip;
-        internal VisualElement Result => this.result;
         private VisualElement result;
-        internal VisualElement LogLines => this.logLines;
         private VisualElement logLines;
-        internal VisualElement FlashToast => this.flashToast;
         private VisualElement flashToast;
-        internal VisualElement Inspect => this.inspect;
         private VisualElement inspect;
         private VisualElement combatLog;
         private VisualElement encounterSelect;
@@ -103,31 +93,20 @@ namespace Tactics.Runtime.Presentation.Shell
         private VisualElement rewardsOverlay;
         private OrbWorkshopView orbWorkshopView;
         private PartyLoadoutView partyBuildView;
-        internal HudInteractionHost IconHost => this.iconHost;
         private HudInteractionHost iconHost;
         private Reward shownReward;
         private Summary shownSummary;
         private GameCatalog shownRewardCatalog;
-        internal Label FlashTextLabel => this.flashText;
         private Label flashText;
-        internal Label CharacterName => this.characterName;
         private Label characterName;
-        internal Label CharacterApText => this.characterApText;
         private Label characterApText;
-        internal Label CharacterInitial => this.characterInitial;
         private Label characterInitial;
-        internal Label TooltipBody => this.tooltipBody;
         private Label tooltipBody;
-        internal Label ResultTitle => this.resultTitle;
         private Label resultTitle;
-        internal Label ResultBody => this.resultBody;
         private Label resultBody;
-        internal Label InspectName => this.inspectName;
         private Label inspectName;
-        internal Label InspectBody => this.inspectBody;
         private Label inspectBody;
         private Label logCaret;
-        internal VisualElement CharacterPortraitIcon => this.characterPortraitIcon;
         private VisualElement characterPortraitIcon;
         private Button endTurn;
         private Button playAgain;
@@ -135,7 +114,6 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button logToggle;
         private VisualElement encounterPicks;
         private Button encounterBack;
-        internal GameCatalog EncounterCatalog => this.encounterCatalog;
         private GameCatalog encounterCatalog;
         private Button orbStartCombat;
         private Button orbBack;
@@ -170,7 +148,6 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button buildOrbs;
         private Button buildEncounters;
         private Button buildStartCombat;
-        internal Button CollectRewards => this.collectRewards;
         private Button collectRewards;
         private Button returnParty;
         private Button pauseResume;
@@ -191,10 +168,8 @@ namespace Tactics.Runtime.Presentation.Shell
         private bool wantsCampsite;
         private bool wantsPrepare;
         private bool wantsOutfit;
-        internal bool WantsParty => this.wantsParty;
         private bool wantsParty;
         private bool wantsPause;
-        internal bool WantsRewards => this.wantsRewards;
         private bool wantsRewards;
         private bool continueEnabled;
         private GameCatalog partyCatalog;
@@ -228,42 +203,13 @@ namespace Tactics.Runtime.Presentation.Shell
         public System.Action RewardsInspectRequested;
         public System.Action RewardsContinueRequested;
         public System.Action RewardsTitleRequested;
-        internal CombatSession Session => this.session;
-        internal Dictionary<int, CharacterView> Views => this.views;
-        internal Dictionary<int, VisualElement> PlateByUid => this.plateByUid;
-        private readonly Dictionary<int, VisualElement> plateByUid = new Dictionary<int, VisualElement>();
         private readonly Dictionary<int, Texture2D> portraits = new Dictionary<int, Texture2D>();
-        internal List<Button> AbilityButtons => this.abilityButtons;
         private readonly List<Button> abilityButtons = new List<Button>();
-        internal int HoverAbility { get => this.hoverAbility; set => this.hoverAbility = value; }
-        private int hoverAbility = -1;
         private CombatSession boundSession;
-        internal int BuiltPartyMemberCount { get => this.builtPartyMemberCount; set => this.builtPartyMemberCount = value; }
-        private int builtPartyMemberCount = -1;
-        internal int BuiltAbilityUid { get => this.builtAbilityUid; set => this.builtAbilityUid = value; }
-        private int builtAbilityUid = -1;
-        internal int BuiltAbilityCount { get => this.builtAbilityCount; set => this.builtAbilityCount = value; }
-        private int builtAbilityCount = -1;
-        internal int BuiltActionBarItemCount { get => this.builtActionBarItemCount; set => this.builtActionBarItemCount = value; }
-        private int builtActionBarItemCount = -1;
         private ICharacterTemplate builtPreparePartyMember;
         private int builtPrepareAbilityCount = -1;
         private int builtPrepareItemCount = -1;
         private string builtPrepareAbilityKey = "";
-        internal string LastLog { get => this.lastLog; set => this.lastLog = value; }
-        private string lastLog = "";
-        internal string LastTimeline { get => this.lastTimeline; set => this.lastTimeline = value; }
-        private string lastTimeline = "";
-        internal string LastSide { get => this.lastSide; set => this.lastSide = value; }
-        private string lastSide = "";
-        internal int LastRound { get => this.lastRound; set => this.lastRound = value; }
-        private int lastRound = -1;
-        internal int LastSelected { get => this.lastSelected; set => this.lastSelected = value; }
-        private int lastSelected;
-        internal string TurnToast { get => this.turnToast; set => this.turnToast = value; }
-        private string turnToast = "";
-        internal float TurnToastUntil { get => this.turnToastUntil; set => this.turnToastUntil = value; }
-        private float turnToastUntil;
         private bool logCollapsed;
 
         public bool IsMouseOverUI
@@ -406,11 +352,8 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.ShowRewards(this.rewardsText, this.shownReward, this.shownRewardCatalog);
             }
 
-            this.builtPartyMemberCount = -1;
-            this.builtAbilityUid = -1;
-            this.lastLog = "";
-            this.lastTimeline = "";
-            this.plateByUid.Clear();
+            this.BindChrome();
+            this.chrome?.ResetBuild();
             this.ApplyAdventureQuestProgress();
             this.Refresh();
         }
@@ -1246,8 +1189,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
-            this.builtAbilityUid = -1;
-            this.builtAbilityCount = -1;
+            this.chrome?.InvalidateActionBar();
         }
 
         public void ShowPause()
@@ -1548,7 +1490,12 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void LateUpdate()
         {
-            this.chrome?.UpdatePlates();
+            if (this.chrome == null || this.session == null || !this.session.isReady)
+            {
+                return;
+            }
+
+            this.chrome.UpdatePlates(this.session.EncounterSnapshot(), this.PlateAnchors());
         }
 
         public void Refresh()
@@ -1564,7 +1511,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetVisible(this.titleScreen, true);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
-                this.hoverAbility = -1;
+                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1574,7 +1521,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetVisible(this.townScreen, true);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
-                this.hoverAbility = -1;
+                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1584,7 +1531,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetVisible(this.summaryScreen, true);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
-                this.hoverAbility = -1;
+                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1594,7 +1541,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetVisible(this.outsetScreen, true);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
-                this.hoverAbility = -1;
+                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1604,7 +1551,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetVisible(this.campsiteScreen, true);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
-                this.hoverAbility = -1;
+                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1634,7 +1581,7 @@ namespace Tactics.Runtime.Presentation.Shell
                     this.SetPartyToggleVisible(false);
                 }
 
-                this.hoverAbility = -1;
+                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1657,12 +1604,62 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.boundSession != this.session)
             {
                 this.boundSession = this.session;
-                this.hoverAbility = -1;
-                this.lastSide = "";
-                this.lastRound = -1;
+                this.chrome?.ResetBuild();
             }
 
-            this.chrome.Refresh();
+            this.EnsureChrome();
+            if (this.chrome == null)
+            {
+                return;
+            }
+
+            this.chrome.Refresh(this.session.EncounterSnapshot(), Time.time, this.wantsRewards, this.wantsParty);
+        }
+
+        private void EnsureChrome()
+        {
+            if (this.chrome == null)
+            {
+                this.BindChrome();
+            }
+        }
+
+        private void BindChrome()
+        {
+            if (this.session == null || this.Root == null)
+            {
+                this.chrome = null;
+                return;
+            }
+
+            this.chrome = new CombatHudChrome();
+            this.chrome.Bind(this.Root, this.iconHost, this, this);
+        }
+
+        private IReadOnlyList<CombatHudPlateAnchor> PlateAnchors()
+        {
+            var anchors = new List<CombatHudPlateAnchor>();
+            if (this.views == null || this.cam == null || this.Root == null || this.Root.panel == null)
+            {
+                return anchors;
+            }
+
+            foreach (KeyValuePair<int, CharacterView> pair in this.views)
+            {
+                CharacterView view = pair.Value;
+                if (view == null || view.Snapshot == null)
+                {
+                    continue;
+                }
+
+                CharacterSnapshot character = view.Snapshot;
+                Vector3 screen = this.cam.WorldToScreenPoint(view.transform.position + Vector3.up * (1.85f * view.transform.localScale.y));
+                bool visible = screen.z >= 0f;
+                Vector2 hudPosition = visible ? this.ScreenToHud(new Vector2(screen.x, screen.y)) : Vector2.zero;
+                anchors.Add(new CombatHudPlateAnchor(character.Uid, hudPosition, visible));
+            }
+
+            return anchors;
         }
 
         private void RefreshPrepareActionBar()
@@ -1709,8 +1706,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.builtPrepareAbilityCount = abilityCount;
             this.builtPrepareItemCount = itemCount;
             this.builtPrepareAbilityKey = abilityKey;
-            this.builtAbilityUid = -1;
-            this.builtAbilityCount = -1;
+            this.chrome?.InvalidateActionBar();
             if (this.characterName != null)
             {
                 this.characterName.text = build.DisplayName;
@@ -1776,100 +1772,11 @@ namespace Tactics.Runtime.Presentation.Shell
             }
         }
 
-        internal Vector2 ScreenToHud(Vector2 screenBottomLeft)
+        private Vector2 ScreenToHud(Vector2 screenBottomLeft)
         {
             Vector2 panelPos = RuntimePanelUtils.ScreenToPanel(this.Root.panel, screenBottomLeft);
             panelPos.y = this.Root.layout.height - panelPos.y;
             return panelPos;
-        }
-
-        internal static void FillAp(VisualElement row, int ap, int maxAp, int spend)
-        {
-            if (row == null)
-            {
-                return;
-            }
-
-            if (row.childCount != maxAp)
-            {
-                row.Clear();
-                for (int i = 0; i < maxAp; i++)
-                {
-                    var pip = new VisualElement();
-                    pip.AddToClassList("ap-pip");
-                    row.Add(pip);
-                }
-            }
-
-            int keep = Mathf.Max(0, ap - Mathf.Max(0, spend));
-            for (int i = 0; i < row.childCount; i++)
-            {
-                row[i].EnableInClassList("filled", i < keep);
-                row[i].EnableInClassList("spend", i >= keep && i < ap);
-            }
-        }
-
-        private static void SetHpBar(VisualElement fill, VisualElement preview, Tactics.Runtime.Domain.Characters.Character c, int damage, int heal, float maxWidth)
-        {
-            SetHpBar(fill, preview, c.Health, c.MaxHealth, damage, heal, maxWidth);
-        }
-
-        internal static void SetHpBar(VisualElement fill, VisualElement preview, CharacterSnapshot snapshot, int damage, int heal, float maxWidth)
-        {
-            SetHpBar(fill, preview, snapshot.Health, snapshot.MaxHealth, damage, heal, maxWidth);
-        }
-
-        private static void SetHpBar(VisualElement fill, VisualElement preview, int hp, int maxHealth, int damage, int heal, float maxWidth)
-        {
-            if (fill == null || maxHealth <= 0)
-            {
-                return;
-            }
-
-            float current = Mathf.Clamp01((float)hp / maxHealth);
-            float shown = current;
-            float previewAmt = current;
-            if (preview != null)
-            {
-                preview.EnableInClassList("damage", damage > 0);
-                preview.EnableInClassList("heal", heal > 0 && damage <= 0);
-                if (damage > 0)
-                {
-                    shown = Mathf.Clamp01((float)Mathf.Max(0, hp - damage) / maxHealth);
-                    previewAmt = current;
-                }
-                else if (heal > 0)
-                {
-                    shown = current;
-                    previewAmt = Mathf.Clamp01((float)Mathf.Min(maxHealth, hp + heal) / maxHealth);
-                }
-                else
-                {
-                    previewAmt = 0f;
-                }
-
-                SetFill(preview, previewAmt, maxWidth);
-            }
-
-            SetFill(fill, shown, maxWidth > 0f ? Mathf.Max(0f, maxWidth - 2f) : 0f);
-        }
-
-        private static void SetFill(VisualElement fill, float t, float maxWidth = 0f)
-        {
-            if (fill == null)
-            {
-                return;
-            }
-
-            t = Mathf.Clamp01(t);
-            if (maxWidth > 0f)
-            {
-                fill.style.width = maxWidth * t;
-            }
-            else
-            {
-                fill.style.width = Length.Percent(t * 100f);
-            }
         }
 
         private void EnsureArt()
@@ -1903,119 +1810,35 @@ namespace Tactics.Runtime.Presentation.Shell
             }
         }
 
-        internal void SetAbilityIcon(VisualElement icon, string templateId)
-        {
-            if (icon == null)
-            {
-                return;
-            }
-
-            IAbilityTemplate template = !string.IsNullOrEmpty(templateId) && this.encounterCatalog != null
-                ? CatalogFind.Ability(this.encounterCatalog, templateId)
-                : null;
-            var sprite = template != null ? this.AbilitySprite(template) : null;
-            if (sprite != null)
-            {
-                icon.style.backgroundImage = new StyleBackground(sprite);
-            }
-            else
-            {
-                icon.style.backgroundImage = StyleKeyword.None;
-            }
-        }
-
-        private static string Initial(string name)
-        {
-            return string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1).ToUpperInvariant();
-        }
-
-        internal static string StripSizeTags(string s)
-        {
-            if (string.IsNullOrEmpty(s))
-            {
-                return "";
-            }
-
-            return s.Replace("<size=12>", "").Replace("<size=13>", "").Replace("</size>", "");
-        }
-
-        internal VisualElement MakePortraitFrame(string frameName, string iconName, string initialName, bool large)
-        {
-            var frame = new VisualElement { name = frameName };
-            frame.AddToClassList("portrait-frame");
-            if (large)
-            {
-                frame.AddToClassList("portrait-lg");
-            }
-
-            var icon = new VisualElement { name = iconName };
-            icon.AddToClassList("portrait-icon");
-            icon.pickingMode = PickingMode.Ignore;
-            var initial = new Label { name = initialName };
-            initial.AddToClassList("portrait-initial");
-            initial.pickingMode = PickingMode.Ignore;
-            frame.Add(icon);
-            frame.Add(initial);
-            return frame;
-        }
-
-        internal VisualElement MakeHpRow(string fillName, string previewName, string textName)
-        {
-            var hpRow = new VisualElement();
-            hpRow.AddToClassList("hp-row");
-            var track = new VisualElement();
-            track.AddToClassList("hp-track");
-            var preview = new VisualElement { name = previewName };
-            preview.AddToClassList("hp-preview");
-            var fill = new VisualElement { name = fillName };
-            fill.AddToClassList("hp-fill");
-            track.Add(preview);
-            track.Add(fill);
-            var hp = new Label { name = textName };
-            hp.AddToClassList("hp-text");
-            hpRow.Add(track);
-            hpRow.Add(hp);
-            return hpRow;
-        }
-
-        internal void ApplyPortrait(VisualElement icon, Label initial, CharacterSnapshot snapshot)
-        {
-            this.ApplyPortrait(icon, initial, snapshot.Uid, snapshot.DisplayName, snapshot.Color);
-        }
-
-        internal void ApplyPortrait(VisualElement icon, Label initial, int uid, string displayName, ColorRgba color)
-        {
-            if (icon == null)
-            {
-                return;
-            }
-
-            if (this.portraits.TryGetValue(uid, out var tex) && tex != null)
-            {
-                icon.style.backgroundImage = tex;
-                icon.style.backgroundColor = Color.clear;
-                icon.style.unityBackgroundImageTintColor = Color.white;
-                if (initial != null)
-                {
-                    initial.style.display = DisplayStyle.None;
-                }
-            }
-            else
-            {
-                icon.style.backgroundImage = StyleKeyword.None;
-                icon.style.backgroundColor = ColorUtil.ToUnity(color);
-                if (initial != null)
-                {
-                    initial.style.display = DisplayStyle.Flex;
-                    initial.text = Initial(displayName);
-                }
-            }
-        }
-
-        internal void NotifyUiClicked()
+        public void NotifyUiClicked()
         {
             this.uiClickFrame = Time.frameCount;
             this.UiClicked?.Invoke();
+        }
+
+        public void Submit(CombatCommand command)
+        {
+            this.session?.Submit(command);
+        }
+
+        public Texture2D PortraitFor(int uid)
+        {
+            return this.portraits.TryGetValue(uid, out Texture2D portrait) ? portrait : null;
+        }
+
+        public Sprite AbilitySprite(string templateId)
+        {
+            return this.AbilitySprite(this.AbilityTemplate(templateId));
+        }
+
+        public IAbilityTemplate AbilityTemplate(string templateId)
+        {
+            if (string.IsNullOrEmpty(templateId) || this.encounterCatalog == null)
+            {
+                return null;
+            }
+
+            return CatalogFind.Ability(this.encounterCatalog, templateId);
         }
 
         public string TooltipFor(HudIconPayload payload)
@@ -2199,7 +2022,7 @@ namespace Tactics.Runtime.Presentation.Shell
             return payload != null ? payload.Caption : "";
         }
 
-        internal Sprite ItemSprite(IItemTemplate item)
+        public Sprite ItemSprite(IItemTemplate item)
         {
             if (item is IItemPresentation presentation && presentation.Icon != null)
             {
@@ -2209,7 +2032,7 @@ namespace Tactics.Runtime.Presentation.Shell
             return this.art != null && item != null ? this.art.ItemIcon(item.Id) : null;
         }
 
-        internal Sprite AbilitySprite(IAbilityTemplate ability)
+        private Sprite AbilitySprite(IAbilityTemplate ability)
         {
             if (ability is IAbilityPresentation presentation && presentation.Icon != null)
             {

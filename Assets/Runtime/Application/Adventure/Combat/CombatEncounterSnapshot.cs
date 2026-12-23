@@ -6,6 +6,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 {
     /// <summary>
     /// Read-only Combat Encounter state for HUD chrome and views.
+    /// Banner and FlashText are HUD facts owned by CombatSession.
     /// </summary>
     public sealed class CombatEncounterSnapshot
     {
@@ -28,6 +29,14 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public IReadOnlyList<int> PresentUids { get; }
         public IReadOnlyList<CharacterSnapshot> Characters { get; }
         public CombatOutcome Outcome { get; }
+        public int HoverOccupant { get; }
+        public bool CanActSelected { get; }
+        public IReadOnlyList<int> ReadyUids { get; }
+        public IReadOnlyList<CombatLegalAction> LegalActions { get; }
+        public IReadOnlyList<CombatLegalItem> LegalItems { get; }
+        public int PreviewSpend { get; }
+        public IReadOnlyDictionary<int, CombatForecast> Forecasts { get; }
+        public string InspectForecastLine { get; }
 
         public CombatEncounterSnapshot(
             bool isReady,
@@ -48,7 +57,15 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             IReadOnlyList<int> partyMemberUids,
             IReadOnlyList<int> presentUids,
             IReadOnlyList<CharacterSnapshot> characters,
-            CombatOutcome outcome)
+            CombatOutcome outcome,
+            int hoverOccupant,
+            bool canActSelected,
+            IReadOnlyList<int> readyUids,
+            IReadOnlyList<CombatLegalAction> legalActions,
+            IReadOnlyList<CombatLegalItem> legalItems,
+            int previewSpend,
+            IReadOnlyDictionary<int, CombatForecast> forecasts,
+            string inspectForecastLine)
         {
             this.IsReady = isReady;
             this.IsOver = isOver;
@@ -69,6 +86,61 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.PresentUids = presentUids;
             this.Characters = characters;
             this.Outcome = outcome;
+            this.HoverOccupant = hoverOccupant;
+            this.CanActSelected = canActSelected;
+            this.ReadyUids = readyUids;
+            this.LegalActions = legalActions;
+            this.LegalItems = legalItems;
+            this.PreviewSpend = previewSpend;
+            this.Forecasts = forecasts;
+            this.InspectForecastLine = inspectForecastLine ?? string.Empty;
+        }
+
+        public CharacterSnapshot Character(int uid)
+        {
+            if (this.Characters == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < this.Characters.Count; i++)
+            {
+                CharacterSnapshot snapshot = this.Characters[i];
+                if (snapshot != null && snapshot.Uid == uid)
+                {
+                    return snapshot;
+                }
+            }
+
+            return null;
+        }
+
+        public bool CanAct(int uid)
+        {
+            if (this.ReadyUids == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < this.ReadyUids.Count; i++)
+            {
+                if (this.ReadyUids[i] == uid)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public CombatForecast ForecastFor(int uid)
+        {
+            if (this.Forecasts != null && this.Forecasts.TryGetValue(uid, out CombatForecast forecast))
+            {
+                return forecast;
+            }
+
+            return CombatForecast.None;
         }
     }
 }
