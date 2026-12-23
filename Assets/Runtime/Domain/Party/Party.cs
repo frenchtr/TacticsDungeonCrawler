@@ -278,6 +278,36 @@ namespace Tactics.Runtime.Domain.Party
             return this.orbs.TryUnequipAbilityOrb(partyMember, abilityOrb);
         }
 
+        public CompatibilityResult CanSwapOccupiedAbilityOrb(
+            ICharacterTemplate destinationPartyMember,
+            IItemTemplate occupant,
+            IItemTemplate incoming,
+            ICharacterTemplate sourcePartyMember,
+            bool incomingFromInventory)
+        {
+            return this.orbs.CanSwapOccupiedAbilityOrb(
+                destinationPartyMember,
+                occupant,
+                incoming,
+                sourcePartyMember,
+                incomingFromInventory);
+        }
+
+        public CompatibilityResult TrySwapOccupiedAbilityOrb(
+            ICharacterTemplate destinationPartyMember,
+            IItemTemplate occupant,
+            IItemTemplate incoming,
+            ICharacterTemplate sourcePartyMember,
+            bool incomingFromInventory)
+        {
+            return this.orbs.TrySwapOccupiedAbilityOrb(
+                destinationPartyMember,
+                occupant,
+                incoming,
+                sourcePartyMember,
+                incomingFromInventory);
+        }
+
         public CompatibilityResult TryLinkSupport(ICharacterTemplate partyMember, IItemTemplate abilityOrb, IItemTemplate supportOrb)
         {
             return this.orbs.TryLinkSupport(partyMember, abilityOrb, supportOrb);
