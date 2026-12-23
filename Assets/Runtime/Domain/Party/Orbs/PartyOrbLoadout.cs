@@ -237,6 +237,57 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             return this.TryEquipAbilityOrbAt(partyMember, abilityOrb, character.FirstEmptyAbilityOrbSlot());
         }
 
+        public Item EquippedAbilityOrbItem(ICharacterTemplate partyMember, IItemTemplate abilityOrb)
+        {
+            if (partyMember == null || abilityOrb == null)
+            {
+                return null;
+            }
+
+            this.EnsureCharacter(partyMember);
+            if (!this.grants.ContainsKey(partyMember))
+            {
+                return null;
+            }
+
+            int slotIndex = this.EnsureCharacter(partyMember).SlotIndexOfAbility(abilityOrb);
+            return slotIndex < 0 ? null : this.grants[partyMember].AbilityItemAt(slotIndex);
+        }
+
+        public CompatibilityResult TryEquipAbilityOrbItemAt(ICharacterTemplate partyMember, Item abilityItem, int slotIndex)
+        {
+            if (abilityItem == null || !this.IsAbilityOrb(abilityItem.Template))
+            {
+                return CompatibilityResult.Incompatible("Unknown Ability Orb.");
+            }
+
+            CharacterOrbLoadout character = this.EnsureCharacter(partyMember);
+            if (character.OccupiedAbilityOrbCount >= MaxAbilityOrbsPerCharacter)
+            {
+                return CompatibilityResult.Incompatible("This character already has " + MaxAbilityOrbsPerCharacter + " Ability Orbs.");
+            }
+
+            if (slotIndex < 0 || slotIndex >= MaxAbilityOrbsPerCharacter)
+            {
+                return CompatibilityResult.Incompatible("That Ability Orb Action Slot is not available.");
+            }
+
+            if (character.AbilityOrbAt(slotIndex) != null)
+            {
+                return CompatibilityResult.Incompatible("That Ability Orb Action Slot is occupied.");
+            }
+
+            CompatibilityResult granted = this.grants[partyMember].TryGrantAt(slotIndex, abilityItem);
+            if (!granted.IsCompatible)
+            {
+                return granted;
+            }
+
+            this.Remove(this.abilityOrbPool, abilityItem.Template);
+            character.TryPlaceAbilityOrb(slotIndex, this.CreateEquippedAbilityOrb(abilityItem));
+            return CompatibilityResult.Compatible();
+        }
+
         public CompatibilityResult TryEquipAbilityOrbAt(ICharacterTemplate partyMember, IItemTemplate abilityOrb, int slotIndex)
         {
             if (!this.IsAbilityOrb(abilityOrb))

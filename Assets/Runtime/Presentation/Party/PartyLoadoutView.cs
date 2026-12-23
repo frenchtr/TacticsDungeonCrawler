@@ -523,7 +523,10 @@ namespace Tactics.Runtime.Presentation.Party
                     }
                 }
 
-                this.SetFeedback(this.loadout.TryEquip(destinationPartyMember, payload.Item));
+                this.SetFeedback(this.loadout.TryEquip(
+                    destinationPartyMember,
+                    payload.Item,
+                    this.IsInventoryPayload(payload) ? payload.SlotIndex : -1));
                 this.Refresh();
                 return;
             }
@@ -557,8 +560,9 @@ namespace Tactics.Runtime.Presentation.Party
                     }
                 }
 
+                int inventorySlotIndex = this.IsInventoryPayload(payload) ? payload.SlotIndex : -1;
                 CompatibilityResult equippedPassive = target.Kind == "passive" && target.SlotIndex >= 0
-                    ? this.loadout.TryEquipPassiveOrbAt(destinationPartyMember, payload.Item, target.SlotIndex)
+                    ? this.loadout.TryEquipPassiveOrbAt(destinationPartyMember, payload.Item, target.SlotIndex, inventorySlotIndex)
                     : this.loadout.TryEquipPassiveOrb(destinationPartyMember, payload.Item);
                 this.SetFeedback(equippedPassive);
                 this.Refresh();
@@ -603,8 +607,9 @@ namespace Tactics.Runtime.Presentation.Party
                     }
                 }
 
+                int abilityInventorySlotIndex = this.IsInventoryPayload(payload) ? payload.SlotIndex : -1;
                 CompatibilityResult equippedAbility = target.Kind == "ability-orb" && target.SlotIndex >= 0
-                    ? this.loadout.TryEquipAbilityOrbAt(destinationPartyMember, payload.Item, target.SlotIndex)
+                    ? this.loadout.TryEquipAbilityOrbAt(destinationPartyMember, payload.Item, target.SlotIndex, abilityInventorySlotIndex)
                     : this.loadout.TryEquipAbilityOrb(destinationPartyMember, payload.Item);
                 this.SetFeedback(equippedAbility);
                 this.selectedAbilityOrb = payload.Item;
@@ -645,8 +650,9 @@ namespace Tactics.Runtime.Presentation.Party
                 }
             }
 
+            int supportInventorySlotIndex = this.IsInventoryPayload(payload) ? payload.SlotIndex : -1;
             CompatibilityResult linked = target.SlotIndex >= 0
-                ? this.loadout.TryLinkSupportAt(destinationPartyMember, target.AbilityOrb, payload.Item, target.SlotIndex)
+                ? this.loadout.TryLinkSupportAt(destinationPartyMember, target.AbilityOrb, payload.Item, target.SlotIndex, supportInventorySlotIndex)
                 : this.loadout.TryLinkSupport(destinationPartyMember, target.AbilityOrb, payload.Item);
             this.SetFeedback(linked);
             this.selectedAbilityOrb = target.AbilityOrb;
@@ -2045,7 +2051,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return true;
             }
 
-            return true;
+            return this.CanSwapPayloadOntoOccupiedContainer(payload, target);
         }
 
         private void ApplyDropOntoContainer(HudIconPayload payload, HudDropTarget target)
@@ -2135,7 +2141,17 @@ namespace Tactics.Runtime.Presentation.Party
                 }
 
                 CompatibilityResult returned = this.ReturnDisplacedItem(payload, displaced);
-                this.SetFeedback(returned.IsCompatible ? placed : returned, payload.Caption + " moved.");
+                if (!returned.IsCompatible)
+                {
+                    this.TakeContainerItemAt(target.Kind, destinationSlot);
+                    this.PlaceContainerItem(target.Kind, displaced, destinationSlot);
+                    this.ReturnTakenItem(payload, moving);
+                    this.SetFeedback(returned);
+                    this.Refresh();
+                    return;
+                }
+
+                this.SetFeedback(placed, payload.Caption + " moved.");
                 this.Refresh();
                 return;
             }
@@ -2447,6 +2463,44 @@ namespace Tactics.Runtime.Presentation.Party
             return this.loadout != null && this.loadout.Inventory.TrySwap(fromSlotIndex, toSlotIndex);
         }
 
+        private bool CanSwapPayloadOntoOccupiedContainer(HudIconPayload payload, HudDropTarget target)
+        {
+            if (this.IsSameContainer(payload, target) || this.IsStashPayload(payload) || this.IsInventoryPayload(payload))
+            {
+                return true;
+            }
+
+            Item occupant = this.ContainerItemAt(target.Kind, target.SlotIndex);
+            if (occupant == null)
+            {
+                return true;
+            }
+
+            if (payload.Kind == HudIconKind.Equipment)
+            {
+                return occupant.Kind == ItemKind.Equipment
+                    && !occupant.IsConsumable
+                    && occupant.SlotKind == this.SlotFromLocation(payload.Location);
+            }
+
+            if (payload.Kind == HudIconKind.Passive)
+            {
+                return occupant.Kind == ItemKind.PassiveOrb;
+            }
+
+            if (payload.Kind == HudIconKind.AbilityOrb)
+            {
+                return occupant.Kind == ItemKind.AbilityOrb;
+            }
+
+            if (payload.Kind == HudIconKind.SupportOrb)
+            {
+                return occupant.Kind == ItemKind.SupportOrb;
+            }
+
+            return false;
+        }
+
         private bool CanMergeContainerItems(Item destination, Item source)
         {
             return destination != null
@@ -2456,7 +2510,7 @@ namespace Tactics.Runtime.Presentation.Party
                 && TemplateIdentity<IItemTemplate>.Same(destination.Template, source.Template);
         }
 
-        private int VisibleContainerSlotCount(int occupiedSlotCount, VisualElement list)
+        private int VisibleContainerSlotCount(int slotCount, VisualElement list)
         {
             const float SlotStride = 64f;
             const int MinContainerSlots = 40;
@@ -2465,7 +2519,7 @@ namespace Tactics.Runtime.Presentation.Party
             int columns = width > 1f ? Mathf.Max(1, Mathf.FloorToInt(width / SlotStride)) : 8;
             int rows = height > 1f ? Mathf.Max(1, Mathf.FloorToInt(height / SlotStride)) : 5;
             int padded = Mathf.Max(MinContainerSlots, columns * rows);
-            return Mathf.Max(padded, occupiedSlotCount);
+            return Mathf.Max(padded, slotCount);
         }
 
         private void AddContainerSlotTile(VisualElement grid, string containerKind, int slotIndex, Item item, bool isLocked)

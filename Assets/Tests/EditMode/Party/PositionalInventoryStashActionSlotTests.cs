@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Presentation.Party;
@@ -214,6 +215,93 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(canDrop);
         }
 
+        [Test]
+        public void GivenTwoCopiesOfTheSameEquipment_WhenThePlayerEquipsTheSecondInventoryActionSlot_ThenTheFirstActionSlotKeepsItsCopy()
+        {
+            // Given
+            GameCatalog catalog = new GameCatalog();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            IItemTemplate sword = CatalogFind.Item(catalog, "iron_sword");
+            party.TryAddItem(sword);
+            party.TryAddItem(sword);
+            Assert.IsTrue(party.Inventory.TryMove(1, 2));
+            PartyLoadoutView view = this.CreateView(catalog, party);
+
+            // When
+            view.ApplyDrop(
+                this.InventoryPayload(sword, 2),
+                this.EmptyWeaponTarget(rowan));
+            view.Refresh();
+
+            // Then
+            Assert.AreEqual(sword.Id, party.Inventory.TemplateAt(0).Id);
+            Assert.IsNull(party.Inventory.ItemAt(2));
+            Assert.AreEqual(sword.Id, party.EquippedItem(rowan, Tactics.Runtime.Domain.Items.EquipmentSlot.Weapon).Id);
+            Assert.AreEqual(1, party.Inventory.Count(sword));
+        }
+
+        [Test]
+        public void GivenTwoAbilityOrbCopiesWithDifferentSupportOrbs_WhenThePlayerEquipsTheSecondInventoryActionSlot_ThenThatAbilityOrbKeepsItsSupportContainer()
+        {
+            // Given
+            GameCatalog catalog = new GameCatalog();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            IItemTemplate fireball = CatalogFind.Item(catalog, "orb_fireball");
+            IItemTemplate increasedArea = CatalogFind.Item(catalog, "support_increased_area");
+            Item first = fireball.Create();
+            Item second = fireball.Create();
+            Assert.IsTrue(second.TryLinkSupport(increasedArea.Create()).IsCompatible);
+            Assert.IsTrue(party.TryAddAbilityOrbItem(first).IsCompatible);
+            Assert.IsTrue(party.TryAddAbilityOrbItem(second).IsCompatible);
+            PartyLoadoutView view = this.CreateView(catalog, party);
+
+            // When
+            view.ApplyDrop(
+                this.InventoryAbilityOrbPayload(fireball, 1),
+                this.EmptyAbilityOrbTarget(rowan, 3));
+            view.Refresh();
+
+            // Then
+            Assert.AreSame(first, party.Inventory.ItemAt(0));
+            Assert.AreEqual(0, party.Inventory.ItemAt(0).LinkedSupports.Count);
+            Assert.IsNull(party.Inventory.ItemAt(1));
+            Assert.AreEqual(1, party.CharacterOrbs(rowan).AbilityOrbAt(3).SupportOrbs.Count);
+            Assert.AreEqual(increasedArea.Id, party.CharacterOrbs(rowan).AbilityOrbAt(3).SupportOrbs[0].Id);
+        }
+
+        [Test]
+        public void GivenAnEquippedSwordAndAnOccupiedInventoryPotionSlot_WhenTheSwordIsDroppedThere_ThenBothItemsReturnHome()
+        {
+            // Given
+            GameCatalog catalog = new GameCatalog();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            IItemTemplate sword = CatalogFind.Item(catalog, "iron_sword");
+            IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
+            party.TryAddItem(sword);
+            Assert.IsTrue(party.TryEquip(rowan, sword).IsCompatible);
+            party.TryAddItem(potion);
+            PartyLoadoutView view = this.CreateView(catalog, party);
+            int potionSlot = party.Inventory.FirstMatchingSlot(potion);
+
+            // When
+            bool canDrop = view.CanDrop(
+                this.EquippedWeaponPayload(rowan, sword),
+                this.OccupiedInventoryTarget(potionSlot));
+            view.ApplyDrop(
+                this.EquippedWeaponPayload(rowan, sword),
+                this.OccupiedInventoryTarget(potionSlot));
+            view.Refresh();
+
+            // Then
+            Assert.IsFalse(canDrop);
+            Assert.AreEqual(sword.Id, party.EquippedItem(rowan, Tactics.Runtime.Domain.Items.EquipmentSlot.Weapon).Id);
+            Assert.AreEqual(potion.Id, party.Inventory.TemplateAt(potionSlot).Id);
+            Assert.IsFalse(party.ContainsInInventory(sword));
+        }
+
         private PartyLoadoutView CreateView(GameCatalog catalog, PartyModel party)
         {
             var view = new PartyLoadoutView(new VisualElement(), null, null, null);
@@ -279,6 +367,63 @@ namespace Tactics.Tests.EditMode.Party
                 false,
                 null,
                 slotIndex);
+        }
+
+        private HudDropTarget EmptyWeaponTarget(ICharacterTemplate partyMember)
+        {
+            return new HudDropTarget(
+                "equipment",
+                true,
+                partyMember,
+                null,
+                EquipmentSlot.Weapon,
+                false,
+                null,
+                -1);
+        }
+
+        private HudDropTarget EmptyAbilityOrbTarget(ICharacterTemplate partyMember, int slotIndex)
+        {
+            return new HudDropTarget(
+                "ability-orb",
+                true,
+                partyMember,
+                null,
+                EquipmentSlot.Weapon,
+                false,
+                null,
+                slotIndex);
+        }
+
+        private HudIconPayload InventoryAbilityOrbPayload(IItemTemplate item, int slotIndex)
+        {
+            return new HudIconPayload(
+                HudIconKind.AbilityOrb,
+                "inventory",
+                true,
+                null,
+                item.Name,
+                item,
+                null,
+                null,
+                null,
+                null,
+                false,
+                slotIndex);
+        }
+
+        private HudIconPayload EquippedWeaponPayload(ICharacterTemplate partyMember, IItemTemplate item)
+        {
+            return new HudIconPayload(
+                HudIconKind.Equipment,
+                "Weapon",
+                false,
+                null,
+                item.Name,
+                item,
+                null,
+                null,
+                partyMember);
         }
 
         private sealed class PrepareFixture

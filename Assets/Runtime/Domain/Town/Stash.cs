@@ -53,16 +53,16 @@ namespace Tactics.Runtime.Domain.Town
         }
 
         /// <summary>
-        /// Stores an Ability Orb with its Support Container.
+        /// Stores an Item instance, including an Ability Orb and its Support Container.
         /// </summary>
-        public void Add(Item abilityOrb)
+        public void Add(Item item)
         {
-            if (abilityOrb == null || abilityOrb.Template == null)
+            if (item == null || item.Template == null)
             {
                 return;
             }
 
-            this.slots.Add(abilityOrb);
+            this.slots.Add(item);
         }
 
         public bool TryPlaceAt(int slotIndex, Item item)
