@@ -1,8 +1,6 @@
 using System.Collections.Generic;
-using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
-using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Party.Orbs;
@@ -18,10 +16,10 @@ namespace Tactics.Tests.EditMode.Combat
     {
         public static PartyModel CreateOutfitted(GameCatalog catalog)
         {
-            var session = new GameSession(catalog, new CombatRandom((minInclusive, maxExclusive) => minInclusive));
-            TakeStartingStash(session);
-            Outfit(session.Party, catalog);
-            return session.Party;
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            TakeStartingStash(party, catalog);
+            Outfit(party, catalog);
+            return party;
         }
 
         public static PartyOrbLoadout CreateOrbLoadout(GameCatalog catalog)
@@ -47,9 +45,9 @@ namespace Tactics.Tests.EditMode.Combat
             return loadout;
         }
 
-        private static void TakeStartingStash(GameSession session)
+        private static void TakeStartingStash(PartyModel party, GameCatalog catalog)
         {
-            IReadOnlyList<StartingStashItem> startingStash = session.Catalog.StartingStash;
+            IReadOnlyList<StartingStashItem> startingStash = catalog.StartingStash;
             for (int i = 0; i < startingStash.Count; i++)
             {
                 StartingStashItem entry = startingStash[i];
@@ -60,7 +58,7 @@ namespace Tactics.Tests.EditMode.Combat
 
                 for (int copy = 0; copy < entry.Count; copy++)
                 {
-                    session.TryTakeFromStash(entry.Item);
+                    party.TryAddItem(entry.Item);
                 }
             }
         }

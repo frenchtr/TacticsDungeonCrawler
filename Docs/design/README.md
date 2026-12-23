@@ -4,21 +4,23 @@ Tactics Dungeon Crawler is party tactics. Recruited **Characters** form a **Part
 
 The loop is Title → **Town** → **Prepare** → **Embark** → **Adventure** → **Summary** → **Town**.
 
+A new game draws four random **Characters** from the **Recruit** pool. Survivors stay in the **Party**. **Town** [Recruit](town/recruit.md) fills empty slots, up to four. A **Killed** **Character** stays gone.
+
 Domain language lives in [GLOSSARY.md](../../GLOSSARY.md). Hard-to-reverse engineering choices live in [Docs/adr/](../adr/README.md).
 
 ## Areas
 
-- [Party](party/README.md): the four **Characters**, **Presets**, and **Attributes**
+- [Party](party/README.md): the four **Characters**, **Roles**, **Presets**, and **Attributes**
 - [Items](items/README.md): **Stash**, **Inventory**, **Loadout**, **Orbs**, **Containers**, **Action Slots**, **Prepare**, and **Rewards**
 - [Combat](combat/README.md): **Turns**, **Resources**, **Abilities**, **Tags**, **Ability Library**, **Action Bar**, and carry-over between **Skirmishes**
 - [Encounters](encounters/README.md): **Skirmish**, **Victory**, **Defeat**, and **Rewards**
 - [Adventure](adventure/README.md): **Outset**, doors, **Quest**, and **Campsite**
-- [Town](town/README.md): return, **Stash**, and **Health** restore
+- [Town](town/README.md): return, **Stash**, **Health** restore, **Recruit**, and **Killed** **Characters** leaving the **Party**
 - [Grid](grid/README.md): the square **Combat** **Grid**, **Cell** module, and placeholder arenas
 
 ## Current build
 
-The player build is still a combat slice with a stub **Adventure**. **Town** is a shell. **Prepare** outfits a fixed **Party**. **Embark** starts one **Skirmish**. Placeholder **Characters**, kits, and that stub **Skirmish** are not lasting content.
+The player build is still a combat slice with a stub **Adventure**. **Town** offers generated **Recruits**. **Prepare** outfits the current **Party**. **Embark** starts one **Skirmish**. Placeholder **Skirmish** content is not lasting content.
 
 ## Named, not yet broken down
 

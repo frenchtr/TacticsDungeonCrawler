@@ -1240,16 +1240,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            Texture2D texture = null;
-            if (character is ICharacterPresentation presentation)
-            {
-                texture = presentation.Portrait;
-            }
-
-            if (texture == null && this.art != null && character != null)
-            {
-                texture = this.art.Portrait(character.Id);
-            }
+            Texture2D texture = CharacterPortraits.Resolve(character, this.art);
 
             if (texture != null)
             {

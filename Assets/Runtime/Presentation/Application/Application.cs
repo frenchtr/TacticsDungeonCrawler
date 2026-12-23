@@ -2,6 +2,7 @@ using Tactics.Runtime.Application.Adventure;
 using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Presentation.Combat;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
@@ -58,7 +59,10 @@ namespace Tactics.Runtime.Presentation
             this.hud.StartRequested += this.OnNewGame;
             this.hud.ContinueRequested += this.OnContinue;
             this.hud.TownPrepareRequested += this.OnTownPrepare;
+            this.hud.TownRecruitRequested += this.OnTownRecruit;
             this.hud.TownTitleRequested += this.OnReturnToTitle;
+            this.hud.RecruitTownRequested += this.OnRecruitTown;
+            this.hud.RecruitRequested += this.OnRecruit;
             this.hud.PartyTitleRequested += this.OnReturnToTitle;
             this.hud.PartyFightRequested += this.OnEmbark;
             this.hud.EncounterBackRequested += this.OnOpenPrepare;
@@ -84,7 +88,10 @@ namespace Tactics.Runtime.Presentation
             this.hud.StartRequested -= this.OnNewGame;
             this.hud.ContinueRequested -= this.OnContinue;
             this.hud.TownPrepareRequested -= this.OnTownPrepare;
+            this.hud.TownRecruitRequested -= this.OnTownRecruit;
             this.hud.TownTitleRequested -= this.OnReturnToTitle;
+            this.hud.RecruitTownRequested -= this.OnRecruitTown;
+            this.hud.RecruitRequested -= this.OnRecruit;
             this.hud.PartyTitleRequested -= this.OnReturnToTitle;
             this.hud.PartyFightRequested -= this.OnEmbark;
             this.hud.EncounterBackRequested -= this.OnOpenPrepare;
@@ -220,7 +227,7 @@ namespace Tactics.Runtime.Presentation
 
         private string BuildCampsiteRestBody()
         {
-            var body = "Rest restored full Health to Characters who are not Killed. Killed Characters stay Killed.";
+            var body = "Rest restored full Health to remaining Party members.";
             PartyModel party = this.game.Party;
             for (int i = 0; i < party.PartyMembers.Count; i++)
             {
@@ -276,6 +283,26 @@ namespace Tactics.Runtime.Presentation
             this.game.OpenPrepare();
         }
 
+        private void OnTownRecruit()
+        {
+            this.hud.HideAllShellScreens();
+            this.hud.ShowRecruit(this.game);
+        }
+
+        private void OnRecruitTown()
+        {
+            this.game.EnterTown();
+        }
+
+        private void OnRecruit(ICharacterTemplate recruit)
+        {
+            var result = this.game.TryRecruit(recruit);
+            this.hud.ShowRecruit(this.game);
+            this.hud.SetRecruitFeedback(result.IsCompatible
+                ? recruit.DisplayName + " joined the Party."
+                : result.Reason);
+        }
+
         private void OnOpenPrepare()
         {
             this.game.OpenPrepare();
@@ -286,6 +313,12 @@ namespace Tactics.Runtime.Presentation
             if (this.game != null && this.game.Adventure != null && this.game.Adventure.IsAwaitingOutfit)
             {
                 this.game.ContinueAfterOutfit();
+                return;
+            }
+
+            if (this.game.Party.PartyMembers.Count == 0)
+            {
+                this.game.EnterTown();
                 return;
             }
 

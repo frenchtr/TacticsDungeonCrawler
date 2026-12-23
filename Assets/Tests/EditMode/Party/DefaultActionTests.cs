@@ -285,7 +285,8 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             DefaultActionFixture fixture = DefaultActionFixture.CreatePrepare();
-            Assert.Greater(fixture.Session.Town.Stash.Count(fixture.WarHammer), 0);
+            int stashBefore = fixture.Session.Town.Stash.Count(fixture.WarHammer);
+            Assert.Greater(stashBefore, 0);
             Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
 
             // When
@@ -293,7 +294,7 @@ namespace Tactics.Tests.EditMode.Party
 
             // Then
             Assert.AreEqual(fixture.WarHammer.Id, fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon).Id);
-            Assert.AreEqual(0, fixture.Session.Town.Stash.Count(fixture.WarHammer));
+            Assert.AreEqual(stashBefore - 1, fixture.Session.Town.Stash.Count(fixture.WarHammer));
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WarHammer));
         }
 
@@ -319,7 +320,8 @@ namespace Tactics.Tests.EditMode.Party
             // Given
             DefaultActionFixture fixture = DefaultActionFixture.CreatePrepare();
             fixture.View.LockContainer("Inventory");
-            Assert.Greater(fixture.Session.Town.Stash.Count(fixture.WarHammer), 0);
+            int stashBefore = fixture.Session.Town.Stash.Count(fixture.WarHammer);
+            Assert.Greater(stashBefore, 0);
             Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
 
             // When
@@ -327,7 +329,7 @@ namespace Tactics.Tests.EditMode.Party
 
             // Then
             Assert.AreEqual(fixture.WarHammer.Id, fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon).Id);
-            Assert.AreEqual(0, fixture.Session.Town.Stash.Count(fixture.WarHammer));
+            Assert.AreEqual(stashBefore - 1, fixture.Session.Town.Stash.Count(fixture.WarHammer));
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WarHammer));
         }
 
@@ -364,14 +366,16 @@ namespace Tactics.Tests.EditMode.Party
             DefaultActionFixture fixture = DefaultActionFixture.CreatePrepare();
             IReadOnlyList<HudMenuAction> actions = fixture.View.MenuFor(fixture.StashEquipmentPayload(fixture.WarHammer));
             HudMenuAction take = fixture.FindMenuAction(actions, "Take");
+            int stashBefore = fixture.Session.Town.Stash.Count(fixture.WarHammer);
             Assert.IsNotNull(take);
+            Assert.Greater(stashBefore, 0);
 
             // When
             take.Invoke();
 
             // Then
             Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
-            Assert.AreEqual(0, fixture.Session.Town.Stash.Count(fixture.WarHammer));
+            Assert.AreEqual(stashBefore - 1, fixture.Session.Town.Stash.Count(fixture.WarHammer));
             Assert.IsTrue(fixture.Party.ContainsInInventory(fixture.WarHammer));
         }
 
@@ -387,7 +391,9 @@ namespace Tactics.Tests.EditMode.Party
                 this.Party = party;
                 this.Session = session;
                 this.View = view;
-                this.Rowan = CatalogFind.Character(catalog, "rowan");
+                this.Rowan = party.PartyMembers.Count > 0
+                    ? party.PartyMembers[0]
+                    : CatalogFind.Character(catalog, "rowan");
                 this.WarHammer = CatalogFind.Item(catalog, "war_hammer");
                 this.IronSword = CatalogFind.Item(catalog, "iron_sword");
                 this.Fireball = CatalogFind.Item(catalog, "orb_fireball");
@@ -449,6 +455,7 @@ namespace Tactics.Tests.EditMode.Party
             {
                 GameCatalog catalog = new GameCatalog();
                 GameSession session = new GameSession(catalog, new CombatRandom((minInclusive, maxExclusive) => minInclusive));
+                GameSessionPartyFixture.ClearLoadoutsToStash(session);
                 PartyLoadoutView view = new PartyLoadoutView(new VisualElement(), null, null, null);
                 view.Show(catalog, session.Party, session);
                 return new DefaultActionFixture(catalog, session.Party, session, view);

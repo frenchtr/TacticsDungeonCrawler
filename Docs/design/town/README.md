@@ -7,7 +7,8 @@ The loop is Title → **Town** → [Prepare](../items/prepare.md) → **Embark**
 ## Details
 
 - [Return from an Adventure](return.md)
+- [Recruit](recruit.md)
 
 ## Later
 
-**Town** will later hold **Reserve** **Characters** and support choosing who joins the **Party**. A **Shop** in **Town** is later work. Persistence is not designed. Continue currently starts a new game.
+**Reserve** **Characters** and choosing who joins the **Party** at **Prepare** are later work. A **Shop** in **Town** is later work. Persistence is not designed. Continue currently starts a new game.

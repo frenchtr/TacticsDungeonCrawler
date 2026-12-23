@@ -19,6 +19,7 @@ namespace Tactics.Runtime.Domain.Party
     {
         public const int MaxPassiveOrbsPerCharacter = 4;
         public const int MaxActionBarItems = 4;
+        public const int MaxPartyMembers = 4;
 
         private readonly GameCatalog catalog;
         private readonly LoadoutEvaluator evaluator;
@@ -29,6 +30,8 @@ namespace Tactics.Runtime.Domain.Party
         private readonly List<IItemTemplate> actionBarItems = new List<IItemTemplate>();
         private readonly Dictionary<ICharacterTemplate, CharacterActionBar> actionBars = new Dictionary<ICharacterTemplate, CharacterActionBar>(TemplateIdentity<ICharacterTemplate>.Instance);
         private readonly Dictionary<ICharacterTemplate, int> carriedHealth = new Dictionary<ICharacterTemplate, int>(TemplateIdentity<ICharacterTemplate>.Instance);
+        private readonly List<ICharacterTemplate> partyMembers;
+        private readonly List<ICharacterTemplate> newlyKilledMembers = new List<ICharacterTemplate>();
 
         public Tactics.Runtime.Domain.Party.Inventory.Inventory Inventory { get; }
         public IReadOnlyList<IItemTemplate> EquipmentPool => this.equipmentPool;
@@ -36,7 +39,7 @@ namespace Tactics.Runtime.Domain.Party
         public IReadOnlyList<IItemTemplate> AbilityOrbPool => this.orbs.AbilityOrbPool;
         public IReadOnlyList<IItemTemplate> SupportOrbPool => this.orbs.SupportOrbPool;
         public IReadOnlyList<IItemTemplate> ActionBarItems => this.actionBarItems;
-        public IReadOnlyList<ICharacterTemplate> PartyMembers { get; }
+        public IReadOnlyList<ICharacterTemplate> PartyMembers => this.partyMembers;
 
         /// <summary>
         /// Action Bar Ability shortcuts for a Character. Syncs with the Ability Library first.
@@ -59,12 +62,11 @@ namespace Tactics.Runtime.Domain.Party
             this.evaluator = new LoadoutEvaluator(this.catalog);
             this.Inventory = new Tactics.Runtime.Domain.Party.Inventory.Inventory();
             this.orbs = new PartyOrbLoadout(this.catalog, this.EnsureCharacter);
-            this.PartyMembers = partyMembers ?? Array.Empty<ICharacterTemplate>();
+            this.partyMembers = new List<ICharacterTemplate>(partyMembers ?? Array.Empty<ICharacterTemplate>());
         }
 
         /// <summary>
-        /// New-game Party: four rebuilt Characters with empty Loadouts.
-        /// Prepare moves chosen Stash Items into the Inventory.
+        /// Catalog Party used by tests and fallback Combat: Rowan, Sera, Nyx, and Alden.
         /// </summary>
         public static Party CreateStartingParty(GameCatalog catalog)
         {
@@ -76,6 +78,14 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             return loadout;
+        }
+
+        /// <summary>
+        /// Empty Party. A new game fills it from the Recruit pool.
+        /// </summary>
+        public static Party CreateEmpty(GameCatalog catalog)
+        {
+            return new Party(catalog, Array.Empty<ICharacterTemplate>());
         }
 
         /// <summary>
@@ -104,7 +114,167 @@ namespace Tactics.Runtime.Domain.Party
         }
 
         /// <summary>
-        /// Town restores every Party member to full Health, including Killed Characters.
+        /// A Killed Character leaves the Party. Remaining members stay.
+        /// Equipped Items return to the Inventory.
+        /// </summary>
+        public void RemoveKilledMembers()
+        {
+            bool removed = false;
+            for (int i = this.partyMembers.Count - 1; i >= 0; i--)
+            {
+                ICharacterTemplate partyMember = this.partyMembers[i];
+                if (partyMember == null)
+                {
+                    this.partyMembers.RemoveAt(i);
+                    removed = true;
+                    continue;
+                }
+
+                if (this.TryGetCarriedHealth(partyMember, out int health) && health <= 0)
+                {
+                    this.UnequipCharacter(partyMember);
+                    this.partyMembers.RemoveAt(i);
+                    this.carriedHealth.Remove(partyMember);
+                    this.newlyKilledMembers.Add(partyMember);
+                    removed = true;
+                }
+            }
+
+            if (removed)
+            {
+                this.RebuildAvailablePools();
+            }
+        }
+
+        /// <summary>
+        /// Characters removed as Killed since the last take.
+        /// </summary>
+        public IReadOnlyList<ICharacterTemplate> TakeNewlyKilledMembers()
+        {
+            var killed = new ICharacterTemplate[this.newlyKilledMembers.Count];
+            for (int i = 0; i < this.newlyKilledMembers.Count; i++)
+            {
+                killed[i] = this.newlyKilledMembers[i];
+            }
+
+            this.newlyKilledMembers.Clear();
+            return killed;
+        }
+
+        /// <summary>
+        /// Adds a recruit to the Party when there is room.
+        /// </summary>
+        public CompatibilityResult TryRecruit(ICharacterTemplate recruit)
+        {
+            if (recruit == null)
+            {
+                return CompatibilityResult.Incompatible("That Character cannot be recruited.");
+            }
+
+            if (this.ContainsMember(recruit))
+            {
+                return CompatibilityResult.Incompatible(recruit.DisplayName + " is already in the Party.");
+            }
+
+            if (this.partyMembers.Count >= MaxPartyMembers)
+            {
+                return CompatibilityResult.Incompatible("The Party is full.");
+            }
+
+            this.partyMembers.Add(recruit);
+            this.EnsureCharacter(recruit);
+            this.carriedHealth.Remove(recruit);
+            return CompatibilityResult.Compatible();
+        }
+
+        /// <summary>
+        /// Adds and equips the Character's starting Equipment and Ability Orbs.
+        /// </summary>
+        public void ApplyStartingKit(ICharacterTemplate partyMember)
+        {
+            if (partyMember == null)
+            {
+                throw new ArgumentNullException(nameof(partyMember));
+            }
+
+            this.EnsureCharacter(partyMember);
+            IItemTemplate[] equipment = partyMember.Equipment;
+            if (equipment != null)
+            {
+                for (int i = 0; i < equipment.Length; i++)
+                {
+                    this.AddAndEquip(partyMember, equipment[i]);
+                }
+            }
+
+            IItemTemplate[] abilityOrbs = partyMember.StartingAbilityOrbs;
+            if (abilityOrbs != null)
+            {
+                for (int i = 0; i < abilityOrbs.Length; i++)
+                {
+                    IItemTemplate abilityOrb = abilityOrbs[i];
+                    if (abilityOrb == null)
+                    {
+                        continue;
+                    }
+
+                    CompatibilityResult added = this.TryAddItem(abilityOrb);
+                    if (!added.IsCompatible)
+                    {
+                        throw new InvalidOperationException(added.Reason);
+                    }
+
+                    CompatibilityResult equipped = this.TryEquipAbilityOrb(partyMember, abilityOrb);
+                    if (!equipped.IsCompatible)
+                    {
+                        throw new InvalidOperationException(equipped.Reason);
+                    }
+                }
+            }
+        }
+
+        public void ApplyStartingSupport(ICharacterTemplate partyMember, IItemTemplate abilityOrb, IItemTemplate supportOrb)
+        {
+            if (supportOrb == null)
+            {
+                return;
+            }
+
+            CompatibilityResult added = this.TryAddItem(supportOrb);
+            if (!added.IsCompatible)
+            {
+                throw new InvalidOperationException(added.Reason);
+            }
+
+            CompatibilityResult linked = this.TryLinkSupport(partyMember, abilityOrb, supportOrb);
+            if (!linked.IsCompatible)
+            {
+                throw new InvalidOperationException(linked.Reason);
+            }
+        }
+
+        public void ApplyStartingPassive(ICharacterTemplate partyMember, IItemTemplate passiveOrb)
+        {
+            if (passiveOrb == null)
+            {
+                return;
+            }
+
+            CompatibilityResult added = this.TryAddItem(passiveOrb);
+            if (!added.IsCompatible)
+            {
+                throw new InvalidOperationException(added.Reason);
+            }
+
+            CompatibilityResult equipped = this.TryEquipPassiveOrb(partyMember, passiveOrb);
+            if (!equipped.IsCompatible)
+            {
+                throw new InvalidOperationException(equipped.Reason);
+            }
+        }
+
+        /// <summary>
+        /// Town restores every remaining Party member to full Health.
         /// </summary>
         public void RestoreFullHealth()
         {
@@ -1386,6 +1556,57 @@ namespace Tactics.Runtime.Domain.Party
             this.Inventory.Clear();
             this.actionBarItems.Clear();
             this.RebuildAvailablePools();
+        }
+
+        private bool ContainsMember(ICharacterTemplate candidate)
+        {
+            for (int i = 0; i < this.partyMembers.Count; i++)
+            {
+                if (TemplateIdentity<ICharacterTemplate>.Same(this.partyMembers[i], candidate))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void AddAndEquip(ICharacterTemplate partyMember, IItemTemplate item)
+        {
+            if (item == null)
+            {
+                return;
+            }
+
+            CompatibilityResult added = this.TryAddItem(item);
+            if (!added.IsCompatible)
+            {
+                throw new InvalidOperationException(added.Reason);
+            }
+
+            CompatibilityResult equipped = this.TryEquip(partyMember, item);
+            if (!equipped.IsCompatible)
+            {
+                throw new InvalidOperationException(equipped.Reason);
+            }
+        }
+
+        private void UnequipCharacter(ICharacterTemplate partyMember)
+        {
+            if (partyMember == null)
+            {
+                return;
+            }
+
+            if (this.characters.TryGetValue(partyMember, out CharacterLoadout character))
+            {
+                character.Equipment.Set(EquipmentSlot.Weapon, null);
+                character.Equipment.Set(EquipmentSlot.Armor, null);
+                character.Equipment.Set(EquipmentSlot.Accessory, null);
+                character.ClearPassiveOrbs();
+            }
+
+            this.orbs.ClearCharacter(partyMember);
         }
 
         private static IReadOnlyList<ICharacterTemplate> ResolveStartingPartyMembers(GameCatalog catalog)

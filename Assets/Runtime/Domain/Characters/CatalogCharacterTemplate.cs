@@ -30,6 +30,7 @@ namespace Tactics.Runtime.Domain.Characters
         public IConditionTemplate[] Conditions { get; }
         public IItemTemplate[] StartingAbilityOrbs { get; }
         public IAbilityLoadout[] Abilities { get; }
+        public string PortraitKey { get; }
 
         public CatalogCharacterTemplate(
             string id,
@@ -50,7 +51,8 @@ namespace Tactics.Runtime.Domain.Characters
             IItemTemplate[] equipment,
             IConditionTemplate[] conditions,
             IItemTemplate[] startingAbilityOrbs,
-            IAbilityLoadout[] abilities)
+            IAbilityLoadout[] abilities,
+            string portraitKey = null)
         {
             this.Id = id ?? string.Empty;
             this.DisplayName = displayName ?? string.Empty;
@@ -71,6 +73,7 @@ namespace Tactics.Runtime.Domain.Characters
             this.Conditions = TemplateLists.Copy(conditions);
             this.StartingAbilityOrbs = TemplateLists.Copy(startingAbilityOrbs);
             this.Abilities = TemplateLists.Copy(abilities);
+            this.PortraitKey = string.IsNullOrEmpty(portraitKey) ? this.Id : portraitKey;
         }
 
         public Character Create(CharacterSpawn spawn)

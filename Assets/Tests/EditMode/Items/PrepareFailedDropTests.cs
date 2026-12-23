@@ -5,6 +5,7 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
+using Tactics.Tests.EditMode.Party;
 using UnityEngine.UIElements;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
@@ -17,12 +18,14 @@ namespace Tactics.Tests.EditMode.Items
         {
             // Given
             PrepareDropFixture fixture = PrepareDropFixture.Create();
+            int stashBefore = fixture.Session.Town.Stash.Count(fixture.WarHammer);
+            Assert.Greater(stashBefore, 0);
 
             // When
             fixture.DropStashItemOntoArmorSlot();
 
             // Then
-            Assert.AreEqual(1, fixture.Session.Town.Stash.Count(fixture.WarHammer));
+            Assert.AreEqual(stashBefore, fixture.Session.Town.Stash.Count(fixture.WarHammer));
         }
 
         [Test]
@@ -61,6 +64,7 @@ namespace Tactics.Tests.EditMode.Items
             {
                 var catalog = new GameCatalog();
                 var session = new GameSession(catalog, new CombatRandom((minInclusive, maxExclusive) => minInclusive));
+                GameSessionPartyFixture.ClearLoadoutsToStash(session);
                 var view = new PartyLoadoutView(new VisualElement(), null, null, null);
                 view.Show(catalog, session.Party, session);
                 return new PrepareDropFixture(session, view, CatalogFind.Item(catalog, "war_hammer"));

@@ -1,4 +1,6 @@
 :root {
+    /* Unity 6.7 Advanced Text Generator can drop every glyph on a player launch. */
+    -unity-text-generator: standard;
     --panel: rgba(16, 13, 11, 0.9);
     --iron: #6A5A42;
     --iron-dim: #3E3428;
@@ -31,6 +33,7 @@
     flex-grow: 1;
     color: var(--text);
     font-size: var(--body);
+    -unity-text-generator: standard;
 }
 
 .top-row {
@@ -1602,6 +1605,7 @@
 
 .title-screen,
 .town-screen,
+.recruit-screen,
 .summary-screen,
 .outset-screen,
 .campsite-screen,
@@ -1617,12 +1621,50 @@
 
 .title-screen,
 .town-screen,
+.recruit-screen,
 .summary-screen,
 .outset-screen,
 .campsite-screen {
     align-items: center;
     justify-content: center;
     background-color: #0C0A08;
+}
+
+.recruit-list {
+    width: 520px;
+    margin-bottom: 12px;
+}
+
+.recruit-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.recruit-portrait {
+    width: 48px;
+    height: 48px;
+    margin-right: 8px;
+    background-color: #2A241C;
+}
+
+.recruit-copy {
+    flex-grow: 1;
+}
+
+.recruit-name {
+    color: #EDE0C4;
+    -unity-text-align: middle-left;
+}
+
+.recruit-meta {
+    color: #B7A888;
+    -unity-text-align: middle-left;
+}
+
+.recruit-add {
+    min-width: 96px;
 }
 
 .quest-progress {
@@ -1793,6 +1835,7 @@
 
 .title-screen.visible,
 .town-screen.visible,
+.recruit-screen.visible,
 .summary-screen.visible,
 .outset-screen.visible,
 .campsite-screen.visible,
