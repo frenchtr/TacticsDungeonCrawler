@@ -30,7 +30,7 @@ namespace Tactics.Tests.EditMode.Party
                 this.EmptyAbilityOrbTarget(alden, 3));
 
             // Then
-            CharacterOrbLoadout loadout = party.CharacterOrbs(alden);
+            CharacterLoadout loadout = party.CharacterOrbs(alden);
             Assert.IsNull(loadout.AbilityOrbAt(0));
             Assert.IsNull(loadout.AbilityOrbAt(1));
             Assert.IsNull(loadout.AbilityOrbAt(2));
@@ -57,7 +57,7 @@ namespace Tactics.Tests.EditMode.Party
             view.Refresh();
 
             // Then
-            CharacterOrbLoadout loadout = party.CharacterOrbs(alden);
+            CharacterLoadout loadout = party.CharacterOrbs(alden);
             Assert.AreEqual(fireball.Id, loadout.AbilityOrbAt(0).AbilityOrb.Id);
             Assert.IsNull(loadout.AbilityOrbAt(1));
             Assert.IsNull(loadout.AbilityOrbAt(2));

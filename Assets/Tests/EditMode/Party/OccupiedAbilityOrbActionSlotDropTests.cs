@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
@@ -36,7 +37,7 @@ namespace Tactics.Tests.EditMode.Party
                 this.OccupiedAbilityOrbTarget(alden, frostNova));
 
             // Then
-            CharacterOrbLoadout loadout = party.CharacterOrbs(alden);
+            CharacterLoadout loadout = party.CharacterOrbs(alden);
             Assert.AreEqual(frostNova.Id, loadout.AbilityOrbs[0].AbilityOrb.Id);
             Assert.AreEqual(fireball.Id, loadout.AbilityOrbs[1].AbilityOrb.Id);
             Assert.AreEqual(1, loadout.FindAbility(fireball).SupportOrbs.Count);
@@ -67,7 +68,7 @@ namespace Tactics.Tests.EditMode.Party
                 this.OccupiedAbilityOrbTarget(alden, frostNova));
 
             // Then
-            CharacterOrbLoadout loadout = party.CharacterOrbs(alden);
+            CharacterLoadout loadout = party.CharacterOrbs(alden);
             Assert.AreEqual(fireball.Id, loadout.AbilityOrbs[0].AbilityOrb.Id);
             Assert.AreEqual(healingLight.Id, loadout.AbilityOrbs[1].AbilityOrb.Id);
             Assert.IsTrue(this.PoolContains(party, frostNova));
@@ -97,7 +98,7 @@ namespace Tactics.Tests.EditMode.Party
             view.ApplyDrop(incoming, occupiedSlot);
 
             // Then
-            CharacterOrbLoadout loadout = party.CharacterOrbs(alden);
+            CharacterLoadout loadout = party.CharacterOrbs(alden);
             Assert.IsFalse(canDrop);
             Assert.AreEqual(fireball.Id, loadout.AbilityOrbs[0].AbilityOrb.Id);
             Assert.AreEqual(frostNova.Id, loadout.AbilityOrbs[1].AbilityOrb.Id);

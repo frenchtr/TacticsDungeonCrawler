@@ -5,7 +5,6 @@ using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Party;
-using Tactics.Runtime.Domain.Party.Loadouts;
 
 namespace Tactics.Runtime.Domain.Items
 {
@@ -143,7 +142,7 @@ namespace Tactics.Runtime.Domain.Items
                 return CompatibilityResult.Incompatible(supportItem.Name + " is not a support item.");
             }
 
-            int maxLinkedSupportOrbs = this.MaxLinkedSupportOrbs > 0 ? this.MaxLinkedSupportOrbs : AbilityOrbLoadout.MaxSupportItems;
+            int maxLinkedSupportOrbs = this.MaxLinkedSupportOrbs > 0 ? this.MaxLinkedSupportOrbs : PartyOrbLoadout.MaxSupportOrbsPerAbility;
             if (this.linkedSupports.Count >= maxLinkedSupportOrbs)
             {
                 return CompatibilityResult.Incompatible("This ability item has no empty Support Orb links.");

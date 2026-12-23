@@ -12,13 +12,19 @@ namespace Tactics.Runtime.Domain.Party.Orbs
         private readonly PositionalActionSlots<SupportOrbSlot> supportOrbSlots;
         private readonly List<IItemTemplate> occupiedSupportOrbs = new List<IItemTemplate>();
 
-        public IItemTemplate AbilityOrb { get; }
+        public Item AbilityItem { get; }
+        public IItemTemplate AbilityOrb => this.AbilityItem != null ? this.AbilityItem.Template : null;
         public IReadOnlyList<IItemTemplate> SupportOrbs => this.occupiedSupportOrbs;
         public int SupportOrbSlotCount => this.supportOrbSlots.SlotCount;
 
-        public EquippedAbilityOrb(IItemTemplate abilityOrb)
+        public EquippedAbilityOrb(Item abilityItem)
         {
-            this.AbilityOrb = abilityOrb ?? throw new ArgumentNullException(nameof(abilityOrb));
+            this.AbilityItem = abilityItem ?? throw new ArgumentNullException(nameof(abilityItem));
+            if (abilityItem.Template == null)
+            {
+                throw new ArgumentException("Ability Orb Item must have a template.", nameof(abilityItem));
+            }
+
             this.supportOrbSlots = new PositionalActionSlots<SupportOrbSlot>(PartyOrbLoadout.MaxSupportOrbsPerAbility);
         }
 
