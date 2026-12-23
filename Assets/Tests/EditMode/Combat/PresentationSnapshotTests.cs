@@ -32,6 +32,24 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
+        public void GivenCombatHudFacts_WhenEncounterSnapshotIsRead_ThenBannerAndFlashTextMatchSession()
+        {
+            // Given
+            var world = new CombatTestWorld("ridge_watch");
+            world.Session.SetBanner("Party Initiative Group");
+            world.Session.Flash("Wait for the Party Initiative Group");
+
+            // When
+            CombatEncounterSnapshot snapshot = world.Session.EncounterSnapshot();
+
+            // Then
+            Assert.AreEqual("Party Initiative Group", snapshot.Banner);
+            Assert.AreEqual("Wait for the Party Initiative Group", snapshot.FlashText);
+            Assert.AreEqual(world.Session.FlashUntil, snapshot.FlashUntil);
+            Assert.AreEqual(world.Session.Banner, snapshot.Banner);
+        }
+
+        [Test]
         public void GivenCatalogEncounters_WhenPickerIdsAreListed_ThenPlayableEncountersAreIncluded()
         {
             // Given
