@@ -302,7 +302,8 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             IItemTemplate occupant,
             IItemTemplate incoming,
             ICharacterTemplate sourcePartyMember,
-            bool incomingFromInventory)
+            bool incomingFromInventory,
+            bool incomingMustBeAvailable = true)
         {
             if (!this.IsAbilityOrb(incoming))
             {
@@ -327,7 +328,7 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 
             if (incomingFromInventory)
             {
-                if (!this.Contains(this.abilityOrbPool, incoming))
+                if (incomingMustBeAvailable && !this.Contains(this.abilityOrbPool, incoming))
                 {
                     return CompatibilityResult.Incompatible(incoming.Name + " is already equipped.");
                 }
@@ -546,7 +547,8 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             IItemTemplate incoming,
             ICharacterTemplate sourcePartyMember,
             IItemTemplate sourceAbilityOrb,
-            bool incomingFromInventory)
+            bool incomingFromInventory,
+            bool incomingMustBeAvailable = true)
         {
             if (!this.IsSupportOrb(incoming))
             {
@@ -577,7 +579,7 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 
             if (incomingFromInventory)
             {
-                if (!this.Contains(this.supportOrbPool, incoming))
+                if (incomingMustBeAvailable && !this.Contains(this.supportOrbPool, incoming))
                 {
                     return CompatibilityResult.Incompatible(incoming.Name + " is already linked.");
                 }

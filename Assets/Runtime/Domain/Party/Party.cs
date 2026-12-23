@@ -362,14 +362,16 @@ namespace Tactics.Runtime.Domain.Party
             IItemTemplate occupant,
             IItemTemplate incoming,
             ICharacterTemplate sourcePartyMember,
-            bool incomingFromInventory)
+            bool incomingFromInventory,
+            bool incomingMustBeAvailable = true)
         {
             return this.orbs.CanSwapOccupiedAbilityOrb(
                 destinationPartyMember,
                 occupant,
                 incoming,
                 sourcePartyMember,
-                incomingFromInventory);
+                incomingFromInventory,
+                incomingMustBeAvailable);
         }
 
         public CompatibilityResult TrySwapOccupiedAbilityOrb(
@@ -398,6 +400,11 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult PreviewLink(IItemTemplate abilityOrb, IItemTemplate supportOrb)
+        {
+            return this.orbs.PreviewLink(abilityOrb, supportOrb);
         }
 
         public CompatibilityResult TryLinkSupport(ICharacterTemplate partyMember, IItemTemplate abilityOrb, IItemTemplate supportOrb)
@@ -445,7 +452,8 @@ namespace Tactics.Runtime.Domain.Party
             IItemTemplate incoming,
             ICharacterTemplate sourcePartyMember,
             IItemTemplate sourceAbilityOrb,
-            bool incomingFromInventory)
+            bool incomingFromInventory,
+            bool incomingMustBeAvailable = true)
         {
             return this.orbs.CanSwapOccupiedSupportOrb(
                 destinationPartyMember,
@@ -454,7 +462,8 @@ namespace Tactics.Runtime.Domain.Party
                 incoming,
                 sourcePartyMember,
                 sourceAbilityOrb,
-                incomingFromInventory);
+                incomingFromInventory,
+                incomingMustBeAvailable);
         }
 
         public CompatibilityResult TrySwapOccupiedSupportOrb(
@@ -571,7 +580,8 @@ namespace Tactics.Runtime.Domain.Party
             IItemTemplate occupant,
             IItemTemplate incoming,
             ICharacterTemplate sourcePartyMember,
-            bool incomingFromInventory)
+            bool incomingFromInventory,
+            bool incomingMustBeAvailable = true)
         {
             if (incoming == null || incoming.Kind != ItemKind.PassiveOrb || !this.catalog.Contains(incoming))
             {
@@ -596,7 +606,7 @@ namespace Tactics.Runtime.Domain.Party
 
             if (incomingFromInventory)
             {
-                if (!this.Inventory.Contains(incoming))
+                if (incomingMustBeAvailable && !this.Inventory.Contains(incoming))
                 {
                     return CompatibilityResult.Incompatible(incoming.Name + " is not available in the Inventory.");
                 }
