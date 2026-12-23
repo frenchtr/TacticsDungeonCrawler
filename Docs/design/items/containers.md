@@ -38,7 +38,7 @@ If no empty or merge **Action Slot** exists, Default Action swaps with the first
 
 If the displaced **Item** cannot enter the **Inventory**, Default Action fails and nothing moves.
 
-Unequipped **Equipment** and **Orbs** equip or link to the selected **Character**. Equipped **Equipment** and **Orbs** unequip or unlink to the **Inventory**. A **Support Orb** with no selected **Ability Orb** links to the first compatible equipped **Ability Orb**.
+Unequipped **Equipment** and **Orbs** equip or link to the selected **Character**. Equipped **Equipment** and **Orbs** unequip or unlink to the **Inventory**. A **Support Orb** with no selected **Ability Orb** links to the first compatible equipped **Ability Orb**. See [Support Orbs](support-orbs.md).
 
 ## Stacks
 

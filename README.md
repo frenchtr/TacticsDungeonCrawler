@@ -66,11 +66,11 @@ unity test . --mode EditMode
 unity test . --mode PlayMode
 ```
 
-Write automated tests after a work item reaches the Test stage. Planned Given–When–Then cases belong on the work item during Plan.
+Write automated tests during Implement. Planned Given–When–Then cases belong on the work item during Plan.
 
 ## Continuous integration
 
-GitHub Actions runs the [CI workflow](https://github.com/frenchtr/TacticsDungeonCrawler/actions/workflows/ci.yml) on pull requests and on manual dispatch. The jobs are:
+GitHub Actions runs the [CI workflow](https://github.com/frenchtr/TacticsDungeonCrawler/actions/workflows/ci.yml) on pull requests that target `main`, and on manual dispatch. Pull requests that merge into an integration branch do not run CI. Merging that integration branch into `main` does. The jobs are:
 
 - Lint
 - Test - EditMode
@@ -90,5 +90,6 @@ Unity jobs need repository secrets for a Unity license. See the comments at the 
 | [Docs/rules/](Docs/rules/README.md) | Engineering, player experience, and developer experience rules |
 | [Docs/adr/](Docs/adr/README.md) | Architecture decision records |
 | [AGENTS.md](AGENTS.md) | Agent rules and pointers to issue tracking and domain docs |
+| [Docs/agents/software-factory.md](Docs/agents/software-factory.md) | Software factory workflow. The factory is on. |
 
 Issues live in Jira project `TAC` on [frenchtr.atlassian.net](https://frenchtr.atlassian.net/jira/software/projects/TAC/boards/73).
