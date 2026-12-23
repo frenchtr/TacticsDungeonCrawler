@@ -19,6 +19,11 @@
 # Main only accepts squash merges from pull requests that already passed these
 # jobs, so this workflow does not run again on push to main.
 #
+# This workflow starts only for pull requests that target main, and on manual
+# dispatch. Merging into an integration branch does not run CI. Merging that
+# integration branch into main does. The edited type is included so retargeting
+# a pull request onto main starts CI; main requires these checks before merge.
+#
 # Pull requests that only change documentation or .github/workflows skip lint,
 # tests, and the player build. Documentation is Docs/, README.md, GLOSSARY.md,
 # AGENTS.md, and .cursor/rules/. The workflow still starts so the required
@@ -32,6 +37,13 @@ name: CI
 
 on:
   pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
   workflow_dispatch:
 
 concurrency:

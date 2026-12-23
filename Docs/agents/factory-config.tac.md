@@ -10,7 +10,7 @@ These are the Tactics Dungeon Crawler values for the workflow in [`software-fact
 | Issue key prefix | `TAC-<number>` |
 | GitHub repo | `frenchtr/TacticsDungeonCrawler` |
 | Default branch | `main` |
-| Integration branch | Named by the Plan when related tickets must be tested together. No permanent `integration` branch exists today. |
+| Integration branch | Named by the Plan when related tickets must be tested together. No permanent `integration` branch exists today. Pull requests into an integration branch do not run CI. Merging that branch into `main` does. |
 | Status: Backlog | `Backlog` |
 | Status: To Do | `To Do` |
 | Status: Plan | `Plan` |

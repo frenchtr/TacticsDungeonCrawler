@@ -69,13 +69,13 @@ The `pr` skill opens the PR to `main`, or to the integration branch named in the
 
 ### Review
 
-Before the ticket enters Review, the agent runs `code-review`, repairs findings on the core branch, and waits for green CI. Red CI is work to repair, not an automatic Flag. Flag only if the failure is blocked on a human or on something outside the ticket.
+Before the ticket enters Review, the agent runs `code-review`, repairs findings on the core branch, and waits for green CI when the pull request targets `main`. Pull requests into an integration branch do not run CI. Red CI is work to repair, not an automatic Flag. Flag only if the failure is blocked on a human or on something outside the ticket.
 
 Then the agent moves the ticket to Review and notifies Travis with the PR and branch name.
 
 Human playtest happens outside this workflow. Human merge is approval.
 
-If a Review PR conflicts with `main` or with another open factory PR, the agent comments the conflict, notifies Travis, and waits for a manual prompt. Conflict resolution is not invented by the agent. The prompt may be a Jira comment or a Cloud Agent follow-up. The Jira comment is the durable record. After the prompt, the same agent applies the resolution on the same core branch, pushes, waits for green CI, and leaves the ticket in Review.
+If a Review PR conflicts with `main` or with another open factory PR, the agent comments the conflict, notifies Travis, and waits for a manual prompt. Conflict resolution is not invented by the agent. The prompt may be a Jira comment or a Cloud Agent follow-up. The Jira comment is the durable record. After the prompt, the same agent applies the resolution on the same core branch, pushes, waits for green CI when the pull request targets `main`, and leaves the ticket in Review.
 
 If ticket A merges and ticket B then conflicts, B uses the same wait-for-prompt path.
 
@@ -126,7 +126,7 @@ When Review work is rejected, Travis moves the ticket to the column that should 
 
 The agent does not guess the return column. A handoff comment records the feedback.
 
-If the ticket stays in Review, the same ticket agent applies the requested PR fixes on the same core branch, waits for green CI, and notifies again.
+If the ticket stays in Review, the same ticket agent applies the requested PR fixes on the same core branch, waits for green CI when the pull request targets `main`, and notifies again.
 
 Notify with a Jira comment and the Cloud Agent URL. Discord, once it exists, copies the same events. Discord does not replace the Jira comment.
 
