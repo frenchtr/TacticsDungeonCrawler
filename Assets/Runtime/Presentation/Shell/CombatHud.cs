@@ -1150,6 +1150,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetPrepareChromeVisible();
             if (openParty)
             {
+                this.partyBuildView?.SetCombatEncounterActive(false);
                 this.partyBuildView?.Show(catalog, loadout, game);
             }
             else
@@ -1189,6 +1190,8 @@ namespace Tactics.Runtime.Presentation.Shell
 
         public bool IsPartyOpen => this.wantsParty;
 
+        private bool IsCombatEncounterActive => this.session != null && this.session.isReady;
+
         public void TogglePartyBuild()
         {
             if (this.wantsParty)
@@ -1217,6 +1220,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetPrepareChromeVisible();
             }
 
+            this.partyBuildView?.SetCombatEncounterActive(this.IsCombatEncounterActive);
             this.partyBuildView?.Show(catalog, loadout, this.wantsPrepare || this.wantsOutfit ? this.partyGame : null);
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();

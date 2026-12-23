@@ -45,6 +45,8 @@ namespace Tactics.Runtime.Application.Session
 
         public bool IsAwaitingOutfit => this.Adventure != null && this.Adventure.IsAwaitingOutfit;
 
+        public bool IsCombatEncounterInProgress => this.Adventure != null && this.Adventure.CurrentCombat != null;
+
         public int OutfitHealth(ICharacterTemplate partyMember)
         {
             return this.Adventure.OutfitHealth(partyMember);
