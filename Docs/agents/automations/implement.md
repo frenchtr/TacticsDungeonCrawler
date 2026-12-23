@@ -11,5 +11,5 @@ If the work is large or parallelizable, temporary branches are allowed. Merge th
 
 If the Plan names an integration branch that does not exist, create it from main.
 
-When implementation is done, hand off to the parent agent for code-review, PR creation, and CI. Do not move the ticket to Review yourself.
+When implementation is done, hand off to the parent agent for code-review, PR creation, and CI when the pull request targets main. Do not move the ticket to Review yourself.
 ```

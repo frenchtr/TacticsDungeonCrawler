@@ -70,7 +70,7 @@ Write automated tests during Implement. Planned Given–When–Then cases belong
 
 ## Continuous integration
 
-GitHub Actions runs the [CI workflow](https://github.com/frenchtr/TacticsDungeonCrawler/actions/workflows/ci.yml) on pull requests and on manual dispatch. The jobs are:
+GitHub Actions runs the [CI workflow](https://github.com/frenchtr/TacticsDungeonCrawler/actions/workflows/ci.yml) on pull requests that target `main`, and on manual dispatch. Pull requests that merge into an integration branch do not run CI. Merging that integration branch into `main` does. The jobs are:
 
 - Lint
 - Test - EditMode
