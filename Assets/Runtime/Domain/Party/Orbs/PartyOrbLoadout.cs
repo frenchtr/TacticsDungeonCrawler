@@ -215,7 +215,7 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 return;
             }
 
-            this.EnsureCharacter(partyMember).AbilityOrbs.Clear();
+            this.EnsureCharacter(partyMember).ClearAbilityOrbs();
             this.grants[partyMember].Clear();
         }
 

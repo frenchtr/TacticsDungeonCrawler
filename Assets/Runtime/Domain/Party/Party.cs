@@ -1494,7 +1494,7 @@ namespace Tactics.Runtime.Domain.Party
                 character.Equipment.Set(EquipmentSlot.Weapon, null);
                 character.Equipment.Set(EquipmentSlot.Armor, null);
                 character.Equipment.Set(EquipmentSlot.Accessory, null);
-                character.PassiveOrbs.Clear();
+                character.ClearPassiveOrbs();
             }
 
             if (this.passiveItems.TryGetValue(partyMember, out PassiveItemLoadout passiveLoadout))
