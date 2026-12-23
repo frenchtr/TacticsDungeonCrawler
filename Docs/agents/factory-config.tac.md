@@ -4,6 +4,7 @@ These are the Tactics Dungeon Crawler values for the workflow in [`software-fact
 
 | Field | Value |
 | --- | --- |
+| Factory | `on` |
 | Jira site | `https://frenchtr.atlassian.net` |
 | Jira project key | `TAC` |
 | Jira board | [TAC board 73](https://frenchtr.atlassian.net/jira/software/projects/TAC/boards/73) |
@@ -22,26 +23,31 @@ These are the Tactics Dungeon Crawler values for the workflow in [`software-fact
 | Poll interval | 15 minutes |
 | Notify path | Jira comment plus Cloud Agent URL |
 
-## Current TAC board, before cutover
+The factory is on. Travis turned it on. This file is the durable start record. Do not wait for Travis to repeat that command in the current session. Agents must not turn the factory off.
 
-As of this writing, TAC still has these statuses:
+## Current TAC board
 
+TAC has these statuses:
+
+- `Backlog`
 - `To Do`
-- `In Progress`
 - `Plan`
-- `Test`
+- `Implement`
 - `Review`
 - `Done`
+- `In Progress`
 
-The factory workflow needs `Backlog` and `Implement`, and it needs `In Progress` and `Test` removed. See [`factory-setup.md`](factory-setup.md).
+`Test` is gone. `In Progress` remains as a leftover global status. The factory does not use it. See [`factory-setup.md`](factory-setup.md).
 
 ## Useful JQL
 
 Pull candidates:
 
 ```text
-project = TAC AND status = "To Do" AND issuetype in (Story, Bug, Task) AND Flagged != Impediment ORDER BY Rank ASC
+project = TAC AND status = "To Do" AND issuetype in (Story, Bug, Task) AND (Flagged is EMPTY OR Flagged != Impediment) ORDER BY Rank ASC
 ```
+
+`Flagged != Impediment` alone matches no unflagged TAC issues, because Jira treats an empty Flagged field as neither equal nor unequal to `Impediment`.
 
 A ticket is unblocked when every `is blocked by` issue is Done.
 

@@ -6,6 +6,7 @@ Each Unity game repo keeps a small factory config. The workflow in [`software-fa
 
 | Field | Meaning |
 | --- | --- |
+| Factory | `on` or `off`. This is the durable start record for that repo |
 | Jira site | Atlassian site URL |
 | Jira project key | Project the factory reads and writes |
 | Jira board | Board URL or id |
@@ -32,7 +33,7 @@ Each Unity game repo keeps a small factory config. The workflow in [`software-fa
 4. Vendor the same skills into `.agents/skills/`.
 5. Align the Jira workflow to Backlog, To Do, Plan, Implement, Review, Done.
 6. Create the Jira webhook automation and the Cursor Automations from [`automations/`](automations/).
-7. Leave the factory off until the owner says to turn it on.
+7. Leave a new repo's factory off until the owner says to turn it on. Record `on` or `off` in that repo's config so later agents do not wait for a fresh verbal confirmation.
 
 Current target projects:
 
