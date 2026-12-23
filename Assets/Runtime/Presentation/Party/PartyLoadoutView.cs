@@ -431,7 +431,12 @@ namespace Tactics.Runtime.Presentation.Party
 
                 if (target.Kind == "passive")
                 {
-                    return target.IsEmpty || !payload.FromPool;
+                    if (target.IsEmpty)
+                    {
+                        return true;
+                    }
+
+                    return this.CanSwapOntoOccupiedPassiveSlot(payload, target);
                 }
 
                 return target.Kind == "party";
@@ -464,7 +469,17 @@ namespace Tactics.Runtime.Presentation.Party
                     return !payload.FromPool;
                 }
 
-                return target.Kind == "support-orb" && target.AbilityOrb != null;
+                if (target.Kind != "support-orb" || target.AbilityOrb == null)
+                {
+                    return false;
+                }
+
+                if (target.IsEmpty)
+                {
+                    return true;
+                }
+
+                return this.CanSwapOntoOccupiedSupportSlot(payload, target);
             }
 
             return false;
@@ -543,6 +558,12 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (payload.Kind == HudIconKind.Passive)
             {
+                if (target.Kind == "passive" && !target.IsEmpty)
+                {
+                    this.ApplyOccupiedPassiveDrop(payload, target);
+                    return;
+                }
+
                 if (!payload.FromPool
                     && target.Kind == "passive"
                     && target.IsEmpty
@@ -616,6 +637,12 @@ namespace Tactics.Runtime.Presentation.Party
                 this.SetFeedback(equippedAbility);
                 this.selectedAbilityOrb = payload.Item;
                 this.Refresh();
+                return;
+            }
+
+            if (target.Kind == "support-orb" && !target.IsEmpty)
+            {
+                this.ApplyOccupiedSupportDrop(payload, target);
                 return;
             }
 
@@ -704,6 +731,107 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             this.Refresh();
+        }
+
+        private bool CanSwapOntoOccupiedPassiveSlot(HudIconPayload payload, HudDropTarget target)
+        {
+            IItemTemplate occupant = this.PassiveOrbOccupant(target);
+            if (payload == null || payload.Item == null || occupant == null)
+            {
+                return false;
+            }
+
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+            ICharacterTemplate sourcePartyMember = payload.FromPool ? null : (payload.PartyMember ?? this.partyMember);
+            return this.loadout.CanSwapOccupiedPassiveOrb(
+                destinationPartyMember,
+                occupant,
+                payload.Item,
+                sourcePartyMember,
+                payload.FromPool).IsCompatible;
+        }
+
+        private void ApplyOccupiedPassiveDrop(HudIconPayload payload, HudDropTarget target)
+        {
+            IItemTemplate occupant = this.PassiveOrbOccupant(target);
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+            ICharacterTemplate sourcePartyMember = payload.FromPool ? null : (payload.PartyMember ?? this.partyMember);
+            CompatibilityResult swapped = this.loadout.TrySwapOccupiedPassiveOrb(
+                destinationPartyMember,
+                occupant,
+                payload.Item,
+                sourcePartyMember,
+                payload.FromPool);
+            this.SetFeedback(swapped);
+            this.Refresh();
+        }
+
+        private bool CanSwapOntoOccupiedSupportSlot(HudIconPayload payload, HudDropTarget target)
+        {
+            IItemTemplate occupant = this.SupportOrbOccupant(target);
+            if (payload == null || payload.Item == null || occupant == null || target.AbilityOrb == null)
+            {
+                return false;
+            }
+
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+            ICharacterTemplate sourcePartyMember = payload.FromPool ? null : (payload.PartyMember ?? this.partyMember);
+            IItemTemplate sourceAbilityOrb = payload.FromPool ? null : payload.SourceItem;
+            return this.loadout.CanSwapOccupiedSupportOrb(
+                destinationPartyMember,
+                target.AbilityOrb,
+                occupant,
+                payload.Item,
+                sourcePartyMember,
+                sourceAbilityOrb,
+                payload.FromPool).IsCompatible;
+        }
+
+        private void ApplyOccupiedSupportDrop(HudIconPayload payload, HudDropTarget target)
+        {
+            IItemTemplate occupant = this.SupportOrbOccupant(target);
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+            ICharacterTemplate sourcePartyMember = payload.FromPool ? null : (payload.PartyMember ?? this.partyMember);
+            IItemTemplate sourceAbilityOrb = payload.FromPool ? null : payload.SourceItem;
+            CompatibilityResult swapped = this.loadout.TrySwapOccupiedSupportOrb(
+                destinationPartyMember,
+                target.AbilityOrb,
+                occupant,
+                payload.Item,
+                sourcePartyMember,
+                sourceAbilityOrb,
+                payload.FromPool);
+            this.SetFeedback(swapped);
+            if (swapped.IsCompatible)
+            {
+                this.selectedAbilityOrb = target.AbilityOrb;
+            }
+
+            this.Refresh();
+        }
+
+        private IItemTemplate PassiveOrbOccupant(HudDropTarget target)
+        {
+            if (target == null || target.SlotIndex < 0)
+            {
+                return null;
+            }
+
+            ICharacterTemplate partyMember = target.PartyMember ?? this.partyMember;
+            Item occupant = this.loadout.EnsureCharacter(partyMember).PassiveOrbAt(target.SlotIndex);
+            return occupant != null ? occupant.Template : null;
+        }
+
+        private IItemTemplate SupportOrbOccupant(HudDropTarget target)
+        {
+            if (target == null || target.AbilityOrb == null || target.SlotIndex < 0)
+            {
+                return null;
+            }
+
+            ICharacterTemplate partyMember = target.PartyMember ?? this.partyMember;
+            EquippedAbilityOrb equipped = this.loadout.CharacterOrbs(partyMember).FindAbility(target.AbilityOrb);
+            return equipped != null ? equipped.SupportOrbAt(target.SlotIndex) : null;
         }
 
         private CompatibilityResult LinkSupportToSelection(IItemTemplate supportOrb)

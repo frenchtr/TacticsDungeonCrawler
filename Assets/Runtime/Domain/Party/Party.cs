@@ -427,6 +427,57 @@ namespace Tactics.Runtime.Domain.Party
             return this.orbs.TryMoveSupportOrbToActionSlot(partyMember, abilityOrb, supportOrb, slotIndex);
         }
 
+        public CompatibilityResult CanSwapOccupiedSupportOrb(
+            ICharacterTemplate destinationPartyMember,
+            IItemTemplate destinationAbilityOrb,
+            IItemTemplate occupant,
+            IItemTemplate incoming,
+            ICharacterTemplate sourcePartyMember,
+            IItemTemplate sourceAbilityOrb,
+            bool incomingFromInventory)
+        {
+            return this.orbs.CanSwapOccupiedSupportOrb(
+                destinationPartyMember,
+                destinationAbilityOrb,
+                occupant,
+                incoming,
+                sourcePartyMember,
+                sourceAbilityOrb,
+                incomingFromInventory);
+        }
+
+        public CompatibilityResult TrySwapOccupiedSupportOrb(
+            ICharacterTemplate destinationPartyMember,
+            IItemTemplate destinationAbilityOrb,
+            IItemTemplate occupant,
+            IItemTemplate incoming,
+            ICharacterTemplate sourcePartyMember,
+            IItemTemplate sourceAbilityOrb,
+            bool incomingFromInventory)
+        {
+            CompatibilityResult swapped = this.orbs.TrySwapOccupiedSupportOrb(
+                destinationPartyMember,
+                destinationAbilityOrb,
+                occupant,
+                incoming,
+                sourcePartyMember,
+                sourceAbilityOrb,
+                incomingFromInventory);
+            if (!swapped.IsCompatible)
+            {
+                return swapped;
+            }
+
+            if (incomingFromInventory)
+            {
+                this.Inventory.Remove(incoming);
+                this.Inventory.Add(occupant);
+                this.RebuildAvailablePools();
+            }
+
+            return CompatibilityResult.Compatible();
+        }
+
         public CompatibilityResult TryUnlinkSupport(ICharacterTemplate partyMember, IItemTemplate abilityOrb, IItemTemplate supportOrb)
         {
             CompatibilityResult unlinked = this.orbs.TryUnlinkSupport(partyMember, abilityOrb, supportOrb);
@@ -501,6 +552,134 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             character.TryMovePassiveOrb(fromSlotIndex, slotIndex);
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult CanSwapOccupiedPassiveOrb(
+            ICharacterTemplate destinationPartyMember,
+            IItemTemplate occupant,
+            IItemTemplate incoming,
+            ICharacterTemplate sourcePartyMember,
+            bool incomingFromInventory)
+        {
+            if (incoming == null || incoming.Kind != ItemKind.PassiveOrb || !this.catalog.Contains(incoming))
+            {
+                return CompatibilityResult.Incompatible("Unknown Passive Orb.");
+            }
+
+            if (occupant == null || occupant.Kind != ItemKind.PassiveOrb)
+            {
+                return CompatibilityResult.Incompatible("That Passive Orb Action Slot is empty.");
+            }
+
+            if (TemplateIdentity<IItemTemplate>.Same(incoming, occupant))
+            {
+                return CompatibilityResult.Incompatible("That Passive Orb is already in this Action Slot.");
+            }
+
+            CharacterLoadout destination = this.EnsureCharacter(destinationPartyMember);
+            if (destination.SlotIndexOfPassiveOrb(occupant) < 0)
+            {
+                return CompatibilityResult.Incompatible("That Passive Orb is not equipped on this Character.");
+            }
+
+            if (incomingFromInventory)
+            {
+                if (!this.Inventory.Contains(incoming))
+                {
+                    return CompatibilityResult.Incompatible(incoming.Name + " is not available in the Inventory.");
+                }
+
+                if (destination.SlotIndexOfPassiveOrb(incoming) >= 0)
+                {
+                    return CompatibilityResult.Incompatible(incoming.Name + " is already equipped.");
+                }
+
+                return CompatibilityResult.Compatible();
+            }
+
+            if (sourcePartyMember == null)
+            {
+                return CompatibilityResult.Incompatible("That Passive Orb has no source Action Slot.");
+            }
+
+            if (!TemplateIdentity<ICharacterTemplate>.Same(destinationPartyMember, sourcePartyMember))
+            {
+                return CompatibilityResult.Incompatible("Passive Orbs can swap Action Slots on the same Character.");
+            }
+
+            CharacterLoadout source = this.EnsureCharacter(sourcePartyMember);
+            if (source.SlotIndexOfPassiveOrb(incoming) < 0)
+            {
+                return CompatibilityResult.Incompatible("That Passive Orb is not equipped on this Character.");
+            }
+
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TrySwapOccupiedPassiveOrb(
+            ICharacterTemplate destinationPartyMember,
+            IItemTemplate occupant,
+            IItemTemplate incoming,
+            ICharacterTemplate sourcePartyMember,
+            bool incomingFromInventory)
+        {
+            CompatibilityResult canSwap = this.CanSwapOccupiedPassiveOrb(
+                destinationPartyMember,
+                occupant,
+                incoming,
+                sourcePartyMember,
+                incomingFromInventory);
+            if (!canSwap.IsCompatible)
+            {
+                return canSwap;
+            }
+
+            if (incomingFromInventory)
+            {
+                return this.SwapInventoryPassiveOrbIntoOccupiedSlot(destinationPartyMember, occupant, incoming);
+            }
+
+            CharacterLoadout character = this.EnsureCharacter(destinationPartyMember);
+            int firstIndex = character.SlotIndexOfPassiveOrb(occupant);
+            int secondIndex = character.SlotIndexOfPassiveOrb(incoming);
+            CompatibilityResult swapped = this.passiveItems[destinationPartyMember].TrySwap(occupant, incoming);
+            if (!swapped.IsCompatible)
+            {
+                return swapped;
+            }
+
+            character.TrySwapPassiveOrbs(firstIndex, secondIndex);
+            return CompatibilityResult.Compatible();
+        }
+
+        private CompatibilityResult SwapInventoryPassiveOrbIntoOccupiedSlot(
+            ICharacterTemplate partyMember,
+            IItemTemplate occupant,
+            IItemTemplate incoming)
+        {
+            CharacterLoadout character = this.EnsureCharacter(partyMember);
+            int occupantIndex = character.SlotIndexOfPassiveOrb(occupant);
+            if (occupantIndex < 0)
+            {
+                return CompatibilityResult.Incompatible("That Passive Orb is not equipped on this Character.");
+            }
+
+            Item incomingItem = incoming.Create();
+            CompatibilityResult replaced = this.passiveItems[partyMember].TryReplace(occupant, incomingItem, out _);
+            if (!replaced.IsCompatible)
+            {
+                return replaced;
+            }
+
+            if (!character.TryReplacePassiveOrb(occupantIndex, incomingItem))
+            {
+                return CompatibilityResult.Incompatible("That Passive Orb Action Slot is occupied.");
+            }
+
+            this.Inventory.Remove(incoming);
+            this.Inventory.Add(occupant);
+            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 

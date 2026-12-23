@@ -91,6 +91,30 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
             return true;
         }
 
+        public bool TrySwapPassiveOrbs(int firstSlotIndex, int secondSlotIndex)
+        {
+            if (!this.passiveOrbSlots.TrySwap(firstSlotIndex, secondSlotIndex))
+            {
+                return false;
+            }
+
+            this.RebuildOccupiedPassiveOrbs();
+            return true;
+        }
+
+        public bool TryReplacePassiveOrb(int slotIndex, Item passiveOrb)
+        {
+            if (passiveOrb == null || !this.passiveOrbSlots.IsValidSlot(slotIndex) || this.passiveOrbSlots[slotIndex] == null)
+            {
+                return false;
+            }
+
+            this.passiveOrbSlots.Clear(slotIndex);
+            bool placed = this.passiveOrbSlots.TryPlace(slotIndex, passiveOrb);
+            this.RebuildOccupiedPassiveOrbs();
+            return placed;
+        }
+
         private void RebuildOccupiedPassiveOrbs()
         {
             this.occupiedPassiveOrbs.Clear();
