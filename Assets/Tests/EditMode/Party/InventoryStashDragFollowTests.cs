@@ -49,6 +49,32 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
+        public void GivenInventoryItemDraggedOntoAnEmptyActionSlot_WhenDropped_ThenTheItemMovesToThatActionSlot()
+        {
+            // Given
+            DragFollowFixture fixture = DragFollowFixture.Create();
+            HudIconPayload payload = fixture.FirstInventoryPayload();
+            int destinationSlot = fixture.FirstEmptyInventorySlot();
+            VisualElement destinationTile = fixture.InventoryTileAt(destinationSlot);
+            HudDropTarget destination = destinationTile.userData as HudDropTarget;
+            fixture.PickUp(payload, fixture.TileCenter(fixture.FirstOccupiedInventoryTile()));
+
+            // When
+            if (destinationTile.worldBound.width > 1f && destinationTile.worldBound.height > 1f)
+            {
+                fixture.DropAt(fixture.TileCenter(destinationTile));
+            }
+            else
+            {
+                fixture.View.ApplyDrop(payload, destination);
+            }
+
+            // Then
+            Assert.IsNull(fixture.Session.Party.Inventory.ItemAt(0));
+            Assert.AreEqual(payload.Item.Id, fixture.Session.Party.Inventory.TemplateAt(destinationSlot).Id);
+        }
+
+        [Test]
         public void GivenAVisibleItemTooltip_WhenThePointerIsPressed_ThenTheTooltipHides()
         {
             // Given
@@ -131,23 +157,49 @@ namespace Tactics.Tests.EditMode.Party
 
             public VisualElement FirstOccupiedInventoryTile()
             {
+                return this.InventoryTileAt(0);
+            }
+
+            public VisualElement InventoryTileAt(int slotIndex)
+            {
                 ScrollView inventory = this.Root.Q<ScrollView>("build-inventory");
                 VisualElement grid = inventory != null ? inventory.Q(className: "build-inventory-grid") : null;
-                if (grid == null)
+                if (grid == null || slotIndex < 0 || slotIndex >= grid.childCount)
                 {
                     return null;
                 }
 
+                return grid[slotIndex];
+            }
+
+            public int FirstEmptyInventorySlot()
+            {
+                ScrollView inventory = this.Root.Q<ScrollView>("build-inventory");
+                VisualElement grid = inventory != null ? inventory.Q(className: "build-inventory-grid") : null;
+                Assert.IsNotNull(grid);
                 for (int i = 0; i < grid.childCount; i++)
                 {
                     HudDropTarget target = grid[i].userData as HudDropTarget;
-                    if (target != null && !target.IsEmpty)
+                    if (target != null && target.IsEmpty)
                     {
-                        return grid[i];
+                        return i;
                     }
                 }
 
-                return null;
+                Assert.Fail("No empty Inventory Action Slot was available.");
+                return -1;
+            }
+
+            public Vector2 TileCenter(VisualElement tile)
+            {
+                Assert.IsNotNull(tile);
+                Rect bound = tile.worldBound;
+                return new Vector2(bound.xMin + (bound.width * 0.5f), bound.yMin + (bound.height * 0.5f));
+            }
+
+            public void DropAt(Vector2 panelPosition)
+            {
+                this.InvokeHost("OnDragEnded", this.Host.ActiveDrag, panelPosition);
             }
 
             public HudIconPayload FirstInventoryPayload()
