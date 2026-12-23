@@ -19,6 +19,8 @@ Search matches the hovered **Item**'s displayed properties:
 - Description
 - Stat names the tooltip shows, such as Speed or Damage
 - Granted **Ability** name and description
+- Current **Ability** **Tags** the tooltip shows
+- **Support Orb** **Requires** and forbidden **Tags** the tooltip shows
 - **Passive Orb** trigger and effect names
 - Other stat names the tooltip shows, such as Range, AoE, or Cooldown
 

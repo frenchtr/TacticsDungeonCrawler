@@ -10,7 +10,7 @@ The four **Presets** keep distinct roles and should cover a balanced **Party**. 
 
 The **Party** is four rebuilt **Characters**, one from each **Preset**. The current named **Characters** and kits are placeholder and go away.
 
-Exact **Attributes**, **Abilities**, **Orbs**, and **Equipment** are authored with the fresh content. See [Items](../items/README.md).
+Exact **Attributes**, **Abilities**, **Orbs**, and **Equipment** are authored with the fresh content. See [Items](../items/README.md) and [Orbs](../items/orbs.md).
 
 The same four **Characters** go on every **Adventure** for now. There is no **Party** swap at a **Campsite**.
 

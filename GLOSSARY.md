@@ -103,7 +103,7 @@ The activity of fighting.
 _Avoid_: Battle, fight
 
 **Ability**:
-A named **Combat** action a **Character** can take, such as Attack, Defend, Hide, or Fireball. A **Character** can have an **Ability** without an **Ability Orb**. Moving on its own is not an **Ability**, but an **Ability** such as Blink, Charge, or Shadowstep can include movement.
+A named **Combat** action a **Character** can take, such as Attack, Defend, Hide, or Fireball. A **Character** can have an **Ability** without an **Ability Orb**; an **Ability** has **Tags** that name its current capabilities, and moving on its own is not an **Ability**, though Blink, Charge, or Shadowstep can include movement.
 _Avoid_: Spell, Skill, power
 
 **Ability Library**:
@@ -147,8 +147,12 @@ The current state affecting a **Character**, such as Vitality, Guard, Stun, Hide
 _Avoid_: Status, buff, debuff, boon, bane, aura
 
 **Requires**:
-A rule that an **Ability** must satisfy before a **Support Orb** can modify it.
+A **Tag** rule that an **Ability** must satisfy before a **Support Orb** can modify it. **Requires** reads the composed **Ability**, including **Tags** changed by already linked **Support Orbs**.
 _Avoid_: Condition, prerequisite
+
+**Tag**:
+A named capability on the current **Ability**, such as Projectile or Area. **Requires** reads **Tags**. A **Support Orb** may add or remove **Tags**.
+_Avoid_: Skill, keyword, flag
 
 **Grid**:
 The play space **Characters** move on, in and out of **Combat**, made of **Cells**.
