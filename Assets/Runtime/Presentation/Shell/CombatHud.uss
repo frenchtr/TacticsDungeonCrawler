@@ -1,4 +1,6 @@
 :root {
+    /* Unity 6.7 Advanced Text Generator can drop every glyph on a player launch. */
+    -unity-text-generator: standard;
     --panel: rgba(16, 13, 11, 0.9);
     --iron: #6A5A42;
     --iron-dim: #3E3428;
@@ -31,6 +33,7 @@
     flex-grow: 1;
     color: var(--text);
     font-size: var(--body);
+    -unity-text-generator: standard;
 }
 
 .top-row {
