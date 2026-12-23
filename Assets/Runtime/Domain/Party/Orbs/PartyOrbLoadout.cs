@@ -205,16 +205,17 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 return CompatibilityResult.Incompatible("That Ability Orb is not equipped on this Character.");
             }
 
-            CompatibilityResult incomingFitsDestination = this.CanOccupyAbilityOrbActionSlot(
-                destinationPartyMember,
-                incoming,
-                occupant);
-            if (!incomingFitsDestination.IsCompatible)
+            if (incoming.GrantedAbility == null)
             {
-                return incomingFitsDestination;
+                return CompatibilityResult.Incompatible(incoming.Name + " has no granted ability.");
             }
 
-            return this.CanOccupyAbilityOrbActionSlot(sourcePartyMember, occupant, incoming);
+            if (occupant.GrantedAbility == null)
+            {
+                return CompatibilityResult.Incompatible(occupant.Name + " has no granted ability.");
+            }
+
+            return CompatibilityResult.Compatible();
         }
 
         public CompatibilityResult TrySwapOccupiedAbilityOrb(
@@ -400,8 +401,7 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 
         private CompatibilityResult CanOccupyAbilityOrbActionSlot(
             ICharacterTemplate partyMember,
-            IItemTemplate abilityOrb,
-            IItemTemplate leavingAbilityOrb = null)
+            IItemTemplate abilityOrb)
         {
             if (!this.IsAbilityOrb(abilityOrb))
             {
@@ -414,10 +414,7 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             }
 
             CharacterOrbLoadout character = this.EnsureCharacter(partyMember);
-            EquippedAbilityOrb alreadyEquipped = character.FindAbility(abilityOrb);
-            if (alreadyEquipped != null
-                && (leavingAbilityOrb == null
-                    || !TemplateIdentity<IItemTemplate>.Same(alreadyEquipped.AbilityOrb, leavingAbilityOrb)))
+            if (character.FindAbility(abilityOrb) != null)
             {
                 return CompatibilityResult.Incompatible(abilityOrb.Name + " is already equipped.");
             }
