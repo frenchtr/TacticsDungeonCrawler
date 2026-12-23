@@ -158,7 +158,7 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="party-build-column party-build-side">
-                        <ui:Label class="orb-section-title" text="Abilities" picking-mode="Ignore" />
+                        <ui:Label class="orb-section-title" text="Ability Library" picking-mode="Ignore" />
                         <ui:VisualElement name="build-ability-slots" class="build-ability-slots" />
                         <ui:VisualElement name="build-stash-column" class="party-build-stash">
                             <ui:Label class="orb-section-title" text="Stash" picking-mode="Ignore" />

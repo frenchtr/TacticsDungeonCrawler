@@ -2302,6 +2302,15 @@
     background-color: #161310;
 }
 
+.icon-slot.locked,
+.party-build-inventory-column.locked,
+.party-build-stash.locked,
+.build-inventory-scroll.locked,
+.build-stash-scroll.locked,
+.build-ability-slots.locked {
+    opacity: 0.55;
+}
+
 .icon-slot.selected,
 .icon-slot:hover,
 .unity-button.icon-slot.selected,
