@@ -8,6 +8,8 @@ using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Conditions;
+using Tactics.Runtime.Domain.ActionSlots;
+using Tactics.Runtime.Presentation.ActionSlots;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
@@ -278,7 +280,7 @@ namespace Tactics.Runtime.Presentation.Party
         {
             var column = new VisualElement();
             column.AddToClassList("orb-link-column");
-            EquippedAbilityOrb equipped = slot < character.AbilityOrbs.Count ? character.AbilityOrbs[slot] : null;
+            EquippedAbilityOrb equipped = character.AbilityOrbAt(slot);
             bool selected = equipped != null && TemplateIdentity<IItemTemplate>.Same(equipped.AbilityOrb, this.abilityOrb);
             column.EnableInClassList("selected", selected);
 
@@ -359,7 +361,7 @@ namespace Tactics.Runtime.Presentation.Party
         {
             var link = new Button { text = "" };
             link.AddToClassList("orb-support-link");
-            bool linked = equipped != null && index < equipped.SupportOrbs.Count;
+            bool linked = equipped != null && equipped.SupportOrbAt(index) != null;
             link.EnableInClassList("linked", linked);
             this.MarkDropTarget(link, new OrbDropTarget("support-link", equipped != null ? equipped.AbilityOrb : null, !linked));
 
@@ -388,7 +390,7 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             IItemTemplate capturedAbility = equipped.AbilityOrb;
-            IItemTemplate capturedSupport = equipped.SupportOrbs[index];
+            IItemTemplate capturedSupport = equipped.SupportOrbAt(index);
             var support = capturedSupport;
             bool selected = TemplateIdentity<IItemTemplate>.Same(capturedSupport, this.supportOrb) && TemplateIdentity<IItemTemplate>.Same(capturedAbility, this.abilityOrb);
             link.EnableInClassList("selected", selected);
@@ -712,6 +714,11 @@ namespace Tactics.Runtime.Presentation.Party
 
         public bool CanDrop(HudIconPayload payload, HudDropTarget target)
         {
+            if (!ActionButtonControls.CanDrop(payload, target))
+            {
+                return false;
+            }
+
             return this.EvaluateDrop(this.ToOrbPayload(payload), this.ToOrbTarget(target)).IsCompatible;
         }
 
@@ -1050,7 +1057,10 @@ namespace Tactics.Runtime.Presentation.Party
         {
             element.userData = target;
             this.dropTargets.Add(element);
-            this.host?.RegisterDropTarget(element, new HudDropTarget(target.Kind, target.IsEmpty, this.partyMember, target.AbilityOrb));
+            ActionButtonKind[] accepted = target.Kind == "support-link" || target.Kind == "support-pool"
+                ? ActionButtonKinds.SupportOrbOnly
+                : ActionButtonKinds.AbilityOrbOnly;
+            this.host?.RegisterDropTarget(element, new HudDropTarget(target.Kind, target.IsEmpty, this.partyMember, target.AbilityOrb, EquipmentSlot.Weapon, false, accepted));
         }
 
         private void RegisterPoolDropTargets()

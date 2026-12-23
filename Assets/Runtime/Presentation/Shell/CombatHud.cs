@@ -13,6 +13,7 @@ using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Application.Adventure;
 using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Adventure;
+using Tactics.Runtime.Presentation.ActionSlots;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Combat.Hud;
@@ -248,6 +249,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private ICharacterTemplate builtPreparePartyMember;
         private int builtPrepareAbilityCount = -1;
         private int builtPrepareItemCount = -1;
+        private string builtPrepareAbilityKey = "";
         internal string LastLog { get => this.lastLog; set => this.lastLog = value; }
         private string lastLog = "";
         internal string LastTimeline { get => this.lastTimeline; set => this.lastTimeline = value; }
@@ -1149,6 +1151,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetPrepareChromeVisible();
             if (openParty)
             {
+                this.partyBuildView?.SetCombatEncounterActive(false);
                 this.partyBuildView?.Show(catalog, loadout, game);
             }
             else
@@ -1188,6 +1191,8 @@ namespace Tactics.Runtime.Presentation.Shell
 
         public bool IsPartyOpen => this.wantsParty;
 
+        private bool IsCombatEncounterActive => this.session != null && this.session.isReady;
+
         public void TogglePartyBuild()
         {
             if (this.wantsParty)
@@ -1216,6 +1221,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetPrepareChromeVisible();
             }
 
+            this.partyBuildView?.SetCombatEncounterActive(this.IsCombatEncounterActive);
             this.partyBuildView?.Show(catalog, loadout, this.wantsPrepare || this.wantsOutfit ? this.partyGame : null);
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
@@ -1684,11 +1690,16 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             var build = this.partyLoadout.Evaluate(partyMember);
-            int abilityCount = build.Abilities.Count;
+            IReadOnlyList<IAbilityTemplate> abilityShortcuts = this.partyLoadout.ActionBarAbilities(partyMember);
+            int abilityCount = abilityShortcuts.Count;
             int itemCount = this.partyLoadout.ActionBarItems.Count;
-            bool rebuild = !TemplateIdentity<ICharacterTemplate>.Same(this.builtPreparePartyMember, partyMember) || this.builtPrepareAbilityCount != abilityCount || this.builtPrepareItemCount != itemCount;
-            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false, partyMember));
-            this.iconHost?.RegisterDropTarget(bar, new HudDropTarget("action-bar", false, partyMember));
+            string abilityKey = this.AbilityShortcutKey(abilityShortcuts);
+            bool rebuild = !TemplateIdentity<ICharacterTemplate>.Same(this.builtPreparePartyMember, partyMember)
+                || this.builtPrepareAbilityCount != abilityCount
+                || this.builtPrepareItemCount != itemCount
+                || this.builtPrepareAbilityKey != abilityKey;
+            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false, partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.ActionBarKinds));
+            this.iconHost?.RegisterDropTarget(bar, new HudDropTarget("action-bar", false, partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.ActionBarKinds));
             if (!rebuild)
             {
                 return;
@@ -1697,6 +1708,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.builtPreparePartyMember = partyMember;
             this.builtPrepareAbilityCount = abilityCount;
             this.builtPrepareItemCount = itemCount;
+            this.builtPrepareAbilityKey = abilityKey;
             this.builtAbilityUid = -1;
             this.builtAbilityCount = -1;
             if (this.characterName != null)
@@ -1725,13 +1737,19 @@ namespace Tactics.Runtime.Presentation.Shell
             this.abilityButtons.Clear();
             for (int i = 0; i < abilityCount; i++)
             {
-                var ability = build.Abilities[i].Runtime;
+                IAbilityTemplate shortcut = abilityShortcuts[i];
+                Ability ability = this.FindCurrentAbility(build, shortcut);
+                if (ability == null)
+                {
+                    continue;
+                }
+
                 var sprite = this.AbilitySprite(ability.Template);
                 var tile = new HudIconTile(ability.Name, sprite, 0, false, false, true);
                 this.abilities.Add(tile);
                 var payload = new HudIconPayload(HudIconKind.Ability, "action-bar", false, sprite, ability.Name, null, ability.Template, null, partyMember, i.ToString());
                 this.iconHost?.BindIcon(tile, payload, true);
-                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, partyMember));
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.ActionBarKinds));
             }
 
             foreach (IItemTemplate item in this.partyLoadout.ActionBarItems)
@@ -1747,14 +1765,14 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.abilities.Add(tile);
                 var payload = new HudIconPayload(HudIconKind.Consumable, "action-bar", false, sprite, item.Name, item, null, null, partyMember);
                 this.iconHost?.BindIcon(tile, payload, true);
-                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, partyMember));
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.ActionBarKinds));
             }
 
             for (int empty = itemCount; empty < PartyModel.MaxActionBarItems; empty++)
             {
                 var tile = new HudIconTile("Item", null, 0, false, true, true);
                 this.abilities.Add(tile);
-                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", true, partyMember));
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", true, partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.ActionBarKinds));
             }
         }
 
@@ -2049,6 +2067,11 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.session.Submit(CombatCommand.ChooseAbility(index));
             }
 
+            if (payload != null && payload.Kind == HudIconKind.Ability && this.wantsPrepare)
+            {
+                return;
+            }
+
             if (payload != null && payload.Kind == HudIconKind.Consumable && this.wantsPrepare && this.partyLoadout != null)
             {
                 return;
@@ -2078,7 +2101,42 @@ namespace Tactics.Runtime.Presentation.Shell
                 return false;
             }
 
-            return payload.Kind == HudIconKind.Ability || payload.Kind == HudIconKind.Consumable;
+            if (!ActionButtonControls.CanDrop(payload, target))
+            {
+                return false;
+            }
+
+            if (payload.Kind == HudIconKind.Ability)
+            {
+                return true;
+            }
+
+            if (payload.Kind != HudIconKind.Consumable || payload.Item == null || this.partyLoadout == null)
+            {
+                return false;
+            }
+
+            if (this.ContainsActionBarItem(payload.Item))
+            {
+                return true;
+            }
+
+            return this.partyLoadout.AvailableCount(payload.Item) > 0
+                && this.partyLoadout.ActionBarItems.Count < PartyModel.MaxActionBarItems;
+        }
+
+        private bool ContainsActionBarItem(IItemTemplate item)
+        {
+            IReadOnlyList<IItemTemplate> actionBarItems = this.partyLoadout.ActionBarItems;
+            for (int i = 0; i < actionBarItems.Count; i++)
+            {
+                if (TemplateIdentity<IItemTemplate>.Same(actionBarItems[i], item))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public void ApplyDrop(HudIconPayload payload, HudDropTarget target)
@@ -2091,6 +2149,20 @@ namespace Tactics.Runtime.Presentation.Shell
             if (payload.Kind == HudIconKind.Consumable && this.partyLoadout != null)
             {
                 this.partyLoadout.TryPlaceActionBarItem(payload.Item);
+                this.builtPreparePartyMember = null;
+                this.RefreshPrepareActionBar();
+            }
+
+            PartyModel actionBarParty = this.partyLoadout ?? (this.session != null ? this.session.Party : null);
+            if (payload.Kind == HudIconKind.Ability && actionBarParty != null)
+            {
+                ICharacterTemplate partyMember = target.PartyMember ?? payload.PartyMember;
+                if (partyMember == null && this.partyBuildView != null)
+                {
+                    partyMember = this.partyBuildView.SelectedPartyMember;
+                }
+
+                actionBarParty.TryPlaceActionBarAbility(partyMember, payload.Ability);
                 this.builtPreparePartyMember = null;
                 this.RefreshPrepareActionBar();
             }
@@ -2124,6 +2196,53 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             return this.art != null && ability != null ? this.art.AbilityIcon(ability.Id) : null;
+        }
+
+        private string AbilityShortcutKey(IReadOnlyList<IAbilityTemplate> abilityShortcuts)
+        {
+            if (abilityShortcuts == null || abilityShortcuts.Count == 0)
+            {
+                return "";
+            }
+
+            var key = new System.Text.StringBuilder();
+            for (int i = 0; i < abilityShortcuts.Count; i++)
+            {
+                if (i > 0)
+                {
+                    key.Append('|');
+                }
+
+                IAbilityTemplate ability = abilityShortcuts[i];
+                key.Append(ability != null ? ability.Id : "");
+            }
+
+            return key.ToString();
+        }
+
+        private Ability FindCurrentAbility(EvaluatedLoadout build, IAbilityTemplate shortcut)
+        {
+            if (build == null || shortcut == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < build.Abilities.Count; i++)
+            {
+                Ability ability = build.Abilities[i].Runtime;
+                if (ability == null)
+                {
+                    continue;
+                }
+
+                if (TemplateIdentity<IAbilityTemplate>.Same(ability.Template, shortcut)
+                    || string.Equals(ability.TemplateId, shortcut.Id, System.StringComparison.Ordinal))
+                {
+                    return ability;
+                }
+            }
+
+            return null;
         }
 
         private Sprite PassiveOrbSprite(IItemTemplate passiveOrb)
