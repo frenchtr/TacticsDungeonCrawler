@@ -2069,6 +2069,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (payload != null && payload.Kind == HudIconKind.Ability && this.wantsPrepare)
             {
+                this.ShowAbilityInspect(payload);
                 return;
             }
 
@@ -2080,6 +2081,19 @@ namespace Tactics.Runtime.Presentation.Shell
             if (payload != null && payload.Kind == HudIconKind.Consumable && this.session != null && !this.wantsPrepare)
             {
                 this.session.Submit(CombatCommand.UseItem(this.session.Selected, payload.Item));
+            }
+        }
+
+        private void ShowAbilityInspect(HudIconPayload payload)
+        {
+            if (this.inspectName != null)
+            {
+                this.inspectName.text = payload.Caption ?? payload.Ability?.Name ?? "Ability";
+            }
+
+            if (this.inspectBody != null)
+            {
+                this.inspectBody.text = this.TooltipFor(payload);
             }
         }
 

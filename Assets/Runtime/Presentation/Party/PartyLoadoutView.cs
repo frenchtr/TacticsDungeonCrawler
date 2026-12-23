@@ -278,15 +278,7 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (payload.Kind == HudIconKind.Ability)
             {
-                if (this.CombatEncounterIsActive)
-                {
-                    actions.Add(new HudMenuAction("Use", () => this.SetFeedback("Abilities are used during combat.", true)));
-                }
-                else
-                {
-                    actions.Add(new HudMenuAction("Inspect", () => this.PerformDefault(payload)));
-                }
-
+                actions.Add(new HudMenuAction("Inspect", () => this.PerformDefault(payload)));
                 return actions;
             }
 
@@ -1107,7 +1099,9 @@ namespace Tactics.Runtime.Presentation.Party
 
         private void PerformStashDefault(HudIconPayload payload)
         {
-            if (!this.InventoryCanAccept())
+            bool takesIntoInventory = payload.Kind == HudIconKind.Consumable
+                || (payload.Item != null && payload.Item.IsConsumable);
+            if (takesIntoInventory && !this.InventoryCanAccept())
             {
                 this.SetFeedback("The Inventory cannot accept that Item.");
                 return;
@@ -1120,7 +1114,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            if (payload.Kind == HudIconKind.Consumable || (payload.Item != null && payload.Item.IsConsumable))
+            if (takesIntoInventory)
             {
                 this.SetFeedback(taken, "Took " + payload.Caption + ".");
                 return;
@@ -1315,6 +1309,7 @@ namespace Tactics.Runtime.Presentation.Party
 
             CharacterOrbLoadout character = this.loadout.CharacterOrbs(this.partyMember);
             bool foundAbilityOrb = false;
+            CompatibilityResult lastFailure = CompatibilityResult.Incompatible("No compatible Ability Orb can take that Support Orb.");
             for (int i = 0; i < PartyOrbLoadout.MaxAbilityOrbsPerCharacter; i++)
             {
                 EquippedAbilityOrb equipped = character.AbilityOrbAt(i);
@@ -1324,12 +1319,18 @@ namespace Tactics.Runtime.Presentation.Party
                 }
 
                 foundAbilityOrb = true;
-                if (!this.loadout.PreviewLink(equipped.AbilityOrb, supportOrb).IsCompatible)
+                if (!this.CanDefaultLinkSupport(equipped, supportOrb))
                 {
                     continue;
                 }
 
-                return this.LinkOrSwapSupport(equipped.AbilityOrb, supportOrb);
+                CompatibilityResult linked = this.LinkOrSwapSupport(equipped.AbilityOrb, supportOrb);
+                if (linked.IsCompatible)
+                {
+                    return linked;
+                }
+
+                lastFailure = linked;
             }
 
             if (!foundAbilityOrb)
@@ -1337,7 +1338,27 @@ namespace Tactics.Runtime.Presentation.Party
                 return CompatibilityResult.Incompatible("Equip an Ability Orb before linking Support Orbs.");
             }
 
-            return CompatibilityResult.Incompatible("No compatible Ability Orb can take that Support Orb.");
+            return lastFailure;
+        }
+
+        private bool CanDefaultLinkSupport(EquippedAbilityOrb equipped, IItemTemplate supportOrb)
+        {
+            if (equipped == null || supportOrb == null)
+            {
+                return false;
+            }
+
+            if (!this.loadout.PreviewLink(equipped.AbilityOrb, supportOrb).IsCompatible)
+            {
+                return false;
+            }
+
+            if (supportOrb.SupportUniquePerAbility && this.AbilityAlreadyHasSupport(equipped, supportOrb))
+            {
+                return false;
+            }
+
+            return true;
         }
 
         private CompatibilityResult LinkOrSwapSupport(IItemTemplate abilityOrb, IItemTemplate supportOrb)
@@ -1792,7 +1813,6 @@ namespace Tactics.Runtime.Presentation.Party
 
         private bool CanReachStash => this.game != null && this.game.CanReachStash;
 
-        private bool CombatEncounterIsActive => this.ShouldLockLoadout();
 
         private bool IsOutfitBeat => this.game != null && this.game.IsAwaitingOutfit;
 

@@ -94,9 +94,9 @@ namespace Tactics.Tests.EditMode.Party
             fixture.FillAbilityOrbActionSlots();
             fixture.Party.TryAddItem(fixture.Challenge);
             IItemTemplate displaced = fixture.Party.CharacterOrbs(fixture.Rowan).AbilityOrbAt(0).AbilityOrb;
-            fixture.View.PerformDefault(fixture.InventoryAbilityOrbPayload(fixture.Challenge));
 
             // When
+            fixture.View.PerformDefault(fixture.InventoryAbilityOrbPayload(fixture.Challenge));
             fixture.View.Refresh();
 
             // Then
@@ -310,6 +310,50 @@ namespace Tactics.Tests.EditMode.Party
             // Then
             Assert.AreEqual(stashBefore - 1, fixture.Session.Town.Stash.Count(fixture.HealthPotion));
             Assert.IsTrue(fixture.Party.ContainsInInventory(fixture.HealthPotion));
+        }
+
+        [Test]
+        public void GivenLockedInventoryAndEmptyWeaponActionSlot_WhenPlayerLeftClicksStashEquipment_ThenThatEquipmentEquipsFromTheStash()
+        {
+            // Given
+            DefaultActionFixture fixture = DefaultActionFixture.CreatePrepare();
+            fixture.View.LockContainer("Inventory");
+            Assert.Greater(fixture.Session.Town.Stash.Count(fixture.WarHammer), 0);
+            Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
+
+            // When
+            fixture.View.PerformDefault(fixture.StashEquipmentPayload(fixture.WarHammer));
+
+            // Then
+            Assert.AreEqual(fixture.WarHammer.Id, fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon).Id);
+            Assert.AreEqual(0, fixture.Session.Town.Stash.Count(fixture.WarHammer));
+            Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WarHammer));
+        }
+
+        [Test]
+        public void GivenUniqueSupportOrbAlreadyLinkedToTheFirstCompatibleAbilityOrb_WhenPlayerLeftClicksTheSupportOrb_ThenItLinksToTheNextCompatibleAbilityOrb()
+        {
+            // Given
+            DefaultActionFixture fixture = DefaultActionFixture.CreateAdventure();
+            fixture.Party.TryAddItem(fixture.Fireball);
+            fixture.Party.TryAddItem(fixture.FrostNova);
+            fixture.Party.TryAddItem(fixture.Burning);
+            fixture.Party.TryAddItem(fixture.Burning);
+            Assert.IsTrue(fixture.Party.TryEquipAbilityOrbAt(fixture.Rowan, fixture.Fireball, 0).IsCompatible);
+            Assert.IsTrue(fixture.Party.TryEquipAbilityOrbAt(fixture.Rowan, fixture.FrostNova, 1).IsCompatible);
+            Assert.IsTrue(fixture.Party.PreviewLink(fixture.Fireball, fixture.Burning).IsCompatible);
+            Assert.IsTrue(fixture.Party.PreviewLink(fixture.FrostNova, fixture.Burning).IsCompatible);
+            Assert.IsTrue(fixture.Burning.SupportUniquePerAbility);
+            Assert.IsTrue(fixture.Party.TryLinkSupport(fixture.Rowan, fixture.Fireball, fixture.Burning).IsCompatible);
+
+            // When
+            fixture.View.PerformDefault(fixture.InventorySupportOrbPayload(fixture.Burning));
+
+            // Then
+            CharacterOrbLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
+            Assert.AreEqual(fixture.Burning.Id, loadout.FindAbility(fixture.Fireball).SupportOrbAt(0).Id);
+            Assert.AreEqual(fixture.Burning.Id, loadout.FindAbility(fixture.FrostNova).SupportOrbAt(0).Id);
+            Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.Burning));
         }
 
         [Test]
