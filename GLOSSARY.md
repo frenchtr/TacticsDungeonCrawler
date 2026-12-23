@@ -43,11 +43,11 @@ The fill toward the next **Rank** of a **Skill**.
 _Avoid_: XP, experience, skill points
 
 **Inventory**:
-The unequipped **Items** the **Party** is carrying on an **Adventure**. The **Inventory** is a **Container**. Equipped **Items** are not in the **Inventory**.
+The unequipped **Items** the **Party** is carrying on an **Adventure**. The **Inventory** is a **Container** whose **Action Slots** are positional. Equipped **Items** are not in the **Inventory**.
 _Avoid_: Bag, loot pool, Loadout
 
 **Stash**:
-The unequipped **Items** kept in **Town** rather than taken on an **Adventure**. The **Stash** is a **Container**. The **Stash** is not lost on **Defeat**.
+The unequipped **Items** kept in **Town** rather than taken on an **Adventure**. The **Stash** is a **Container** whose **Action Slots** are positional. The **Stash** is not lost on **Defeat**.
 _Avoid_: Inventory, storage, vault, bank
 
 ### Items

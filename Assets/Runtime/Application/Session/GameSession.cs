@@ -144,6 +144,49 @@ namespace Tactics.Runtime.Application.Session
             return CompatibilityResult.Compatible();
         }
 
+        public CompatibilityResult TryTakeStashItemAt(int slotIndex, out Item item)
+        {
+            item = null;
+            if (!this.CanReachStash)
+            {
+                return CompatibilityResult.Incompatible("The Stash is unreachable until Town.");
+            }
+
+            item = this.Town.Stash.TakeAt(slotIndex);
+            if (item == null)
+            {
+                return CompatibilityResult.Incompatible("That Stash Action Slot is empty.");
+            }
+
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryPlaceStashItem(Item item, int slotIndex)
+        {
+            if (!this.CanReachStash)
+            {
+                return CompatibilityResult.Incompatible("The Stash is unreachable until Town.");
+            }
+
+            if (item == null || item.Template == null)
+            {
+                return CompatibilityResult.Incompatible("Unknown item.");
+            }
+
+            if (slotIndex < 0)
+            {
+                this.Town.Stash.Add(item);
+                return CompatibilityResult.Compatible();
+            }
+
+            if (!this.Town.Stash.TryPlaceAt(slotIndex, item))
+            {
+                return CompatibilityResult.Incompatible("That Stash Action Slot cannot take " + item.Name + ".");
+            }
+
+            return CompatibilityResult.Compatible();
+        }
+
         public void Embark()
         {
             if (this.Adventure.IsOver)

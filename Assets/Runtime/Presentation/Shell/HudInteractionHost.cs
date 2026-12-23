@@ -156,6 +156,11 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void OnDragEnded(HudIconPayload payload, Vector2 panelPosition)
         {
+            if (this.activeDrag == null)
+            {
+                return;
+            }
+
             var target = this.FindDropTarget(panelPosition);
             this.ClearDragVisuals();
             if (!ActionButtonControls.CanDrop(payload, target))
@@ -266,6 +271,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void OnOverlayPointerDown(PointerDownEvent evt)
         {
+            this.HideTooltip();
             if (this.contextMenu == null || !this.contextMenu.ClassListContains("visible"))
             {
                 return;
@@ -319,15 +325,38 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private HudDropTarget FindDropTarget(Vector2 panelPosition)
         {
-            for (int i = this.dropTargets.Count - 1; i >= 0; i--)
+            VisualElement bestElement = null;
+            HudDropTarget bestTarget = null;
+            float bestArea = float.MaxValue;
+            for (int i = 0; i < this.dropTargets.Count; i++)
             {
-                if (this.dropTargets[i].worldBound.Contains(panelPosition))
+                VisualElement element = this.dropTargets[i];
+                if (!element.worldBound.Contains(panelPosition))
                 {
-                    return this.dropTargets[i].userData as HudDropTarget;
+                    continue;
                 }
+
+                HudDropTarget target = element.userData as HudDropTarget;
+                if (target == null)
+                {
+                    continue;
+                }
+
+                float area = element.worldBound.width * element.worldBound.height;
+                bool betterSlot = bestTarget == null
+                    || (target.SlotIndex >= 0 && bestTarget.SlotIndex < 0)
+                    || (target.SlotIndex >= 0 == bestTarget.SlotIndex >= 0 && area < bestArea);
+                if (!betterSlot)
+                {
+                    continue;
+                }
+
+                bestElement = element;
+                bestTarget = target;
+                bestArea = area;
             }
 
-            return null;
+            return bestElement != null ? bestTarget : null;
         }
 
         private void CreateGhost(HudIconPayload payload)
