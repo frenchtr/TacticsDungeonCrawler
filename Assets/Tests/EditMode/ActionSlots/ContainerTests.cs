@@ -103,6 +103,24 @@ namespace Tactics.Tests.EditMode.ActionSlots
         }
 
         [Test]
+        public void GivenGrowableContainer_WhenAnItemIsPlacedPastTheLastActionSlot_ThenTheContainerGrowsAndHoldsThatItem()
+        {
+            // Given
+            GameCatalog catalog = new GameCatalog();
+            Item sword = CatalogFind.Item(catalog, "iron_sword").Create();
+            Container container = Container.CreateGrowable("Inventory", new[] { ActionButtonKind.Equipment });
+
+            // When
+            bool placed = container.TryPlace(3, sword);
+
+            // Then
+            Assert.IsTrue(placed);
+            Assert.AreEqual(4, container.SlotCount);
+            Assert.IsTrue(container.IsEmpty(0));
+            Assert.AreSame(sword, container.ItemAt(3));
+        }
+
+        [Test]
         public void GivenLockedContainer_WhenDropOrDefaultActionIsAsked_ThenTheActionSlotsRejectTheMove()
         {
             // Given

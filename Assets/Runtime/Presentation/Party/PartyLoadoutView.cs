@@ -51,7 +51,6 @@ namespace Tactics.Runtime.Presentation.Party
         private IItemTemplate selectedAbilityOrb;
         private bool combatEncounterActive;
         private bool loadoutLockedForCombat;
-        private readonly Container stashContainer = new Container("Stash");
         private readonly Container abilityLibraryContainer = new Container("Ability Library");
 
         public System.Action PartyMemberChanged;
@@ -1381,6 +1380,11 @@ namespace Tactics.Runtime.Presentation.Party
             return this.loadout != null && this.loadout.IsInventoryLocked;
         }
 
+        private bool StashIsLocked()
+        {
+            return this.game != null && this.game.Town.Stash.Container.IsLocked;
+        }
+
         private void EnsureSelectedPartyMember()
         {
             if (this.loadout == null)
@@ -1908,12 +1912,12 @@ namespace Tactics.Runtime.Presentation.Party
             int slotCount = this.VisibleContainerSlotCount(this.game.Town.Stash.SlotCount, this.stashList);
             for (int i = 0; i < slotCount; i++)
             {
-                this.AddContainerSlotTile(grid, "stash", i, this.game.Town.Stash.ItemAt(i), this.stashContainer.IsLocked);
+                this.AddContainerSlotTile(grid, "stash", i, this.game.Town.Stash.ItemAt(i), this.StashIsLocked());
             }
 
             this.stashList.Add(grid);
-            this.host?.RegisterDropTarget(this.stashList, new HudDropTarget("stash", true, null, null, EquipmentSlot.Weapon, this.stashContainer.IsLocked, ActionButtonKinds.ItemKinds));
-            this.host?.RegisterDropTarget(this.stashColumn, new HudDropTarget("stash", true, null, null, EquipmentSlot.Weapon, this.stashContainer.IsLocked, ActionButtonKinds.ItemKinds));
+            this.host?.RegisterDropTarget(this.stashList, new HudDropTarget("stash", true, null, null, EquipmentSlot.Weapon, this.StashIsLocked(), ActionButtonKinds.ItemKinds));
+            this.host?.RegisterDropTarget(this.stashColumn, new HudDropTarget("stash", true, null, null, EquipmentSlot.Weapon, this.StashIsLocked(), ActionButtonKinds.ItemKinds));
         }
 
         private CompatibilityResult TakeFromStash(IItemTemplate item)
@@ -2164,7 +2168,7 @@ namespace Tactics.Runtime.Presentation.Party
                     this.stashList,
                     "stash",
                     this.game.Town.Stash.SlotCount,
-                    this.stashContainer.IsLocked);
+                    this.StashIsLocked());
             }
         }
 
@@ -2206,7 +2210,7 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (this.CanReachStash && this.stashColumn != null)
             {
-                this.host?.RegisterDropTarget(this.stashColumn, new HudDropTarget("stash", true, null, null, EquipmentSlot.Weapon, this.stashContainer.IsLocked, ActionButtonKinds.ItemKinds));
+                this.host?.RegisterDropTarget(this.stashColumn, new HudDropTarget("stash", true, null, null, EquipmentSlot.Weapon, this.StashIsLocked(), ActionButtonKinds.ItemKinds));
             }
         }
 
@@ -2214,7 +2218,7 @@ namespace Tactics.Runtime.Presentation.Party
         {
             if (string.Equals(containerName, "Stash", System.StringComparison.Ordinal))
             {
-                return this.stashContainer;
+                return this.game != null ? this.game.Town.Stash.Container : null;
             }
 
             if (string.Equals(containerName, "Ability Library", System.StringComparison.Ordinal))
