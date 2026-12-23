@@ -231,6 +231,17 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             this.unequippedAbilityOrbs.Clear();
         }
 
+        public void ClearCharacter(ICharacterTemplate partyMember)
+        {
+            if (partyMember == null)
+            {
+                return;
+            }
+
+            this.EnsureCharacter(partyMember).ClearAbilityOrbs();
+            this.grants[partyMember].Clear();
+        }
+
         public CompatibilityResult TryEquipAbilityOrb(ICharacterTemplate partyMember, IItemTemplate abilityOrb)
         {
             CharacterOrbLoadout character = this.EnsureCharacter(partyMember);

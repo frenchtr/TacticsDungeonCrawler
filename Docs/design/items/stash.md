@@ -4,7 +4,7 @@ The **Stash** is the unequipped **Items** kept in **Town** rather than taken on 
 
 A **Reserve Character**'s equipped **Items** live in that **Character**'s [Loadout](loadout.md), not in the **Stash**.
 
-A new game starts with a small authored **Stash** that can outfit the four **Characters**. See [Presets and the starting Party](../party/presets.md).
+A new game starts with a small authored **Stash**. Generated **Characters** arrive with their **Preset** starting kit. See [Presets and the starting Party](../party/presets.md).
 
 The **Stash** has no **Item** cap. Its **Action Slots** are positional, with the same drag, swap, stack, highlight, and dim rules as the [Inventory](inventory.md).
 

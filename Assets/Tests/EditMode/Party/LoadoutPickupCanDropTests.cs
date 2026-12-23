@@ -172,7 +172,7 @@ namespace Tactics.Tests.EditMode.Party
                 this.Catalog = catalog;
                 this.Party = party;
                 this.View = view;
-                this.Alden = CatalogFind.Character(catalog, "alden");
+                this.Alden = ResolveAlden(catalog, party);
                 this.Fireball = CatalogFind.Item(catalog, "orb_fireball");
                 this.FrostNova = CatalogFind.Item(catalog, "orb_frost_nova");
                 this.ShieldWall = CatalogFind.Item(catalog, "orb_shield_wall");
@@ -232,6 +232,7 @@ namespace Tactics.Tests.EditMode.Party
             {
                 var catalog = new GameCatalog();
                 var session = new GameSession(catalog, new CombatRandom((minInclusive, maxExclusive) => minInclusive));
+                GameSessionPartyFixture.ClearLoadoutsToStash(session);
                 var view = new PartyLoadoutView(new VisualElement(), null, null, null);
                 view.Show(catalog, session.Party, session);
                 var fixture = new LoadoutDropFixture(catalog, session.Party, view);
@@ -446,6 +447,20 @@ namespace Tactics.Tests.EditMode.Party
                 var view = new PartyLoadoutView(new VisualElement(), null, null, null);
                 view.Show(catalog, party);
                 return new LoadoutDropFixture(catalog, party, view);
+            }
+
+            private static ICharacterTemplate ResolveAlden(GameCatalog catalog, PartyModel party)
+            {
+                ICharacterTemplate alden = CatalogFind.Character(catalog, "alden");
+                for (int i = 0; i < party.PartyMembers.Count; i++)
+                {
+                    if (party.PartyMembers[i] != null && party.PartyMembers[i].Id == alden.Id)
+                    {
+                        return party.PartyMembers[i];
+                    }
+                }
+
+                return party.PartyMembers.Count > 0 ? party.PartyMembers[0] : alden;
             }
 
             private bool SessionTakeAndEquip(IItemTemplate abilityOrb)

@@ -391,12 +391,19 @@ namespace Tactics.Runtime.Domain.Combat
                 return;
             }
 
+            Character healed = target;
+            Ability drainAbility = context.Host as Ability;
+            if (drainAbility != null && drainAbility.HasTag("drain"))
+            {
+                healed = source;
+            }
+
             int raw = this.random.Range(definition.Min, definition.Max + 1) + source.StatOf(definition.Stat) / 2;
             float multiplier = this.ResolveHealMultiplier(context);
-            int restored = target.HealBy(CombatRules.RoundHalfUp(raw * multiplier));
+            int restored = healed.HealBy(CombatRules.RoundHalfUp(raw * multiplier));
             if (context.Result != null)
             {
-                context.Result.logs.Add($"{source.Tag} {this.ResolveHostName(context)} heals {target.Tag} for {restored}.");
+                context.Result.logs.Add($"{source.Tag} {this.ResolveHostName(context)} heals {healed.Tag} for {restored}.");
             }
 
             Ability ability = context.Host as Ability;

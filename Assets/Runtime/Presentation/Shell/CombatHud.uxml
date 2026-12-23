@@ -197,9 +197,20 @@
         <ui:VisualElement name="town-screen" class="town-screen">
             <ui:VisualElement class="title-stack">
                 <ui:Label class="title-name" text="Town" picking-mode="Ignore" />
-                <ui:Label class="town-copy" text="Prepare the Party, then Embark on an Adventure." picking-mode="Ignore" />
+                <ui:Label class="town-copy" text="Recruit Characters, Prepare the Party, then Embark on an Adventure." picking-mode="Ignore" />
+                <ui:Button name="town-recruit" class="title-action" text="Recruit" />
                 <ui:Button name="town-prepare" class="title-action" text="Prepare" />
                 <ui:Button name="town-title" class="title-action" text="Return to Title" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="recruit-screen" class="recruit-screen">
+            <ui:VisualElement class="title-stack">
+                <ui:Label class="title-name" text="Recruit" picking-mode="Ignore" />
+                <ui:Label name="recruit-copy" class="town-copy" text="Add a Character to the Party." picking-mode="Ignore" />
+                <ui:VisualElement name="recruit-list" class="recruit-list" />
+                <ui:Label name="recruit-feedback" class="town-copy" text="" picking-mode="Ignore" />
+                <ui:Button name="recruit-town" class="title-action" text="Return to Town" />
             </ui:VisualElement>
         </ui:VisualElement>
 

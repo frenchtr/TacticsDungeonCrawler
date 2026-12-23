@@ -11,6 +11,7 @@ using Tactics.Runtime.Presentation.ActionSlots;
 using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
 using Tactics.Tests.EditMode.Combat;
+using Tactics.Tests.EditMode.Party;
 using UnityEngine.UIElements;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
@@ -184,7 +185,8 @@ namespace Tactics.Tests.EditMode.Items
             {
                 GameCatalog catalog = new GameCatalog();
                 var session = new GameSession(catalog, new CombatRandom((minInclusive, maxExclusive) => minInclusive));
-                ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+                GameSessionPartyFixture.ClearLoadoutsToStash(session);
+                ICharacterTemplate rowan = GameSessionPartyFixture.MemberAt(session.Party, 0);
                 IItemTemplate hammer = CatalogFind.Item(catalog, "war_hammer");
                 IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
                 Assert.IsTrue(session.TryTakeFromStash(hammer).IsCompatible);

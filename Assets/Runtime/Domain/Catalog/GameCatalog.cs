@@ -538,6 +538,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 new CatalogConditionTemplate("shield", "Shield", 0, 0, false, 1f, Hex("8FE3FF"), false, false, false, true, false, false),
                 new CatalogConditionTemplate("weaken", "Weakened", 0, 0, false, 0.75f, Hex("B58FD8"), false, false, false, false, false, true),
                 new CatalogConditionTemplate("hide", "Hide", 0, 0, false, 1f, Hex("8A8F9A"), false, false, false, false, true, false),
+                new CatalogConditionTemplate("evade", "Evading", 0, 5, false, 1f, Hex("C8E6A0"), false, false, false, false, false, false, true),
                 Granted("bloodlust", "Bloodlust", "Killing an enemy restores 2 AP", ConditionGrantTrigger.None, ConditionGrantKind.None, 0, 1f, 0f, 2, 0, 0),
                 Granted("regen", "Regeneration", "Heal 2 at the start of your turn", ConditionGrantTrigger.None, ConditionGrantKind.None, 0, 1f, 0f, 0, 2, 0),
                 Granted("passive_vitality", "Vitality", "Increases maximum health by 8.", ConditionGrantTrigger.Always, ConditionGrantKind.MaxHealth, 8, 1f, 0f, 0, 0, 0),
@@ -640,6 +641,8 @@ namespace Tactics.Runtime.Domain.Catalog
                 A("fan_of_knives", "Fan of Knives", "crosshair", 3, 0, TargetKind.Self, T("attack", "aoe", "fan_of_knives"), "Fling knives through adjacent enemies.", effects, Dmg("fan_of_knives", 0, 3, 5, StatKind.Power)).WithArea(1, AffectsKind.Enemy).WithCooldown(1),
                 A("arcane_barrier", "Arcane Barrier", "shield", 2, 0, TargetKind.Self, T("defensive", "ability", "arcane_barrier"), "Raise a mage barrier, absorbing 8 damage.", effects, ConditionFx(conditions, "arcane_barrier", 0, "shield", 2, 8)).WithCooldown(2),
                 A("lightning_bolt", "Lightning Bolt", "lightning", 3, 6, TargetKind.Enemy, T("ability", "ranged", "lightning_bolt"), "Hurl a bolt of lightning at a distant foe.", effects, Dmg("lightning_bolt", 0, 5, 8, StatKind.Power)),
+                A("evade", "Evade", "ghost", 2, 0, TargetKind.Self, T("defensive", "buff", "evade"), "Slip aside and gain Evading until your next turn.", effects, ConditionFx(conditions, "evade", 0, "evade", 1)).WithCooldown(1),
+                A("blood_drain", "Blood Drain", "heart", 2, 1, TargetKind.Enemy, T("attack", "melee", "drain", "blood_drain"), "Strike an adjacent foe and restore a little Health. The drain is too small to keep you standing alone.", effects, Dmg("blood_drain", 0, 4, 6, StatKind.Power), Heal("blood_drain", 1, 2, 3, StatKind.None)).WithCooldown(2),
             };
         }
 
@@ -774,6 +777,8 @@ namespace Tactics.Runtime.Domain.Catalog
             items.Add(AbilityOrb("orb_fan_of_knives", "Fan of Knives Orb", "Grants Fan of Knives, an area knife attack.", abilities["fan_of_knives"]));
             items.Add(AbilityOrb("orb_arcane_barrier", "Arcane Barrier Orb", "Grants Arcane Barrier, a defensive shield.", abilities["arcane_barrier"]));
             items.Add(AbilityOrb("orb_lightning_bolt", "Lightning Bolt Orb", "Grants Lightning Bolt, a long-range strike.", abilities["lightning_bolt"]));
+            items.Add(AbilityOrb("orb_evade", "Evade Orb", "Grants Evade, a defensive slip that raises armor.", abilities["evade"]));
+            items.Add(AbilityOrb("orb_blood_drain", "Blood Drain Orb", "Grants Blood Drain, a melee strike that restores a little Health.", abilities["blood_drain"]));
         }
 
         private static void AddSupportOrbs(

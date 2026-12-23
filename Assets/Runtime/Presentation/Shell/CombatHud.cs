@@ -84,6 +84,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private VisualElement orbWorkshop;
         private VisualElement titleScreen;
         private VisualElement townScreen;
+        private VisualElement recruitScreen;
         private VisualElement summaryScreen;
         private VisualElement outsetScreen;
         private VisualElement campsiteScreen;
@@ -119,8 +120,13 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button orbBack;
         private Button titleStart;
         private Button titleContinue;
+        private Button townRecruit;
         private Button townPrepare;
         private Button townTitle;
+        private Button recruitTown;
+        private VisualElement recruitList;
+        private Label recruitCopy;
+        private Label recruitFeedback;
         private Button summaryTown;
         private Label summaryTitle;
         private Label summaryBody;
@@ -163,6 +169,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private bool wantsOrbWorkshop;
         private bool wantsTitle;
         private bool wantsTown;
+        private bool wantsRecruit;
         private bool wantsSummary;
         private bool wantsOutset;
         private bool wantsCampsite;
@@ -185,7 +192,10 @@ namespace Tactics.Runtime.Presentation.Shell
         public System.Action StartRequested;
         public System.Action ContinueRequested;
         public System.Action TownPrepareRequested;
+        public System.Action TownRecruitRequested;
         public System.Action TownTitleRequested;
+        public System.Action RecruitTownRequested;
+        public System.Action<ICharacterTemplate> RecruitRequested;
         public System.Action SummaryTownRequested;
         public System.Action OutsetTitleRequested;
         public System.Action CampsiteContinueRequested;
@@ -318,6 +328,11 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.ShowTown();
             }
 
+            if (this.wantsRecruit)
+            {
+                this.ShowRecruit(this.partyGame);
+            }
+
             if (this.wantsSummary)
             {
                 this.ShowSummary(this.shownSummary, this.partyCatalog);
@@ -378,6 +393,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.orbWorkshop = this.Root.Q("orb-workshop");
             this.titleScreen = this.Root.Q("title-screen");
             this.townScreen = this.Root.Q("town-screen");
+            this.recruitScreen = this.Root.Q("recruit-screen");
             this.summaryScreen = this.Root.Q("summary-screen");
             this.outsetScreen = this.Root.Q("outset-screen");
             this.campsiteScreen = this.Root.Q("campsite-screen");
@@ -416,8 +432,13 @@ namespace Tactics.Runtime.Presentation.Shell
             this.orbBack = this.Root.Q<Button>("orb-back");
             this.titleStart = this.Root.Q<Button>("title-start");
             this.titleContinue = this.Root.Q<Button>("title-continue");
+            this.townRecruit = this.Root.Q<Button>("town-recruit");
             this.townPrepare = this.Root.Q<Button>("town-prepare");
             this.townTitle = this.Root.Q<Button>("town-title");
+            this.recruitTown = this.Root.Q<Button>("recruit-town");
+            this.recruitList = this.Root.Q("recruit-list");
+            this.recruitCopy = this.Root.Q<Label>("recruit-copy");
+            this.recruitFeedback = this.Root.Q<Label>("recruit-feedback");
             this.summaryTown = this.Root.Q<Button>("summary-town");
             this.summaryTitle = this.Root.Q<Label>("summary-title");
             this.summaryBody = this.Root.Q<Label>("summary-body");
@@ -493,8 +514,10 @@ namespace Tactics.Runtime.Presentation.Shell
             this.BindEncounterPick(this.orbBack, this.OnOrbBack);
             this.BindEncounterPick(this.titleStart, this.OnTitleStart);
             this.BindEncounterPick(this.titleContinue, this.OnTitleContinue);
+            this.BindEncounterPick(this.townRecruit, this.OnTownRecruit);
             this.BindEncounterPick(this.townPrepare, this.OnTownPrepare);
             this.BindEncounterPick(this.townTitle, this.OnTownTitle);
+            this.BindEncounterPick(this.recruitTown, this.OnRecruitTown);
             this.BindEncounterPick(this.summaryTown, this.OnSummaryTown);
             this.BindDoor(this.outsetDoor0, this.OnOutsetDoor0Clicked);
             this.BindDoor(this.outsetDoor1, this.OnOutsetDoor1Clicked);
@@ -609,10 +632,22 @@ namespace Tactics.Runtime.Presentation.Shell
             this.ContinueRequested?.Invoke();
         }
 
+        private void OnTownRecruit()
+        {
+            this.NotifyUiClicked();
+            this.TownRecruitRequested?.Invoke();
+        }
+
         private void OnTownPrepare()
         {
             this.NotifyUiClicked();
             this.TownPrepareRequested?.Invoke();
+        }
+
+        private void OnRecruitTown()
+        {
+            this.NotifyUiClicked();
+            this.RecruitTownRequested?.Invoke();
         }
 
         private void OnTownTitle()
@@ -873,6 +908,97 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.wantsTown = false;
             this.SetVisible(this.townScreen, false);
+        }
+
+        public void ShowRecruit(GameSession game)
+        {
+            this.partyGame = game;
+            this.wantsRecruit = true;
+            this.ShowShellRoot();
+            this.SetVisible(this.recruitScreen, true);
+            this.SetCombatChromeVisible(false);
+            this.SetPartyToggleVisible(false);
+            this.SetRecruitFeedback("");
+            this.RebuildRecruitList();
+        }
+
+        public void HideRecruit()
+        {
+            this.wantsRecruit = false;
+            this.SetVisible(this.recruitScreen, false);
+        }
+
+        public void SetRecruitFeedback(string message)
+        {
+            if (this.recruitFeedback != null)
+            {
+                this.recruitFeedback.text = message ?? "";
+            }
+        }
+
+        private void RebuildRecruitList()
+        {
+            if (this.recruitList == null)
+            {
+                return;
+            }
+
+            this.recruitList.Clear();
+            if (this.partyGame == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<Tactics.Runtime.Domain.Town.RecruitOffer> recruits = this.partyGame.ListRecruits();
+            if (this.recruitCopy != null)
+            {
+                this.recruitCopy.text = recruits.Count == 0
+                    ? "No Characters are available to recruit."
+                    : "Add a Character to the Party. Each offer stays for a few Adventures.";
+            }
+
+            for (int i = 0; i < recruits.Count; i++)
+            {
+                Tactics.Runtime.Domain.Town.RecruitOffer offer = recruits[i];
+                ICharacterTemplate recruit = offer.Character;
+                var row = new VisualElement();
+                row.AddToClassList("recruit-row");
+                var portrait = new VisualElement();
+                portrait.AddToClassList("recruit-portrait");
+                portrait.pickingMode = PickingMode.Ignore;
+                Texture2D portraitTexture = CharacterPortraits.Resolve(recruit, this.art);
+                if (portraitTexture != null)
+                {
+                    portrait.style.backgroundImage = new StyleBackground(portraitTexture);
+                }
+
+                var copy = new VisualElement();
+                copy.AddToClassList("recruit-copy");
+                copy.pickingMode = PickingMode.Ignore;
+                var name = new Label(recruit.DisplayName + " — " + recruit.PresetName + ", " + recruit.Roles);
+                name.AddToClassList("recruit-name");
+                name.pickingMode = PickingMode.Ignore;
+                string stay = offer.AdventuresRemaining == 1
+                    ? "Leaves after 1 Adventure"
+                    : "Leaves after " + offer.AdventuresRemaining + " Adventures";
+                var meta = new Label(stay);
+                meta.AddToClassList("recruit-meta");
+                meta.pickingMode = PickingMode.Ignore;
+                copy.Add(name);
+                copy.Add(meta);
+                var add = new Button(() =>
+                {
+                    this.NotifyUiClicked();
+                    this.RecruitRequested?.Invoke(recruit);
+                });
+                add.text = "Recruit";
+                add.AddToClassList("title-action");
+                add.AddToClassList("recruit-add");
+                row.Add(portrait);
+                row.Add(copy);
+                row.Add(add);
+                this.recruitList.Add(row);
+            }
         }
 
         public void ShowSummary(Summary summary, GameCatalog catalog)
@@ -1352,6 +1478,7 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.HideTitle();
             this.HideTown();
+            this.HideRecruit();
             this.HideSummary();
             this.HideOutset();
             this.HideCampsite();
@@ -1432,7 +1559,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private void RefreshPartyToggle()
         {
             bool inRun = this.wantsPrepare || (this.session != null && this.session.isReady && !this.session.isOver);
-            bool blocked = this.wantsTitle || this.wantsTown || this.wantsSummary || this.wantsOutset || this.wantsCampsite || this.wantsPause || this.wantsRewards;
+            bool blocked = this.wantsTitle || this.wantsTown || this.wantsRecruit || this.wantsSummary || this.wantsOutset || this.wantsCampsite || this.wantsPause || this.wantsRewards;
             this.SetPartyToggleVisible(inRun && !blocked);
             if (this.hudParty != null)
             {
@@ -1519,6 +1646,16 @@ namespace Tactics.Runtime.Presentation.Shell
             {
                 this.ShowShellRoot();
                 this.SetVisible(this.townScreen, true);
+                this.SetCombatChromeVisible(false);
+                this.SetPartyToggleVisible(false);
+                this.chrome?.ClearHover();
+                return;
+            }
+
+            if (this.wantsRecruit)
+            {
+                this.ShowShellRoot();
+                this.SetVisible(this.recruitScreen, true);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
                 this.chrome?.ClearHover();
@@ -1681,9 +1818,14 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             ICharacterTemplate partyMember = this.partyBuildView != null ? this.partyBuildView.SelectedPartyMember : null;
-            if (partyMember == null && this.partyLoadout.PartyMembers.Count > 0)
+            if (!this.IsListedPreparePartyMember(partyMember) && this.partyLoadout.PartyMembers.Count > 0)
             {
                 partyMember = this.partyLoadout.PartyMembers[0];
+            }
+
+            if (partyMember == null)
+            {
+                return;
             }
 
             var build = this.partyLoadout.Evaluate(partyMember);
@@ -1772,6 +1914,24 @@ namespace Tactics.Runtime.Presentation.Shell
             }
         }
 
+        private bool IsListedPreparePartyMember(ICharacterTemplate candidate)
+        {
+            if (candidate == null || this.partyLoadout == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < this.partyLoadout.PartyMembers.Count; i++)
+            {
+                if (TemplateIdentity<ICharacterTemplate>.Same(this.partyLoadout.PartyMembers[i], candidate))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private Vector2 ScreenToHud(Vector2 screenBottomLeft)
         {
             Vector2 panelPos = RuntimePanelUtils.ScreenToPanel(this.Root.panel, screenBottomLeft);
@@ -1799,9 +1959,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 }
 
                 CharacterSnapshot snapshot = this.session.Snapshot(uid);
-                ICharacterTemplate template = snapshot != null && this.encounterCatalog != null
-                    ? CatalogFind.Character(this.encounterCatalog, snapshot.TemplateId)
-                    : null;
+                ICharacterTemplate template = this.FindPortraitTemplate(snapshot);
                 var tex = this.PortraitTexture(template);
                 if (tex != null)
                 {
@@ -2099,14 +2257,43 @@ namespace Tactics.Runtime.Presentation.Shell
             return this.art != null && passiveOrb != null ? this.art.PassiveIcon(passiveOrb.Id) : null;
         }
 
-        private Texture2D PortraitTexture(ICharacterTemplate character)
+        private ICharacterTemplate FindPortraitTemplate(CharacterSnapshot snapshot)
         {
-            if (character is ICharacterPresentation presentation && presentation.Portrait != null)
+            if (snapshot == null)
             {
-                return presentation.Portrait;
+                return null;
             }
 
-            return this.art != null && character != null ? this.art.Portrait(character.Id) : null;
+            if (this.encounterCatalog != null)
+            {
+                ICharacterTemplate catalogTemplate = CatalogFind.Character(this.encounterCatalog, snapshot.TemplateId);
+                if (catalogTemplate != null)
+                {
+                    return catalogTemplate;
+                }
+            }
+
+            if (this.session == null || this.session.Party == null)
+            {
+                return null;
+            }
+
+            IReadOnlyList<ICharacterTemplate> partyMembers = this.session.Party.PartyMembers;
+            for (int i = 0; i < partyMembers.Count; i++)
+            {
+                ICharacterTemplate partyMember = partyMembers[i];
+                if (partyMember != null && partyMember.Id == snapshot.TemplateId)
+                {
+                    return partyMember;
+                }
+            }
+
+            return null;
+        }
+
+        private Texture2D PortraitTexture(ICharacterTemplate character)
+        {
+            return CharacterPortraits.Resolve(character, this.art);
         }
     }
 }

@@ -116,6 +116,7 @@ namespace Tactics.Runtime.Application.Adventure
             }
 
             this.CaptureCarriedHealth();
+            this.Party.RemoveKilledMembers();
             if (!victory)
             {
                 this.EndInDefeat();

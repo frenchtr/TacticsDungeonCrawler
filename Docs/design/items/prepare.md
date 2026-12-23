@@ -11,6 +11,6 @@ The **Prepare** screen shows the [Stash](stash.md), the [Inventory](inventory.md
 
 **Prepare** uses the same Action Button rules as every other setup screen. See [Containers and Action Slots](containers.md).
 
-**Prepare** does not yet choose who joins the **Party**. The same four **Characters** go on every **Adventure**. See [Party](../party/README.md).
+**Prepare** does not choose who joins the **Party**. A new game draws four random **Characters**. A **Killed** **Character** leaves the **Party** as soon as they are **Killed** and does not appear on **Prepare**. **Town** [Recruit](../town/recruit.md) adds **Characters** to the **Party**. See [Party](../party/README.md).
 
 After **Embark**, the **Adventure** begins at the [Outset](../adventure/outset.md).
