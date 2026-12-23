@@ -106,6 +106,21 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
+        public void GivenTwoCompatibleLinkedSupportOrbs_WhenPickedUp_ThenOccupiedSupportActionSlotAcceptsTheSwap()
+        {
+            // Given
+            LoadoutDropFixture fixture = LoadoutDropFixture.CreateWithCompatibleFireballSupports();
+            HudIconPayload increasedArea = fixture.LinkedSupportPayload(fixture.Alden, fixture.Fireball, fixture.IncreasedArea);
+            HudDropTarget occupiedBurning = fixture.OccupiedSupportTarget(fixture.Alden, fixture.Fireball, 1);
+
+            // When
+            bool canDrop = fixture.View.CanDrop(increasedArea, occupiedBurning);
+
+            // Then
+            Assert.IsTrue(canDrop);
+        }
+
+        [Test]
         public void GivenLinkedSupportOrb_WhenPickedUp_ThenIncompatibleOccupiedSupportActionSlotRejectsTheSwap()
         {
             // Given
@@ -162,6 +177,8 @@ namespace Tactics.Tests.EditMode.Party
                 this.FrostNova = CatalogFind.Item(catalog, "orb_frost_nova");
                 this.ShieldWall = CatalogFind.Item(catalog, "orb_shield_wall");
                 this.Hemorrhage = CatalogFind.Item(catalog, "support_hemorrhage");
+                this.IncreasedArea = CatalogFind.Item(catalog, "support_increased_area");
+                this.Burning = CatalogFind.Item(catalog, "support_burning");
                 this.WiderBurst = CatalogFind.Item(catalog, "support_fireball_meteor_heart");
                 this.Permafrost = CatalogFind.Item(catalog, "support_frost_nova_permafrost");
                 this.WarHammer = CatalogFind.Item(catalog, "war_hammer");
@@ -184,6 +201,10 @@ namespace Tactics.Tests.EditMode.Party
             public IItemTemplate ShieldWall { get; }
 
             public IItemTemplate Hemorrhage { get; }
+
+            public IItemTemplate IncreasedArea { get; }
+
+            public IItemTemplate Burning { get; }
 
             public IItemTemplate WiderBurst { get; }
 
@@ -234,6 +255,19 @@ namespace Tactics.Tests.EditMode.Party
                 fixture.Party.TryAddItem(fixture.Bulwark);
                 Assert.IsTrue(fixture.Party.TryEquipPassiveOrbAt(fixture.Alden, fixture.Ironhide, 0).IsCompatible);
                 Assert.IsTrue(fixture.Party.TryEquipPassiveOrbAt(fixture.Alden, fixture.Bulwark, 1).IsCompatible);
+                fixture.View.Show(fixture.Catalog, fixture.Party);
+                return fixture;
+            }
+
+            public static LoadoutDropFixture CreateWithCompatibleFireballSupports()
+            {
+                LoadoutDropFixture fixture = CreateEmpty();
+                fixture.Party.TryAddItem(fixture.Fireball);
+                fixture.Party.TryAddItem(fixture.IncreasedArea);
+                fixture.Party.TryAddItem(fixture.Burning);
+                Assert.IsTrue(fixture.Party.TryEquipAbilityOrbAt(fixture.Alden, fixture.Fireball, 0).IsCompatible);
+                Assert.IsTrue(fixture.Party.TryLinkSupportAt(fixture.Alden, fixture.Fireball, fixture.IncreasedArea, 0).IsCompatible);
+                Assert.IsTrue(fixture.Party.TryLinkSupportAt(fixture.Alden, fixture.Fireball, fixture.Burning, 1).IsCompatible);
                 fixture.View.Show(fixture.Catalog, fixture.Party);
                 return fixture;
             }

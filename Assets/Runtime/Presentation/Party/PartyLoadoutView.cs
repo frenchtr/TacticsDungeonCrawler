@@ -941,8 +941,17 @@ namespace Tactics.Runtime.Presentation.Party
                     }
 
                     IItemTemplate occupant = equipped.SupportOrbAt(target.SlotIndex);
-                    return occupant == null
-                        || TemplateIdentity<IItemTemplate>.Same(occupant, payload.Item);
+                    if (occupant == null)
+                    {
+                        return true;
+                    }
+
+                    if (TemplateIdentity<IItemTemplate>.Same(occupant, payload.Item))
+                    {
+                        return false;
+                    }
+
+                    return this.CanSwapOntoOccupiedSupportSlot(payload, target);
                 }
             }
 
