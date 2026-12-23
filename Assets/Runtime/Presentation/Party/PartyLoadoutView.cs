@@ -521,7 +521,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            ICharacterTemplate destinationPartyMember = target.Kind == "party" ? target.PartyMember : this.partyMember;
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
             ICharacterTemplate sourcePartyMember = payload.PartyMember ?? this.partyMember;
             if (payload.Kind == HudIconKind.Equipment)
             {
@@ -623,10 +623,10 @@ namespace Tactics.Runtime.Presentation.Party
                 && target.Kind == "support-orb"
                 && target.IsEmpty
                 && TemplateIdentity<IItemTemplate>.Same(payload.SourceItem, target.AbilityOrb)
-                && TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, this.partyMember))
+                && TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember))
             {
                 this.SetFeedback(this.loadout.TryMoveSupportOrbToActionSlot(
-                    this.partyMember,
+                    destinationPartyMember,
                     target.AbilityOrb,
                     payload.Item,
                     target.SlotIndex));
@@ -647,8 +647,8 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             CompatibilityResult linked = target.SlotIndex >= 0
-                ? this.loadout.TryLinkSupportAt(this.partyMember, target.AbilityOrb, payload.Item, target.SlotIndex)
-                : this.loadout.TryLinkSupport(this.partyMember, target.AbilityOrb, payload.Item);
+                ? this.loadout.TryLinkSupportAt(destinationPartyMember, target.AbilityOrb, payload.Item, target.SlotIndex)
+                : this.loadout.TryLinkSupport(destinationPartyMember, target.AbilityOrb, payload.Item);
             this.SetFeedback(linked);
             this.selectedAbilityOrb = target.AbilityOrb;
             this.Refresh();

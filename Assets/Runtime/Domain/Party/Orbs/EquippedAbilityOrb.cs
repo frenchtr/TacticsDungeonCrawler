@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.ActionSlots;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party;
 
