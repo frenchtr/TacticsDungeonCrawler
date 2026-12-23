@@ -66,7 +66,9 @@ namespace Tactics.Tests.EditMode.Items
             Assert.IsTrue(session.TryTakeFromStash(potion).IsCompatible);
             Assert.IsTrue(session.Party.TryEquip(rowan, sword).IsCompatible);
             int stashBowBefore = session.Town.Stash.Count(leftover);
+            int stashPotionBefore = session.Town.Stash.Count(potion);
             Assert.Greater(stashBowBefore, 0);
+            Assert.Greater(stashPotionBefore, 0);
 
             // When
             session.Embark();
@@ -81,7 +83,7 @@ namespace Tactics.Tests.EditMode.Items
             Assert.IsNull(session.Party.EquippedItem(rowan, EquipmentSlot.Weapon));
             Assert.AreEqual(stashBowBefore, session.Town.Stash.Count(leftover));
             Assert.AreEqual(0, session.Town.Stash.Count(sword));
-            Assert.AreEqual(0, session.Town.Stash.Count(potion));
+            Assert.AreEqual(stashPotionBefore, session.Town.Stash.Count(potion));
         }
 
         [Test]
