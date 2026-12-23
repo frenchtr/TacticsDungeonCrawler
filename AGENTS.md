@@ -23,7 +23,7 @@ Issues live in Jira project TAC on frenchtr.atlassian.net (board 73). See `Docs/
 
 ### Software factory
 
-The factory workflow is in `Docs/agents/software-factory.md`. TAC config is in `Docs/agents/factory-config.tac.md`. The factory stays off until Travis says to turn it on.
+The factory workflow is in `Docs/agents/software-factory.md`. TAC config is in `Docs/agents/factory-config.tac.md`. The factory is on. Treat that config as the durable start record. Do not wait for Travis to repeat the start command in the current session.
 
 ### Triage labels
 

@@ -1,6 +1,6 @@
 # Factory automation prompts
 
-These prompts are the factory's automation briefs. Copy them into Cursor Automations and Jira Automation after the Jira columns exist. Do not activate them until Travis says to turn the factory on.
+These prompts are the factory's automation briefs. Copy them into Cursor Automations and Jira Automation. The factory is on. Follow [`../factory-config.tac.md`](../factory-config.tac.md). Do not wait for Travis to repeat the start command in the current session.
 
 | Prompt | Use |
 | --- | --- |

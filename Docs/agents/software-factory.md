@@ -2,9 +2,9 @@
 
 This is the current shared understanding of the Unity software factory. It is proven first on Tactics Dungeon Crawler, then copied to other Unity game repos by changing only the per-repo config.
 
-Read this overview first. TAC-specific values live in [`factory-config.tac.md`](factory-config.tac.md). Portable config fields live in [`factory-config.md`](factory-config.md). Automation prompts live in [`automations/`](automations/). Remaining setup that must happen before the factory can run lives in [`factory-setup.md`](factory-setup.md).
+Read this overview first. TAC-specific values live in [`factory-config.tac.md`](factory-config.tac.md). Portable config fields live in [`factory-config.md`](factory-config.md). Automation prompts live in [`automations/`](automations/). TAC setup status lives in [`factory-setup.md`](factory-setup.md).
 
-The factory stays off until Travis says to turn it on.
+Each repo config records whether that factory is on. TAC is on. Agents treat the repo config as the durable start record. Do not wait for Travis to repeat the start command in the current session.
 
 ## Purpose
 

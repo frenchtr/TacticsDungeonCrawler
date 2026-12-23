@@ -90,6 +90,6 @@ Unity jobs need repository secrets for a Unity license. See the comments at the 
 | [Docs/rules/](Docs/rules/README.md) | Engineering, player experience, and developer experience rules |
 | [Docs/adr/](Docs/adr/README.md) | Architecture decision records |
 | [AGENTS.md](AGENTS.md) | Agent rules and pointers to issue tracking and domain docs |
-| [Docs/agents/software-factory.md](Docs/agents/software-factory.md) | Software factory workflow. The factory stays off until it is explicitly started. |
+| [Docs/agents/software-factory.md](Docs/agents/software-factory.md) | Software factory workflow. The factory is on. |
 
 Issues live in Jira project `TAC` on [frenchtr.atlassian.net](https://frenchtr.atlassian.net/jira/software/projects/TAC/boards/73).

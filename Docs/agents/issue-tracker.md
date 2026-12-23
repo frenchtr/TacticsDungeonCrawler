@@ -11,7 +11,7 @@ Use Jira for all tracker operations. Prefer the Atlassian MCP tools or `acli` wh
 
 `.scratch/` holds local drafts only. See `.scratch/README.md`.
 
-The software factory workflow is in [`software-factory.md`](software-factory.md). TAC factory values are in [`factory-config.tac.md`](factory-config.tac.md). The factory stays off until Travis says to turn it on.
+The software factory workflow is in [`software-factory.md`](software-factory.md). TAC factory values are in [`factory-config.tac.md`](factory-config.tac.md). The factory is on. Treat that config as the durable start record. Do not wait for Travis to repeat the start command in the current session.
 
 ## Workflow statuses
 
@@ -26,7 +26,7 @@ The factory workflow is:
 - **Review**: human review, playtest, and merge.
 - **Done**: after the PR merges.
 
-Until cutover, the live TAC board may still show `In Progress` and `Test`. Do not invent statuses. See [`factory-setup.md`](factory-setup.md).
+The live TAC board has `Backlog`, `To Do`, `Plan`, `Implement`, `Review`, and `Done`. `In Progress` may still appear on leftover issues. Do not invent statuses. See [`factory-setup.md`](factory-setup.md).
 
 ## Conventions
 
@@ -34,7 +34,7 @@ Until cutover, the live TAC board may still show `In Progress` and `Test`. Do no
 - **Read an issue**: fetch `TAC-<number>` with its summary, description, status, labels, assignee, Flagged state, links, and comments.
 - **List issues**: search project `TAC`, defaulting to the board's open work. Useful JQL:
   - Open work: `project = TAC AND statusCategory != Done ORDER BY Rank ASC`
-  - Factory pull candidates: `project = TAC AND status = "To Do" AND issuetype in (Story, Bug, Task) AND Flagged != Impediment ORDER BY Rank ASC`
+  - Factory pull candidates: `project = TAC AND status = "To Do" AND issuetype in (Story, Bug, Task) AND (Flagged is EMPTY OR Flagged != Impediment) ORDER BY Rank ASC`
   - Flagged work: `project = TAC AND Flagged = Impediment`
   - Board: `project = TAC AND sprint in openSprints()` when the board is sprint-based; otherwise use the open-work query above.
 - **Comment on an issue**: add a Jira comment on `TAC-<number>`. Factory claims, handoffs, Plans, conflict notices, and Cloud Agent URLs belong in comments.
