@@ -26,25 +26,22 @@ namespace Tactics.Runtime.Domain.Party
         private readonly LoadoutEvaluator evaluator;
         private readonly PartyOrbLoadout orbs;
         private readonly Dictionary<ICharacterTemplate, CharacterLoadout> characters = new Dictionary<ICharacterTemplate, CharacterLoadout>(TemplateIdentity<ICharacterTemplate>.Instance);
-        private readonly List<IItemTemplate> equipmentPool = new List<IItemTemplate>();
-        private readonly List<IItemTemplate> passiveOrbPool = new List<IItemTemplate>();
         private readonly List<IItemTemplate> actionBarItems = new List<IItemTemplate>();
         private readonly Dictionary<ICharacterTemplate, CharacterActionBar> actionBars = new Dictionary<ICharacterTemplate, CharacterActionBar>(TemplateIdentity<ICharacterTemplate>.Instance);
         private readonly Dictionary<ICharacterTemplate, int> carriedHealth = new Dictionary<ICharacterTemplate, int>(TemplateIdentity<ICharacterTemplate>.Instance);
         private readonly List<ICharacterTemplate> partyMembers;
         private readonly List<ICharacterTemplate> newlyKilledMembers = new List<ICharacterTemplate>();
-        private readonly Container inventoryContainer = new Container("Inventory");
         private readonly LoadoutDefaultAction defaultAction;
 
         public Tactics.Runtime.Domain.Party.Inventory.Inventory Inventory { get; }
 
-        public Container InventoryContainer => this.inventoryContainer;
+        public Container InventoryContainer => this.Inventory.Container;
 
-        public bool IsInventoryLocked => this.inventoryContainer.IsLocked;
-        public IReadOnlyList<IItemTemplate> EquipmentPool => this.equipmentPool;
-        public IReadOnlyList<IItemTemplate> PassiveOrbPool => this.passiveOrbPool;
-        public IReadOnlyList<IItemTemplate> AbilityOrbPool => this.orbs.AbilityOrbPool;
-        public IReadOnlyList<IItemTemplate> SupportOrbPool => this.orbs.SupportOrbPool;
+        public bool IsInventoryLocked => this.Inventory.Container.IsLocked;
+        public IReadOnlyList<IItemTemplate> EquipmentPool => this.ReadInventoryPool(false, ItemKind.Equipment, ItemKind.Consumable);
+        public IReadOnlyList<IItemTemplate> PassiveOrbPool => this.ReadInventoryPool(false, ItemKind.PassiveOrb);
+        public IReadOnlyList<IItemTemplate> AbilityOrbPool => this.ReadInventoryPool(true, ItemKind.AbilityOrb);
+        public IReadOnlyList<IItemTemplate> SupportOrbPool => this.ReadInventoryPool(true, ItemKind.SupportOrb);
         public IReadOnlyList<IItemTemplate> ActionBarItems => this.actionBarItems;
         public IReadOnlyList<ICharacterTemplate> PartyMembers => this.partyMembers;
 
@@ -68,7 +65,7 @@ namespace Tactics.Runtime.Domain.Party
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.evaluator = new LoadoutEvaluator(this.catalog);
             this.Inventory = new Tactics.Runtime.Domain.Party.Inventory.Inventory();
-            this.orbs = new PartyOrbLoadout(this.catalog, this.EnsureCharacter);
+            this.orbs = new PartyOrbLoadout(this.catalog, this.EnsureCharacter, this.Inventory);
             this.partyMembers = new List<ICharacterTemplate>(partyMembers ?? Array.Empty<ICharacterTemplate>());
             this.defaultAction = new LoadoutDefaultAction(this);
         }
@@ -127,14 +124,12 @@ namespace Tactics.Runtime.Domain.Party
         /// </summary>
         public void RemoveKilledMembers()
         {
-            bool removed = false;
             for (int i = this.partyMembers.Count - 1; i >= 0; i--)
             {
                 ICharacterTemplate partyMember = this.partyMembers[i];
                 if (partyMember == null)
                 {
                     this.partyMembers.RemoveAt(i);
-                    removed = true;
                     continue;
                 }
 
@@ -144,13 +139,7 @@ namespace Tactics.Runtime.Domain.Party
                     this.partyMembers.RemoveAt(i);
                     this.carriedHealth.Remove(partyMember);
                     this.newlyKilledMembers.Add(partyMember);
-                    removed = true;
                 }
-            }
-
-            if (removed)
-            {
-                this.RebuildAvailablePools();
             }
         }
 
@@ -460,7 +449,6 @@ namespace Tactics.Runtime.Domain.Party
                 this.Inventory.Add(previous);
             }
 
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -579,7 +567,6 @@ namespace Tactics.Runtime.Domain.Party
 
             character.SetEquipment(slot, null);
             this.Inventory.Add(item);
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -607,7 +594,10 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible((abilityOrb != null ? abilityOrb.Name : "That Ability Orb") + " is not available in the Inventory.");
             }
 
-            Item taken = null;
+            int sourceSlotIndex = inventorySlotIndex >= 0
+                ? inventorySlotIndex
+                : this.Inventory.FirstMatchingSlot(abilityOrb);
+            Item taken;
             if (inventorySlotIndex >= 0)
             {
                 if (!this.Inventory.TryTakeAbilityOrbAt(inventorySlotIndex, out taken)
@@ -621,30 +611,19 @@ namespace Tactics.Runtime.Domain.Party
 
                     return CompatibilityResult.Incompatible(abilityOrb.Name + " is not available in the Inventory.");
                 }
-
-                this.RebuildAvailablePools();
+            }
+            else if (!this.Inventory.TryTakeAbilityOrb(abilityOrb, out taken) || taken == null)
+            {
+                return CompatibilityResult.Incompatible(abilityOrb.Name + " is not available in the Inventory.");
             }
 
-            CompatibilityResult equipped = taken != null
-                ? this.orbs.TryEquipAbilityOrbItemAt(partyMember, taken, slotIndex)
-                : this.orbs.TryEquipAbilityOrbAt(partyMember, abilityOrb, slotIndex);
+            CompatibilityResult equipped = this.orbs.TryEquipAbilityOrbItemAt(partyMember, taken, slotIndex);
             if (!equipped.IsCompatible)
             {
-                if (taken != null)
-                {
-                    this.Inventory.TryPlaceAt(inventorySlotIndex, taken);
-                    this.RebuildAvailablePools();
-                }
-
+                this.Inventory.TryPlaceAt(sourceSlotIndex, taken);
                 return equipped;
             }
 
-            if (taken == null)
-            {
-                this.Inventory.Remove(abilityOrb);
-            }
-
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -694,7 +673,6 @@ namespace Tactics.Runtime.Domain.Party
                 this.Inventory.Add(abilityOrb);
             }
 
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -751,7 +729,6 @@ namespace Tactics.Runtime.Domain.Party
                     this.Inventory.Add(occupant);
                 }
 
-                this.RebuildAvailablePools();
             }
 
             return CompatibilityResult.Compatible();
@@ -808,7 +785,6 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible(supportOrb.Name + " is not available in the Inventory.");
             }
 
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -885,7 +861,6 @@ namespace Tactics.Runtime.Domain.Party
             {
                 this.Inventory.Remove(incoming);
                 this.Inventory.Add(occupant);
-                this.RebuildAvailablePools();
             }
 
             return CompatibilityResult.Compatible();
@@ -900,7 +875,6 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.Inventory.Add(supportOrb);
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -961,11 +935,9 @@ namespace Tactics.Runtime.Domain.Party
             if (!character.TryPlacePassiveOrb(slotIndex, runtime))
             {
                 this.Inventory.Add(runtime);
-                this.RebuildAvailablePools();
                 return CompatibilityResult.Incompatible("That Passive Orb Action Slot is occupied.");
             }
 
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -1220,7 +1192,6 @@ namespace Tactics.Runtime.Domain.Party
 
             this.Inventory.Remove(incoming);
             this.Inventory.Add(occupant);
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -1234,7 +1205,6 @@ namespace Tactics.Runtime.Domain.Party
 
             character.ClearPassiveOrb(passiveOrb);
             this.Inventory.Add(passiveOrb);
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -1256,7 +1226,6 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.Inventory.Remove(item);
-            this.RebuildAvailablePools();
             this.ClearMissingActionBarItems();
             return CompatibilityResult.Compatible();
         }
@@ -1330,7 +1299,6 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.Inventory.Remove(item);
-            this.RebuildAvailablePools();
             this.ClearMissingActionBarItems();
             return CompatibilityResult.Compatible();
         }
@@ -1348,7 +1316,6 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.Inventory.Remove(passiveOrb);
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -1427,7 +1394,6 @@ namespace Tactics.Runtime.Domain.Party
                 this.Inventory.Add(reward.PassiveOrbs[i]);
             }
 
-            this.RebuildAvailablePools();
         }
 
         public IItemTemplate EquippedItem(ICharacterTemplate partyMember, EquipmentSlot slot)
@@ -1454,12 +1420,12 @@ namespace Tactics.Runtime.Domain.Party
 
         public void LockInventory()
         {
-            this.inventoryContainer.Lock();
+            this.Inventory.Container.Lock();
         }
 
         public void UnlockInventory()
         {
-            this.inventoryContainer.Unlock();
+            this.Inventory.Container.Unlock();
         }
 
         public CompatibilityResult TryPerformDefaultAction(
@@ -1479,7 +1445,6 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.Inventory.Add(item);
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -1496,7 +1461,6 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.Inventory.Add(item);
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -1517,7 +1481,6 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible("That Inventory Action Slot cannot take " + item.Name + ".");
             }
 
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -1526,7 +1489,6 @@ namespace Tactics.Runtime.Domain.Party
             Item item = this.Inventory.TakeAt(slotIndex);
             if (item != null)
             {
-                this.RebuildAvailablePools();
                 this.ClearMissingActionBarItems();
             }
 
@@ -1546,7 +1508,6 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.Inventory.Add(abilityItem);
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -1568,7 +1529,6 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible(abilityOrb.Name + " is not available in the Inventory.");
             }
 
-            this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
 
@@ -1585,7 +1545,6 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.Inventory.Remove(item);
-            this.RebuildAvailablePools();
             this.ClearMissingActionBarItems();
             return CompatibilityResult.Compatible();
         }
@@ -1625,7 +1584,6 @@ namespace Tactics.Runtime.Domain.Party
             this.orbs.Clear();
             this.Inventory.Clear();
             this.actionBarItems.Clear();
-            this.RebuildAvailablePools();
         }
 
         private bool ContainsMember(ICharacterTemplate candidate)
@@ -1698,41 +1656,43 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.Inventory.Add(item);
-            this.RebuildAvailablePools();
         }
 
-        private void RebuildAvailablePools()
+        private List<IItemTemplate> ReadInventoryPool(bool sortById, params ItemKind[] kinds)
         {
-            this.equipmentPool.Clear();
-            this.passiveOrbPool.Clear();
-            var abilityOrbs = new List<IItemTemplate>();
-            var supportOrbs = new List<IItemTemplate>();
-            for (int i = 0; i < this.Inventory.Items.Count; i++)
+            var pool = new List<IItemTemplate>();
+            IReadOnlyList<IItemTemplate> held = this.Inventory.Items;
+            for (int i = 0; i < held.Count; i++)
             {
-                IItemTemplate item = this.Inventory.Items[i];
-                if (item.Kind == ItemKind.Equipment || item.Kind == ItemKind.Consumable)
+                IItemTemplate item = held[i];
+                if (item == null || this.Inventory.Count(item) <= 0)
                 {
-                    if (this.AvailableCount(item) > 0)
+                    continue;
+                }
+
+                for (int k = 0; k < kinds.Length; k++)
+                {
+                    if (item.Kind == kinds[k])
                     {
-                        this.equipmentPool.Add(item);
+                        pool.Add(item);
+                        break;
                     }
-                }
-                else if (item.Kind == ItemKind.PassiveOrb && this.AvailablePassiveCount(item) > 0)
-                {
-                    this.passiveOrbPool.Add(item);
-                }
-                else if (item.Kind == ItemKind.AbilityOrb && this.AvailableOrbCount(item) > 0)
-                {
-                    abilityOrbs.Add(item);
-                }
-                else if (item.Kind == ItemKind.SupportOrb && this.AvailableOrbCount(item) > 0)
-                {
-                    supportOrbs.Add(item);
                 }
             }
 
-            this.orbs.ReplacePools(abilityOrbs, supportOrbs);
-            this.orbs.SyncUnequippedAbilityOrbItems(this.Inventory.OccupiedAbilityOrbs());
+            if (sortById)
+            {
+                pool.Sort(CompareItemIds);
+            }
+
+            return pool;
+        }
+
+        private static int CompareItemIds(IItemTemplate left, IItemTemplate right)
+        {
+            string leftId = left != null ? left.Id : string.Empty;
+            string rightId = right != null ? right.Id : string.Empty;
+            return string.CompareOrdinal(leftId, rightId);
         }
 
         private bool TryTakeInventoryItem(IItemTemplate item, int inventorySlotIndex, out Item taken)
@@ -1870,7 +1830,7 @@ namespace Tactics.Runtime.Domain.Party
 
         private void CollectAdventureAbilityOrbs(List<Item> abilityOrbItems)
         {
-            IReadOnlyList<Item> unequipped = this.orbs.UnequippedAbilityOrbs;
+            IReadOnlyList<Item> unequipped = this.Inventory.OccupiedAbilityOrbs();
             for (int i = 0; i < unequipped.Count; i++)
             {
                 abilityOrbItems.Add(unequipped[i]);

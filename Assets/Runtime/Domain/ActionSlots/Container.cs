@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Items;
 
@@ -6,25 +7,42 @@ namespace Tactics.Runtime.Domain.ActionSlots
 {
     /// <summary>
     /// Named group of Action Slots. A Container can lock or unlock on its own.
-    /// Loadout Containers own Action Slots that hold Items. Inventory and Stash
-    /// still use lock-only Containers until they own positional Action Slots.
+    /// Loadout Containers own a fixed set of Action Slots. Inventory and Stash
+    /// own growable positional Action Slots that hold Item instances.
     /// </summary>
     public sealed class Container
     {
-        private readonly ActionSlot[] slots;
+        private readonly List<ActionSlot> slots = new List<ActionSlot>();
+        private readonly ActionButtonKind[] acceptedKinds;
+        private readonly bool canGrow;
 
         public string Name { get; }
 
         public bool IsLocked { get; private set; }
 
-        public int SlotCount => this.slots.Length;
+        public bool CanGrow => this.canGrow;
+
+        public int SlotCount => this.slots.Count;
 
         public Container(string name)
-            : this(name, 0, null)
+            : this(name, 0, null, false)
         {
         }
 
         public Container(string name, int slotCount, ActionButtonKind[] acceptedKinds)
+            : this(name, slotCount, acceptedKinds, false)
+        {
+        }
+
+        /// <summary>
+        /// Inventory and Stash Containers grow as Items are placed past the last Action Slot.
+        /// </summary>
+        public static Container CreateGrowable(string name, ActionButtonKind[] acceptedKinds)
+        {
+            return new Container(name, 0, acceptedKinds, true);
+        }
+
+        private Container(string name, int slotCount, ActionButtonKind[] acceptedKinds, bool canGrow)
         {
             if (slotCount < 0)
             {
@@ -32,11 +50,9 @@ namespace Tactics.Runtime.Domain.ActionSlots
             }
 
             this.Name = name ?? string.Empty;
-            this.slots = new ActionSlot[slotCount];
-            for (int i = 0; i < slotCount; i++)
-            {
-                this.slots[i] = new ActionSlot(acceptedKinds, this);
-            }
+            this.acceptedKinds = acceptedKinds;
+            this.canGrow = canGrow;
+            this.EnsureSlotCount(slotCount);
         }
 
         public void Lock()
@@ -62,7 +78,7 @@ namespace Tactics.Runtime.Domain.ActionSlots
 
         public bool IsValidSlot(int slotIndex)
         {
-            return slotIndex >= 0 && slotIndex < this.slots.Length;
+            return slotIndex >= 0 && slotIndex < this.slots.Count;
         }
 
         public bool IsEmpty(int slotIndex)
@@ -76,7 +92,7 @@ namespace Tactics.Runtime.Domain.ActionSlots
             get
             {
                 int count = 0;
-                for (int i = 0; i < this.slots.Length; i++)
+                for (int i = 0; i < this.slots.Count; i++)
                 {
                     if (!this.slots[i].IsEmpty)
                     {
@@ -90,12 +106,12 @@ namespace Tactics.Runtime.Domain.ActionSlots
 
         public int FirstEmptyIndex()
         {
-            return this.FirstEmptyIndex(this.slots.Length);
+            return this.FirstEmptyIndex(this.slots.Count);
         }
 
         public int FirstEmptyIndex(int slotLimit)
         {
-            int limit = slotLimit < this.slots.Length ? slotLimit : this.slots.Length;
+            int limit = slotLimit < this.slots.Count ? slotLimit : this.slots.Count;
             if (limit < 0)
             {
                 return -1;
@@ -114,12 +130,12 @@ namespace Tactics.Runtime.Domain.ActionSlots
 
         public int FirstOccupiedIndex()
         {
-            return this.FirstOccupiedIndex(this.slots.Length);
+            return this.FirstOccupiedIndex(this.slots.Count);
         }
 
         public int FirstOccupiedIndex(int slotLimit)
         {
-            int limit = slotLimit < this.slots.Length ? slotLimit : this.slots.Length;
+            int limit = slotLimit < this.slots.Count ? slotLimit : this.slots.Count;
             if (limit < 0)
             {
                 return -1;
@@ -143,7 +159,7 @@ namespace Tactics.Runtime.Domain.ActionSlots
                 return -1;
             }
 
-            for (int i = 0; i < this.slots.Length; i++)
+            for (int i = 0; i < this.slots.Count; i++)
             {
                 if (this.slots[i].Item == item)
                 {
@@ -161,7 +177,7 @@ namespace Tactics.Runtime.Domain.ActionSlots
                 return -1;
             }
 
-            for (int i = 0; i < this.slots.Length; i++)
+            for (int i = 0; i < this.slots.Count; i++)
             {
                 IItemTemplate held = this.slots[i].Template;
                 if (held != null && TemplateIdentity<IItemTemplate>.Same(held, template))
@@ -173,9 +189,108 @@ namespace Tactics.Runtime.Domain.ActionSlots
             return -1;
         }
 
+        public int Count(IItemTemplate item)
+        {
+            if (item == null)
+            {
+                return 0;
+            }
+
+            int count = 0;
+            for (int i = 0; i < this.slots.Count; i++)
+            {
+                Item occupant = this.slots[i].Item;
+                if (occupant != null && TemplateIdentity<IItemTemplate>.Same(occupant.Template, item))
+                {
+                    count += occupant.StackCount;
+                }
+            }
+
+            return count;
+        }
+
+        public List<Item> OccupiedItems()
+        {
+            var occupied = new List<Item>();
+            for (int i = 0; i < this.slots.Count; i++)
+            {
+                if (!this.slots[i].IsEmpty)
+                {
+                    occupied.Add(this.slots[i].Item);
+                }
+            }
+
+            return occupied;
+        }
+
+        public List<Item> OccupiedAbilityOrbs()
+        {
+            var abilityOrbs = new List<Item>();
+            for (int i = 0; i < this.slots.Count; i++)
+            {
+                Item occupant = this.slots[i].Item;
+                if (occupant != null && occupant.Kind == ItemKind.AbilityOrb)
+                {
+                    abilityOrbs.Add(occupant);
+                }
+            }
+
+            return abilityOrbs;
+        }
+
+        public List<IItemTemplate> UniqueTemplates()
+        {
+            var templates = new List<IItemTemplate>();
+            for (int i = 0; i < this.slots.Count; i++)
+            {
+                IItemTemplate template = this.slots[i].Template;
+                if (template == null || this.ContainsTemplate(templates, template))
+                {
+                    continue;
+                }
+
+                templates.Add(template);
+            }
+
+            return templates;
+        }
+
+        public void EnsureSlotCount(int slotCount)
+        {
+            if (slotCount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(slotCount));
+            }
+
+            if (slotCount <= this.slots.Count)
+            {
+                return;
+            }
+
+            if (!this.canGrow && this.slots.Count > 0)
+            {
+                throw new InvalidOperationException(this.Name + " Action Slots cannot grow.");
+            }
+
+            while (this.slots.Count < slotCount)
+            {
+                this.slots.Add(new ActionSlot(this.acceptedKinds, this));
+            }
+        }
+
         public bool TryPlace(int slotIndex, Item item)
         {
-            if (item == null || !this.IsEmpty(slotIndex))
+            if (item == null)
+            {
+                return false;
+            }
+
+            if (this.canGrow)
+            {
+                this.EnsureSlotCount(slotIndex + 1);
+            }
+
+            if (!this.IsEmpty(slotIndex))
             {
                 return false;
             }
@@ -192,14 +307,28 @@ namespace Tactics.Runtime.Domain.ActionSlots
 
         public void ClearAll()
         {
-            for (int i = 0; i < this.slots.Length; i++)
+            for (int i = 0; i < this.slots.Count; i++)
             {
                 this.slots[i].Vacate();
             }
         }
 
+        public void ResetSlots()
+        {
+            this.ClearAll();
+            if (this.canGrow)
+            {
+                this.slots.Clear();
+            }
+        }
+
         public bool TrySwap(int firstSlotIndex, int secondSlotIndex)
         {
+            if (this.canGrow)
+            {
+                this.EnsureSlotCount(Math.Max(firstSlotIndex, secondSlotIndex) + 1);
+            }
+
             if (!this.IsValidSlot(firstSlotIndex) || !this.IsValidSlot(secondSlotIndex))
             {
                 return false;
@@ -220,6 +349,11 @@ namespace Tactics.Runtime.Domain.ActionSlots
 
         public bool TryMove(int fromSlotIndex, int toSlotIndex)
         {
+            if (this.canGrow && toSlotIndex >= 0)
+            {
+                this.EnsureSlotCount(toSlotIndex + 1);
+            }
+
             if (!this.IsValidSlot(fromSlotIndex) || this.slots[fromSlotIndex].IsEmpty || !this.IsEmpty(toSlotIndex))
             {
                 return false;
@@ -252,7 +386,7 @@ namespace Tactics.Runtime.Domain.ActionSlots
         /// </summary>
         public int DefaultActionSlotIndex(ActionButtonKind kind)
         {
-            for (int i = 0; i < this.slots.Length; i++)
+            for (int i = 0; i < this.slots.Count; i++)
             {
                 if (this.slots[i].IsEmpty && this.slots[i].CanDrop(kind))
                 {
@@ -260,7 +394,7 @@ namespace Tactics.Runtime.Domain.ActionSlots
                 }
             }
 
-            for (int i = 0; i < this.slots.Length; i++)
+            for (int i = 0; i < this.slots.Count; i++)
             {
                 if (!this.slots[i].IsEmpty && this.slots[i].CanAutoPlace(kind))
                 {
@@ -289,6 +423,19 @@ namespace Tactics.Runtime.Domain.ActionSlots
             source.Occupy(occupant);
             destination.Occupy(incoming);
             return true;
+        }
+
+        private bool ContainsTemplate(List<IItemTemplate> templates, IItemTemplate item)
+        {
+            for (int i = 0; i < templates.Count; i++)
+            {
+                if (TemplateIdentity<IItemTemplate>.Same(templates[i], item))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

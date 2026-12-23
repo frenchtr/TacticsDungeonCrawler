@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Tactics.Runtime.Domain.ActionSlots;
+using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Items;
 
 namespace Tactics.Runtime.Domain.Town
@@ -9,11 +11,22 @@ namespace Tactics.Runtime.Domain.Town
     /// </summary>
     public sealed class Stash
     {
-        private readonly PositionalItemContainer slots = new PositionalItemContainer();
+        private static readonly ActionButtonKind[] ItemKinds =
+        {
+            ActionButtonKind.Equipment,
+            ActionButtonKind.Consumable,
+            ActionButtonKind.AbilityOrb,
+            ActionButtonKind.SupportOrb,
+            ActionButtonKind.PassiveOrb
+        };
 
-        public IReadOnlyList<IItemTemplate> Items => this.slots.Items;
+        private readonly Container slots = Container.CreateGrowable("Stash", ItemKinds);
 
-        public bool IsEmpty => this.slots.IsEmpty;
+        public Container Container => this.slots;
+
+        public IReadOnlyList<IItemTemplate> Items => this.slots.UniqueTemplates();
+
+        public bool IsEmpty => this.slots.OccupiedCount == 0;
 
         public int SlotCount => this.slots.SlotCount;
 
@@ -24,12 +37,14 @@ namespace Tactics.Runtime.Domain.Town
 
         public IItemTemplate TemplateAt(int slotIndex)
         {
-            return this.slots.TemplateAt(slotIndex);
+            Item item = this.ItemAt(slotIndex);
+            return item != null ? item.Template : null;
         }
 
         public int StackCountAt(int slotIndex)
         {
-            return this.slots.StackCountAt(slotIndex);
+            Item item = this.ItemAt(slotIndex);
+            return item != null ? item.StackCount : 0;
         }
 
         public int Count(IItemTemplate item)
@@ -39,17 +54,22 @@ namespace Tactics.Runtime.Domain.Town
 
         public bool Contains(IItemTemplate item)
         {
-            return this.slots.Contains(item);
+            return this.Count(item) > 0;
         }
 
         public int FirstMatchingSlot(IItemTemplate item)
         {
-            return this.slots.FirstMatchingSlot(item);
+            return this.slots.SlotIndexOf(item);
         }
 
         public void Add(IItemTemplate item)
         {
-            this.slots.Add(item);
+            if (item == null)
+            {
+                return;
+            }
+
+            this.Add(item.Create());
         }
 
         /// <summary>
@@ -62,52 +82,130 @@ namespace Tactics.Runtime.Domain.Town
                 return;
             }
 
-            this.slots.Add(item);
+            if (this.TryMergeUnnamed(item))
+            {
+                return;
+            }
+
+            int emptyIndex = this.slots.FirstEmptyIndex();
+            if (emptyIndex < 0)
+            {
+                emptyIndex = this.slots.SlotCount;
+            }
+
+            this.slots.TryPlace(emptyIndex, item);
         }
 
         public bool TryPlaceAt(int slotIndex, Item item)
         {
-            return this.slots.TryPlaceAt(slotIndex, item);
+            if (item == null || item.Template == null || slotIndex < 0)
+            {
+                return false;
+            }
+
+            this.slots.EnsureSlotCount(slotIndex + 1);
+            Item occupant = this.slots.ItemAt(slotIndex);
+            if (occupant == null)
+            {
+                return this.slots.TryPlace(slotIndex, item);
+            }
+
+            if (this.CanMerge(occupant, item))
+            {
+                occupant.SetStackCount(occupant.StackCount + item.StackCount);
+                return true;
+            }
+
+            return false;
         }
 
         public bool TryMove(int fromSlotIndex, int toSlotIndex)
         {
+            if (fromSlotIndex == toSlotIndex)
+            {
+                return this.ItemAt(fromSlotIndex) != null;
+            }
+
             return this.slots.TryMove(fromSlotIndex, toSlotIndex);
         }
 
         public bool TrySwap(int firstSlotIndex, int secondSlotIndex)
         {
+            if (firstSlotIndex < 0 || secondSlotIndex < 0)
+            {
+                return false;
+            }
+
             return this.slots.TrySwap(firstSlotIndex, secondSlotIndex);
         }
 
         public bool TryMerge(int fromSlotIndex, int toSlotIndex)
         {
-            return this.slots.TryMerge(fromSlotIndex, toSlotIndex);
+            Item source = this.ItemAt(fromSlotIndex);
+            Item destination = this.ItemAt(toSlotIndex);
+            if (!this.CanMerge(destination, source))
+            {
+                return false;
+            }
+
+            destination.SetStackCount(destination.StackCount + source.StackCount);
+            this.slots.Clear(fromSlotIndex);
+            return true;
         }
 
         public bool CanMergeSlots(int fromSlotIndex, int toSlotIndex)
         {
-            return this.slots.CanMergeSlots(fromSlotIndex, toSlotIndex);
+            return this.CanMerge(this.ItemAt(toSlotIndex), this.ItemAt(fromSlotIndex));
         }
 
         public Item TakeAt(int slotIndex)
         {
-            return this.slots.TakeAt(slotIndex);
+            return this.slots.Clear(slotIndex);
         }
 
         public bool TryTakeAbilityOrb(IItemTemplate abilityOrb, out Item abilityItem)
         {
-            return this.slots.TryTakeAbilityOrb(abilityOrb, out abilityItem);
+            abilityItem = null;
+            int slotIndex = this.FirstMatchingSlot(abilityOrb);
+            if (slotIndex < 0)
+            {
+                return false;
+            }
+
+            abilityItem = this.TakeAt(slotIndex);
+            return abilityItem != null;
         }
 
         public bool TryTakeAbilityOrbAt(int slotIndex, out Item abilityItem)
         {
-            return this.slots.TryTakeAbilityOrbAt(slotIndex, out abilityItem);
+            abilityItem = this.ItemAt(slotIndex);
+            if (abilityItem == null || abilityItem.Kind != ItemKind.AbilityOrb)
+            {
+                abilityItem = null;
+                return false;
+            }
+
+            this.TakeAt(slotIndex);
+            return true;
         }
 
         public bool Remove(IItemTemplate item)
         {
-            return this.slots.Remove(item);
+            int slotIndex = this.FirstMatchingSlot(item);
+            if (slotIndex < 0)
+            {
+                return false;
+            }
+
+            Item occupant = this.ItemAt(slotIndex);
+            if (CanStack(occupant) && occupant.StackCount > 1)
+            {
+                occupant.SetStackCount(occupant.StackCount - 1);
+                return true;
+            }
+
+            this.slots.Clear(slotIndex);
+            return true;
         }
 
         public List<Item> OccupiedAbilityOrbs()
@@ -122,7 +220,39 @@ namespace Tactics.Runtime.Domain.Town
 
         public void Clear()
         {
-            this.slots.Clear();
+            this.slots.ResetSlots();
+        }
+
+        private bool TryMergeUnnamed(Item item)
+        {
+            if (!CanStack(item))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < this.slots.SlotCount; i++)
+            {
+                Item occupant = this.ItemAt(i);
+                if (this.CanMerge(occupant, item))
+                {
+                    occupant.SetStackCount(occupant.StackCount + item.StackCount);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool CanMerge(Item destination, Item source)
+        {
+            return CanStack(destination)
+                && CanStack(source)
+                && TemplateIdentity<IItemTemplate>.Same(destination.Template, source.Template);
+        }
+
+        private static bool CanStack(Item item)
+        {
+            return item != null && item.IsConsumable;
         }
     }
 }
