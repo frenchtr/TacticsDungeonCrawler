@@ -33,6 +33,38 @@ MonoBehaviour:
     texture: {fileID: 2800000, guid: af2ff6e7d60203647bddb91c3e7f7505, type: 3}
   - defId: goblin_shaman
     texture: {fileID: 2800000, guid: 78157023c2ff9b346bed4ff367a4393b, type: 3}
+  - defId: guardian_plate
+    texture: {fileID: 2800000, guid: bd67f7e8b7e62c34a84e17653760bc24, type: 3}
+  - defId: monk_wrap
+    texture: {fileID: 2800000, guid: d8262f1239ca5a84392f8f68b02198e0, type: 3}
+  - defId: monk_robes
+    texture: {fileID: 2800000, guid: 8a318d9bb42879d44a17fc67ef3dd65a, type: 3}
+  - defId: bloodreaver_ember
+    texture: {fileID: 2800000, guid: 79518bba33c0b7d429bbd3f8acd8bace, type: 3}
+  - defId: bloodreaver_flame
+    texture: {fileID: 2800000, guid: ddfa010ad2ebadb4ea8b629751a9465f, type: 3}
+  - defId: cleric_tome
+    texture: {fileID: 2800000, guid: cd35cf9e23c351b488008c696f6db41e, type: 3}
+  - defId: rogue_hood
+    texture: {fileID: 2800000, guid: f029581dc437822409cf865422ba0795, type: 3}
+  - defId: mage_frost
+    texture: {fileID: 2800000, guid: 0a32e57644228344f91e2cedb3197cbb, type: 3}
+  - defId: ranger_feather
+    texture: {fileID: 2800000, guid: 62ff5d4e011dcf44f901fd93165a8bf5, type: 3}
+  - defId: ranger_leaf
+    texture: {fileID: 2800000, guid: 38a65d4479f21c44682381be76db3292, type: 3}
+  - defId: bard_traveler
+    texture: {fileID: 2800000, guid: f4a7e567e39046d42b9dc2deb86e7441, type: 3}
+  - defId: bard_scarf
+    texture: {fileID: 2800000, guid: f18b187a239569847bcbeae5d816495f, type: 3}
+  - defId: hexer_violet
+    texture: {fileID: 2800000, guid: 485c0b06fb44ffa4ca2d3700fdb2997a, type: 3}
+  - defId: hexer_shade
+    texture: {fileID: 2800000, guid: ed5bd1e2ba46a1f4e8cf3b415c1d9f96, type: 3}
+  - defId: warden_plate
+    texture: {fileID: 2800000, guid: 1bec7ff6dbe5d2d488f50446055dfc77, type: 3}
+  - defId: warden_helm
+    texture: {fileID: 2800000, guid: ff6f55d919db4e04a86eb80b6ae5fc97, type: 3}
   abilityIcons:
   - abilityId: attack
     sprite: {fileID: 21300000, guid: 0a55a60e62fba3f49bf7c8c27543be74, type: 3}

@@ -21,7 +21,7 @@ A **Preset** is a starting setup: **Attributes**, **Loadout**, **Orbs**, and **S
 
 ## Starting Party
 
-Every new game draws a starting **Party** of four random **Recruits**. Each **Recruit** rolls a **Preset**, a random name, a random portrait, and that **Preset**'s starting kit.
+Every new game draws a starting **Party** of four random **Recruits**. Each **Recruit** rolls a **Preset**, a random name, a portrait that fits that **Preset**, and that **Preset**'s starting kit. The same **Preset** cannot appear more than once in that starting **Party**.
 
 Survivors stay in the **Party**. A **Killed** **Character** leaves the **Party** as soon as they are **Killed**. There is no **Party** swap at a **Campsite**.
 

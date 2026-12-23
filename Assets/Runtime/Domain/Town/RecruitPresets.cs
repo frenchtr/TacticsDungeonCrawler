@@ -7,8 +7,6 @@ namespace Tactics.Runtime.Domain.Town
     /// </summary>
     public static class RecruitPresets
     {
-        public static readonly string[] PortraitKeys = { "rowan", "sera", "nyx", "alden" };
-
         public static readonly string[] Names =
         {
             "Bram", "Kael", "Mira", "Torin", "Liora", "Dain", "Nessa", "Rook",
@@ -29,7 +27,8 @@ namespace Tactics.Runtime.Domain.Town
                 new[] { "orb_shield_wall", "orb_shield_bash" },
                 "orb_shield_wall",
                 "support_shield_wall_tower_shield",
-                "passive_guardian"),
+                "passive_guardian",
+                new[] { "rowan", "guardian_plate" }),
             new RecruitPreset(
                 "Monk",
                 "Tank",
@@ -39,7 +38,8 @@ namespace Tactics.Runtime.Domain.Town
                 new[] { "orb_evade", "orb_smoke_bomb" },
                 string.Empty,
                 string.Empty,
-                "passive_ironhide"),
+                "passive_ironhide",
+                new[] { "monk_wrap", "monk_robes" }),
             new RecruitPreset(
                 "Bloodreaver",
                 "Tank",
@@ -49,7 +49,8 @@ namespace Tactics.Runtime.Domain.Town
                 new[] { "orb_blood_drain", "orb_cleave" },
                 "orb_cleave",
                 "support_cleave_blood_sweep",
-                "passive_bloodlust"),
+                "passive_bloodlust",
+                new[] { "bloodreaver_ember", "bloodreaver_flame" }),
             new RecruitPreset(
                 "Cleric",
                 "Healer",
@@ -59,7 +60,8 @@ namespace Tactics.Runtime.Domain.Town
                 new[] { "orb_healing_light", "orb_ward" },
                 "orb_healing_light",
                 "support_healing_light_distant_mercy",
-                "passive_renewal"),
+                "passive_renewal",
+                new[] { "sera", "cleric_tome" }),
             new RecruitPreset(
                 "Rogue",
                 "Damage",
@@ -69,7 +71,8 @@ namespace Tactics.Runtime.Domain.Town
                 new[] { "orb_backstab", "orb_shadowstep" },
                 string.Empty,
                 string.Empty,
-                "passive_precision"),
+                "passive_precision",
+                new[] { "nyx", "rogue_hood" }),
             new RecruitPreset(
                 "Mage",
                 "Damage",
@@ -79,7 +82,8 @@ namespace Tactics.Runtime.Domain.Town
                 new[] { "orb_fireball", "orb_frost_nova" },
                 "orb_fireball",
                 "support_fireball_wildfire",
-                "passive_focus"),
+                "passive_focus",
+                new[] { "alden", "mage_frost" }),
             new RecruitPreset(
                 "Ranger",
                 "Damage",
@@ -89,7 +93,8 @@ namespace Tactics.Runtime.Domain.Town
                 new[] { "orb_throwing_knives", "orb_fan_of_knives" },
                 string.Empty,
                 string.Empty,
-                "passive_deadeye"),
+                "passive_deadeye",
+                new[] { "ranger_feather", "ranger_leaf" }),
             new RecruitPreset(
                 "Bard",
                 "Support",
@@ -99,7 +104,8 @@ namespace Tactics.Runtime.Domain.Town
                 new[] { "orb_rally", "orb_blessing" },
                 string.Empty,
                 string.Empty,
-                "passive_vitality"),
+                "passive_vitality",
+                new[] { "bard_traveler", "bard_scarf" }),
             new RecruitPreset(
                 "Hexer",
                 "Controller",
@@ -109,7 +115,8 @@ namespace Tactics.Runtime.Domain.Town
                 new[] { "orb_frost_snare", "orb_hex_bolt" },
                 "orb_hex_bolt",
                 "support_enfeebling",
-                "passive_opportunist"),
+                "passive_opportunist",
+                new[] { "hexer_violet", "hexer_shade" }),
             new RecruitPreset(
                 "Warden",
                 "Controller",
@@ -119,7 +126,8 @@ namespace Tactics.Runtime.Domain.Town
                 new[] { "orb_hold_the_line", "orb_taunt" },
                 "orb_hold_the_line",
                 "support_hold_the_line_shield_brothers",
-                "passive_bulwark")
+                "passive_bulwark",
+                new[] { "warden_plate", "warden_helm" })
         };
     }
 }

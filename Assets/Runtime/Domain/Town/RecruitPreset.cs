@@ -1,3 +1,4 @@
+using System;
 using Tactics.Runtime.Domain.Combat;
 
 namespace Tactics.Runtime.Domain.Town
@@ -22,7 +23,8 @@ namespace Tactics.Runtime.Domain.Town
             string[] abilityOrbIds,
             string supportAbilityOrbId,
             string supportOrbId,
-            string passiveOrbId)
+            string passiveOrbId,
+            string[] portraitKeys)
         {
             this.Name = name;
             this.Role = role;
@@ -39,6 +41,7 @@ namespace Tactics.Runtime.Domain.Town
             this.SupportAbilityOrbId = supportAbilityOrbId;
             this.SupportOrbId = supportOrbId;
             this.PassiveOrbId = passiveOrbId;
+            this.PortraitKeys = portraitKeys ?? Array.Empty<string>();
         }
 
         public string Name { get; }
@@ -56,5 +59,6 @@ namespace Tactics.Runtime.Domain.Town
         public string SupportAbilityOrbId { get; }
         public string SupportOrbId { get; }
         public string PassiveOrbId { get; }
+        public string[] PortraitKeys { get; }
     }
 }

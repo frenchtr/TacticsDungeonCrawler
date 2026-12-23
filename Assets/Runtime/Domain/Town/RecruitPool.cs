@@ -47,7 +47,11 @@ namespace Tactics.Runtime.Domain.Town
 
             for (int i = 0; i < StartingPartySize; i++)
             {
-                ICharacterTemplate recruit = this.Generate(party, false);
+                ICharacterTemplate recruit = this.Generate(
+                    party,
+                    false,
+                    this.UsedPresetNames(party.PartyMembers),
+                    this.UsedPortraitKeys(party.PartyMembers));
                 CompatibilityResult joined = party.TryRecruit(recruit);
                 if (!joined.IsCompatible)
                 {
@@ -138,17 +142,30 @@ namespace Tactics.Runtime.Domain.Town
         {
             for (int i = 0; i < count; i++)
             {
-                ICharacterTemplate recruit = this.Generate(party, true);
+                if (!this.HasUnusedOfferPreset())
+                {
+                    return;
+                }
+
+                ICharacterTemplate recruit = this.Generate(
+                    party,
+                    true,
+                    this.UsedOfferPresetNames(),
+                    this.UsedOfferPortraitKeys());
                 int adventuresRemaining = this.random.Range(2, 4);
                 this.offers.Add(new RecruitOffer(recruit, adventuresRemaining));
             }
         }
 
-        private ICharacterTemplate Generate(PartyModel party, bool preferMissingRoles)
+        private ICharacterTemplate Generate(
+            PartyModel party,
+            bool preferMissingRoles,
+            HashSet<string> usedPresetNames,
+            HashSet<string> usedPortraitKeys)
         {
-            RecruitPreset preset = this.ChoosePreset(party, preferMissingRoles);
+            RecruitPreset preset = this.ChoosePreset(party, preferMissingRoles, usedPresetNames);
             string name = this.ChooseName();
-            string portraitKey = RecruitPresets.PortraitKeys[this.random.Range(0, RecruitPresets.PortraitKeys.Length)];
+            string portraitKey = this.ChoosePortrait(preset, usedPortraitKeys);
             string id = "recruit_" + this.nextRecruitNumber;
             this.nextRecruitNumber++;
 
@@ -177,14 +194,29 @@ namespace Tactics.Runtime.Domain.Town
                 portraitKey);
         }
 
-        private RecruitPreset ChoosePreset(PartyModel party, bool preferMissingRoles)
+        private RecruitPreset ChoosePreset(PartyModel party, bool preferMissingRoles, HashSet<string> usedPresetNames)
         {
+            var available = new List<RecruitPreset>();
+            for (int i = 0; i < RecruitPresets.All.Length; i++)
+            {
+                RecruitPreset preset = RecruitPresets.All[i];
+                if (usedPresetNames == null || !usedPresetNames.Contains(preset.Name))
+                {
+                    available.Add(preset);
+                }
+            }
+
+            if (available.Count == 0)
+            {
+                throw new InvalidOperationException("No unused Preset remains for this Recruit draw.");
+            }
+
             if (preferMissingRoles)
             {
                 var missing = new List<RecruitPreset>();
-                for (int i = 0; i < RecruitPresets.All.Length; i++)
+                for (int i = 0; i < available.Count; i++)
                 {
-                    RecruitPreset preset = RecruitPresets.All[i];
+                    RecruitPreset preset = available[i];
                     if (!this.PartyHasRole(party, preset.Role))
                     {
                         missing.Add(preset);
@@ -197,7 +229,112 @@ namespace Tactics.Runtime.Domain.Town
                 }
             }
 
-            return RecruitPresets.All[this.random.Range(0, RecruitPresets.All.Length)];
+            return available[this.random.Range(0, available.Count)];
+        }
+
+        private string ChoosePortrait(RecruitPreset preset, HashSet<string> usedPortraitKeys)
+        {
+            if (preset == null || preset.PortraitKeys == null || preset.PortraitKeys.Length == 0)
+            {
+                throw new InvalidOperationException("Recruit Preset is missing a fitting portrait.");
+            }
+
+            var unused = new List<string>();
+            for (int i = 0; i < preset.PortraitKeys.Length; i++)
+            {
+                string portraitKey = preset.PortraitKeys[i];
+                if (usedPortraitKeys == null || !usedPortraitKeys.Contains(portraitKey))
+                {
+                    unused.Add(portraitKey);
+                }
+            }
+
+            if (unused.Count > 0)
+            {
+                return unused[this.random.Range(0, unused.Count)];
+            }
+
+            return preset.PortraitKeys[this.random.Range(0, preset.PortraitKeys.Length)];
+        }
+
+        private bool HasUnusedOfferPreset()
+        {
+            HashSet<string> usedPresetNames = this.UsedOfferPresetNames();
+            for (int i = 0; i < RecruitPresets.All.Length; i++)
+            {
+                if (!usedPresetNames.Contains(RecruitPresets.All[i].Name))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private HashSet<string> UsedOfferPresetNames()
+        {
+            var used = new HashSet<string>();
+            for (int i = 0; i < this.offers.Count; i++)
+            {
+                ICharacterTemplate character = this.offers[i].Character;
+                if (character != null && !string.IsNullOrEmpty(character.PresetName))
+                {
+                    used.Add(character.PresetName);
+                }
+            }
+
+            return used;
+        }
+
+        private HashSet<string> UsedOfferPortraitKeys()
+        {
+            var characters = new List<ICharacterTemplate>();
+            for (int i = 0; i < this.offers.Count; i++)
+            {
+                characters.Add(this.offers[i].Character);
+            }
+
+            return this.UsedPortraitKeys(characters);
+        }
+
+        private HashSet<string> UsedPresetNames(IReadOnlyList<ICharacterTemplate> characters)
+        {
+            var used = new HashSet<string>();
+            if (characters == null)
+            {
+                return used;
+            }
+
+            for (int i = 0; i < characters.Count; i++)
+            {
+                ICharacterTemplate character = characters[i];
+                if (character != null && !string.IsNullOrEmpty(character.PresetName))
+                {
+                    used.Add(character.PresetName);
+                }
+            }
+
+            return used;
+        }
+
+        private HashSet<string> UsedPortraitKeys(IReadOnlyList<ICharacterTemplate> characters)
+        {
+            var used = new HashSet<string>();
+            if (characters == null)
+            {
+                return used;
+            }
+
+            for (int i = 0; i < characters.Count; i++)
+            {
+                CatalogCharacterTemplate catalogCharacter = characters[i] as CatalogCharacterTemplate;
+                if (catalogCharacter != null && !string.IsNullOrEmpty(catalogCharacter.PortraitKey))
+                {
+                    used.Add(catalogCharacter.PortraitKey);
+                }
+            }
+
+            return used;
         }
 
         private bool PartyHasRole(PartyModel party, string role)

@@ -8,8 +8,12 @@ Each generated **Character** rolls:
 
 - A [Preset](presets.md)
 - A random name
-- A random portrait
+- A portrait that fits that **Preset**
 - That **Preset**'s starting kit of **Equipment** and **Orbs**
+
+The same **Preset** cannot appear more than once in the starting **Party** draw, and cannot appear more than once among the current **Recruit** offers. Later **Town** offers follow the same **Preset** rule.
+
+Each **Preset** has more than one fitting portrait. The pool prefers a portrait that is not already used in that same draw when a fitting unused portrait remains. A portrait is not chosen just to add variety if it does not fit the **Preset**.
 
 The pool reuses existing **Ability**, **Support**, and **Passive Orbs** where they fit a **Preset**. A new **Orb** is added only when a **Preset** needs it for a clean fantasy. Monk uses Evade. Bloodreaver uses Blood Drain.
 
@@ -23,7 +27,7 @@ Each **Recruit** stays available for 2 or 3 **Adventures**, chosen when they app
 
 Each later return to **Town** after an **Adventure** adds 1 or 2 new **Recruits**.
 
-The pool tries to offer **Recruits** for **Roles** the **Party** is missing.
+The pool tries to offer **Recruits** for **Roles** the **Party** is missing. It chooses among **Presets** that are not already in the current offers.
 
 ## Killed Characters
 
