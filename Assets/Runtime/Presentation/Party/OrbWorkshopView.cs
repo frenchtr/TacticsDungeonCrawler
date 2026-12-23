@@ -276,7 +276,7 @@ namespace Tactics.Runtime.Presentation.Party
             }
         }
 
-        private VisualElement CreateAbilityColumn(CharacterOrbLoadout character, int slot)
+        private VisualElement CreateAbilityColumn(CharacterLoadout character, int slot)
         {
             var column = new VisualElement();
             column.AddToClassList("orb-link-column");

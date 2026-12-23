@@ -5,6 +5,7 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
@@ -60,7 +61,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.PerformDefault(fixture.InventoryAbilityOrbPayload(fixture.Fireball));
 
             // Then
-            CharacterOrbLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
+            CharacterLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
             Assert.AreEqual(fixture.Fireball.Id, loadout.AbilityOrbAt(0).AbilityOrb.Id);
             Assert.IsNull(loadout.AbilityOrbAt(1));
             Assert.IsNull(loadout.AbilityOrbAt(2));
@@ -80,7 +81,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.PerformDefault(fixture.InventoryAbilityOrbPayload(fixture.Challenge));
 
             // Then
-            CharacterOrbLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
+            CharacterLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
             Assert.AreEqual(fixture.Challenge.Id, loadout.AbilityOrbAt(0).AbilityOrb.Id);
             Assert.AreEqual(fixture.FrostNova.Id, loadout.AbilityOrbAt(1).AbilityOrb.Id);
             Assert.IsNull(loadout.FindAbility(firstOccupied));
@@ -138,7 +139,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.PerformDefault(fixture.InventoryAbilityOrbPayload(fixture.Challenge));
 
             // Then
-            CharacterOrbLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
+            CharacterLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
             Assert.AreEqual(firstOccupied.Id, loadout.AbilityOrbAt(0).AbilityOrb.Id);
             Assert.AreEqual(fixture.Fireball.Id, loadout.FindAbility(fixture.Fireball).AbilityOrb.Id);
             Assert.IsTrue(fixture.Party.ContainsInInventory(fixture.Challenge));
@@ -163,7 +164,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.PerformDefault(fixture.InventorySupportOrbPayload(fixture.WiderBurst));
 
             // Then
-            CharacterOrbLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
+            CharacterLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
             Assert.AreEqual(0, loadout.FindAbility(fixture.ShieldWall).SupportOrbs.Count);
             Assert.AreEqual(fixture.WiderBurst.Id, loadout.FindAbility(fixture.Fireball).SupportOrbAt(0).Id);
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WiderBurst));
@@ -352,7 +353,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.PerformDefault(fixture.InventorySupportOrbPayload(fixture.Burning));
 
             // Then
-            CharacterOrbLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
+            CharacterLoadout loadout = fixture.Party.CharacterOrbs(fixture.Rowan);
             Assert.AreEqual(fixture.Burning.Id, loadout.FindAbility(fixture.Fireball).SupportOrbAt(0).Id);
             Assert.AreEqual(fixture.Burning.Id, loadout.FindAbility(fixture.FrostNova).SupportOrbAt(0).Id);
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.Burning));

@@ -148,7 +148,7 @@ namespace Tactics.Tests.EditMode.Party
             view.ApplyDrop(incoming, occupiedSlot);
 
             // Then
-            CharacterOrbLoadout loadout = party.CharacterOrbs(alden);
+            CharacterLoadout loadout = party.CharacterOrbs(alden);
             Assert.IsFalse(canDrop);
             Assert.AreEqual(widerBurst.Id, loadout.AbilityOrbAt(0).SupportOrbAt(0).Id);
             Assert.AreEqual(permafrost.Id, loadout.AbilityOrbAt(1).SupportOrbAt(0).Id);

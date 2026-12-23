@@ -174,7 +174,7 @@ namespace Tactics.Tests.EditMode.Party
                 fixture.EmptyAbilityOrbTarget(fixture.Nyx, 3));
 
             // Then
-            CharacterOrbLoadout destination = fixture.Party.CharacterOrbs(fixture.Nyx);
+            CharacterLoadout destination = fixture.Party.CharacterOrbs(fixture.Nyx);
             Assert.IsNull(fixture.Party.CharacterOrbs(fixture.Alden).AbilityOrbAt(0));
             Assert.AreEqual(fixture.FrostNova.Id, destination.AbilityOrbAt(0).AbilityOrb.Id);
             Assert.IsNull(destination.AbilityOrbAt(1));
@@ -246,8 +246,8 @@ namespace Tactics.Tests.EditMode.Party
                 fixture.OccupiedAbilityOrbTarget(fixture.Nyx, fixture.FrostNova, 2));
 
             // Then
-            CharacterOrbLoadout alden = fixture.Party.CharacterOrbs(fixture.Alden);
-            CharacterOrbLoadout nyx = fixture.Party.CharacterOrbs(fixture.Nyx);
+            CharacterLoadout alden = fixture.Party.CharacterOrbs(fixture.Alden);
+            CharacterLoadout nyx = fixture.Party.CharacterOrbs(fixture.Nyx);
             Assert.IsNull(alden.AbilityOrbAt(0));
             Assert.AreEqual(fixture.FrostNova.Id, alden.AbilityOrbAt(1).AbilityOrb.Id);
             Assert.AreEqual(fixture.Permafrost.Id, alden.AbilityOrbAt(1).SupportOrbAt(1).Id);

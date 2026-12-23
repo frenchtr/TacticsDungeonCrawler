@@ -42,7 +42,7 @@ namespace Tactics.Tests.EditMode.Party
             UnequipSlot(party, partyMember, EquipmentSlot.Armor);
             UnequipSlot(party, partyMember, EquipmentSlot.Accessory);
 
-            CharacterOrbLoadout orbs = party.CharacterOrbs(partyMember);
+            CharacterLoadout orbs = party.CharacterOrbs(partyMember);
             var abilityOrbs = new List<IItemTemplate>();
             for (int i = 0; i < orbs.AbilityOrbs.Count; i++)
             {

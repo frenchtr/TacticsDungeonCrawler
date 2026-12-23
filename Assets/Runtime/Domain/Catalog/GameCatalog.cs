@@ -10,6 +10,7 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Conditions;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Party.Loadouts;
+using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Town;
 
 namespace Tactics.Runtime.Domain.Catalog
@@ -1073,7 +1074,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 null,
                 null,
                 ability,
-                AbilityOrbLoadout.MaxSupportItems);
+                PartyOrbLoadout.MaxSupportOrbsPerAbility);
         }
 
         private static CatalogItemTemplate SupportOrb(

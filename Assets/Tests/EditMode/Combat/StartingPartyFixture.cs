@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Town;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
@@ -29,7 +30,7 @@ namespace Tactics.Tests.EditMode.Combat
             for (int i = 0; i < members.Count; i++)
             {
                 ICharacterTemplate member = members[i];
-                CharacterOrbLoadout character = party.CharacterOrbs(member);
+                CharacterLoadout character = party.CharacterOrbs(member);
                 for (int a = 0; a < character.AbilityOrbs.Count; a++)
                 {
                     EquippedAbilityOrb equipped = character.AbilityOrbs[a];

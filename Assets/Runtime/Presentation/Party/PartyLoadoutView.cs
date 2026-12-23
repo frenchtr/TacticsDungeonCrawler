@@ -923,7 +923,7 @@ namespace Tactics.Runtime.Presentation.Party
                     return true;
                 }
 
-                CharacterOrbLoadout destinationLoadout = this.loadout.CharacterOrbs(destinationPartyMember);
+                CharacterLoadout destinationLoadout = this.loadout.CharacterOrbs(destinationPartyMember);
                 if (destinationLoadout == null || destinationLoadout.FindAbility(payload.Item) != null)
                 {
                     return false;
@@ -956,7 +956,7 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
-            CharacterOrbLoadout destinationLoadout = this.loadout.CharacterOrbs(destinationPartyMember);
+            CharacterLoadout destinationLoadout = this.loadout.CharacterOrbs(destinationPartyMember);
             EquippedAbilityOrb equipped = destinationLoadout != null
                 ? destinationLoadout.FindAbility(target.AbilityOrb)
                 : null;
@@ -1018,7 +1018,7 @@ namespace Tactics.Runtime.Presentation.Party
 
         private bool CanPlaceAbilityOrbOnCharacter(HudIconPayload payload, ICharacterTemplate destinationPartyMember)
         {
-            CharacterOrbLoadout destinationLoadout = this.loadout.CharacterOrbs(destinationPartyMember);
+            CharacterLoadout destinationLoadout = this.loadout.CharacterOrbs(destinationPartyMember);
             if (destinationLoadout == null)
             {
                 return false;
@@ -1327,7 +1327,7 @@ namespace Tactics.Runtime.Presentation.Party
 
         private CompatibilityResult DefaultEquipAbilityOrb(IItemTemplate abilityOrb)
         {
-            CharacterOrbLoadout character = this.loadout.CharacterOrbs(this.partyMember);
+            CharacterLoadout character = this.loadout.CharacterOrbs(this.partyMember);
             int emptySlot = character.FirstEmptyAbilityOrbSlot();
             if (emptySlot >= 0)
             {
@@ -1418,7 +1418,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return this.LinkOrSwapSupport(this.selectedAbilityOrb, supportOrb);
             }
 
-            CharacterOrbLoadout character = this.loadout.CharacterOrbs(this.partyMember);
+            CharacterLoadout character = this.loadout.CharacterOrbs(this.partyMember);
             bool foundAbilityOrb = false;
             CompatibilityResult lastFailure = CompatibilityResult.Incompatible("No compatible Ability Orb can take that Support Orb.");
             for (int i = 0; i < PartyOrbLoadout.MaxAbilityOrbsPerCharacter; i++)
@@ -1520,7 +1520,7 @@ namespace Tactics.Runtime.Presentation.Party
             return swapped;
         }
 
-        private IItemTemplate FirstOccupiedAbilityOrb(CharacterOrbLoadout character)
+        private IItemTemplate FirstOccupiedAbilityOrb(CharacterLoadout character)
         {
             for (int i = 0; i < PartyOrbLoadout.MaxAbilityOrbsPerCharacter; i++)
             {
