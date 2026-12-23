@@ -25,32 +25,15 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
 
         public CompatibilityResult TryGrant(Item abilityItem)
         {
-            if (abilityItem == null)
+            CompatibilityResult granted = this.CanGrant(abilityItem);
+            if (!granted.IsCompatible)
             {
-                return CompatibilityResult.Incompatible("No ability item is selected.");
-            }
-
-            if (abilityItem.Kind != ItemKind.AbilityOrb)
-            {
-                return CompatibilityResult.Incompatible(abilityItem.Name + " does not grant an ability.");
-            }
-
-            if (abilityItem.GrantedAbility == null)
-            {
-                return CompatibilityResult.Incompatible(abilityItem.Name + " has no granted ability.");
+                return granted;
             }
 
             if (this.abilityItems.Count >= MaxAbilityItems)
             {
                 return CompatibilityResult.Incompatible("This character already has " + MaxAbilityItems + " ability items.");
-            }
-
-            for (int i = 0; i < this.abilityItems.Count; i++)
-            {
-                if (TemplateIdentity<IItemTemplate>.Same(this.abilityItems[i].Template, abilityItem.Template))
-                {
-                    return CompatibilityResult.Incompatible(abilityItem.Name + " is already granted.");
-                }
             }
 
             this.abilityItems.Add(abilityItem);
@@ -71,6 +54,72 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
             }
 
             return CompatibilityResult.Incompatible("That ability item is not granted.");
+        }
+
+        public CompatibilityResult CanGrant(Item abilityItem)
+        {
+            if (abilityItem == null)
+            {
+                return CompatibilityResult.Incompatible("No ability item is selected.");
+            }
+
+            if (abilityItem.Kind != ItemKind.AbilityOrb)
+            {
+                return CompatibilityResult.Incompatible(abilityItem.Name + " does not grant an ability.");
+            }
+
+            if (abilityItem.GrantedAbility == null)
+            {
+                return CompatibilityResult.Incompatible(abilityItem.Name + " has no granted ability.");
+            }
+
+            for (int i = 0; i < this.abilityItems.Count; i++)
+            {
+                if (TemplateIdentity<IItemTemplate>.Same(this.abilityItems[i].Template, abilityItem.Template))
+                {
+                    return CompatibilityResult.Incompatible(abilityItem.Name + " is already granted.");
+                }
+            }
+
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TrySwap(IItemTemplate firstAbilityItem, IItemTemplate secondAbilityItem)
+        {
+            int firstIndex = this.IndexOf(firstAbilityItem);
+            int secondIndex = this.IndexOf(secondAbilityItem);
+            if (firstIndex < 0 || secondIndex < 0)
+            {
+                return CompatibilityResult.Incompatible("That ability item is not granted.");
+            }
+
+            if (firstIndex == secondIndex)
+            {
+                return CompatibilityResult.Compatible();
+            }
+
+            Item first = this.abilityItems[firstIndex];
+            this.abilityItems[firstIndex] = this.abilityItems[secondIndex];
+            this.abilityItems[secondIndex] = first;
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryReplace(IItemTemplate occupant, Item incoming)
+        {
+            int occupantIndex = this.IndexOf(occupant);
+            if (occupantIndex < 0)
+            {
+                return CompatibilityResult.Incompatible("That ability item is not granted.");
+            }
+
+            CompatibilityResult granted = this.CanGrant(incoming);
+            if (!granted.IsCompatible)
+            {
+                return granted;
+            }
+
+            this.abilityItems[occupantIndex] = incoming;
+            return CompatibilityResult.Compatible();
         }
 
         public CompatibilityResult TryLinkSupport(IItemTemplate abilityItem, Item supportItem)
@@ -98,15 +147,21 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
 
         private Item Find(IItemTemplate abilityItem)
         {
+            int index = this.IndexOf(abilityItem);
+            return index < 0 ? null : this.abilityItems[index];
+        }
+
+        private int IndexOf(IItemTemplate abilityItem)
+        {
             for (int i = 0; i < this.abilityItems.Count; i++)
             {
                 if (TemplateIdentity<IItemTemplate>.Same(this.abilityItems[i].Template, abilityItem))
                 {
-                    return this.abilityItems[i];
+                    return i;
                 }
             }
 
-            return null;
+            return -1;
         }
     }
 }

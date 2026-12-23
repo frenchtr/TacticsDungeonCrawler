@@ -405,7 +405,12 @@ namespace Tactics.Runtime.Presentation.Party
 
                 if (target.Kind == "ability-orb")
                 {
-                    return target.IsEmpty || !payload.FromPool;
+                    if (target.IsEmpty)
+                    {
+                        return true;
+                    }
+
+                    return this.CanSwapOntoOccupiedAbilityOrbSlot(payload, target);
                 }
 
                 return target.Kind == "party";
@@ -515,6 +520,12 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (payload.Kind == HudIconKind.AbilityOrb)
             {
+                if (target.Kind == "ability-orb" && !target.IsEmpty)
+                {
+                    this.ApplyOccupiedAbilityOrbDrop(payload, target);
+                    return;
+                }
+
                 if (!payload.FromPool)
                 {
                     var unassign = this.loadout.TryUnequipAbilityOrb(sourcePartyMember, payload.Item);
@@ -561,6 +572,42 @@ namespace Tactics.Runtime.Presentation.Party
         private void ReturnToInventory(HudIconPayload payload)
         {
             this.SetFeedback(this.UnequipPayload(payload));
+            this.Refresh();
+        }
+
+        private bool CanSwapOntoOccupiedAbilityOrbSlot(HudIconPayload payload, HudDropTarget target)
+        {
+            if (payload == null || target == null || payload.Item == null || target.AbilityOrb == null)
+            {
+                return false;
+            }
+
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+            ICharacterTemplate sourcePartyMember = payload.FromPool ? null : (payload.PartyMember ?? this.partyMember);
+            return this.loadout.CanSwapOccupiedAbilityOrb(
+                destinationPartyMember,
+                target.AbilityOrb,
+                payload.Item,
+                sourcePartyMember,
+                payload.FromPool).IsCompatible;
+        }
+
+        private void ApplyOccupiedAbilityOrbDrop(HudIconPayload payload, HudDropTarget target)
+        {
+            ICharacterTemplate destinationPartyMember = target.PartyMember ?? this.partyMember;
+            ICharacterTemplate sourcePartyMember = payload.FromPool ? null : (payload.PartyMember ?? this.partyMember);
+            CompatibilityResult swapped = this.loadout.TrySwapOccupiedAbilityOrb(
+                destinationPartyMember,
+                target.AbilityOrb,
+                payload.Item,
+                sourcePartyMember,
+                payload.FromPool);
+            this.SetFeedback(swapped);
+            if (swapped.IsCompatible)
+            {
+                this.selectedAbilityOrb = payload.Item;
+            }
+
             this.Refresh();
         }
 

@@ -19,15 +19,21 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 
         public EquippedAbilityOrb FindAbility(IItemTemplate abilityOrb)
         {
-            foreach (EquippedAbilityOrb equipped in this.AbilityOrbs)
+            int index = this.IndexOfAbility(abilityOrb);
+            return index < 0 ? null : this.AbilityOrbs[index];
+        }
+
+        public int IndexOfAbility(IItemTemplate abilityOrb)
+        {
+            for (int i = 0; i < this.AbilityOrbs.Count; i++)
             {
-                if (TemplateIdentity<IItemTemplate>.Same(equipped.AbilityOrb, abilityOrb))
+                if (TemplateIdentity<IItemTemplate>.Same(this.AbilityOrbs[i].AbilityOrb, abilityOrb))
                 {
-                    return equipped;
+                    return i;
                 }
             }
 
-            return null;
+            return -1;
         }
     }
 }
