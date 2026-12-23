@@ -269,51 +269,84 @@ namespace Tactics.Tests.EditMode.Items
         }
 
         [Test]
-        public void GivenEmptyItemSlots_WhenWeaponAndArmorAreEquipped_ThenStatsAndAttackRangeCombine()
+        public void GivenEmptyCharacterEquipment_WhenWeaponAndArmorAreEquipped_ThenOccupancyHoldsThoseItems()
         {
             // Given
             var catalog = new GameCatalog();
-            var slots = new ItemSlots();
+            var equipment = new CharacterEquipment();
             Item sword = CatalogFind.Item(catalog, "iron_sword").Create();
             Item vest = CatalogFind.Item(catalog, "chain_vest").Create();
             Item bow = CatalogFind.Item(catalog, "oak_bow").Create();
 
             // When
-            var swordEquip = slots.TryEquip(sword, out var firstPrevious);
-            var vestEquip = slots.TryEquip(vest, out var armorPrevious);
-            var bowEquip = slots.TryEquip(bow, out var replacedWeapon);
-            ItemStatModifiers stats = slots.SumStats();
+            Item firstPrevious = equipment.Get(EquipmentSlot.Weapon);
+            equipment.Set(EquipmentSlot.Weapon, sword);
+            Item armorPrevious = equipment.Get(EquipmentSlot.Armor);
+            equipment.Set(EquipmentSlot.Armor, vest);
+            Item replacedWeapon = equipment.Get(EquipmentSlot.Weapon);
+            equipment.Set(EquipmentSlot.Weapon, bow);
+
+            // Then
+            Assert.IsNull(firstPrevious);
+            Assert.IsNull(armorPrevious);
+            Assert.AreSame(sword, replacedWeapon);
+            Assert.AreSame(bow, equipment.Weapon);
+            Assert.AreSame(vest, equipment.Armor);
+            Assert.AreSame(bow, equipment.Get(EquipmentSlot.Weapon));
+            Assert.AreSame(vest, equipment.Get(EquipmentSlot.Armor));
+            Assert.IsNull(equipment.Accessory);
+        }
+
+        [Test]
+        public void GivenWeaponArmorAndReplacementBow_WhenLoadoutIsEvaluated_ThenStatsAndAttackRangeCombine()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            IItemTemplate sword = CatalogFind.Item(catalog, "iron_sword");
+            IItemTemplate vest = CatalogFind.Item(catalog, "chain_vest");
+            IItemTemplate bow = CatalogFind.Item(catalog, "oak_bow");
+            party.TryAddItem(sword);
+            party.TryAddItem(vest);
+            party.TryAddItem(bow);
+
+            // When
+            var swordEquip = party.TryEquip(rowan, sword);
+            var vestEquip = party.TryEquip(rowan, vest);
+            var bowEquip = party.TryEquip(rowan, bow);
+            EvaluatedLoadout build = party.Evaluate(rowan);
 
             // Then
             Assert.IsTrue(swordEquip.IsCompatible, swordEquip.Reason);
             Assert.IsTrue(vestEquip.IsCompatible, vestEquip.Reason);
             Assert.IsTrue(bowEquip.IsCompatible, bowEquip.Reason);
-            Assert.IsNull(firstPrevious);
-            Assert.IsNull(armorPrevious);
-            Assert.AreSame(sword, replacedWeapon);
-            Assert.AreSame(bow, slots.Weapon);
-            Assert.AreSame(vest, slots.Armor);
-            Assert.AreEqual(0, stats.Power);
-            Assert.AreEqual(1, stats.Speed);
-            Assert.AreEqual(1, stats.Toughness);
-            Assert.AreEqual(1, stats.Armor);
-            Assert.AreEqual(5, slots.ResolveAttackRange(1));
+            Assert.AreEqual("oak_bow", party.EquippedItem(rowan, EquipmentSlot.Weapon)?.Id);
+            Assert.AreEqual("chain_vest", party.EquippedItem(rowan, EquipmentSlot.Armor)?.Id);
+            Assert.AreEqual(rowan.Power, build.Power);
+            Assert.AreEqual(rowan.Speed + 1, build.Speed);
+            Assert.AreEqual(rowan.Toughness + 1, build.Toughness);
+            Assert.AreEqual(rowan.Armor + 1, build.Armor);
+            Assert.AreEqual(5, build.AttackRange);
         }
 
         [Test]
-        public void GivenHealthPotion_WhenEquippedToItemSlots_ThenEquipIsRejected()
+        public void GivenHealthPotion_WhenEquippedToCharacter_ThenEquipIsRejected()
         {
             // Given
-            var slots = new ItemSlots();
-            Item potion = CatalogFind.Item(new GameCatalog(), "health_potion").Create();
+            var catalog = new GameCatalog();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
+            party.TryAddItem(potion);
 
             // When
-            var result = slots.TryEquip(potion, out var previous);
+            var result = party.TryEquip(rowan, potion);
 
             // Then
             Assert.IsFalse(result.IsCompatible);
-            Assert.IsNull(previous);
-            Assert.IsNull(slots.Weapon);
+            Assert.IsNull(party.EquippedItem(rowan, EquipmentSlot.Weapon));
+            Assert.IsTrue(party.ContainsInInventory(potion));
         }
 
         [Test]
