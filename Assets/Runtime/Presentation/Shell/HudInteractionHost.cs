@@ -266,6 +266,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void OnOverlayPointerDown(PointerDownEvent evt)
         {
+            this.HideTooltip();
             if (this.contextMenu == null || !this.contextMenu.ClassListContains("visible"))
             {
                 return;

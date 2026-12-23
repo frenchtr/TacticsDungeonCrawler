@@ -123,6 +123,7 @@ namespace Tactics.Runtime.Presentation.Party
             this.stashColumn = this.root.Q("build-stash-column");
             this.feedback = this.root.Q<Label>("build-feedback");
             this.inventoryList?.RegisterCallback<GeometryChangedEvent>(_ => this.PadInventorySlots());
+            this.stashList?.RegisterCallback<GeometryChangedEvent>(_ => this.PadInventorySlots());
         }
 
         public void Show(GameCatalog gameCatalog, PartyModel partyLoadout)
@@ -152,10 +153,8 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             this.ApplyLoadoutCombatLock();
-            bool preserveLoadoutDrag = this.host != null
-                && this.host.HasActiveDrag
-                && this.IsLoadoutItemAction(this.host.ActiveDrag);
-            if (preserveLoadoutDrag)
+            bool preserveDrag = this.host != null && this.host.HasActiveDrag;
+            if (preserveDrag)
             {
                 this.host.BeginDragRebuild();
                 this.host.BeginSurfacePreservingDrag(this);
@@ -187,7 +186,7 @@ namespace Tactics.Runtime.Presentation.Party
             this.RebuildStash();
             this.RebuildInventory();
             this.RegisterDropTargets();
-            if (preserveLoadoutDrag)
+            if (preserveDrag)
             {
                 this.host.RestoreActiveDragHighlights();
                 this.host.EndDragRebuild();
@@ -1958,10 +1957,47 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            this.RebuildInventory();
-            if (this.CanReachStash)
+            this.PadContainerSlots(
+                this.inventoryList,
+                "inventory",
+                this.loadout.Inventory.SlotCount,
+                this.inventoryContainer.IsLocked);
+            if (this.CanReachStash && this.game != null)
             {
-                this.RebuildStash();
+                this.PadContainerSlots(
+                    this.stashList,
+                    "stash",
+                    this.game.Town.Stash.SlotCount,
+                    this.stashContainer.IsLocked);
+            }
+        }
+
+        private void PadContainerSlots(ScrollView list, string containerKind, int occupiedSlotCount, bool isLocked)
+        {
+            if (list == null)
+            {
+                return;
+            }
+
+            var grid = list.Q(className: "build-inventory-grid");
+            if (grid == null)
+            {
+                if (containerKind == "stash")
+                {
+                    this.RebuildStash();
+                }
+                else
+                {
+                    this.RebuildInventory();
+                }
+
+                return;
+            }
+
+            int slotCount = this.VisibleContainerSlotCount(occupiedSlotCount, list);
+            for (int i = grid.childCount; i < slotCount; i++)
+            {
+                this.AddContainerSlotTile(grid, containerKind, i, null, isLocked);
             }
         }
 
