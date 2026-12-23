@@ -106,6 +106,54 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
             return CompatibilityResult.Compatible();
         }
 
+        public CompatibilityResult TrySwap(IItemTemplate firstPassiveItem, IItemTemplate secondPassiveItem)
+        {
+            int firstIndex = this.IndexOf(firstPassiveItem);
+            int secondIndex = this.IndexOf(secondPassiveItem);
+            if (firstIndex < 0 || secondIndex < 0)
+            {
+                return CompatibilityResult.Incompatible("That Passive Orb item is not assigned.");
+            }
+
+            if (firstIndex == secondIndex)
+            {
+                return CompatibilityResult.Compatible();
+            }
+
+            this.passiveItemSlots.TrySwap(firstIndex, secondIndex);
+            this.RebuildOccupiedPassiveItems();
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryReplace(IItemTemplate occupant, Item incoming, out Item removed)
+        {
+            removed = null;
+            int occupantIndex = this.IndexOf(occupant);
+            if (occupantIndex < 0)
+            {
+                return CompatibilityResult.Incompatible("That Passive Orb item is not assigned.");
+            }
+
+            if (incoming == null || incoming.Kind != ItemKind.PassiveOrb)
+            {
+                return CompatibilityResult.Incompatible("No Passive Orb item is selected.");
+            }
+
+            for (int i = 0; i < this.occupiedPassiveItems.Count; i++)
+            {
+                if (TemplateIdentity<IItemTemplate>.Same(this.occupiedPassiveItems[i].Template, incoming.Template)
+                    && !TemplateIdentity<IItemTemplate>.Same(this.occupiedPassiveItems[i].Template, occupant))
+                {
+                    return CompatibilityResult.Incompatible(incoming.Name + " is already equipped.");
+                }
+            }
+
+            removed = this.passiveItemSlots.Clear(occupantIndex);
+            this.passiveItemSlots.TryPlace(occupantIndex, incoming);
+            this.RebuildOccupiedPassiveItems();
+            return CompatibilityResult.Compatible();
+        }
+
         private int IndexOf(IItemTemplate passiveItem)
         {
             for (int i = 0; i < this.passiveItemSlots.SlotCount; i++)

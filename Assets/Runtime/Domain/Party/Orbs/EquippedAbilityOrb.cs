@@ -84,6 +84,30 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             return true;
         }
 
+        public bool TrySwapSupportOrbs(int firstSlotIndex, int secondSlotIndex)
+        {
+            if (!this.supportOrbSlots.TrySwap(firstSlotIndex, secondSlotIndex))
+            {
+                return false;
+            }
+
+            this.RebuildOccupiedSupportOrbs();
+            return true;
+        }
+
+        public bool TryReplaceSupportOrb(int slotIndex, IItemTemplate supportOrb)
+        {
+            if (supportOrb == null || !this.supportOrbSlots.IsValidSlot(slotIndex) || this.supportOrbSlots[slotIndex] == null)
+            {
+                return false;
+            }
+
+            this.supportOrbSlots.Clear(slotIndex);
+            bool placed = this.supportOrbSlots.TryPlace(slotIndex, new SupportOrbSlot(supportOrb));
+            this.RebuildOccupiedSupportOrbs();
+            return placed;
+        }
+
         private void RebuildOccupiedSupportOrbs()
         {
             this.occupiedSupportOrbs.Clear();
