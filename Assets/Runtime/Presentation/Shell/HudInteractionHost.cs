@@ -21,6 +21,10 @@ namespace Tactics.Runtime.Presentation.Shell
 
         public IHudIconSurface Surface { get; set; }
 
+        public bool HasActiveDrag => this.activeDrag != null;
+
+        public HudIconPayload ActiveDrag => this.activeDrag;
+
         public HudInteractionHost(VisualElement overlayRoot)
         {
             this.overlayRoot = overlayRoot;
@@ -41,6 +45,22 @@ namespace Tactics.Runtime.Presentation.Shell
             this.HideTooltip();
             this.HideMenu();
             this.ClearDragVisuals();
+        }
+
+        public void BeginSurfacePreservingDrag(IHudIconSurface surface)
+        {
+            this.Surface = surface;
+            this.dropTargets.Clear();
+            this.HideTooltip();
+            this.HideMenu();
+        }
+
+        public void RestoreActiveDragHighlights()
+        {
+            if (this.activeDrag != null)
+            {
+                this.HighlightDropTargets(this.activeDrag);
+            }
         }
 
         public void RegisterDropTarget(VisualElement element, HudDropTarget target)
