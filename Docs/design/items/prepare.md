@@ -2,7 +2,7 @@
 
 **Prepare** is the stage in **Town** immediately before **Embark**.
 
-The **Prepare** screen shows the [Stash](stash.md), the [Inventory](inventory.md), each **Character** [Loadout](loadout.md), the [Ability Library](../combat/ability-library.md), and the [Action Bar](../combat/action-bar.md).
+The **Prepare** screen shows the [Stash](stash.md), the [Inventory](inventory.md), each **Character** [Loadout](loadout.md), the [Ability Library](../combat/ability-library.md), and the [Action Bar](../combat/action-bar.md). **Stash** and **Inventory** browse controls are in [Browse Stash and Inventory](browse.md).
 
 - Taking an **Item** for the **Adventure** without equipping it moves it from the **Stash** into the **Inventory**.
 - Equipping a **Stash Item** moves it from the **Stash** into that **Character**'s **Loadout**.

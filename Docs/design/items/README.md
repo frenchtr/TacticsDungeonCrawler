@@ -10,6 +10,7 @@ An **Item** is anything the **Party** can hold, equip, or use. Kinds in play are
 - [Prepare](prepare.md): choosing what to take and how to outfit
 - [Rewards](rewards.md): **Items** gained from **Encounters** and **Adventures**
 - [Containers and Action Slots](containers.md): **Action Slots**, **Action Buttons**, drag, Default Action, and lock
+- [Browse Stash and Inventory](browse.md): search, kind chips, and sort
 
 The player sees **Items** and **Abilities** through [Action Slots](containers.md). The [Ability Library](../combat/ability-library.md) and [Action Bar](../combat/action-bar.md) use the same Action Button rules.
 
