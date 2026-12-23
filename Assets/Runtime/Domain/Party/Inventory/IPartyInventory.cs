@@ -5,7 +5,7 @@ using Tactics.Runtime.Domain.Party;
 namespace Tactics.Runtime.Domain.Party.Inventory
 {
     /// <summary>
-    /// Party Inventory contract. Membership includes equipped Items.
+    /// Party Inventory contract. Membership is unequipped Items only.
     /// </summary>
     public interface IPartyInventory
     {
@@ -16,5 +16,6 @@ namespace Tactics.Runtime.Domain.Party.Inventory
         int InventoryCount(IItemTemplate item);
         int AvailableCount(IItemTemplate item);
         bool ContainsInInventory(IItemTemplate item);
+        bool HasItem(IItemTemplate item);
     }
 }

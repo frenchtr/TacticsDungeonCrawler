@@ -171,7 +171,7 @@ namespace Tactics.Runtime.Application.Session
                 return;
             }
 
-            this.Party.ReturnInventoryTo(this.Town.Stash);
+            this.Party.ReturnAdventureItemsTo(this.Town.Stash);
         }
 
         private void FillStartingStash()
