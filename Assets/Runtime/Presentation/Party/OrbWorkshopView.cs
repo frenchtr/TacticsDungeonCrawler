@@ -280,7 +280,7 @@ namespace Tactics.Runtime.Presentation.Party
         {
             var column = new VisualElement();
             column.AddToClassList("orb-link-column");
-            EquippedAbilityOrb equipped = slot < character.AbilityOrbs.Count ? character.AbilityOrbs[slot] : null;
+            EquippedAbilityOrb equipped = character.AbilityOrbAt(slot);
             bool selected = equipped != null && TemplateIdentity<IItemTemplate>.Same(equipped.AbilityOrb, this.abilityOrb);
             column.EnableInClassList("selected", selected);
 
@@ -361,7 +361,7 @@ namespace Tactics.Runtime.Presentation.Party
         {
             var link = new Button { text = "" };
             link.AddToClassList("orb-support-link");
-            bool linked = equipped != null && index < equipped.SupportOrbs.Count;
+            bool linked = equipped != null && equipped.SupportOrbAt(index) != null;
             link.EnableInClassList("linked", linked);
             this.MarkDropTarget(link, new OrbDropTarget("support-link", equipped != null ? equipped.AbilityOrb : null, !linked));
 
@@ -390,7 +390,7 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             IItemTemplate capturedAbility = equipped.AbilityOrb;
-            IItemTemplate capturedSupport = equipped.SupportOrbs[index];
+            IItemTemplate capturedSupport = equipped.SupportOrbAt(index);
             var support = capturedSupport;
             bool selected = TemplateIdentity<IItemTemplate>.Same(capturedSupport, this.supportOrb) && TemplateIdentity<IItemTemplate>.Same(capturedAbility, this.abilityOrb);
             link.EnableInClassList("selected", selected);
