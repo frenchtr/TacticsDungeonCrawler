@@ -56,14 +56,6 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
                 return CompatibilityResult.Incompatible("This character already has " + MaxPassiveItems + " Passive Orbs.");
             }
 
-            for (int i = 0; i < this.occupiedPassiveItems.Count; i++)
-            {
-                if (TemplateIdentity<IItemTemplate>.Same(this.occupiedPassiveItems[i].Template, passiveItem.Template))
-                {
-                    return CompatibilityResult.Incompatible(passiveItem.Name + " is already equipped.");
-                }
-            }
-
             this.passiveItemSlots.TryPlace(slotIndex, passiveItem);
             this.RebuildOccupiedPassiveItems();
             return CompatibilityResult.Compatible();

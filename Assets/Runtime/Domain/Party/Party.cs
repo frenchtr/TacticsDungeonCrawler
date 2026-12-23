@@ -510,6 +510,11 @@ namespace Tactics.Runtime.Domain.Party
             return this.orbs.PreviewLink(abilityOrb, supportOrb);
         }
 
+        public ModifiedAbility Compose(ICharacterTemplate partyMember, IItemTemplate abilityOrb)
+        {
+            return this.orbs.Compose(partyMember, abilityOrb);
+        }
+
         public CompatibilityResult TryLinkSupport(ICharacterTemplate partyMember, IItemTemplate abilityOrb, IItemTemplate supportOrb)
         {
             return this.TryLinkSupportAt(partyMember, abilityOrb, supportOrb, -1);
@@ -768,7 +773,8 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible("That Passive Orb Action Slot is empty.");
             }
 
-            if (TemplateIdentity<IItemTemplate>.Same(incoming, occupant))
+            if (TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember)
+                && TemplateIdentity<IItemTemplate>.Same(incoming, occupant))
             {
                 return CompatibilityResult.Incompatible("That Passive Orb is already in this Action Slot.");
             }
@@ -784,11 +790,6 @@ namespace Tactics.Runtime.Domain.Party
                 if (incomingMustBeAvailable && !this.Inventory.Contains(incoming))
                 {
                     return CompatibilityResult.Incompatible(incoming.Name + " is not available in the Inventory.");
-                }
-
-                if (destination.SlotIndexOfPassiveOrb(incoming) >= 0)
-                {
-                    return CompatibilityResult.Incompatible(incoming.Name + " is already equipped.");
                 }
 
                 return CompatibilityResult.Compatible();

@@ -128,6 +128,15 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
+            if (this.dragging)
+            {
+                this.pointerDown = false;
+                this.dragging = false;
+                this.pointerId = -1;
+                this.target.RemoveFromClassList("dragging");
+                return;
+            }
+
             this.CompletePointer(this.dragging);
         }
 

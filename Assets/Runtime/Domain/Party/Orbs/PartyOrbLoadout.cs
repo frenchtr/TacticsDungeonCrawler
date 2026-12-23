@@ -370,7 +370,9 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 return CompatibilityResult.Incompatible("That Ability Orb Action Slot is empty.");
             }
 
-            if (TemplateIdentity<IItemTemplate>.Same(incoming, occupant))
+            if ((sourcePartyMember == null
+                    || TemplateIdentity<ICharacterTemplate>.Same(destinationPartyMember, sourcePartyMember))
+                && TemplateIdentity<IItemTemplate>.Same(incoming, occupant))
             {
                 return CompatibilityResult.Incompatible("That Ability Orb is already in this Action Slot.");
             }
@@ -420,13 +422,19 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 
             if (!TemplateIdentity<ICharacterTemplate>.Same(destinationPartyMember, sourcePartyMember))
             {
-                CompatibilityResult incomingFits = this.CanOccupyAbilityOrbActionSlot(destinationPartyMember, incoming);
+                CompatibilityResult incomingFits = this.CanOccupyAbilityOrbActionSlot(
+                    destinationPartyMember,
+                    incoming,
+                    occupant);
                 if (!incomingFits.IsCompatible)
                 {
                     return incomingFits;
                 }
 
-                CompatibilityResult occupantFits = this.CanOccupyAbilityOrbActionSlot(sourcePartyMember, occupant);
+                CompatibilityResult occupantFits = this.CanOccupyAbilityOrbActionSlot(
+                    sourcePartyMember,
+                    occupant,
+                    incoming);
                 if (!occupantFits.IsCompatible)
                 {
                     return occupantFits;
@@ -548,8 +556,9 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 }
             }
 
-            IAbilityTemplate ability = abilityOrb.GrantedAbility;
-            CompatibilityResult compatibility = SupportCompatibility.Evaluate(ability, supportOrb);
+            CompatibilityResult compatibility = SupportCompatibility.Evaluate(
+                this.ComposeEquipped(equipped).Runtime,
+                supportOrb);
             if (!compatibility.IsCompatible)
             {
                 return compatibility;
@@ -709,7 +718,9 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 return CompatibilityResult.Incompatible("That Support Orb Action Slot is empty.");
             }
 
-            if (TemplateIdentity<IItemTemplate>.Same(incoming, occupant))
+            bool sameCharacter = sourcePartyMember != null
+                && TemplateIdentity<ICharacterTemplate>.Same(destinationPartyMember, sourcePartyMember);
+            if (sameCharacter && TemplateIdentity<IItemTemplate>.Same(incoming, occupant))
             {
                 return CompatibilityResult.Incompatible("That Support Orb is already in this Action Slot.");
             }
@@ -892,8 +903,29 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 return CompatibilityResult.Incompatible(abilityOrb.Name + " has no granted ability.");
             }
 
+            return this.CanOccupyAbilityOrbActionSlot(partyMember, abilityOrb, null);
+        }
+
+        private CompatibilityResult CanOccupyAbilityOrbActionSlot(
+            ICharacterTemplate partyMember,
+            IItemTemplate abilityOrb,
+            IItemTemplate leavingAbilityOrb)
+        {
+            if (!this.IsAbilityOrb(abilityOrb))
+            {
+                return CompatibilityResult.Incompatible("Unknown Ability Orb.");
+            }
+
+            if (abilityOrb.GrantedAbility == null)
+            {
+                return CompatibilityResult.Incompatible(abilityOrb.Name + " has no granted ability.");
+            }
+
             CharacterOrbLoadout character = this.EnsureCharacter(partyMember);
-            if (character.FindAbility(abilityOrb) != null)
+            EquippedAbilityOrb found = character.FindAbility(abilityOrb);
+            if (found != null
+                && (leavingAbilityOrb == null
+                    || !TemplateIdentity<IItemTemplate>.Same(found.AbilityOrb, leavingAbilityOrb)))
             {
                 return CompatibilityResult.Incompatible(abilityOrb.Name + " is already equipped.");
             }
@@ -923,34 +955,67 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 return CompatibilityResult.Incompatible("Unknown Ability Orb.");
             }
 
-            CompatibilityResult compatibility = SupportCompatibility.Evaluate(abilityOrb.GrantedAbility, supportOrb);
+            CompatibilityResult compatibility = this.EvaluateSupportAgainstEquippedAbility(
+                abilityOrb,
+                equipped,
+                supportOrb,
+                leavingSupportOrb);
             if (!compatibility.IsCompatible)
             {
                 return compatibility;
             }
 
-            for (int i = 0; i < equipped.SupportOrbs.Count; i++)
+            if (supportOrb.SupportUniquePerAbility)
             {
-                IItemTemplate linked = equipped.SupportOrbs[i];
-                if (!TemplateIdentity<IItemTemplate>.Same(linked, supportOrb))
+                for (int i = 0; i < equipped.SupportOrbs.Count; i++)
                 {
-                    continue;
-                }
+                    IItemTemplate linked = equipped.SupportOrbs[i];
+                    if (!TemplateIdentity<IItemTemplate>.Same(linked, supportOrb))
+                    {
+                        continue;
+                    }
 
-                if (leavingSupportOrb != null && TemplateIdentity<IItemTemplate>.Same(linked, leavingSupportOrb))
-                {
-                    continue;
-                }
+                    if (leavingSupportOrb != null && TemplateIdentity<IItemTemplate>.Same(linked, leavingSupportOrb))
+                    {
+                        continue;
+                    }
 
-                if (movingSupportOrb != null && TemplateIdentity<IItemTemplate>.Same(linked, movingSupportOrb))
-                {
-                    continue;
-                }
+                    if (movingSupportOrb != null && TemplateIdentity<IItemTemplate>.Same(linked, movingSupportOrb))
+                    {
+                        continue;
+                    }
 
-                return CompatibilityResult.Incompatible(supportOrb.Name + " can only be linked once to an ability.");
+                    return CompatibilityResult.Incompatible(supportOrb.Name + " can only be linked once to an ability.");
+                }
             }
 
             return CompatibilityResult.Compatible();
+        }
+
+        private CompatibilityResult EvaluateSupportAgainstEquippedAbility(
+            IItemTemplate abilityOrb,
+            EquippedAbilityOrb equipped,
+            IItemTemplate supportOrb,
+            IItemTemplate leavingSupportOrb)
+        {
+            var remaining = new List<IItemTemplate>();
+            bool skippedLeaving = false;
+            for (int i = 0; i < equipped.SupportOrbs.Count; i++)
+            {
+                IItemTemplate linked = equipped.SupportOrbs[i];
+                if (!skippedLeaving
+                    && leavingSupportOrb != null
+                    && TemplateIdentity<IItemTemplate>.Same(linked, leavingSupportOrb))
+                {
+                    skippedLeaving = true;
+                    continue;
+                }
+
+                remaining.Add(linked);
+            }
+
+            ModifiedAbility composed = new AbilityComposer().Compose(abilityOrb.GrantedAbility, remaining);
+            return SupportCompatibility.Evaluate(composed.Runtime, supportOrb);
         }
 
         private CompatibilityResult SwapInventorySupportOrbIntoOccupiedSlot(

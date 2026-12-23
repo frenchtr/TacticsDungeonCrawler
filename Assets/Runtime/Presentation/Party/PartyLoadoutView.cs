@@ -157,6 +157,7 @@ namespace Tactics.Runtime.Presentation.Party
                 && this.IsLoadoutItemAction(this.host.ActiveDrag);
             if (preserveLoadoutDrag)
             {
+                this.host.BeginDragRebuild();
                 this.host.BeginSurfacePreservingDrag(this);
             }
             else
@@ -189,6 +190,7 @@ namespace Tactics.Runtime.Presentation.Party
             if (preserveLoadoutDrag)
             {
                 this.host.RestoreActiveDragHighlights();
+                this.host.EndDragRebuild();
             }
 
             this.LoadoutChanged?.Invoke();
@@ -551,7 +553,7 @@ namespace Tactics.Runtime.Presentation.Party
                     && target.Kind == "equipment"
                     && !TemplateIdentity<ICharacterTemplate>.Same(sourcePartyMember, destinationPartyMember))
                 {
-                    EquipmentSlot slot = this.SlotFromLocation(payload.Location);
+                    EquipmentSlot slot = target.Slot;
                     CompatibilityResult movedEquipment = target.IsEmpty
                         ? this.loadout.TryMoveEquipmentToCharacterActionSlot(sourcePartyMember, destinationPartyMember, slot)
                         : this.loadout.TrySwapOccupiedEquipment(destinationPartyMember, slot, payload.Item, sourcePartyMember);
@@ -1067,7 +1069,8 @@ namespace Tactics.Runtime.Presentation.Party
                 return false;
             }
 
-            return this.loadout.PreviewLink(target.AbilityOrb, payload.Item).IsCompatible;
+            ModifiedAbility composed = this.loadout.Compose(destinationPartyMember, target.AbilityOrb);
+            return SupportCompatibility.Evaluate(composed.Runtime, payload.Item).IsCompatible;
         }
 
         private bool CanPlaceAbilityOrbOnCharacter(HudIconPayload payload, ICharacterTemplate destinationPartyMember)
@@ -1310,6 +1313,20 @@ namespace Tactics.Runtime.Presentation.Party
                 {
                     this.uiClicked?.Invoke();
                     this.SelectPartyMember(capturedPartyMember);
+                });
+                pick.RegisterCallback<PointerDownEvent>(evt =>
+                {
+                    if (evt.button != (int)MouseButton.LeftMouse
+                        || this.host == null
+                        || !this.host.HasActiveDrag
+                        || !this.IsLoadoutItemAction(this.host.ActiveDrag))
+                    {
+                        return;
+                    }
+
+                    this.uiClicked?.Invoke();
+                    this.SelectPartyMember(capturedPartyMember);
+                    evt.StopPropagation();
                 });
                 this.heroRow.Add(pick);
                 this.host?.RegisterDropTarget(pick, new HudDropTarget("party", true, capturedPartyMember, null, EquipmentSlot.Weapon, this.loadoutContainer.IsLocked, ActionButtonKinds.ItemKinds));

@@ -423,6 +423,54 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
+        public void GivenTwoCopiesOfTheSameAbilityOrbOnTwoCharacters_WhenDroppedOntoTheOccupiedAbilityOrbActionSlot_ThenTheAbilityOrbsSwap()
+        {
+            // Given
+            CrossCharacterLoadoutFixture fixture = CrossCharacterLoadoutFixture.CreateEmptyParty();
+            fixture.EquipAbilityOrb(fixture.Alden, fixture.Fireball, 0);
+            fixture.Party.TryAddItem(fixture.FireballCopy());
+            Assert.IsTrue(fixture.Party.TryEquipAbilityOrbAt(fixture.Nyx, fixture.FireballCopy(), 1).IsCompatible);
+            PartyLoadoutView view = fixture.CreateView();
+
+            // When
+            view.ApplyDrop(
+                fixture.EquippedAbilityOrbPayload(fixture.Alden, fixture.Fireball),
+                fixture.OccupiedAbilityOrbTarget(fixture.Nyx, fixture.FireballCopy(), 1));
+
+            // Then
+            Assert.AreEqual(fixture.Fireball.Id, fixture.Party.CharacterOrbs(fixture.Alden).AbilityOrbAt(0).AbilityOrb.Id);
+            Assert.IsNull(fixture.Party.CharacterOrbs(fixture.Alden).AbilityOrbAt(1));
+            Assert.IsNull(fixture.Party.CharacterOrbs(fixture.Nyx).AbilityOrbAt(0));
+            Assert.AreEqual(fixture.Fireball.Id, fixture.Party.CharacterOrbs(fixture.Nyx).AbilityOrbAt(1).AbilityOrb.Id);
+        }
+
+        [Test]
+        public void GivenDestinationCharacterAlreadyHasAPassiveOrbCopy_WhenASecondCopyIsDroppedOnAnEmptyPassiveActionSlot_ThenThatCharacterEquipsBothCopies()
+        {
+            // Given
+            CrossCharacterLoadoutFixture fixture = CrossCharacterLoadoutFixture.CreateEmptyParty();
+            fixture.EquipPassive(fixture.Alden, fixture.Vitality, 0);
+            fixture.Party.TryAddItem(fixture.Vitality);
+            Assert.IsTrue(fixture.Party.TryEquipPassiveOrbAt(fixture.Nyx, fixture.Vitality, 1).IsCompatible);
+            fixture.Party.TryAddItem(fixture.Vitality);
+            Assert.IsTrue(fixture.Party.TryEquipPassiveOrbAt(fixture.Alden, fixture.Vitality, 2).IsCompatible);
+            PartyLoadoutView view = fixture.CreateView();
+
+            // When
+            bool canDrop = view.CanDrop(
+                fixture.EquippedPassivePayload(fixture.Alden, fixture.Vitality),
+                fixture.EmptyPassiveTarget(fixture.Nyx, 0));
+            view.ApplyDrop(
+                fixture.EquippedPassivePayload(fixture.Alden, fixture.Vitality),
+                fixture.EmptyPassiveTarget(fixture.Nyx, 0));
+
+            // Then
+            Assert.IsTrue(canDrop);
+            Assert.AreEqual(fixture.Vitality.Id, fixture.Party.EnsureCharacter(fixture.Nyx).PassiveOrbAt(0).Template.Id);
+            Assert.AreEqual(fixture.Vitality.Id, fixture.Party.EnsureCharacter(fixture.Nyx).PassiveOrbAt(1).Template.Id);
+        }
+
+        [Test]
         public void GivenCombatEncounterInProgress_WhenDroppingALoadoutItemOntoAnotherCharactersMatchingActionSlot_ThenTheItemStaysOnTheSourceCharacter()
         {
             // Given

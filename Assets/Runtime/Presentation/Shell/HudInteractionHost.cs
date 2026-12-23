@@ -35,6 +35,8 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.overlayRoot != null)
             {
                 this.overlayRoot.RegisterCallback<PointerDownEvent>(this.OnOverlayPointerDown, TrickleDown.TrickleDown);
+                this.overlayRoot.RegisterCallback<PointerMoveEvent>(this.OnOverlayPointerMove, TrickleDown.TrickleDown);
+                this.overlayRoot.RegisterCallback<PointerUpEvent>(this.OnOverlayPointerUp, TrickleDown.TrickleDown);
             }
         }
 
@@ -250,6 +252,18 @@ namespace Tactics.Runtime.Presentation.Shell
             }
         }
 
+        public bool IsPreservingDragRebuild { get; private set; }
+
+        public void BeginDragRebuild()
+        {
+            this.IsPreservingDragRebuild = true;
+        }
+
+        public void EndDragRebuild()
+        {
+            this.IsPreservingDragRebuild = false;
+        }
+
         private void OnOverlayPointerDown(PointerDownEvent evt)
         {
             if (this.contextMenu == null || !this.contextMenu.ClassListContains("visible"))
@@ -264,6 +278,26 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.HideMenu();
+        }
+
+        private void OnOverlayPointerMove(PointerMoveEvent evt)
+        {
+            if (this.activeDrag == null)
+            {
+                return;
+            }
+
+            this.OnDragMoved(evt.position);
+        }
+
+        private void OnOverlayPointerUp(PointerUpEvent evt)
+        {
+            if (this.activeDrag == null || evt.button != (int)MouseButton.LeftMouse)
+            {
+                return;
+            }
+
+            this.OnDragEnded(this.activeDrag, evt.position);
         }
 
         private void HighlightDropTargets(HudIconPayload payload)
