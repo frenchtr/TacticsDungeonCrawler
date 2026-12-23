@@ -49,6 +49,8 @@ namespace Tactics.Runtime.Presentation.Party
         private GameSession game;
         private ICharacterTemplate partyMember;
         private IItemTemplate selectedAbilityOrb;
+        private bool combatEncounterActive;
+        private bool loadoutLockedForCombat;
         private readonly Container stashContainer = new Container("Stash");
         private readonly Container inventoryContainer = new Container("Inventory");
         private readonly Container loadoutContainer = new Container("Loadout");
@@ -69,6 +71,20 @@ namespace Tactics.Runtime.Presentation.Party
         {
             this.ContainerNamed(containerName)?.Unlock();
             this.Refresh();
+        }
+
+        /// <summary>
+        /// Locks Loadout Containers while a Combat Encounter is underway.
+        /// Inventory and the Ability Library stay unlocked.
+        /// </summary>
+        public void SetCombatEncounterActive(bool active)
+        {
+            this.combatEncounterActive = active;
+            this.ApplyLoadoutCombatLock();
+            if (this.catalog != null && this.loadout != null && this.root != null)
+            {
+                this.Refresh();
+            }
         }
 
         public PartyLoadoutView(VisualElement buildRoot, HudArtCatalog artCatalog, HudInteractionHost interactionHost, System.Action onUiClicked)
@@ -122,6 +138,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
+            this.ApplyLoadoutCombatLock();
             this.host?.BeginSurface(this);
             this.RebuildPartyMembers();
             var build = this.loadout.Evaluate(this.partyMember);
@@ -216,6 +233,12 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             if (!ActionButtonControls.CanAutoPlace(payload) && payload.Kind != HudIconKind.Ability && payload.Kind != HudIconKind.Consumable)
+            {
+                this.SetFeedback("That Action Slot is locked.");
+                return;
+            }
+
+            if (this.LoadoutMoveIsLocked(payload))
             {
                 this.SetFeedback("That Action Slot is locked.");
                 return;
@@ -355,6 +378,11 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (payload.Kind == HudIconKind.Equipment || payload.Kind == HudIconKind.Passive || payload.Kind == HudIconKind.AbilityOrb || payload.Kind == HudIconKind.SupportOrb)
             {
+                if (this.LoadoutMoveIsLocked(payload))
+                {
+                    return actions;
+                }
+
                 actions.Add(new HudMenuAction(payload.FromPool ? "Equip" : "Unequip", () => this.PerformDefault(payload)));
                 if (this.CanReachStash)
                 {
@@ -377,6 +405,11 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             if (!ActionButtonControls.CanDrop(payload, target))
+            {
+                return false;
+            }
+
+            if (this.LoadoutDropIsLocked(payload, target))
             {
                 return false;
             }
@@ -495,7 +528,9 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (target == null || !this.CanDrop(payload, target))
             {
-                this.SetFeedback("That Action Button cannot be dropped there.");
+                this.SetFeedback(this.LoadoutDropIsLocked(payload, target)
+                    ? "That Action Slot is locked."
+                    : "That Action Button cannot be dropped there.");
                 return;
             }
 
@@ -1164,6 +1199,74 @@ namespace Tactics.Runtime.Presentation.Party
 
         private bool IsOutfitBeat => this.game != null && this.game.IsAwaitingOutfit;
 
+        private void ApplyLoadoutCombatLock()
+        {
+            if (this.ShouldLockLoadout())
+            {
+                this.loadoutContainer.Lock();
+                this.loadoutLockedForCombat = true;
+                return;
+            }
+
+            if (this.loadoutLockedForCombat)
+            {
+                this.loadoutContainer.Unlock();
+                this.loadoutLockedForCombat = false;
+            }
+        }
+
+        private bool ShouldLockLoadout()
+        {
+            if (this.combatEncounterActive)
+            {
+                return true;
+            }
+
+            return this.game != null && this.game.IsCombatEncounterInProgress;
+        }
+
+        private bool LoadoutMoveIsLocked(HudIconPayload payload)
+        {
+            return this.loadoutContainer.IsLocked && this.IsLoadoutItemAction(payload);
+        }
+
+        private bool LoadoutDropIsLocked(HudIconPayload payload, HudDropTarget target)
+        {
+            if (!this.loadoutContainer.IsLocked)
+            {
+                return false;
+            }
+
+            return this.IsLoadoutItemAction(payload) || this.IsLoadoutTarget(target);
+        }
+
+        private bool IsLoadoutItemAction(HudIconPayload payload)
+        {
+            if (payload == null)
+            {
+                return false;
+            }
+
+            return payload.Kind == HudIconKind.Equipment
+                || payload.Kind == HudIconKind.Passive
+                || payload.Kind == HudIconKind.AbilityOrb
+                || payload.Kind == HudIconKind.SupportOrb;
+        }
+
+        private bool IsLoadoutTarget(HudDropTarget target)
+        {
+            if (target == null)
+            {
+                return false;
+            }
+
+            return target.Kind == "equipment"
+                || target.Kind == "ability-orb"
+                || target.Kind == "support-orb"
+                || target.Kind == "passive"
+                || target.Kind == "party";
+        }
+
         private int ShownHealth(EvaluatedLoadout build)
         {
             if (!this.IsOutfitBeat || this.partyMember == null)
@@ -1561,6 +1664,12 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             this.uiClicked?.Invoke();
+            if (this.LoadoutMoveIsLocked(payload))
+            {
+                this.SetFeedback("That Action Slot is locked.");
+                return;
+            }
+
             if (payload.Kind == HudIconKind.Passive)
             {
                 if (payload.FromPool)
