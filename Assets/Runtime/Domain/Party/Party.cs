@@ -294,12 +294,20 @@ namespace Tactics.Runtime.Domain.Party
 
         public CompatibilityResult TryEquipAbilityOrb(ICharacterTemplate partyMember, IItemTemplate abilityOrb)
         {
+            return this.TryEquipAbilityOrbAt(
+                partyMember,
+                abilityOrb,
+                this.orbs.Character(partyMember).FirstEmptyAbilityOrbSlot());
+        }
+
+        public CompatibilityResult TryEquipAbilityOrbAt(ICharacterTemplate partyMember, IItemTemplate abilityOrb, int slotIndex)
+        {
             if (abilityOrb == null || !this.Inventory.Contains(abilityOrb))
             {
                 return CompatibilityResult.Incompatible((abilityOrb != null ? abilityOrb.Name : "That Ability Orb") + " is not available in the Inventory.");
             }
 
-            CompatibilityResult equipped = this.orbs.TryEquipAbilityOrb(partyMember, abilityOrb);
+            CompatibilityResult equipped = this.orbs.TryEquipAbilityOrbAt(partyMember, abilityOrb, slotIndex);
             if (!equipped.IsCompatible)
             {
                 return equipped;
@@ -308,6 +316,14 @@ namespace Tactics.Runtime.Domain.Party
             this.Inventory.Remove(abilityOrb);
             this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryMoveAbilityOrbToActionSlot(
+            ICharacterTemplate partyMember,
+            IItemTemplate abilityOrb,
+            int slotIndex)
+        {
+            return this.orbs.TryMoveAbilityOrbToActionSlot(partyMember, abilityOrb, slotIndex);
         }
 
         public CompatibilityResult TryUnequipAbilityOrb(ICharacterTemplate partyMember, IItemTemplate abilityOrb)
@@ -375,12 +391,23 @@ namespace Tactics.Runtime.Domain.Party
 
         public CompatibilityResult TryLinkSupport(ICharacterTemplate partyMember, IItemTemplate abilityOrb, IItemTemplate supportOrb)
         {
+            return this.TryLinkSupportAt(partyMember, abilityOrb, supportOrb, -1);
+        }
+
+        public CompatibilityResult TryLinkSupportAt(
+            ICharacterTemplate partyMember,
+            IItemTemplate abilityOrb,
+            IItemTemplate supportOrb,
+            int slotIndex)
+        {
             if (supportOrb == null || !this.Inventory.Contains(supportOrb))
             {
                 return CompatibilityResult.Incompatible((supportOrb != null ? supportOrb.Name : "That Support Orb") + " is not available in the Inventory.");
             }
 
-            CompatibilityResult linked = this.orbs.TryLinkSupport(partyMember, abilityOrb, supportOrb);
+            CompatibilityResult linked = slotIndex < 0
+                ? this.orbs.TryLinkSupport(partyMember, abilityOrb, supportOrb)
+                : this.orbs.TryLinkSupportAt(partyMember, abilityOrb, supportOrb, slotIndex);
             if (!linked.IsCompatible)
             {
                 return linked;
@@ -389,6 +416,15 @@ namespace Tactics.Runtime.Domain.Party
             this.Inventory.Remove(supportOrb);
             this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryMoveSupportOrbToActionSlot(
+            ICharacterTemplate partyMember,
+            IItemTemplate abilityOrb,
+            IItemTemplate supportOrb,
+            int slotIndex)
+        {
+            return this.orbs.TryMoveSupportOrbToActionSlot(partyMember, abilityOrb, supportOrb, slotIndex);
         }
 
         public CompatibilityResult TryUnlinkSupport(ICharacterTemplate partyMember, IItemTemplate abilityOrb, IItemTemplate supportOrb)
@@ -406,6 +442,12 @@ namespace Tactics.Runtime.Domain.Party
 
         public CompatibilityResult TryEquipPassiveOrb(ICharacterTemplate partyMember, IItemTemplate passiveOrb)
         {
+            CharacterLoadout character = this.EnsureCharacter(partyMember);
+            return this.TryEquipPassiveOrbAt(partyMember, passiveOrb, character.FirstEmptyPassiveOrbSlot());
+        }
+
+        public CompatibilityResult TryEquipPassiveOrbAt(ICharacterTemplate partyMember, IItemTemplate passiveOrb, int slotIndex)
+        {
             if (passiveOrb == null || !this.catalog.Contains(passiveOrb) || passiveOrb.Kind != ItemKind.PassiveOrb)
             {
                 return CompatibilityResult.Incompatible("Unknown Passive Orb.");
@@ -417,21 +459,48 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             CharacterLoadout character = this.EnsureCharacter(partyMember);
-            if (character.PassiveOrbs.Count >= MaxPassiveOrbsPerCharacter)
+            if (character.OccupiedPassiveOrbCount >= MaxPassiveOrbsPerCharacter)
             {
                 return CompatibilityResult.Incompatible("This character already has " + MaxPassiveOrbsPerCharacter + " Passive Orbs.");
             }
 
             Item runtime = passiveOrb.Create();
-            CompatibilityResult assigned = this.passiveItems[partyMember].TryEquip(runtime);
+            CompatibilityResult assigned = this.passiveItems[partyMember].TryEquipAt(slotIndex, runtime);
             if (!assigned.IsCompatible)
             {
                 return assigned;
             }
 
+            if (!character.TryPlacePassiveOrb(slotIndex, runtime))
+            {
+                this.passiveItems[partyMember].TryUnequip(passiveOrb, out _);
+                return CompatibilityResult.Incompatible("That Passive Orb Action Slot is occupied.");
+            }
+
             this.Inventory.Remove(passiveOrb);
-            character.PassiveOrbs.Add(runtime);
             this.RebuildAvailablePools();
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryMovePassiveOrbToActionSlot(
+            ICharacterTemplate partyMember,
+            IItemTemplate passiveOrb,
+            int slotIndex)
+        {
+            CharacterLoadout character = this.EnsureCharacter(partyMember);
+            int fromSlotIndex = character.SlotIndexOfPassiveOrb(passiveOrb);
+            if (fromSlotIndex < 0)
+            {
+                return CompatibilityResult.Incompatible("That Passive Orb is not equipped on this Character.");
+            }
+
+            CompatibilityResult moved = this.passiveItems[partyMember].TryMove(passiveOrb, slotIndex);
+            if (!moved.IsCompatible)
+            {
+                return moved;
+            }
+
+            character.TryMovePassiveOrb(fromSlotIndex, slotIndex);
             return CompatibilityResult.Compatible();
         }
 
@@ -449,7 +518,7 @@ namespace Tactics.Runtime.Domain.Party
                 return unassigned;
             }
 
-            this.RemovePassiveOrbFromList(character.PassiveOrbs, passiveOrb);
+            character.ClearPassiveOrb(passiveOrb);
             this.Inventory.Add(passiveOrb);
             this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
@@ -742,7 +811,7 @@ namespace Tactics.Runtime.Domain.Party
                 character.Equipment.Set(EquipmentSlot.Weapon, null);
                 character.Equipment.Set(EquipmentSlot.Armor, null);
                 character.Equipment.Set(EquipmentSlot.Accessory, null);
-                character.PassiveOrbs.Clear();
+                character.ClearPassiveOrbs();
                 if (this.passiveItems.TryGetValue(partyMember, out PassiveItemLoadout passiveLoadout))
                 {
                     while (passiveLoadout.PassiveItems.Count > 0)
@@ -995,7 +1064,7 @@ namespace Tactics.Runtime.Domain.Party
             return false;
         }
 
-        private bool ContainsPassiveOrb(IList<Item> passiveOrbs, IItemTemplate passiveOrb)
+        private bool ContainsPassiveOrb(IReadOnlyList<Item> passiveOrbs, IItemTemplate passiveOrb)
         {
             for (int i = 0; i < passiveOrbs.Count; i++)
             {
@@ -1006,18 +1075,6 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             return false;
-        }
-
-        private void RemovePassiveOrbFromList(IList<Item> passiveOrbs, IItemTemplate passiveOrb)
-        {
-            for (int i = 0; i < passiveOrbs.Count; i++)
-            {
-                if (passiveOrbs[i] != null && TemplateIdentity<IItemTemplate>.Same(passiveOrbs[i].Template, passiveOrb))
-                {
-                    passiveOrbs.RemoveAt(i);
-                    return;
-                }
-            }
         }
     }
 }
