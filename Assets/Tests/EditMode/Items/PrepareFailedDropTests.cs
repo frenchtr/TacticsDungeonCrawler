@@ -18,12 +18,14 @@ namespace Tactics.Tests.EditMode.Items
         {
             // Given
             PrepareDropFixture fixture = PrepareDropFixture.Create();
+            int stashBefore = fixture.Session.Town.Stash.Count(fixture.WarHammer);
+            Assert.Greater(stashBefore, 0);
 
             // When
             fixture.DropStashItemOntoArmorSlot();
 
             // Then
-            Assert.AreEqual(1, fixture.Session.Town.Stash.Count(fixture.WarHammer));
+            Assert.AreEqual(stashBefore, fixture.Session.Town.Stash.Count(fixture.WarHammer));
         }
 
         [Test]
