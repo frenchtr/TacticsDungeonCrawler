@@ -486,7 +486,11 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (payload.Kind == HudIconKind.Ability)
             {
-                this.SetFeedback("Ability is on the action bar.", true);
+                ICharacterTemplate partyMember = target.PartyMember ?? payload.PartyMember ?? this.partyMember;
+                this.SetFeedback(
+                    this.loadout.TryPlaceActionBarAbility(partyMember, payload.Ability),
+                    payload.Caption + " is on the action bar.");
+                this.Refresh();
                 return;
             }
 

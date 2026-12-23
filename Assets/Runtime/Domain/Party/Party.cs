@@ -28,6 +28,7 @@ namespace Tactics.Runtime.Domain.Party
         private readonly List<IItemTemplate> equipmentPool = new List<IItemTemplate>();
         private readonly List<IItemTemplate> passiveOrbPool = new List<IItemTemplate>();
         private readonly List<IItemTemplate> actionBarItems = new List<IItemTemplate>();
+        private readonly Dictionary<ICharacterTemplate, CharacterActionBar> actionBars = new Dictionary<ICharacterTemplate, CharacterActionBar>(TemplateIdentity<ICharacterTemplate>.Instance);
         private readonly Dictionary<ICharacterTemplate, int> carriedHealth = new Dictionary<ICharacterTemplate, int>(TemplateIdentity<ICharacterTemplate>.Instance);
 
         public Tactics.Runtime.Domain.Party.Inventory.Inventory Inventory { get; }
@@ -37,6 +38,16 @@ namespace Tactics.Runtime.Domain.Party
         public IReadOnlyList<IItemTemplate> SupportOrbPool => this.orbs.SupportOrbPool;
         public IReadOnlyList<IItemTemplate> ActionBarItems => this.actionBarItems;
         public IReadOnlyList<ICharacterTemplate> PartyMembers { get; }
+
+        /// <summary>
+        /// Action Bar Ability shortcuts for a Character. Syncs with the Ability Library first.
+        /// </summary>
+        public IReadOnlyList<IAbilityTemplate> ActionBarAbilities(ICharacterTemplate partyMember)
+        {
+            CharacterActionBar actionBar = this.EnsureActionBar(partyMember);
+            actionBar.Sync(this.CurrentAbilityTemplates(partyMember));
+            return actionBar.AbilityShortcuts;
+        }
 
         public Party(GameCatalog catalog)
             : this(catalog, ResolveStartingPartyMembers(catalog))
@@ -578,6 +589,21 @@ namespace Tactics.Runtime.Domain.Party
             return CompatibilityResult.Compatible();
         }
 
+        /// <summary>
+        /// Places an Ability Library shortcut on the Character's Action Bar.
+        /// The Ability stays in the Ability Library.
+        /// </summary>
+        public CompatibilityResult TryPlaceActionBarAbility(ICharacterTemplate partyMember, IAbilityTemplate ability)
+        {
+            if (partyMember == null)
+            {
+                return CompatibilityResult.Incompatible("Unknown Character.");
+            }
+
+            CharacterActionBar actionBar = this.EnsureActionBar(partyMember);
+            return actionBar.TryPlaceAbility(ability, this.CurrentAbilityTemplates(partyMember));
+        }
+
         public CompatibilityResult TryClearActionBarItem(IItemTemplate item)
         {
             if (!this.RemoveItem(this.actionBarItems, item))
@@ -1030,6 +1056,35 @@ namespace Tactics.Runtime.Domain.Party
                     this.actionBarItems.RemoveAt(i);
                 }
             }
+        }
+
+        private CharacterActionBar EnsureActionBar(ICharacterTemplate partyMember)
+        {
+            this.EnsureCharacter(partyMember);
+            if (!this.actionBars.TryGetValue(partyMember, out CharacterActionBar actionBar))
+            {
+                actionBar = new CharacterActionBar();
+                this.actionBars[partyMember] = actionBar;
+            }
+
+            return actionBar;
+        }
+
+        private List<IAbilityTemplate> CurrentAbilityTemplates(ICharacterTemplate partyMember)
+        {
+            var abilities = new List<IAbilityTemplate>();
+            EvaluatedLoadout build = this.Evaluate(partyMember);
+            for (int i = 0; i < build.Abilities.Count; i++)
+            {
+                ModifiedAbility modified = build.Abilities[i];
+                IAbilityTemplate ability = modified.Runtime != null ? modified.Runtime.Template : modified.BaseTemplate;
+                if (ability != null)
+                {
+                    abilities.Add(ability);
+                }
+            }
+
+            return abilities;
         }
 
         private bool SameEquipped(Item equipped, IItemTemplate item)
