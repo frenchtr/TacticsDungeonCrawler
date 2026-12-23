@@ -8,6 +8,8 @@ A new game starts with a small authored **Stash** that can outfit the four **Cha
 
 The **Stash** has no **Item** cap. Its **Action Slots** are positional, with the same drag, swap, stack, highlight, and dim rules as the [Inventory](inventory.md).
 
+The **Stash** has its own search, kind chips, and sort. See [Browse Stash and Inventory](browse.md).
+
 During [Prepare](prepare.md), taking a **Stash Item** without equipping it puts it in the **Inventory**. Equipping it puts it in that **Character**'s **Loadout**. **Items** left behind stay in the **Stash**.
 
 After **Embark**, the **Stash** is unreachable until the **Party** returns to **Town**.
