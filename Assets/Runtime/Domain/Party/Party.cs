@@ -6,6 +6,7 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Party.Inventory;
+using Tactics.Runtime.Domain.ActionSlots;
 using Tactics.Runtime.Domain.Party.Loadouts;
 using Inventory = Tactics.Runtime.Domain.Party.Inventory.Inventory;
 
@@ -32,8 +33,14 @@ namespace Tactics.Runtime.Domain.Party
         private readonly Dictionary<ICharacterTemplate, int> carriedHealth = new Dictionary<ICharacterTemplate, int>(TemplateIdentity<ICharacterTemplate>.Instance);
         private readonly List<ICharacterTemplate> partyMembers;
         private readonly List<ICharacterTemplate> newlyKilledMembers = new List<ICharacterTemplate>();
+        private readonly Container inventoryContainer = new Container("Inventory");
+        private readonly LoadoutDefaultAction defaultAction;
 
         public Tactics.Runtime.Domain.Party.Inventory.Inventory Inventory { get; }
+
+        public Container InventoryContainer => this.inventoryContainer;
+
+        public bool IsInventoryLocked => this.inventoryContainer.IsLocked;
         public IReadOnlyList<IItemTemplate> EquipmentPool => this.equipmentPool;
         public IReadOnlyList<IItemTemplate> PassiveOrbPool => this.passiveOrbPool;
         public IReadOnlyList<IItemTemplate> AbilityOrbPool => this.orbs.AbilityOrbPool;
@@ -63,6 +70,7 @@ namespace Tactics.Runtime.Domain.Party
             this.Inventory = new Tactics.Runtime.Domain.Party.Inventory.Inventory();
             this.orbs = new PartyOrbLoadout(this.catalog, this.EnsureCharacter);
             this.partyMembers = new List<ICharacterTemplate>(partyMembers ?? Array.Empty<ICharacterTemplate>());
+            this.defaultAction = new LoadoutDefaultAction(this);
         }
 
         /// <summary>
@@ -439,14 +447,14 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             CharacterLoadout character = this.EnsureCharacter(partyMember);
-            Item previous = character.Equipment.Get(item.SlotKind);
+            Item previous = character.EquipmentAt(item.SlotKind);
             Item taken;
             if (!this.TryTakeInventoryItem(item, inventorySlotIndex, out taken))
             {
                 return CompatibilityResult.Incompatible(item.Name + " is not available in the Inventory.");
             }
 
-            character.Equipment.Set(item.SlotKind, taken ?? item.Create());
+            character.SetEquipment(item.SlotKind, taken ?? item.Create());
             if (previous != null)
             {
                 this.Inventory.Add(previous);
@@ -462,20 +470,25 @@ namespace Tactics.Runtime.Domain.Party
             EquipmentSlot slot)
         {
             CharacterLoadout source = this.EnsureCharacter(sourcePartyMember);
-            Item item = source.Equipment.Get(slot);
+            Item item = source.EquipmentAt(slot);
             if (item == null)
             {
                 return CompatibilityResult.Incompatible("That Action Slot is empty.");
             }
 
             CharacterLoadout destination = this.EnsureCharacter(destinationPartyMember);
-            if (destination.Equipment.Get(slot) != null)
+            if (destination.EquipmentAt(slot) != null)
             {
                 return CompatibilityResult.Incompatible("That Action Slot is occupied.");
             }
 
-            source.Equipment.Set(slot, null);
-            destination.Equipment.Set(slot, item);
+            if (!ActionSlot.CanDropHeldItem(source.EquipmentActionSlot(slot), destination.EquipmentActionSlot(slot)))
+            {
+                return CompatibilityResult.Incompatible("That Action Slot is locked.");
+            }
+
+            source.SetEquipment(slot, null);
+            destination.SetEquipment(slot, item);
             return CompatibilityResult.Compatible();
         }
 
@@ -518,6 +531,15 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible("That Equipment is already in this Action Slot.");
             }
 
+            CharacterLoadout sourceLoadout = this.EnsureCharacter(sourcePartyMember);
+            CharacterLoadout destinationLoadout = this.EnsureCharacter(destinationPartyMember);
+            if (!ActionSlot.CanSwap(
+                sourceLoadout.EquipmentActionSlot(slot),
+                destinationLoadout.EquipmentActionSlot(slot)))
+            {
+                return CompatibilityResult.Incompatible("Those Action Slots cannot swap.");
+            }
+
             return CompatibilityResult.Compatible();
         }
 
@@ -539,23 +561,23 @@ namespace Tactics.Runtime.Domain.Party
 
             CharacterLoadout source = this.EnsureCharacter(sourcePartyMember);
             CharacterLoadout destination = this.EnsureCharacter(destinationPartyMember);
-            Item incomingItem = source.Equipment.Get(slot);
-            Item occupantItem = destination.Equipment.Get(slot);
-            source.Equipment.Set(slot, occupantItem);
-            destination.Equipment.Set(slot, incomingItem);
+            Item incomingItem = source.EquipmentAt(slot);
+            Item occupantItem = destination.EquipmentAt(slot);
+            source.SetEquipment(slot, occupantItem);
+            destination.SetEquipment(slot, incomingItem);
             return CompatibilityResult.Compatible();
         }
 
         public CompatibilityResult TryUnequip(ICharacterTemplate partyMember, EquipmentSlot slot)
         {
             CharacterLoadout character = this.EnsureCharacter(partyMember);
-            Item item = character.Equipment.Get(slot);
+            Item item = character.EquipmentAt(slot);
             if (item == null)
             {
                 return CompatibilityResult.Incompatible("That slot is empty.");
             }
 
-            character.Equipment.Set(slot, null);
+            character.SetEquipment(slot, null);
             this.Inventory.Add(item);
             this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
@@ -1059,6 +1081,12 @@ namespace Tactics.Runtime.Domain.Party
                     return CompatibilityResult.Incompatible(incoming.Name + " is not available in the Inventory.");
                 }
 
+                ActionSlot destinationSlot = destination.PassiveOrbActionSlot(destination.SlotIndexOfPassiveOrb(occupant));
+                if (destinationSlot != null && destinationSlot.IsLocked)
+                {
+                    return CompatibilityResult.Incompatible("That Action Slot is locked.");
+                }
+
                 return CompatibilityResult.Compatible();
             }
 
@@ -1071,6 +1099,13 @@ namespace Tactics.Runtime.Domain.Party
             if (source.SlotIndexOfPassiveOrb(incoming) < 0)
             {
                 return CompatibilityResult.Incompatible("That Passive Orb is not equipped on this Character.");
+            }
+
+            if (!ActionSlot.CanSwap(
+                source.PassiveOrbActionSlot(source.SlotIndexOfPassiveOrb(incoming)),
+                destination.PassiveOrbActionSlot(destination.SlotIndexOfPassiveOrb(occupant))))
+            {
+                return CompatibilityResult.Incompatible("Those Action Slots cannot swap.");
             }
 
             return CompatibilityResult.Compatible();
@@ -1343,7 +1378,7 @@ namespace Tactics.Runtime.Domain.Party
         public CompatibilityResult TryTransferEquipment(ICharacterTemplate fromPartyMember, ICharacterTemplate toPartyMember, EquipmentSlot slot)
         {
             CharacterLoadout from = this.EnsureCharacter(fromPartyMember);
-            Item item = from.Equipment.Get(slot);
+            Item item = from.EquipmentAt(slot);
             if (item == null)
             {
                 return CompatibilityResult.Incompatible("That slot is empty.");
@@ -1397,8 +1432,43 @@ namespace Tactics.Runtime.Domain.Party
 
         public IItemTemplate EquippedItem(ICharacterTemplate partyMember, EquipmentSlot slot)
         {
-            Item item = this.EnsureCharacter(partyMember).Equipment.Get(slot);
+            Item item = this.EnsureCharacter(partyMember).EquipmentAt(slot);
             return item != null ? item.Template : null;
+        }
+
+        public void LockLoadouts()
+        {
+            for (int i = 0; i < this.PartyMembers.Count; i++)
+            {
+                this.EnsureCharacter(this.PartyMembers[i]).Lock();
+            }
+        }
+
+        public void UnlockLoadouts()
+        {
+            for (int i = 0; i < this.PartyMembers.Count; i++)
+            {
+                this.EnsureCharacter(this.PartyMembers[i]).Unlock();
+            }
+        }
+
+        public void LockInventory()
+        {
+            this.inventoryContainer.Lock();
+        }
+
+        public void UnlockInventory()
+        {
+            this.inventoryContainer.Unlock();
+        }
+
+        public CompatibilityResult TryPerformDefaultAction(
+            ICharacterTemplate partyMember,
+            IItemTemplate item,
+            bool fromInventory,
+            IItemTemplate selectedAbilityOrb = null)
+        {
+            return this.defaultAction.Perform(partyMember, item, fromInventory, selectedAbilityOrb);
         }
 
         public CompatibilityResult TryAddItem(IItemTemplate item)
@@ -1600,9 +1670,9 @@ namespace Tactics.Runtime.Domain.Party
 
             if (this.characters.TryGetValue(partyMember, out CharacterLoadout character))
             {
-                character.Equipment.Set(EquipmentSlot.Weapon, null);
-                character.Equipment.Set(EquipmentSlot.Armor, null);
-                character.Equipment.Set(EquipmentSlot.Accessory, null);
+                character.SetEquipment(EquipmentSlot.Weapon, null);
+                character.SetEquipment(EquipmentSlot.Armor, null);
+                character.SetEquipment(EquipmentSlot.Accessory, null);
                 character.ClearPassiveOrbs();
             }
 

@@ -10,6 +10,8 @@ namespace Tactics.Runtime.Presentation.Shell
     /// </summary>
     public sealed class HudDropTarget
     {
+        private readonly bool lockedFlag;
+
         public string Kind { get; }
         public ICharacterTemplate PartyMember { get; }
         public IItemTemplate AbilityOrb { get; }
@@ -17,7 +19,8 @@ namespace Tactics.Runtime.Presentation.Shell
         public string AbilityOrbId => this.AbilityOrb != null ? this.AbilityOrb.Id : string.Empty;
         public EquipmentSlot Slot { get; }
         public bool IsEmpty { get; }
-        public bool IsLocked { get; }
+        public ActionSlot ActionSlot { get; }
+        public bool IsLocked => this.ActionSlot != null ? this.ActionSlot.IsLocked : this.lockedFlag;
         public ActionButtonKind[] AcceptedKinds { get; }
         public int SlotIndex { get; }
 
@@ -29,20 +32,27 @@ namespace Tactics.Runtime.Presentation.Shell
             EquipmentSlot slot = EquipmentSlot.Weapon,
             bool isLocked = false,
             ActionButtonKind[] acceptedKinds = null,
-            int slotIndex = -1)
+            int slotIndex = -1,
+            ActionSlot actionSlot = null)
         {
             this.Kind = kind;
             this.IsEmpty = isEmpty;
             this.PartyMember = partyMember;
             this.AbilityOrb = abilityOrb;
             this.Slot = slot;
-            this.IsLocked = isLocked;
+            this.lockedFlag = isLocked;
             this.AcceptedKinds = acceptedKinds;
             this.SlotIndex = slotIndex;
+            this.ActionSlot = actionSlot;
         }
 
         public bool Accepts(ActionButtonKind kind)
         {
+            if (this.ActionSlot != null)
+            {
+                return this.ActionSlot.Accepts(kind);
+            }
+
             if (this.AcceptedKinds == null || this.AcceptedKinds.Length == 0)
             {
                 return true;

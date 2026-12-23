@@ -52,8 +52,6 @@ namespace Tactics.Runtime.Presentation.Party
         private bool combatEncounterActive;
         private bool loadoutLockedForCombat;
         private readonly Container stashContainer = new Container("Stash");
-        private readonly Container inventoryContainer = new Container("Inventory");
-        private readonly Container loadoutContainer = new Container("Loadout");
         private readonly Container abilityLibraryContainer = new Container("Ability Library");
 
         public System.Action PartyMemberChanged;
@@ -76,13 +74,13 @@ namespace Tactics.Runtime.Presentation.Party
 
         public void LockContainer(string containerName)
         {
-            this.ContainerNamed(containerName)?.Lock();
+            this.SetContainerLocked(containerName, true);
             this.Refresh();
         }
 
         public void UnlockContainer(string containerName)
         {
-            this.ContainerNamed(containerName)?.Unlock();
+            this.SetContainerLocked(containerName, false);
             this.Refresh();
         }
 
@@ -280,12 +278,6 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            if (this.LoadoutMoveIsLocked(payload))
-            {
-                this.SetFeedback("That Action Slot is locked.");
-                return;
-            }
-
             if (payload.Kind == HudIconKind.Ability)
             {
                 this.SetFeedback(payload.Caption ?? "Ability", true);
@@ -441,7 +433,7 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (target == null || !this.CanDrop(payload, target))
             {
-                this.SetFeedback(this.LoadoutDropIsLocked(payload, target)
+                this.SetFeedback(payload.IsLocked || (target != null && target.IsLocked)
                     ? "That Action Slot is locked."
                     : "That Action Button cannot be dropped there.");
                 return;
@@ -1210,46 +1202,24 @@ namespace Tactics.Runtime.Presentation.Party
 
         private void PerformStashDefault(HudIconPayload payload)
         {
-            bool takesIntoInventory = payload.Kind == HudIconKind.Consumable
-                || (payload.Item != null && payload.Item.IsConsumable);
-            if (takesIntoInventory && !this.InventoryCanAccept())
+            if (this.game == null)
             {
-                this.SetFeedback("The Inventory cannot accept that Item.");
+                this.SetFeedback("The Stash is unreachable until Town.");
                 return;
             }
 
-            CompatibilityResult taken = this.TakeFromStash(payload.Item);
-            if (!taken.IsCompatible)
-            {
-                this.SetFeedback(taken);
-                return;
-            }
-
-            if (takesIntoInventory)
-            {
-                this.SetFeedback(taken, "Took " + payload.Caption + ".");
-                return;
-            }
-
-            HudIconPayload inventoryPayload = new HudIconPayload(
-                payload.Kind,
-                "inventory",
-                true,
-                payload.Sprite,
-                payload.Caption,
+            CompatibilityResult placed = this.game.TryPerformStashDefaultAction(
+                this.partyMember,
                 payload.Item,
-                payload.Ability,
-                payload.SourceItem,
-                payload.PartyMember,
-                payload.SourceId,
-                payload.IsLocked);
-            CompatibilityResult placed = this.PerformInventoryOrLoadoutDefault(inventoryPayload);
-            if (!placed.IsCompatible)
+                this.selectedAbilityOrb);
+            if (placed.IsCompatible && payload.Kind == HudIconKind.AbilityOrb)
             {
-                CompatibilityResult returned = this.game != null
-                    ? this.game.TryReturnToStash(payload.Item)
-                    : CompatibilityResult.Incompatible("The Stash is unreachable until Town.");
-                this.SetFeedback(returned.IsCompatible ? placed : returned);
+                this.selectedAbilityOrb = payload.Item;
+            }
+
+            if (placed.IsCompatible && payload.Kind == HudIconKind.Consumable)
+            {
+                this.SetFeedback(placed, "Took " + payload.Caption + ".");
                 return;
             }
 
@@ -1258,137 +1228,19 @@ namespace Tactics.Runtime.Presentation.Party
 
         private CompatibilityResult PerformInventoryOrLoadoutDefault(HudIconPayload payload)
         {
-            if (payload.Kind == HudIconKind.Equipment)
+            CompatibilityResult result = this.loadout.TryPerformDefaultAction(
+                payload.PartyMember ?? this.partyMember,
+                payload.Item,
+                payload.FromPool,
+                payload.Kind == HudIconKind.SupportOrb && !payload.FromPool
+                    ? payload.SourceItem
+                    : this.selectedAbilityOrb);
+            if (result.IsCompatible && payload.Kind == HudIconKind.AbilityOrb)
             {
-                if (payload.FromPool)
-                {
-                    return this.DefaultEquipEquipment(payload.Item);
-                }
-
-                return this.UnequipToInventory(
-                    () => this.loadout.TryUnequip(this.partyMember, this.SlotFromLocation(payload.Location)));
-            }
-
-            if (payload.Kind == HudIconKind.Passive)
-            {
-                if (payload.FromPool)
-                {
-                    return this.DefaultEquipPassiveOrb(payload.Item);
-                }
-
-                return this.UnequipToInventory(
-                    () => this.loadout.TryUnequipPassiveOrb(this.partyMember, payload.Item));
-            }
-
-            if (payload.Kind == HudIconKind.AbilityOrb)
-            {
-                if (payload.FromPool)
-                {
-                    CompatibilityResult equipped = this.DefaultEquipAbilityOrb(payload.Item);
-                    if (equipped.IsCompatible)
-                    {
-                        this.selectedAbilityOrb = payload.Item;
-                    }
-
-                    return equipped;
-                }
-
                 this.selectedAbilityOrb = payload.Item;
-                return this.UnequipToInventory(
-                    () => this.loadout.TryUnequipAbilityOrb(this.partyMember, payload.Item));
             }
 
-            if (payload.Kind == HudIconKind.SupportOrb)
-            {
-                if (payload.FromPool)
-                {
-                    return this.LinkSupportToSelection(payload.Item);
-                }
-
-                return this.UnequipToInventory(
-                    () => this.loadout.TryUnlinkSupport(this.partyMember, payload.SourceItem, payload.Item));
-            }
-
-            return CompatibilityResult.Compatible();
-        }
-
-        private CompatibilityResult DefaultEquipEquipment(IItemTemplate item)
-        {
-            IItemTemplate occupant = item != null
-                ? this.loadout.EquippedItem(this.partyMember, item.SlotKind)
-                : null;
-            if (occupant != null && !this.InventoryCanAccept())
-            {
-                return CompatibilityResult.Incompatible("The Inventory cannot accept that Item.");
-            }
-
-            return this.loadout.TryEquip(this.partyMember, item);
-        }
-
-        private CompatibilityResult DefaultEquipAbilityOrb(IItemTemplate abilityOrb)
-        {
-            CharacterLoadout character = this.loadout.CharacterOrbs(this.partyMember);
-            int emptySlot = character.FirstEmptyAbilityOrbSlot();
-            if (emptySlot >= 0)
-            {
-                return this.loadout.TryEquipAbilityOrbAt(this.partyMember, abilityOrb, emptySlot);
-            }
-
-            if (!this.InventoryCanAccept())
-            {
-                return CompatibilityResult.Incompatible("The Inventory cannot accept that Item.");
-            }
-
-            IItemTemplate occupant = this.FirstOccupiedAbilityOrb(character);
-            if (occupant == null)
-            {
-                return CompatibilityResult.Incompatible("This character already has " + PartyOrbLoadout.MaxAbilityOrbsPerCharacter + " Ability Orbs.");
-            }
-
-            return this.loadout.TrySwapOccupiedAbilityOrb(
-                this.partyMember,
-                occupant,
-                abilityOrb,
-                null,
-                true);
-        }
-
-        private CompatibilityResult DefaultEquipPassiveOrb(IItemTemplate passiveOrb)
-        {
-            CharacterLoadout character = this.loadout.EnsureCharacter(this.partyMember);
-            int emptySlot = character.FirstEmptyPassiveOrbSlot();
-            if (emptySlot >= 0)
-            {
-                return this.loadout.TryEquipPassiveOrbAt(this.partyMember, passiveOrb, emptySlot);
-            }
-
-            if (!this.InventoryCanAccept())
-            {
-                return CompatibilityResult.Incompatible("The Inventory cannot accept that Item.");
-            }
-
-            IItemTemplate occupant = this.FirstOccupiedPassiveOrb(character);
-            if (occupant == null)
-            {
-                return CompatibilityResult.Incompatible("This character already has " + PartyModel.MaxPassiveOrbsPerCharacter + " Passive Orbs.");
-            }
-
-            return this.loadout.TrySwapOccupiedPassiveOrb(
-                this.partyMember,
-                occupant,
-                passiveOrb,
-                null,
-                true);
-        }
-
-        private CompatibilityResult UnequipToInventory(System.Func<CompatibilityResult> unequip)
-        {
-            if (!this.InventoryCanAccept())
-            {
-                return CompatibilityResult.Incompatible("The Inventory cannot accept that Item.");
-            }
-
-            return unequip();
+            return result;
         }
 
         private void PerformConsumableDefault(HudIconPayload payload)
@@ -1409,67 +1261,6 @@ namespace Tactics.Runtime.Presentation.Party
                 ? this.game.TryUseOutfitConsumable(this.partyMember, payload.Item)
                 : this.loadout.TryUseItem(payload.Item);
             this.SetFeedback(used, "Used " + payload.Caption + ".");
-        }
-
-        private CompatibilityResult LinkSupportToSelection(IItemTemplate supportOrb)
-        {
-            if (this.selectedAbilityOrb != null)
-            {
-                return this.LinkOrSwapSupport(this.selectedAbilityOrb, supportOrb);
-            }
-
-            CharacterLoadout character = this.loadout.CharacterOrbs(this.partyMember);
-            bool foundAbilityOrb = false;
-            CompatibilityResult lastFailure = CompatibilityResult.Incompatible("No compatible Ability Orb can take that Support Orb.");
-            for (int i = 0; i < PartyOrbLoadout.MaxAbilityOrbsPerCharacter; i++)
-            {
-                EquippedAbilityOrb equipped = character.AbilityOrbAt(i);
-                if (equipped == null)
-                {
-                    continue;
-                }
-
-                foundAbilityOrb = true;
-                if (!this.CanDefaultLinkSupport(equipped, supportOrb))
-                {
-                    continue;
-                }
-
-                CompatibilityResult linked = this.LinkOrSwapSupport(equipped.AbilityOrb, supportOrb);
-                if (linked.IsCompatible)
-                {
-                    return linked;
-                }
-
-                lastFailure = linked;
-            }
-
-            if (!foundAbilityOrb)
-            {
-                return CompatibilityResult.Incompatible("Equip an Ability Orb before linking Support Orbs.");
-            }
-
-            return lastFailure;
-        }
-
-        private bool CanDefaultLinkSupport(EquippedAbilityOrb equipped, IItemTemplate supportOrb)
-        {
-            if (equipped == null || supportOrb == null)
-            {
-                return false;
-            }
-
-            if (!this.loadout.PreviewLink(equipped.AbilityOrb, supportOrb).IsCompatible)
-            {
-                return false;
-            }
-
-            if (supportOrb.SupportUniquePerAbility && this.AbilityAlreadyHasSupport(equipped, supportOrb))
-            {
-                return false;
-            }
-
-            return true;
         }
 
         private CompatibilityResult LinkOrSwapSupport(IItemTemplate abilityOrb, IItemTemplate supportOrb)
@@ -1518,34 +1309,6 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             return swapped;
-        }
-
-        private IItemTemplate FirstOccupiedAbilityOrb(CharacterLoadout character)
-        {
-            for (int i = 0; i < PartyOrbLoadout.MaxAbilityOrbsPerCharacter; i++)
-            {
-                EquippedAbilityOrb equipped = character.AbilityOrbAt(i);
-                if (equipped != null)
-                {
-                    return equipped.AbilityOrb;
-                }
-            }
-
-            return null;
-        }
-
-        private IItemTemplate FirstOccupiedPassiveOrb(CharacterLoadout character)
-        {
-            for (int i = 0; i < PartyModel.MaxPassiveOrbsPerCharacter; i++)
-            {
-                Item equipped = character.PassiveOrbAt(i);
-                if (equipped != null)
-                {
-                    return equipped.Template;
-                }
-            }
-
-            return null;
         }
 
         private IItemTemplate FirstOccupiedSupportOrb(EquippedAbilityOrb equipped, int slotLimit)
@@ -1610,7 +1373,12 @@ namespace Tactics.Runtime.Presentation.Party
 
         private bool InventoryCanAccept()
         {
-            return !this.inventoryContainer.IsLocked;
+            return !this.InventoryIsLocked();
+        }
+
+        private bool InventoryIsLocked()
+        {
+            return this.loadout != null && this.loadout.IsInventoryLocked;
         }
 
         private void EnsureSelectedPartyMember()
@@ -1695,7 +1463,7 @@ namespace Tactics.Runtime.Presentation.Party
                     evt.StopPropagation();
                 });
                 this.heroRow.Add(pick);
-                this.host?.RegisterDropTarget(pick, new HudDropTarget("party", true, capturedPartyMember, null, EquipmentSlot.Weapon, this.loadoutContainer.IsLocked, ActionButtonKinds.ItemKinds));
+                this.host?.RegisterDropTarget(pick, new HudDropTarget("party", true, capturedPartyMember, null, EquipmentSlot.Weapon, this.LoadoutIsLocked(), ActionButtonKinds.ItemKinds));
             }
         }
 
@@ -1838,10 +1606,11 @@ namespace Tactics.Runtime.Presentation.Party
 
             var tile = new HudIconTile(caption, sprite, 0, false, empty, true);
             this.equipmentSlots.Add(tile);
-            this.host?.RegisterDropTarget(tile, new HudDropTarget("equipment", empty, this.partyMember, null, slot, this.loadoutContainer.IsLocked, ActionButtonKinds.EquipmentOnly));
+            ActionSlot actionSlot = this.loadout.EnsureCharacter(this.partyMember).EquipmentActionSlot(slot);
+            this.host?.RegisterDropTarget(tile, new HudDropTarget("equipment", empty, this.partyMember, null, slot, false, ActionButtonKinds.EquipmentOnly, -1, actionSlot));
             if (!empty)
             {
-                var payload = new HudIconPayload(HudIconKind.Equipment, slot.ToString(), false, sprite, caption, item, null, null, this.partyMember, null, this.loadoutContainer.IsLocked);
+                var payload = new HudIconPayload(HudIconKind.Equipment, slot.ToString(), false, sprite, caption, item, null, null, this.partyMember, null, false, -1, actionSlot);
                 this.host?.BindIcon(tile, payload, true);
             }
         }
@@ -1872,8 +1641,9 @@ namespace Tactics.Runtime.Presentation.Party
                     var tile = new HudIconTile(orb.Name, sprite, 0, TemplateIdentity<IItemTemplate>.Same(equipped.AbilityOrb, this.selectedAbilityOrb), false, false);
                     tile.AddToClassList("build-ability-link");
                     row.Add(tile);
-                    this.host?.RegisterDropTarget(tile, new HudDropTarget("ability-orb", false, this.partyMember, equipped.AbilityOrb, EquipmentSlot.Weapon, this.loadoutContainer.IsLocked, ActionButtonKinds.AbilityOrbOnly, i));
-                    var payload = new HudIconPayload(HudIconKind.AbilityOrb, "assigned", false, sprite, orb.Name, orb, null, null, this.partyMember, null, this.loadoutContainer.IsLocked);
+                    ActionSlot abilitySlot = character.AbilityOrbActionSlot(i);
+                    this.host?.RegisterDropTarget(tile, new HudDropTarget("ability-orb", false, this.partyMember, equipped.AbilityOrb, EquipmentSlot.Weapon, false, ActionButtonKinds.AbilityOrbOnly, i, abilitySlot));
+                    var payload = new HudIconPayload(HudIconKind.AbilityOrb, "assigned", false, sprite, orb.Name, orb, null, null, this.partyMember, null, false, i, abilitySlot);
                     this.host?.BindIcon(tile, payload, true);
                     tile.RegisterCallback<ClickEvent>(_ => this.selectedAbilityOrb = equipped.AbilityOrb);
 
@@ -1889,8 +1659,9 @@ namespace Tactics.Runtime.Presentation.Party
                             var supportTile = new HudIconTile(support.Name, supportSprite, 0, false, false, false);
                             supportTile.AddToClassList("build-support-link");
                             supportGroup.Add(supportTile);
-                            this.host?.RegisterDropTarget(supportTile, new HudDropTarget("support-orb", false, this.partyMember, equipped.AbilityOrb, EquipmentSlot.Weapon, this.loadoutContainer.IsLocked, ActionButtonKinds.SupportOrbOnly, supportIndex));
-                            var supportPayload = new HudIconPayload(HudIconKind.SupportOrb, "assigned", false, supportSprite, support.Name, support, null, equipped.AbilityOrb, this.partyMember, null, this.loadoutContainer.IsLocked);
+                            ActionSlot supportSlot = equipped.SupportActionSlot(supportIndex);
+                            this.host?.RegisterDropTarget(supportTile, new HudDropTarget("support-orb", false, this.partyMember, equipped.AbilityOrb, EquipmentSlot.Weapon, false, ActionButtonKinds.SupportOrbOnly, supportIndex, supportSlot));
+                            var supportPayload = new HudIconPayload(HudIconKind.SupportOrb, "assigned", false, supportSprite, support.Name, support, null, equipped.AbilityOrb, this.partyMember, null, false, supportIndex, supportSlot);
                             this.host?.BindIcon(supportTile, supportPayload, true);
                         }
                         else
@@ -1898,7 +1669,7 @@ namespace Tactics.Runtime.Presentation.Party
                             var emptySupport = new HudIconTile("Support", null, 0, false, true, false);
                             emptySupport.AddToClassList("build-support-link");
                             supportGroup.Add(emptySupport);
-                            this.host?.RegisterDropTarget(emptySupport, new HudDropTarget("support-orb", true, this.partyMember, equipped.AbilityOrb, EquipmentSlot.Weapon, this.loadoutContainer.IsLocked, ActionButtonKinds.SupportOrbOnly, supportIndex));
+                            this.host?.RegisterDropTarget(emptySupport, new HudDropTarget("support-orb", true, this.partyMember, equipped.AbilityOrb, EquipmentSlot.Weapon, false, ActionButtonKinds.SupportOrbOnly, supportIndex, equipped.SupportActionSlot(supportIndex)));
                         }
                     }
 
@@ -1909,7 +1680,7 @@ namespace Tactics.Runtime.Presentation.Party
                     var empty = new HudIconTile("Ability", null, 0, false, true, false);
                     empty.AddToClassList("build-ability-link");
                     row.Add(empty);
-                    this.host?.RegisterDropTarget(empty, new HudDropTarget("ability-orb", true, this.partyMember, null, EquipmentSlot.Weapon, this.loadoutContainer.IsLocked, ActionButtonKinds.AbilityOrbOnly, i));
+                    this.host?.RegisterDropTarget(empty, new HudDropTarget("ability-orb", true, this.partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.AbilityOrbOnly, i, character.AbilityOrbActionSlot(i)));
                 }
 
                 this.abilityOrbSlots.Add(row);
@@ -1934,15 +1705,16 @@ namespace Tactics.Runtime.Presentation.Party
                     var sprite = this.PassiveOrbSprite(passive);
                     var tile = new HudIconTile(passive.Name, sprite, 0, false, false, false);
                     this.passiveSlots.Add(tile);
-                    this.host?.RegisterDropTarget(tile, new HudDropTarget("passive", false, this.partyMember, null, EquipmentSlot.Weapon, this.loadoutContainer.IsLocked, ActionButtonKinds.PassiveOrbOnly, i));
-                    var payload = new HudIconPayload(HudIconKind.Passive, "assigned", false, sprite, passive.Name, passive, null, null, this.partyMember, null, this.loadoutContainer.IsLocked);
+                    ActionSlot passiveSlot = character.PassiveOrbActionSlot(i);
+                    this.host?.RegisterDropTarget(tile, new HudDropTarget("passive", false, this.partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.PassiveOrbOnly, i, passiveSlot));
+                    var payload = new HudIconPayload(HudIconKind.Passive, "assigned", false, sprite, passive.Name, passive, null, null, this.partyMember, null, false, i, passiveSlot);
                     this.host?.BindIcon(tile, payload, true);
                 }
                 else
                 {
                     var empty = new HudIconTile("Passive", null, 0, false, true, false);
                     this.passiveSlots.Add(empty);
-                    this.host?.RegisterDropTarget(empty, new HudDropTarget("passive", true, this.partyMember, null, EquipmentSlot.Weapon, this.loadoutContainer.IsLocked, ActionButtonKinds.PassiveOrbOnly, i));
+                    this.host?.RegisterDropTarget(empty, new HudDropTarget("passive", true, this.partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.PassiveOrbOnly, i, character.PassiveOrbActionSlot(i)));
                 }
             }
         }
@@ -1977,14 +1749,14 @@ namespace Tactics.Runtime.Presentation.Party
         {
             if (this.ShouldLockLoadout())
             {
-                this.loadoutContainer.Lock();
+                this.loadout?.LockLoadouts();
                 this.loadoutLockedForCombat = true;
                 return;
             }
 
             if (this.loadoutLockedForCombat)
             {
-                this.loadoutContainer.Unlock();
+                this.loadout?.UnlockLoadouts();
                 this.loadoutLockedForCombat = false;
             }
         }
@@ -2001,17 +1773,73 @@ namespace Tactics.Runtime.Presentation.Party
 
         private bool LoadoutMoveIsLocked(HudIconPayload payload)
         {
-            return this.loadoutContainer.IsLocked && this.IsLoadoutItemAction(payload);
+            return this.LoadoutIsLocked() && this.IsLoadoutItemAction(payload);
         }
 
         private bool LoadoutDropIsLocked(HudIconPayload payload, HudDropTarget target)
         {
-            if (!this.loadoutContainer.IsLocked)
+            if (!this.LoadoutIsLocked())
             {
                 return false;
             }
 
             return this.IsLoadoutItemAction(payload) || this.IsLoadoutTarget(target);
+        }
+
+        private bool LoadoutIsLocked()
+        {
+            if (this.loadout == null || this.partyMember == null)
+            {
+                return false;
+            }
+
+            return this.loadout.EnsureCharacter(this.partyMember).IsLoadoutLocked;
+        }
+
+        private void SetContainerLocked(string containerName, bool locked)
+        {
+            if (string.Equals(containerName, "Loadout", System.StringComparison.OrdinalIgnoreCase))
+            {
+                if (locked)
+                {
+                    this.loadout?.LockLoadouts();
+                }
+                else
+                {
+                    this.loadout?.UnlockLoadouts();
+                }
+
+                return;
+            }
+
+            if (string.Equals(containerName, "Inventory", System.StringComparison.OrdinalIgnoreCase))
+            {
+                if (locked)
+                {
+                    this.loadout?.LockInventory();
+                }
+                else
+                {
+                    this.loadout?.UnlockInventory();
+                }
+
+                return;
+            }
+
+            Container container = this.ContainerNamed(containerName);
+            if (container == null)
+            {
+                return;
+            }
+
+            if (locked)
+            {
+                container.Lock();
+            }
+            else
+            {
+                container.Unlock();
+            }
         }
 
         private bool IsLoadoutItemAction(HudIconPayload payload)
@@ -2307,14 +2135,14 @@ namespace Tactics.Runtime.Presentation.Party
             int slotCount = this.VisibleContainerSlotCount(this.loadout.Inventory.SlotCount, this.inventoryList);
             for (int i = 0; i < slotCount; i++)
             {
-                this.AddContainerSlotTile(grid, "inventory", i, this.loadout.Inventory.ItemAt(i), this.inventoryContainer.IsLocked);
+                this.AddContainerSlotTile(grid, "inventory", i, this.loadout.Inventory.ItemAt(i), this.InventoryIsLocked());
             }
 
             this.inventoryList.Add(grid);
-            this.host?.RegisterDropTarget(this.inventoryList, new HudDropTarget("inventory", true, null, null, EquipmentSlot.Weapon, this.inventoryContainer.IsLocked, ActionButtonKinds.ItemKinds));
+            this.host?.RegisterDropTarget(this.inventoryList, new HudDropTarget("inventory", true, null, null, EquipmentSlot.Weapon, this.InventoryIsLocked(), ActionButtonKinds.ItemKinds));
             if (this.inventoryColumn != null)
             {
-                this.host?.RegisterDropTarget(this.inventoryColumn, new HudDropTarget("inventory", true, null, null, EquipmentSlot.Weapon, this.inventoryContainer.IsLocked, ActionButtonKinds.ItemKinds));
+                this.host?.RegisterDropTarget(this.inventoryColumn, new HudDropTarget("inventory", true, null, null, EquipmentSlot.Weapon, this.InventoryIsLocked(), ActionButtonKinds.ItemKinds));
             }
         }
 
@@ -2329,7 +2157,7 @@ namespace Tactics.Runtime.Presentation.Party
                 this.inventoryList,
                 "inventory",
                 this.loadout.Inventory.SlotCount,
-                this.inventoryContainer.IsLocked);
+                this.InventoryIsLocked());
             if (this.CanReachStash && this.game != null)
             {
                 this.PadContainerSlots(
@@ -2373,7 +2201,7 @@ namespace Tactics.Runtime.Presentation.Party
         {
             if (this.inventoryColumn != null)
             {
-                this.host?.RegisterDropTarget(this.inventoryColumn, new HudDropTarget("inventory", true, null, null, EquipmentSlot.Weapon, this.inventoryContainer.IsLocked, ActionButtonKinds.ItemKinds));
+                this.host?.RegisterDropTarget(this.inventoryColumn, new HudDropTarget("inventory", true, null, null, EquipmentSlot.Weapon, this.InventoryIsLocked(), ActionButtonKinds.ItemKinds));
             }
 
             if (this.CanReachStash && this.stashColumn != null)
@@ -2387,16 +2215,6 @@ namespace Tactics.Runtime.Presentation.Party
             if (string.Equals(containerName, "Stash", System.StringComparison.Ordinal))
             {
                 return this.stashContainer;
-            }
-
-            if (string.Equals(containerName, "Inventory", System.StringComparison.Ordinal))
-            {
-                return this.inventoryContainer;
-            }
-
-            if (string.Equals(containerName, "Loadout", System.StringComparison.Ordinal))
-            {
-                return this.loadoutContainer;
             }
 
             if (string.Equals(containerName, "Ability Library", System.StringComparison.Ordinal))
