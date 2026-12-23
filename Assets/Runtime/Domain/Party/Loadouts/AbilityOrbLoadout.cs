@@ -104,8 +104,9 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
             return CompatibilityResult.Compatible();
         }
 
-        public CompatibilityResult TryReplace(IItemTemplate occupant, Item incoming)
+        public CompatibilityResult TryReplace(IItemTemplate occupant, Item incoming, out Item removed)
         {
+            removed = null;
             int occupantIndex = this.IndexOf(occupant);
             if (occupantIndex < 0)
             {
@@ -118,6 +119,7 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
                 return granted;
             }
 
+            removed = this.abilityItems[occupantIndex];
             this.abilityItems[occupantIndex] = incoming;
             return CompatibilityResult.Compatible();
         }

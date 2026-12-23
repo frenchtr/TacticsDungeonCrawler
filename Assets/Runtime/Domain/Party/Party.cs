@@ -158,6 +158,11 @@ namespace Tactics.Runtime.Domain.Party
             return this.orbs.AbilityItems(partyMember);
         }
 
+        public IReadOnlyList<IItemTemplate> LinkedSupportOrbs(IItemTemplate abilityOrb)
+        {
+            return this.orbs.LinkedSupportOrbs(abilityOrb);
+        }
+
         public CharacterOrbLoadout CharacterOrbs(ICharacterTemplate partyMember)
         {
             return this.orbs.Character(partyMember);
@@ -211,6 +216,11 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             if (this.Inventory.Contains(item))
+            {
+                return true;
+            }
+
+            if (this.orbs.ContainsLinkedSupport(item))
             {
                 return true;
             }
@@ -309,12 +319,6 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible("That Ability Orb is not equipped on this Character.");
             }
 
-            var releasedSupports = new List<IItemTemplate>();
-            for (int i = 0; i < equipped.SupportOrbs.Count; i++)
-            {
-                releasedSupports.Add(equipped.SupportOrbs[i]);
-            }
-
             CompatibilityResult unequipped = this.orbs.TryUnequipAbilityOrb(partyMember, abilityOrb);
             if (!unequipped.IsCompatible)
             {
@@ -322,11 +326,6 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.Inventory.Add(abilityOrb);
-            for (int i = 0; i < releasedSupports.Count; i++)
-            {
-                this.Inventory.Add(releasedSupports[i]);
-            }
-
             this.RebuildAvailablePools();
             return CompatibilityResult.Compatible();
         }
@@ -353,19 +352,6 @@ namespace Tactics.Runtime.Domain.Party
             ICharacterTemplate sourcePartyMember,
             bool incomingFromInventory)
         {
-            var releasedSupports = new List<IItemTemplate>();
-            if (incomingFromInventory)
-            {
-                EquippedAbilityOrb equippedOccupant = this.orbs.Character(destinationPartyMember).FindAbility(occupant);
-                if (equippedOccupant != null)
-                {
-                    for (int i = 0; i < equippedOccupant.SupportOrbs.Count; i++)
-                    {
-                        releasedSupports.Add(equippedOccupant.SupportOrbs[i]);
-                    }
-                }
-            }
-
             CompatibilityResult swapped = this.orbs.TrySwapOccupiedAbilityOrb(
                 destinationPartyMember,
                 occupant,
@@ -381,11 +367,6 @@ namespace Tactics.Runtime.Domain.Party
             {
                 this.Inventory.Remove(incoming);
                 this.Inventory.Add(occupant);
-                for (int i = 0; i < releasedSupports.Count; i++)
-                {
-                    this.Inventory.Add(releasedSupports[i]);
-                }
-
                 this.RebuildAvailablePools();
             }
 
@@ -669,6 +650,47 @@ namespace Tactics.Runtime.Domain.Party
             return CompatibilityResult.Compatible();
         }
 
+        public CompatibilityResult TryAddAbilityOrbItem(Item abilityItem)
+        {
+            if (abilityItem == null || abilityItem.Template == null || !this.catalog.Contains(abilityItem.Template))
+            {
+                return CompatibilityResult.Incompatible("Unknown Ability Orb.");
+            }
+
+            if (abilityItem.Kind != ItemKind.AbilityOrb)
+            {
+                return CompatibilityResult.Incompatible(abilityItem.Name + " is not an Ability Orb.");
+            }
+
+            this.orbs.AddUnequippedAbilityOrb(abilityItem);
+            this.Inventory.Add(abilityItem.Template);
+            this.RebuildAvailablePools();
+            return CompatibilityResult.Compatible();
+        }
+
+        public CompatibilityResult TryTakeAvailableAbilityOrb(IItemTemplate abilityOrb, out Item abilityItem)
+        {
+            abilityItem = null;
+            if (abilityOrb == null || !this.catalog.Contains(abilityOrb) || abilityOrb.Kind != ItemKind.AbilityOrb)
+            {
+                return CompatibilityResult.Incompatible("Unknown Ability Orb.");
+            }
+
+            if (!this.Inventory.Contains(abilityOrb) || !this.HasAvailableCopy(abilityOrb))
+            {
+                return CompatibilityResult.Incompatible(abilityOrb.Name + " is not available in the Inventory.");
+            }
+
+            if (!this.orbs.TryTakeUnequippedAbilityOrb(abilityOrb, out abilityItem))
+            {
+                return CompatibilityResult.Incompatible(abilityOrb.Name + " is not available in the Inventory.");
+            }
+
+            this.Inventory.Remove(abilityOrb);
+            this.RebuildAvailablePools();
+            return CompatibilityResult.Compatible();
+        }
+
         public CompatibilityResult TryReturnAvailableItem(IItemTemplate item)
         {
             if (item == null || !this.catalog.Contains(item))
@@ -698,10 +720,17 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             List<IItemTemplate> copies = this.CollectAdventureItems();
+            var abilityOrbItems = new List<Item>();
+            this.CollectAdventureAbilityOrbs(abilityOrbItems);
             this.ClearInventory();
             for (int i = 0; i < copies.Count; i++)
             {
                 stash.Add(copies[i]);
+            }
+
+            for (int i = 0; i < abilityOrbItems.Count; i++)
+            {
+                stash.Add(abilityOrbItems[i]);
             }
         }
 
@@ -782,6 +811,28 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.orbs.ReplacePools(abilityOrbs, supportOrbs);
+            this.orbs.SyncUnequippedAbilityOrbs(this.CollectInventoryAbilityOrbCopies());
+        }
+
+        private List<IItemTemplate> CollectInventoryAbilityOrbCopies()
+        {
+            var copies = new List<IItemTemplate>();
+            for (int i = 0; i < this.Inventory.Items.Count; i++)
+            {
+                IItemTemplate item = this.Inventory.Items[i];
+                if (item == null || item.Kind != ItemKind.AbilityOrb)
+                {
+                    continue;
+                }
+
+                int count = this.Inventory.Count(item);
+                for (int copy = 0; copy < count; copy++)
+                {
+                    copies.Add(item);
+                }
+            }
+
+            return copies;
         }
 
         private bool HasAvailableCopy(IItemTemplate item)
@@ -841,6 +892,11 @@ namespace Tactics.Runtime.Domain.Party
             for (int i = 0; i < held.Count; i++)
             {
                 IItemTemplate item = held[i];
+                if (item.Kind == ItemKind.AbilityOrb)
+                {
+                    continue;
+                }
+
                 int count = this.Inventory.Count(item);
                 for (int copy = 0; copy < count; copy++)
                 {
@@ -867,15 +923,23 @@ namespace Tactics.Runtime.Domain.Party
             {
                 this.AddEquippedTemplate(copies, character.PassiveOrbs[i]);
             }
+        }
 
-            CharacterOrbLoadout orbs = this.orbs.Character(partyMember);
-            for (int a = 0; a < orbs.AbilityOrbs.Count; a++)
+        private void CollectAdventureAbilityOrbs(List<Item> abilityOrbItems)
+        {
+            IReadOnlyList<Item> unequipped = this.orbs.UnequippedAbilityOrbs;
+            for (int i = 0; i < unequipped.Count; i++)
             {
-                EquippedAbilityOrb equipped = orbs.AbilityOrbs[a];
-                copies.Add(equipped.AbilityOrb);
-                for (int s = 0; s < equipped.SupportOrbs.Count; s++)
+                abilityOrbItems.Add(unequipped[i]);
+            }
+
+            IReadOnlyList<ICharacterTemplate> members = this.PartyMembers;
+            for (int i = 0; i < members.Count; i++)
+            {
+                IReadOnlyList<Item> equipped = this.orbs.AbilityItems(members[i]);
+                for (int a = 0; a < equipped.Count; a++)
                 {
-                    copies.Add(equipped.SupportOrbs[s]);
+                    abilityOrbItems.Add(equipped[a]);
                 }
             }
         }

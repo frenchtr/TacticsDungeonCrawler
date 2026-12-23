@@ -81,6 +81,23 @@ namespace Tactics.Runtime.Application.Session
                 return CompatibilityResult.Incompatible("That Item is not in the Stash.");
             }
 
+            if (item.Kind == ItemKind.AbilityOrb)
+            {
+                if (!this.Town.Stash.TryTakeAbilityOrb(item, out Item abilityItem))
+                {
+                    return CompatibilityResult.Incompatible("That Item is not in the Stash.");
+                }
+
+                CompatibilityResult addedAbilityOrb = this.Party.TryAddAbilityOrbItem(abilityItem);
+                if (!addedAbilityOrb.IsCompatible)
+                {
+                    this.Town.Stash.Add(abilityItem);
+                    return addedAbilityOrb;
+                }
+
+                return CompatibilityResult.Compatible();
+            }
+
             if (!this.Town.Stash.Remove(item))
             {
                 return CompatibilityResult.Incompatible("That Item is not in the Stash.");
@@ -101,6 +118,18 @@ namespace Tactics.Runtime.Application.Session
             if (!this.CanReachStash)
             {
                 return CompatibilityResult.Incompatible("The Stash is unreachable until Town.");
+            }
+
+            if (item != null && item.Kind == ItemKind.AbilityOrb)
+            {
+                CompatibilityResult taken = this.Party.TryTakeAvailableAbilityOrb(item, out Item abilityItem);
+                if (!taken.IsCompatible)
+                {
+                    return taken;
+                }
+
+                this.Town.Stash.Add(abilityItem);
+                return CompatibilityResult.Compatible();
             }
 
             CompatibilityResult returned = this.Party.TryReturnAvailableItem(item);
