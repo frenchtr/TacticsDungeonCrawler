@@ -13,6 +13,7 @@ using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Application.Adventure;
 using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Adventure;
+using Tactics.Runtime.Presentation.ActionSlots;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Combat.Hud;
@@ -1687,8 +1688,8 @@ namespace Tactics.Runtime.Presentation.Shell
             int abilityCount = build.Abilities.Count;
             int itemCount = this.partyLoadout.ActionBarItems.Count;
             bool rebuild = !TemplateIdentity<ICharacterTemplate>.Same(this.builtPreparePartyMember, partyMember) || this.builtPrepareAbilityCount != abilityCount || this.builtPrepareItemCount != itemCount;
-            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false, partyMember));
-            this.iconHost?.RegisterDropTarget(bar, new HudDropTarget("action-bar", false, partyMember));
+            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false, partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.ActionBarKinds));
+            this.iconHost?.RegisterDropTarget(bar, new HudDropTarget("action-bar", false, partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.ActionBarKinds));
             if (!rebuild)
             {
                 return;
@@ -1731,7 +1732,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.abilities.Add(tile);
                 var payload = new HudIconPayload(HudIconKind.Ability, "action-bar", false, sprite, ability.Name, null, ability.Template, null, partyMember, i.ToString());
                 this.iconHost?.BindIcon(tile, payload, true);
-                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, partyMember));
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.ActionBarKinds));
             }
 
             foreach (IItemTemplate item in this.partyLoadout.ActionBarItems)
@@ -1747,14 +1748,14 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.abilities.Add(tile);
                 var payload = new HudIconPayload(HudIconKind.Consumable, "action-bar", false, sprite, item.Name, item, null, null, partyMember);
                 this.iconHost?.BindIcon(tile, payload, true);
-                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, partyMember));
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", false, partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.ActionBarKinds));
             }
 
             for (int empty = itemCount; empty < PartyModel.MaxActionBarItems; empty++)
             {
                 var tile = new HudIconTile("Item", null, 0, false, true, true);
                 this.abilities.Add(tile);
-                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", true, partyMember));
+                this.iconHost?.RegisterDropTarget(tile, new HudDropTarget("action-bar", true, partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.ActionBarKinds));
             }
         }
 
@@ -2049,6 +2050,11 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.session.Submit(CombatCommand.ChooseAbility(index));
             }
 
+            if (payload != null && payload.Kind == HudIconKind.Ability && this.wantsPrepare)
+            {
+                return;
+            }
+
             if (payload != null && payload.Kind == HudIconKind.Consumable && this.wantsPrepare && this.partyLoadout != null)
             {
                 return;
@@ -2074,6 +2080,11 @@ namespace Tactics.Runtime.Presentation.Shell
         public bool CanDrop(HudIconPayload payload, HudDropTarget target)
         {
             if (payload == null || target == null || target.Kind != "action-bar")
+            {
+                return false;
+            }
+
+            if (!ActionButtonControls.CanDrop(payload, target))
             {
                 return false;
             }

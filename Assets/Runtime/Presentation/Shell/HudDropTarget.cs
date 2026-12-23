@@ -1,13 +1,12 @@
+using Tactics.Runtime.Domain.ActionSlots;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Party;
-using Tactics.Runtime.Domain.Party.Inventory;
-using Inventory = Tactics.Runtime.Domain.Party.Inventory.Inventory;
 
 namespace Tactics.Runtime.Presentation.Shell
 {
     /// <summary>
-    /// Drop metadata stored on Inventory, link slots, equipment slots, Party members, and the action bar.
+    /// Action Slot drop metadata stored on Inventory, Loadout, Ability Library,
+    /// Party members, and the Action Bar.
     /// </summary>
     public sealed class HudDropTarget
     {
@@ -18,19 +17,43 @@ namespace Tactics.Runtime.Presentation.Shell
         public string AbilityOrbId => this.AbilityOrb != null ? this.AbilityOrb.Id : string.Empty;
         public EquipmentSlot Slot { get; }
         public bool IsEmpty { get; }
+        public bool IsLocked { get; }
+        public ActionButtonKind[] AcceptedKinds { get; }
 
         public HudDropTarget(
             string kind,
             bool isEmpty,
             ICharacterTemplate partyMember = null,
             IItemTemplate abilityOrb = null,
-            EquipmentSlot slot = EquipmentSlot.Weapon)
+            EquipmentSlot slot = EquipmentSlot.Weapon,
+            bool isLocked = false,
+            ActionButtonKind[] acceptedKinds = null)
         {
             this.Kind = kind;
             this.IsEmpty = isEmpty;
             this.PartyMember = partyMember;
             this.AbilityOrb = abilityOrb;
             this.Slot = slot;
+            this.IsLocked = isLocked;
+            this.AcceptedKinds = acceptedKinds;
+        }
+
+        public bool Accepts(ActionButtonKind kind)
+        {
+            if (this.AcceptedKinds == null || this.AcceptedKinds.Length == 0)
+            {
+                return true;
+            }
+
+            for (int i = 0; i < this.AcceptedKinds.Length; i++)
+            {
+                if (this.AcceptedKinds[i] == kind)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

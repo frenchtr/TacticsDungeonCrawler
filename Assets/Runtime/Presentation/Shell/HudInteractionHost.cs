@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Tactics.Runtime.Presentation.ActionSlots;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -50,6 +51,7 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             element.userData = target;
+            element.EnableInClassList("locked", target.IsLocked);
             if (!this.dropTargets.Contains(element))
             {
                 this.dropTargets.Add(element);
@@ -63,9 +65,11 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
+            bool canPickUp = canDrag && ActionButtonControls.CanPickUp(payload);
+            tile.EnableInClassList("locked", payload.IsLocked);
             tile.AddManipulator(new HudIconManipulator(
                 payload,
-                canDrag,
+                canPickUp,
                 this.OnIconClicked,
                 this.OnIconContext,
                 this.OnDragStarted,
@@ -110,6 +114,11 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void OnDragStarted(HudIconPayload payload, Vector2 panelPosition)
         {
+            if (!ActionButtonControls.CanPickUp(payload))
+            {
+                return;
+            }
+
             this.HideTooltip();
             this.HideMenu();
             this.activeDrag = payload;
@@ -127,6 +136,11 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             var target = this.FindDropTarget(panelPosition);
             this.ClearDragVisuals();
+            if (!ActionButtonControls.CanDrop(payload, target))
+            {
+                return;
+            }
+
             this.Surface?.ApplyDrop(payload, target);
         }
 
@@ -237,9 +251,13 @@ namespace Tactics.Runtime.Presentation.Shell
             foreach (var element in this.dropTargets)
             {
                 var target = element.userData as HudDropTarget;
-                bool valid = this.Surface != null && target != null && this.Surface.CanDrop(payload, target);
+                bool valid = this.Surface != null
+                    && target != null
+                    && ActionButtonControls.CanDrop(payload, target)
+                    && this.Surface.CanDrop(payload, target);
                 element.EnableInClassList("drop-valid", valid);
                 element.EnableInClassList("drop-invalid", !valid);
+                element.EnableInClassList("locked", target != null && target.IsLocked);
             }
         }
 
