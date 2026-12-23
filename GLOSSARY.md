@@ -22,6 +22,10 @@ _Avoid_: Bench, inactive, standby
 A starting setup for a **Character**, such as Warrior, including **Attributes**, **Loadout**, **Orbs**, and **Skill** starting values. A **Character** can diverge from a **Preset**.
 _Avoid_: Class, archetype, template
 
+**Role**:
+The job a **Character** fills for the **Party**, such as tank, damage, healer, support, or controller. Different **Presets** can fill the same **Role** in different ways.
+_Avoid_: Class, job, archetype
+
 **Attribute**:
 One of a few named special **Stats**: Power, Toughness, or Speed. Power affects the magnitude of **Abilities**. Toughness affects maximum **Health**. Speed increases Movement, **Initiative**, and **Action Point** recovery each **Turn**.
 _Avoid_: Strength, Dexterity, Intelligence, Constitution, Wisdom, ability score, primary stat

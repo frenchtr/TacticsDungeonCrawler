@@ -994,8 +994,9 @@ namespace Tactics.Tests.EditMode.Party
             {
                 GameCatalog catalog = new GameCatalog();
                 var session = new GameSession(catalog, new CombatRandom((minInclusive, maxExclusive) => minInclusive));
-                ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
-                ICharacterTemplate nyx = CatalogFind.Character(catalog, "nyx");
+                GameSessionPartyFixture.ClearLoadoutsToStash(session);
+                ICharacterTemplate rowan = GameSessionPartyFixture.MemberAt(session.Party, 0);
+                ICharacterTemplate nyx = GameSessionPartyFixture.MemberAt(session.Party, 1);
                 IItemTemplate hammer = CatalogFind.Item(catalog, "war_hammer");
                 Assert.IsTrue(session.TryTakeFromStash(hammer).IsCompatible);
                 Assert.IsTrue(session.Party.TryEquip(rowan, hammer).IsCompatible);

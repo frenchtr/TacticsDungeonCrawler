@@ -2,7 +2,7 @@
 
 A **Loadout** is the **Items** one **Character** has equipped. It is made of separate **Containers**: Equipment, Ability Orbs, Passive Orbs, and the Support Orb **Container** of each equipped Ability Orb. See [Containers and Action Slots](containers.md).
 
-Each of the four **Party Characters** has a **Loadout**. See [Presets and the starting Party](../party/presets.md).
+Each **Party** **Character** has a **Loadout**. A generated **Character** arrives with their **Preset** starting kit. See [Presets and the starting Party](../party/presets.md).
 
 Each **Character** has 4 Ability Orb **Action Slots**, up to 4 Support Orb **Action Slots** per equipped Ability Orb, and 4 Passive Orb **Action Slots**. Those **Action Slots** are positional. Empty gaps stay empty. **Combat Ability** order in the [Ability Library](../combat/ability-library.md) follows Ability Orb **Action Slot** order and skips empty **Action Slots**. See [Orbs](orbs.md).
 
