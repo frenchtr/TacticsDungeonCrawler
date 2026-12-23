@@ -167,7 +167,7 @@ namespace Tactics.Runtime.Presentation.Party
                 this.RebuildStash();
                 this.RebuildInventory();
                 this.RegisterDropTargets();
-                if (preserveLoadoutDrag)
+                if (preserveDrag)
                 {
                     this.host.RestoreActiveDragHighlights();
                     this.host.EndDragRebuild();
