@@ -20,6 +20,7 @@ using Tactics.Runtime.Presentation.Combat.Hud;
 using Tactics.Runtime.Presentation.Input;
 using Tactics.Runtime.Presentation.Party;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using Tactics.Runtime.Domain.Grid;
@@ -1330,6 +1331,8 @@ namespace Tactics.Runtime.Presentation.Shell
 
         public bool IsPartyOpen => this.wantsParty;
 
+        public bool HasFocusedPartySearch => this.partyBuildView != null && this.partyBuildView.HasFocusedSearch;
+
         private bool IsCombatEncounterActive => this.session != null && this.session.isReady;
 
         public void TogglePartyBuild()
@@ -1350,6 +1353,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
+            bool isOpening = !this.wantsParty;
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
             this.wantsParty = true;
@@ -1362,6 +1366,11 @@ namespace Tactics.Runtime.Presentation.Shell
 
             this.partyBuildView?.SetCombatEncounterActive(this.IsCombatEncounterActive);
             this.partyBuildView?.Show(catalog, loadout, this.PassesGameSessionToParty() ? this.partyGame : null);
+            if (isOpening)
+            {
+                this.partyBuildView?.UnfocusSearchBoxes();
+            }
+
             if (this.wantsCampsite)
             {
                 this.SetVisible(this.campsiteScreen, false);
@@ -1377,9 +1386,26 @@ namespace Tactics.Runtime.Presentation.Shell
         public void HidePartyBuild()
         {
             this.wantsParty = false;
+            this.partyBuildView?.ResetBrowseSearch();
             this.partyBuildView?.ResetBrowseSort();
             this.SetVisible(this.partyBuild, false);
             this.RefreshPartyToggle();
+        }
+
+        public bool HandlePartyPanelEscape()
+        {
+            if (!this.wantsParty)
+            {
+                return false;
+            }
+
+            if (this.partyBuildView != null && this.partyBuildView.HandleSearchEscape())
+            {
+                return true;
+            }
+
+            this.ClosePartyBuild();
+            return true;
         }
 
         public void ClosePartyBuild()
@@ -1703,6 +1729,14 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void Update()
         {
+            if (this.wantsParty
+                && !this.IsCombatEncounterActive
+                && Keyboard.current != null
+                && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                this.HandlePartyPanelEscape();
+            }
+
             this.Refresh();
         }
 

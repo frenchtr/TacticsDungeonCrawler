@@ -112,7 +112,7 @@ namespace Tactics.Runtime.Presentation.Combat
             {
                 if (this.hud != null && this.hud.IsPartyOpen)
                 {
-                    this.hud.ClosePartyBuild();
+                    this.hud.HandlePartyPanelEscape();
                 }
                 else if (this.isPaused)
                 {
@@ -140,26 +140,30 @@ namespace Tactics.Runtime.Presentation.Combat
                 return;
             }
 
-            for (int i = 0; i < 6; i++)
+            bool searchOwnsKeyboard = this.hud != null && this.hud.HasFocusedPartySearch;
+            if (!searchOwnsKeyboard)
             {
-                if (this.tacticsInput.WasAbilityPressed(i))
+                for (int i = 0; i < 6; i++)
                 {
-                    this.session.Submit(CombatCommand.ChooseAbility(i));
+                    if (this.tacticsInput.WasAbilityPressed(i))
+                    {
+                        this.session.Submit(CombatCommand.ChooseAbility(i));
+                    }
+                }
+
+                if (this.tacticsInput.WasEndTurnPressed)
+                {
+                    this.session.Submit(CombatCommand.EndTurn());
+                    return;
+                }
+
+                if (this.tacticsInput.WasNextPartyMemberPressed)
+                {
+                    this.session.Submit(CombatCommand.NextPartyMember());
                 }
             }
 
-            if (this.tacticsInput.WasEndTurnPressed)
-            {
-                this.session.Submit(CombatCommand.EndTurn());
-                return;
-            }
-
-            if (this.tacticsInput.WasNextPartyMemberPressed)
-            {
-                this.session.Submit(CombatCommand.NextPartyMember());
-            }
-
-            if (this.session.Pending >= 0 && this.tacticsInput.WasCancelPressed)
+            if (this.session.Pending >= 0 && this.tacticsInput.WasCancelPressed && (this.hud == null || !this.hud.IsPartyOpen))
             {
                 this.session.Submit(CombatCommand.Cancel());
             }

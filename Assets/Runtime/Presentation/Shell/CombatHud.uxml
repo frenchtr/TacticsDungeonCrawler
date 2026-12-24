@@ -164,6 +164,7 @@
                         <ui:VisualElement name="build-stash-column" class="party-build-stash">
                             <ui:Label class="orb-section-title" text="Stash" picking-mode="Ignore" />
                             <ui:Label class="orb-section-hint" text="Take an Item to move it into the Inventory." picking-mode="Ignore" />
+                            <ui:TextField name="build-stash-search" class="build-container-search" placeholder-text="Search" />
                             <ui:VisualElement name="build-stash-sort" class="build-container-sort">
                                 <party:BrowseSortDropdownField name="build-stash-sort-key" class="build-container-sort-dropdown" label="Sort" />
                                 <party:BrowseSortDropdownField name="build-stash-sort-direction" class="build-container-sort-dropdown" label="Order" />
@@ -172,6 +173,7 @@
                         </ui:VisualElement>
                         <ui:VisualElement name="build-inventory-column" class="party-build-inventory">
                             <ui:Label class="orb-section-title" text="Inventory" picking-mode="Ignore" />
+                            <ui:TextField name="build-inventory-search" class="build-container-search" placeholder-text="Search" />
                             <ui:VisualElement name="build-inventory-sort" class="build-container-sort">
                                 <party:BrowseSortDropdownField name="build-inventory-sort-key" class="build-container-sort-dropdown" label="Sort" />
                                 <party:BrowseSortDropdownField name="build-inventory-sort-direction" class="build-container-sort-dropdown" label="Order" />
