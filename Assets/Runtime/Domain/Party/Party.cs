@@ -1662,7 +1662,7 @@ namespace Tactics.Runtime.Domain.Party
 
             this.orbs.Clear();
             this.Inventory.Clear();
-            this.actionBarItems.Clear();
+            this.ClearMissingActionBarItems();
         }
 
         private bool ContainsMember(ICharacterTemplate candidate)
