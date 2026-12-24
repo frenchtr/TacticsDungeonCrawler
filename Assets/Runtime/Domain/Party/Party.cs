@@ -19,14 +19,13 @@ namespace Tactics.Runtime.Domain.Party
     public sealed class Party : IPartyInventory
     {
         public const int MaxPassiveOrbsPerCharacter = 4;
-        public const int MaxActionBarItems = 4;
+        public const int ActionBarSlotCount = CharacterActionBar.SlotCount;
         public const int MaxPartyMembers = 4;
 
         private readonly GameCatalog catalog;
         private readonly LoadoutEvaluator evaluator;
         private readonly PartyOrbLoadout orbs;
         private readonly Dictionary<ICharacterTemplate, CharacterLoadout> characters = new Dictionary<ICharacterTemplate, CharacterLoadout>(TemplateIdentity<ICharacterTemplate>.Instance);
-        private readonly List<IItemTemplate> actionBarItems = new List<IItemTemplate>();
         private readonly Dictionary<ICharacterTemplate, CharacterActionBar> actionBars = new Dictionary<ICharacterTemplate, CharacterActionBar>(TemplateIdentity<ICharacterTemplate>.Instance);
         private readonly Dictionary<ICharacterTemplate, int> carriedHealth = new Dictionary<ICharacterTemplate, int>(TemplateIdentity<ICharacterTemplate>.Instance);
         private readonly List<ICharacterTemplate> partyMembers;
@@ -42,17 +41,54 @@ namespace Tactics.Runtime.Domain.Party
         public IReadOnlyList<IItemTemplate> PassiveOrbPool => this.ReadInventoryPool(false, ItemKind.PassiveOrb);
         public IReadOnlyList<IItemTemplate> AbilityOrbPool => this.ReadInventoryPool(true, ItemKind.AbilityOrb);
         public IReadOnlyList<IItemTemplate> SupportOrbPool => this.ReadInventoryPool(true, ItemKind.SupportOrb);
-        public IReadOnlyList<IItemTemplate> ActionBarItems => this.actionBarItems;
         public IReadOnlyList<ICharacterTemplate> PartyMembers => this.partyMembers;
 
         /// <summary>
-        /// Action Bar Ability shortcuts for a Character. Syncs with the Ability Library first.
+        /// The 12 Action Bar Action Slots for a Character. Syncs shortcuts first.
+        /// </summary>
+        public IReadOnlyList<ActionBarShortcut> ActionBarSlots(ICharacterTemplate partyMember)
+        {
+            CharacterActionBar actionBar = this.EnsureActionBar(partyMember);
+            this.SyncActionBar(partyMember, actionBar);
+            return actionBar.Slots;
+        }
+
+        /// <summary>
+        /// Action Bar Ability shortcuts for a Character, packed in Action Slot order.
+        /// Empty Action Slots are omitted. Duplicates stay.
         /// </summary>
         public IReadOnlyList<IAbilityTemplate> ActionBarAbilities(ICharacterTemplate partyMember)
         {
-            CharacterActionBar actionBar = this.EnsureActionBar(partyMember);
-            actionBar.Sync(this.CurrentAbilityTemplates(partyMember));
-            return actionBar.AbilityShortcuts;
+            IReadOnlyList<ActionBarShortcut> slots = this.ActionBarSlots(partyMember);
+            var abilities = new List<IAbilityTemplate>();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i] != null && slots[i].Ability != null)
+                {
+                    abilities.Add(slots[i].Ability);
+                }
+            }
+
+            return abilities;
+        }
+
+        /// <summary>
+        /// Action Bar Consumable shortcuts for a Character, packed in Action Slot order.
+        /// Empty Action Slots are omitted. Duplicates stay. The Items stay in the Inventory.
+        /// </summary>
+        public IReadOnlyList<IItemTemplate> ActionBarItems(ICharacterTemplate partyMember)
+        {
+            IReadOnlyList<ActionBarShortcut> slots = this.ActionBarSlots(partyMember);
+            var items = new List<IItemTemplate>();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i] != null && slots[i].Consumable != null)
+                {
+                    items.Add(slots[i].Consumable);
+                }
+            }
+
+            return items;
         }
 
         public Party(GameCatalog catalog)
@@ -1232,33 +1268,27 @@ namespace Tactics.Runtime.Domain.Party
 
         public CompatibilityResult TryPlaceActionBarItem(IItemTemplate item)
         {
+            return this.TryPlaceActionBarItem(this.FirstPartyMember(), item, -1);
+        }
+
+        public CompatibilityResult TryPlaceActionBarItem(ICharacterTemplate partyMember, IItemTemplate item, int slotIndex)
+        {
+            if (partyMember == null)
+            {
+                return CompatibilityResult.Incompatible("Unknown Character.");
+            }
+
             if (item == null || !this.catalog.Contains(item))
             {
                 return CompatibilityResult.Incompatible("Unknown item.");
             }
 
-            if (!item.IsConsumable)
-            {
-                return CompatibilityResult.Incompatible(item.Name + " cannot be placed on the action bar.");
-            }
-
-            if (this.AvailableCount(item) <= 0)
-            {
-                return CompatibilityResult.Incompatible(item.Name + " is not in the Inventory.");
-            }
-
-            if (this.ContainsItem(this.actionBarItems, item))
-            {
-                return CompatibilityResult.Compatible();
-            }
-
-            if (this.actionBarItems.Count >= MaxActionBarItems)
-            {
-                return CompatibilityResult.Incompatible("The action bar has no empty item slots.");
-            }
-
-            this.actionBarItems.Add(item);
-            return CompatibilityResult.Compatible();
+            CharacterActionBar actionBar = this.EnsureActionBar(partyMember);
+            return actionBar.TryPlaceConsumable(
+                item,
+                this.CurrentAbilityTemplates(partyMember),
+                this.InventoryConsumables(),
+                slotIndex);
         }
 
         /// <summary>
@@ -1267,23 +1297,71 @@ namespace Tactics.Runtime.Domain.Party
         /// </summary>
         public CompatibilityResult TryPlaceActionBarAbility(ICharacterTemplate partyMember, IAbilityTemplate ability)
         {
+            return this.TryPlaceActionBarAbility(partyMember, ability, -1);
+        }
+
+        public CompatibilityResult TryPlaceActionBarAbility(ICharacterTemplate partyMember, IAbilityTemplate ability, int slotIndex)
+        {
             if (partyMember == null)
             {
                 return CompatibilityResult.Incompatible("Unknown Character.");
             }
 
             CharacterActionBar actionBar = this.EnsureActionBar(partyMember);
-            return actionBar.TryPlaceAbility(ability, this.CurrentAbilityTemplates(partyMember));
+            return actionBar.TryPlaceAbility(
+                ability,
+                this.CurrentAbilityTemplates(partyMember),
+                this.InventoryConsumables(),
+                slotIndex);
+        }
+
+        public CompatibilityResult TryMoveActionBarShortcut(ICharacterTemplate partyMember, int fromSlot, int toSlot)
+        {
+            if (partyMember == null)
+            {
+                return CompatibilityResult.Incompatible("Unknown Character.");
+            }
+
+            CharacterActionBar actionBar = this.EnsureActionBar(partyMember);
+            return actionBar.TryMove(
+                fromSlot,
+                toSlot,
+                this.CurrentAbilityTemplates(partyMember),
+                this.InventoryConsumables());
+        }
+
+        public CompatibilityResult TryClearActionBarSlot(ICharacterTemplate partyMember, int slotIndex)
+        {
+            if (partyMember == null)
+            {
+                return CompatibilityResult.Incompatible("Unknown Character.");
+            }
+
+            CharacterActionBar actionBar = this.EnsureActionBar(partyMember);
+            return actionBar.TryClear(
+                slotIndex,
+                this.CurrentAbilityTemplates(partyMember),
+                this.InventoryConsumables());
         }
 
         public CompatibilityResult TryClearActionBarItem(IItemTemplate item)
         {
-            if (!this.RemoveItem(this.actionBarItems, item))
+            ICharacterTemplate partyMember = this.FirstPartyMember();
+            if (partyMember == null)
             {
-                return CompatibilityResult.Incompatible("That item is not on the action bar.");
+                return CompatibilityResult.Incompatible("Unknown Character.");
             }
 
-            return CompatibilityResult.Compatible();
+            IReadOnlyList<ActionBarShortcut> slots = this.ActionBarSlots(partyMember);
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i] != null && TemplateIdentity<IItemTemplate>.Same(slots[i].Consumable, item))
+                {
+                    return this.TryClearActionBarSlot(partyMember, i);
+                }
+            }
+
+            return CompatibilityResult.Incompatible("That item is not on the action bar.");
         }
 
         public CompatibilityResult TryDropEquipment(IItemTemplate item)
@@ -1583,7 +1661,7 @@ namespace Tactics.Runtime.Domain.Party
 
             this.orbs.Clear();
             this.Inventory.Clear();
-            this.actionBarItems.Clear();
+            this.ClearMissingActionBarItems();
         }
 
         private bool ContainsMember(ICharacterTemplate candidate)
@@ -1857,12 +1935,10 @@ namespace Tactics.Runtime.Domain.Party
 
         private void ClearMissingActionBarItems()
         {
-            for (int i = this.actionBarItems.Count - 1; i >= 0; i--)
+            IReadOnlyList<IItemTemplate> consumables = this.InventoryConsumables();
+            foreach (KeyValuePair<ICharacterTemplate, CharacterActionBar> pair in this.actionBars)
             {
-                if (this.EquipmentCount(this.actionBarItems[i]) <= 0)
-                {
-                    this.actionBarItems.RemoveAt(i);
-                }
+                this.SyncActionBar(pair.Key, pair.Value, consumables);
             }
         }
 
@@ -1876,6 +1952,40 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             return actionBar;
+        }
+
+        private void SyncActionBar(ICharacterTemplate partyMember, CharacterActionBar actionBar)
+        {
+            this.SyncActionBar(partyMember, actionBar, this.InventoryConsumables());
+        }
+
+        private void SyncActionBar(
+            ICharacterTemplate partyMember,
+            CharacterActionBar actionBar,
+            IReadOnlyList<IItemTemplate> consumables)
+        {
+            actionBar.Sync(this.CurrentAbilityTemplates(partyMember), consumables);
+        }
+
+        private List<IItemTemplate> InventoryConsumables()
+        {
+            var consumables = new List<IItemTemplate>();
+            IReadOnlyList<IItemTemplate> items = this.Inventory.Items;
+            for (int i = 0; i < items.Count; i++)
+            {
+                IItemTemplate item = items[i];
+                if (item != null && item.IsConsumable)
+                {
+                    consumables.Add(item);
+                }
+            }
+
+            return consumables;
+        }
+
+        private ICharacterTemplate FirstPartyMember()
+        {
+            return this.partyMembers.Count > 0 ? this.partyMembers[0] : null;
         }
 
         private List<IAbilityTemplate> CurrentAbilityTemplates(ICharacterTemplate partyMember)

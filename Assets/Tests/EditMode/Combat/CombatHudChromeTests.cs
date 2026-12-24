@@ -155,6 +155,26 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(DisplayStyle.Flex, plate.style.display.value);
         }
 
+        [Test]
+        public void GivenReadyEncounterSnapshot_WhenChromeRefreshes_ThenActionBarShowsTwelveSlots()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            Assert.AreEqual(12, snapshot.ActionBarSlots.Count);
+            VisualElement abilities = fixture.Root.Q("abilities");
+            Assert.IsNotNull(abilities);
+            Assert.AreEqual(12, abilities.childCount);
+            Assert.IsNotNull(fixture.Root.Q<Button>("ability-0"));
+            Assert.IsNotNull(fixture.Root.Q<Button>("ability-11"));
+        }
+
         private sealed class CombatHudChromeFixture
         {
             public VisualElement Root { get; }
@@ -240,7 +260,8 @@ namespace Tactics.Tests.EditMode.Combat
                     snapshot.LegalItems,
                     snapshot.PreviewSpend,
                     snapshot.Forecasts,
-                    snapshot.InspectForecastLine);
+                    snapshot.InspectForecastLine,
+                    snapshot.ActionBarSlots);
             }
 
             public static string StripSizeTags(string text)
@@ -325,6 +346,11 @@ namespace Tactics.Tests.EditMode.Combat
             }
 
             public Sprite ItemSprite(IItemTemplate item)
+            {
+                return null;
+            }
+
+            public ICharacterTemplate ActionBarCharacter()
             {
                 return null;
             }
