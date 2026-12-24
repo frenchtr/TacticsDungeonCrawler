@@ -43,6 +43,7 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
                 Toughness = partyMember.Toughness,
                 Speed = partyMember.Speed,
                 Armor = partyMember.Armor,
+                MaxMana = partyMember.MaxMana < 0 ? 0 : partyMember.MaxMana,
                 MoveRange = partyMember.MoveRange,
                 Initiative = partyMember.Initiative + partyMember.Speed,
                 AttackRange = partyMember.AttackRange > 0 ? partyMember.AttackRange : 1

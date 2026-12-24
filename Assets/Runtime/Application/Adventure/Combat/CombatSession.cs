@@ -120,6 +120,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 character.ApplyLoadout(this.Party.Evaluate(partyMember), this.Rules);
                 character.ReplaceAbilities(this.Party.LoadoutAbilities(partyMember));
                 this.ApplyCarriedHealth(character, partyMember);
+                this.ApplyCarriedMana(character, partyMember);
 
                 this.PartyMemberUids.Add(uid);
                 this.Characters[uid] = character;
@@ -174,6 +175,22 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             character.SetHealth(nextHealth);
+        }
+
+        private void ApplyCarriedMana(Character character, ICharacterTemplate partyMember)
+        {
+            if (!this.Party.TryGetCarriedMana(partyMember, out int carriedMana))
+            {
+                return;
+            }
+
+            int nextMana = carriedMana;
+            if (nextMana > character.MaxMana)
+            {
+                nextMana = character.MaxMana;
+            }
+
+            character.SetMana(nextMana);
         }
 
         private Character Spawn(string side, ICharacterTemplate template, CellCoord cell, int uid)

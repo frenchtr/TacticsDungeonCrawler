@@ -2253,6 +2253,10 @@
     background-color: var(--hp-partyMember);
 }
 
+.build-resource-fill.mana {
+    background-color: #4A8FD4;
+}
+
 .build-resource-fill.ap {
     background-color: var(--ally);
 }
