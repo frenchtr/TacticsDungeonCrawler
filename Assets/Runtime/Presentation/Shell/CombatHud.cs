@@ -137,6 +137,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private Label combatQuest;
         private Label prepareQuest;
         private Label rewardsQuest;
+        private Button campsiteParty;
         private Button campsiteContinue;
         private Button campsiteTitle;
         private Label campsiteName;
@@ -450,6 +451,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.combatQuest = this.Root.Q<Label>("combat-quest");
             this.prepareQuest = this.Root.Q<Label>("prepare-quest");
             this.rewardsQuest = this.Root.Q<Label>("rewards-quest");
+            this.campsiteParty = this.Root.Q<Button>("campsite-party");
             this.campsiteContinue = this.Root.Q<Button>("campsite-continue");
             this.campsiteTitle = this.Root.Q<Button>("campsite-title");
             this.campsiteName = this.Root.Q<Label>("campsite-name");
@@ -523,6 +525,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.BindDoor(this.outsetDoor0, this.OnOutsetDoor0Clicked);
             this.BindDoor(this.outsetDoor1, this.OnOutsetDoor1Clicked);
             this.BindEncounterPick(this.outsetTitle, this.OnOutsetTitle);
+            this.BindEncounterPick(this.campsiteParty, this.OnCampsiteParty);
             this.BindEncounterPick(this.campsiteContinue, this.OnCampsiteContinue);
             this.BindEncounterPick(this.campsiteTitle, this.OnCampsiteTitle);
             this.BindEncounterPick(this.hudParty, this.OnHudParty);
@@ -689,6 +692,12 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.NotifyUiClicked();
             this.OutsetTitleRequested?.Invoke();
+        }
+
+        private void OnCampsiteParty()
+        {
+            this.NotifyUiClicked();
+            this.TogglePartyBuild();
         }
 
         private void OnCampsiteContinue()
@@ -1052,16 +1061,36 @@ namespace Tactics.Runtime.Presentation.Shell
 
         public void ShowCampsite(string campsiteName, Quest quest, string restBody)
         {
+            this.ShowCampsite(campsiteName, quest, restBody, this.partyCatalog, this.partyLoadout, this.partyGame);
+        }
+
+        public void ShowCampsite(
+            string campsiteName,
+            Quest quest,
+            string restBody,
+            GameCatalog catalog,
+            PartyModel loadout,
+            GameSession game)
+        {
             this.shownCampsiteName = campsiteName ?? string.Empty;
             this.shownCampsiteRest = restBody ?? string.Empty;
             this.shownQuest = quest;
+            this.partyCatalog = catalog;
+            this.partyLoadout = loadout;
+            this.partyGame = game;
             this.wantsCampsite = true;
             this.wantsOutset = false;
+            this.wantsParty = false;
             this.ShowShellRoot();
             this.SetVisible(this.campsiteScreen, true);
+            this.SetVisible(this.partyBuild, false);
             this.SetVisible(this.outsetScreen, false);
             this.SetCombatChromeVisible(false);
             this.SetPartyToggleVisible(false);
+            if (this.campsiteParty != null)
+            {
+                this.campsiteParty.text = "Party";
+            }
             if (this.campsiteName != null)
             {
                 this.campsiteName.text = this.shownCampsiteName;
@@ -1088,6 +1117,15 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.wantsCampsite = false;
             this.SetVisible(this.campsiteScreen, false);
+            if (this.wantsParty)
+            {
+                this.HidePartyBuild();
+            }
+        }
+
+        private bool PassesGameSessionToParty()
+        {
+            return this.wantsPrepare || this.wantsOutfit || this.wantsCampsite;
         }
 
         private static AdventureDoor[] CopyDoors(IReadOnlyList<AdventureDoor> doors)
@@ -1292,7 +1330,11 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.partyBuildView?.SetCombatEncounterActive(this.IsCombatEncounterActive);
-            this.partyBuildView?.Show(catalog, loadout, this.wantsPrepare || this.wantsOutfit ? this.partyGame : null);
+            this.partyBuildView?.Show(catalog, loadout, this.PassesGameSessionToParty() ? this.partyGame : null);
+            if (this.wantsCampsite)
+            {
+                this.SetVisible(this.campsiteScreen, false);
+            }
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
             this.RefreshPartyToggle();
@@ -1313,6 +1355,17 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.iconHost?.BeginSurface(this);
                 this.builtPreparePartyMember = null;
                 this.RefreshPrepareActionBar();
+                return;
+            }
+
+            if (this.wantsCampsite)
+            {
+                this.SetVisible(this.campsiteScreen, true);
+                if (this.campsiteParty != null)
+                {
+                    this.campsiteParty.text = "Party";
+                }
+
                 return;
             }
 
@@ -1559,8 +1612,8 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void RefreshPartyToggle()
         {
-            bool inRun = this.wantsPrepare || (this.session != null && this.session.isReady && !this.session.isOver);
-            bool blocked = this.wantsTitle || this.wantsTown || this.wantsRecruit || this.wantsSummary || this.wantsOutset || this.wantsCampsite || this.wantsPause || this.wantsRewards;
+            bool inRun = this.wantsPrepare || this.wantsCampsite || (this.session != null && this.session.isReady && !this.session.isOver);
+            bool blocked = this.wantsTitle || this.wantsTown || this.wantsRecruit || this.wantsSummary || this.wantsOutset || this.wantsPause || this.wantsRewards;
             this.SetPartyToggleVisible(inRun && !blocked);
             if (this.hudParty != null)
             {
@@ -1686,9 +1739,16 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.wantsCampsite)
             {
                 this.ShowShellRoot();
-                this.SetVisible(this.campsiteScreen, true);
+                this.SetVisible(this.campsiteScreen, !this.wantsParty);
+                this.SetVisible(this.partyBuild, this.wantsParty);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
+                if (this.wantsParty)
+                {
+                    this.partyBuildView?.SetCombatEncounterActive(false);
+                    this.partyBuildView?.Show(this.partyCatalog, this.partyLoadout, this.partyGame);
+                }
+
                 this.chrome?.ClearHover();
                 return;
             }

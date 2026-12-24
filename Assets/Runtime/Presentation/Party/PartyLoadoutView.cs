@@ -1282,7 +1282,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            CompatibilityResult used = this.IsOutfitBeat
+            CompatibilityResult used = this.UsesAdventureConsumable
                 ? this.game.TryUseOutfitConsumable(this.partyMember, payload.Item)
                 : this.loadout.TryUseItem(payload.Item);
             this.SetFeedback(used, "Used " + payload.Caption + ".");
@@ -1775,6 +1775,8 @@ namespace Tactics.Runtime.Presentation.Party
 
         private bool IsOutfitBeat => this.game != null && this.game.IsAwaitingOutfit;
 
+        private bool UsesAdventureConsumable => this.game != null && (this.game.IsAwaitingOutfit || this.game.IsAtCampsite);
+
         private void ApplyLoadoutCombatLock()
         {
             if (this.ShouldLockLoadout())
@@ -1901,7 +1903,7 @@ namespace Tactics.Runtime.Presentation.Party
 
         private int ShownHealth(EvaluatedLoadout build)
         {
-            if (!this.IsOutfitBeat || this.partyMember == null)
+            if (!this.UsesAdventureConsumable || this.partyMember == null)
             {
                 return build.MaxHealth;
             }

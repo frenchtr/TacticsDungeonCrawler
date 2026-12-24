@@ -159,14 +159,14 @@ namespace Tactics.Runtime.Application.Adventure
         }
 
         /// <summary>
-        /// Uses a Consumable on the post-Victory outfit beat. The Combat effect applies to carried Health.
-        /// A Killed Character stays Killed.
+        /// Uses a Consumable on the post-Victory outfit beat or at a Campsite.
+        /// The Combat effect applies to carried Health. A Killed Character stays Killed.
         /// </summary>
         public CompatibilityResult TryUseOutfitConsumable(ICharacterTemplate partyMember, IItemTemplate item)
         {
-            if (!this.IsStarted || this.IsOver || !this.IsAwaitingOutfit)
+            if (!this.IsStarted || this.IsOver || (!this.IsAwaitingOutfit && this.CurrentCampsite == null))
             {
-                return CompatibilityResult.Incompatible("Consumables can be used after a non-final Victory.");
+                return CompatibilityResult.Incompatible("Consumables can be used after a non-final Victory or at a Campsite.");
             }
 
             if (partyMember == null)
@@ -190,7 +190,8 @@ namespace Tactics.Runtime.Application.Adventure
                 return CompatibilityResult.Incompatible("A Killed Character stays Killed.");
             }
 
-            if (this.CurrentEncounter == null)
+            IEncounterTemplate encounter = this.ResolveOutOfCombatEncounter();
+            if (encounter == null)
             {
                 return CompatibilityResult.Incompatible("The Skirmish that just ended is missing.");
             }
@@ -201,7 +202,7 @@ namespace Tactics.Runtime.Application.Adventure
                     "party",
                     new CellCoord(0, 0),
                     new CombatRules(),
-                    this.CurrentEncounter,
+                    encounter,
                     this.random,
                     this.catalog));
             character.ApplyLoadout(this.Party.Evaluate(partyMember), new CombatRules());
@@ -213,7 +214,7 @@ namespace Tactics.Runtime.Application.Adventure
 
             character.SetHealth(nextHealth);
 
-            var resolver = new EffectResolver(this.CurrentEncounter, this.catalog, this.random, new GrantedConditionResolver(), null);
+            var resolver = new EffectResolver(encounter, this.catalog, this.random, new GrantedConditionResolver(), null);
             EffectContext context = EffectContext.ForCharacter(
                 character,
                 character,
@@ -235,6 +236,21 @@ namespace Tactics.Runtime.Application.Adventure
         public int OutfitHealth(ICharacterTemplate partyMember)
         {
             return this.CarriedHealthOrFull(partyMember);
+        }
+
+        private IEncounterTemplate ResolveOutOfCombatEncounter()
+        {
+            if (this.CurrentEncounter != null)
+            {
+                return this.CurrentEncounter;
+            }
+
+            if (this.StopPool != null && this.StopPool.Skirmishes != null && this.StopPool.Skirmishes.Count > 0)
+            {
+                return this.StopPool.Skirmishes[0];
+            }
+
+            return null;
         }
 
         private int CarriedHealthOrFull(ICharacterTemplate partyMember)
