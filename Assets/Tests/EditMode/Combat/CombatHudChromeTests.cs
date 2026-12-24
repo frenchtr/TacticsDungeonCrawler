@@ -6,6 +6,7 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Combat.Turns;
 using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Presentation.Combat.Hud;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
@@ -298,6 +299,110 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
+        public void GivenSelectedCharacterWhoseActionBarShowsAManaAbility_WhenChromeRefreshes_ThenThatButtonKeepsTheActionPointNumberAndAddsAManaNumber()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character mage = CombatHudChromeFixture.SelectManaCaster(world);
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+            Button fireball = CombatHudChromeFixture.ActionBarButton(fixture, snapshot, "s3_fireball");
+            CombatLegalAction legal = CombatHudChromeFixture.LegalAction(snapshot, "s3_fireball");
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            Assert.AreEqual(mage.Uid, snapshot.Selected);
+            Assert.IsNotNull(fireball);
+            Assert.IsNotNull(legal);
+            Assert.AreEqual(legal.Cost.ToString(), fireball.Q<Label>("ability-cost").text);
+            Assert.AreEqual("10", fireball.Q<Label>("ability-mana-cost").text);
+            Assert.AreEqual(DisplayStyle.Flex, fireball.Q<Label>("ability-mana-cost").style.display.value);
+        }
+
+        [Test]
+        public void GivenSelectedCharacterWhoseActionBarShowsAttack_WhenChromeRefreshes_ThenThatButtonShowsTheActionPointNumberAndNoManaNumber()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character selected = world.SelectedCharacter();
+            world.Ready(selected);
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+            Button attack = CombatHudChromeFixture.ActionBarButton(fixture, snapshot, "attack");
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            Assert.IsNotNull(attack);
+            Assert.AreEqual("2", attack.Q<Label>("ability-cost").text);
+            Label manaCost = attack.Q<Label>("ability-mana-cost");
+            Assert.IsTrue(manaCost == null || string.IsNullOrEmpty(manaCost.text) || manaCost.style.display.value == DisplayStyle.None);
+        }
+
+        [Test]
+        public void GivenHoveredManaAbility_WhenChromeRefreshes_ThenTheCombatHoverTooltipShowsTheManaCost()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character mage = CombatHudChromeFixture.SelectManaCaster(world);
+            int fireball = world.AbilityIndex(mage, "s3_fireball");
+            world.Session.Submit(CombatCommand.HoverAction(fireball));
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            StringAssert.Contains("10 Mana", snapshot.LegalActions[fireball].Description);
+            StringAssert.Contains("10 Mana", fixture.Root.Q<Label>("tooltip-body").text);
+        }
+
+        [Test]
+        public void GivenSelectedCharacterHoveringAManaAbility_WhenChromeRefreshes_ThenTheSelectedHudShowsAManaSpendPreview()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character mage = CombatHudChromeFixture.SelectManaCaster(world);
+            int fireball = world.AbilityIndex(mage, "s3_fireball");
+            world.Session.Submit(CombatCommand.HoverAction(fireball));
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            Assert.AreEqual(10, snapshot.PreviewManaSpend);
+            Assert.AreEqual($"{mage.Mana - 10}/{mage.MaxMana}", fixture.Root.Q<Label>("character-mana").text);
+        }
+
+        [Test]
+        public void GivenSelectedCharacterWithZeroMaximumMana_WhenChromeRefreshes_ThenManaUiAndManaSpendPreviewStayHidden()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character original = world.Session.Characters[world.Session.PartyMemberUids[0]];
+            Character zeroMana = CombatHudChromeFixture.ReplaceWithZeroMana(world, original);
+            world.Session.Submit(CombatCommand.HoverAction(world.AbilityIndex(zeroMana, "attack")));
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.WithFocus(
+                CombatHudChromeFixture.ReadySnapshot(world),
+                zeroMana.Uid);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            Assert.AreEqual(0, zeroMana.MaxMana);
+            Assert.AreEqual(0, snapshot.PreviewManaSpend);
+            Assert.AreEqual(DisplayStyle.None, fixture.Root.Q("character-mana-row").style.display.value);
+        }
+
+        [Test]
         public void GivenReadyEncounterSnapshot_WhenChromeRefreshes_ThenActionBarShowsTwelveSlots()
         {
             // Given
@@ -353,6 +458,49 @@ namespace Tactics.Tests.EditMode.Combat
                 return world;
             }
 
+            public static Character SelectManaCaster(CombatTestWorld world)
+            {
+                Character mage = world.PartyMember("alden");
+                for (int step = 0; step < 16; step++)
+                {
+                    if (world.Session.CanAct(mage.Uid))
+                    {
+                        world.Ready(mage);
+                        world.Session.Select(mage.Uid);
+                        return mage;
+                    }
+
+                    if (world.Session.Selected > 0 && world.Session.CanAct(world.Session.Selected))
+                    {
+                        world.Session.EndTurn();
+                    }
+
+                    TurnEntry entry = world.AdvanceTurn();
+                    foreach (int uid in world.AliveIn(entry))
+                    {
+                        world.BeginTurnOf(uid);
+                    }
+
+                    world.Session.OnPlayerTurn();
+                }
+
+                Assert.Fail("The Mage could not act.");
+                return mage;
+            }
+
+            public static CombatLegalAction LegalAction(CombatEncounterSnapshot snapshot, string abilityId)
+            {
+                for (int i = 0; i < snapshot.LegalActions.Count; i++)
+                {
+                    if (snapshot.LegalActions[i] != null && snapshot.LegalActions[i].TemplateId == abilityId)
+                    {
+                        return snapshot.LegalActions[i];
+                    }
+                }
+
+                return null;
+            }
+
             public static CombatEncounterSnapshot ReadySnapshot(CombatTestWorld world)
             {
                 return Copy(world.Session.EncounterSnapshot(), true, null, null);
@@ -398,7 +546,8 @@ namespace Tactics.Tests.EditMode.Combat
                     snapshot.PreviewSpend,
                     snapshot.Forecasts,
                     snapshot.InspectForecastLine,
-                    snapshot.ActionBarSlots);
+                    snapshot.ActionBarSlots,
+                    snapshot.PreviewManaSpend);
             }
 
             private static CombatEncounterSnapshot Copy(
@@ -436,7 +585,8 @@ namespace Tactics.Tests.EditMode.Combat
                     snapshot.PreviewSpend,
                     snapshot.Forecasts,
                     snapshot.InspectForecastLine,
-                    snapshot.ActionBarSlots);
+                    snapshot.ActionBarSlots,
+                    snapshot.PreviewManaSpend);
             }
 
             public static Character ReplaceWithZeroMana(CombatTestWorld world, Character original)
@@ -474,6 +624,21 @@ namespace Tactics.Tests.EditMode.Combat
                 world.Session.Characters[original.Uid] = replacement;
                 world.Ready(replacement);
                 return replacement;
+            }
+
+            public static Button ActionBarButton(CombatHudChromeFixture fixture, CombatEncounterSnapshot snapshot, string abilityId)
+            {
+                fixture.Chrome.Refresh(snapshot, 0f, false, false);
+                IReadOnlyList<ActionBarShortcut> slots = snapshot.ActionBarSlots ?? System.Array.Empty<ActionBarShortcut>();
+                for (int i = 0; i < slots.Count; i++)
+                {
+                    if (slots[i] != null && slots[i].Ability != null && slots[i].Ability.Id == abilityId)
+                    {
+                        return fixture.Root.Q<Button>("ability-" + i);
+                    }
+                }
+
+                return null;
             }
 
             public static int ChildIndex(VisualElement parent, VisualElement child)

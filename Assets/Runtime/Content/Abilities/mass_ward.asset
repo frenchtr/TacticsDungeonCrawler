@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Grant Guard to allies in a small area.
   icon: {fileID: 21300000, guid: b32607ad5407d94438786a7e4179ff09, type: 3}
   actionPoints: 3
+  manaCost: 7
   range: 3
   areaRadius: 1
   cooldown: 2
@@ -31,6 +32,7 @@ MonoBehaviour:
   - aoe
   - defensive
   - mass_ward
+  - mana
   projectiles: 1
   casts: 1
   durationBonus: 0

@@ -18,6 +18,7 @@ MonoBehaviour:
   description: A precise, deadly stab.
   icon: {fileID: 21300000, guid: 6dd35fe78b5f35f419315d6003448409, type: 3}
   actionPoints: 2
+  manaCost: 0
   range: 1
   areaRadius: 0
   cooldown: 0

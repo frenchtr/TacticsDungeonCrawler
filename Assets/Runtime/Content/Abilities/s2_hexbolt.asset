@@ -18,6 +18,7 @@ MonoBehaviour:
   description: A ranged curse bolt. Rocks block line of sight.
   icon: {fileID: 21300000, guid: cf910d54d7ba61947902b187ce488b88, type: 3}
   actionPoints: 2
+  manaCost: 5
   range: 5
   areaRadius: 0
   cooldown: 0
@@ -29,6 +30,7 @@ MonoBehaviour:
   - ability
   - ranged
   - s2_hexbolt
+  - mana
   projectiles: 1
   casts: 1
   durationBonus: 0

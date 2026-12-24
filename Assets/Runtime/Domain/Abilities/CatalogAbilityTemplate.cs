@@ -15,6 +15,7 @@ namespace Tactics.Runtime.Domain.Abilities
         public string Icon { get; }
         public string Description { get; }
         public int ActionPoints { get; }
+        public int ManaCost { get; }
         public int Range { get; }
         public int AreaRadius { get; }
         public int Cooldown { get; }
@@ -47,13 +48,15 @@ namespace Tactics.Runtime.Domain.Abilities
             int projectiles = 1,
             int casts = 1,
             int durationBonus = 0,
-            float damageMultiplier = 1f)
+            float damageMultiplier = 1f,
+            int manaCost = 0)
         {
             this.Id = id ?? string.Empty;
             this.Name = name ?? string.Empty;
             this.Icon = icon ?? string.Empty;
             this.Description = description ?? string.Empty;
             this.ActionPoints = actionPoints;
+            this.ManaCost = manaCost < 0 ? 0 : manaCost;
             this.Range = range;
             this.AreaRadius = areaRadius;
             this.Cooldown = cooldown;
@@ -61,7 +64,7 @@ namespace Tactics.Runtime.Domain.Abilities
             this.Affects = affects;
             this.AreaShape = areaShape;
             this.IsTelegraphed = isTelegraphed;
-            this.Tags = TemplateLists.Copy(tags);
+            this.Tags = AbilityMana.WithDerivedTag(tags, this.ManaCost);
             this.Effects = CopyEffects(effects);
             this.Projectiles = projectiles < 1 ? 1 : projectiles;
             this.Casts = casts < 1 ? 1 : casts;
@@ -71,7 +74,7 @@ namespace Tactics.Runtime.Domain.Abilities
 
         public bool HasTag(string tag)
         {
-            return this.Tags != null && Array.IndexOf(this.Tags, tag) >= 0;
+            return AbilityMana.HasTag(this.Tags, this.ManaCost, tag);
         }
 
         public bool Matches(string[] required)
@@ -136,7 +139,8 @@ namespace Tactics.Runtime.Domain.Abilities
                 this.Projectiles,
                 this.Casts,
                 this.DurationBonus,
-                this.DamageMultiplier);
+                this.DamageMultiplier,
+                this.ManaCost);
         }
 
         private static IReadOnlyList<IEffectTemplate> CopyEffects(IReadOnlyList<IEffectTemplate> source)

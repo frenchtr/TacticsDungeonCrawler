@@ -464,6 +464,23 @@ namespace Tactics.Runtime.Domain.Characters
             return true;
         }
 
+        public bool SpendMana(int amount)
+        {
+            if (amount <= 0)
+            {
+                return true;
+            }
+
+            if (amount > this.Mana)
+            {
+                return false;
+            }
+
+            this.Mana -= amount;
+            this.Float("-" + amount + " Mana", GameCatalog.Hex("6EB6FF"));
+            return true;
+        }
+
         public void GainAP(int amount)
         {
             this.Ap += amount;

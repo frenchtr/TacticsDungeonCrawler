@@ -13,6 +13,7 @@ namespace Tactics.Runtime.Domain.Abilities
         string Icon { get; }
         string Description { get; }
         int ActionPoints { get; }
+        int ManaCost { get; }
         int Range { get; }
         int AreaRadius { get; }
         int Cooldown { get; }

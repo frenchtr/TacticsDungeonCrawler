@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Fling knives through adjacent enemies.
   icon: {fileID: 21300000, guid: 46dd9f7f38294ea4abe96d3b9687f83b, type: 3}
   actionPoints: 3
+  manaCost: 0
   range: 0
   areaRadius: 1
   cooldown: 1

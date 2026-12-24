@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Strike an adjacent foe and restore a little Health. The drain is too small to keep you standing alone.
   icon: {fileID: 0}
   actionPoints: 2
+  manaCost: 0
   range: 1
   areaRadius: 0
   cooldown: 2

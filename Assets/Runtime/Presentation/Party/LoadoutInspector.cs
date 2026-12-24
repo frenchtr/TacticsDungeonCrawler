@@ -251,6 +251,11 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             sb.Append("\nAP ").Append(ability.ActionPoints);
+            if (ability.ManaCost > 0)
+            {
+                sb.Append("  ").Append(ability.ManaCost).Append(" Mana");
+            }
+
             sb.Append("  Range ").Append(ability.Range);
             if (ability.AreaRadius > 0)
             {

@@ -357,7 +357,7 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                 mana.text = character.IsAlive ? $"{character.Mana}/{character.MaxMana}" : "0/" + character.MaxMana;
             }
 
-            SetManaBar(card.Q("party-mana-fill"), character, 0f);
+            SetManaBar(card.Q("party-mana-fill"), character, character.Mana, 0f);
         }
 
         private static string PartyCondition(CharacterSnapshot snapshot, bool active, bool ready)
@@ -768,6 +768,14 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                     cost.text = legal != null ? legal.Cost.ToString() : (legalItem != null ? legalItem.Item.UseActionPoints.ToString() : "");
                 }
 
+                Label manaCost = btn.Q<Label>("ability-mana-cost");
+                if (manaCost != null)
+                {
+                    bool showManaCost = legal != null && legal.ManaCost > 0;
+                    manaCost.text = showManaCost ? legal.ManaCost.ToString() : "";
+                    manaCost.style.display = showManaCost ? DisplayStyle.Flex : DisplayStyle.None;
+                }
+
                 VisualElement cdOverlay = btn.Q("ability-cd");
                 Label cdText = btn.Q<Label>("ability-cd-text");
                 if (cdOverlay != null)
@@ -838,10 +846,14 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                 var cost = new Label { name = "ability-cost" };
                 cost.AddToClassList("ability-cost");
                 cost.pickingMode = PickingMode.Ignore;
+                var manaCost = new Label { name = "ability-mana-cost" };
+                manaCost.AddToClassList("ability-mana-cost");
+                manaCost.pickingMode = PickingMode.Ignore;
                 btn.Add(icon);
                 btn.Add(cdOverlay);
                 btn.Add(key);
                 btn.Add(cost);
+                btn.Add(manaCost);
                 CombatLegalAction legal = slot.Ability != null ? this.FindLegalAction(legalActions, slot.Ability.Id) : null;
                 int hoverIndex = legal != null ? legal.Index : -1;
                 btn.RegisterCallback<PointerEnterEvent>(_ => this.hoverAbility = hoverIndex);
@@ -978,9 +990,18 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             }
 
             string text = null;
-            if (this.hoverAbility >= 0 && this.snapshot.Selected > 0 && this.snapshot.LegalActions != null && this.hoverAbility < this.snapshot.LegalActions.Count)
+            int hoverAbility = this.hoverAbility >= 0 ? this.hoverAbility : this.snapshot.HoverAction;
+            if (hoverAbility >= 0 && this.snapshot.Selected > 0 && this.snapshot.LegalActions != null)
             {
-                text = this.snapshot.LegalActions[this.hoverAbility].Description;
+                for (int i = 0; i < this.snapshot.LegalActions.Count; i++)
+                {
+                    CombatLegalAction legal = this.snapshot.LegalActions[i];
+                    if (legal != null && legal.Index == hoverAbility)
+                    {
+                        text = legal.Description;
+                        break;
+                    }
+                }
             }
 
             if (string.IsNullOrEmpty(text))
@@ -1072,7 +1093,7 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
 
             if (showMana)
             {
-                SetManaBar(plate.Q("plate-mana-fill"), character, 82f);
+                SetManaBar(plate.Q("plate-mana-fill"), character, character.Mana, 82f);
             }
         }
 
@@ -1104,14 +1125,16 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                 return;
             }
 
+            int manaSpend = this.snapshot != null ? this.snapshot.PreviewManaSpend : 0;
+            int previewMana = Mathf.Max(0, character.Mana - Mathf.Max(0, manaSpend));
             if (this.characterManaText != null)
             {
-                this.characterManaText.text = $"{character.Mana}/{character.MaxMana}";
+                this.characterManaText.text = $"{previewMana}/{character.MaxMana}";
             }
 
             if (this.characterManaRow != null)
             {
-                SetManaBar(this.characterManaRow.Q("character-mana-fill"), character, 0f);
+                SetManaBar(this.characterManaRow.Q("character-mana-fill"), character, previewMana, 0f);
             }
         }
 
@@ -1263,14 +1286,14 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             }
         }
 
-        private static void SetManaBar(VisualElement fill, CharacterSnapshot snapshot, float maxWidth)
+        private static void SetManaBar(VisualElement fill, CharacterSnapshot snapshot, int shownMana, float maxWidth)
         {
             if (fill == null || snapshot == null || snapshot.MaxMana <= 0)
             {
                 return;
             }
 
-            float current = Mathf.Clamp01((float)snapshot.Mana / snapshot.MaxMana);
+            float current = Mathf.Clamp01((float)shownMana / snapshot.MaxMana);
             SetFill(fill, current, maxWidth > 0f ? Mathf.Max(0f, maxWidth - 2f) : 0f);
         }
 

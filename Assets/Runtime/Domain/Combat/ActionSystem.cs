@@ -104,9 +104,21 @@ namespace Tactics.Runtime.Domain.Combat
             }
 
             int cost = this.Cost(uid, i);
-            if (c.Ap < cost)
+            bool shortActionPoints = c.Ap < cost;
+            bool shortMana = sp.ManaCost > 0 && c.Mana < sp.ManaCost;
+            if (shortActionPoints && shortMana)
+            {
+                return $"Not enough AP and Mana for {sp.Name} (needs {cost} AP, {sp.ManaCost} Mana)";
+            }
+
+            if (shortActionPoints)
             {
                 return $"Not enough AP for {sp.Name} (needs {cost})";
+            }
+
+            if (shortMana)
+            {
+                return $"Not enough Mana for {sp.Name} (needs {sp.ManaCost})";
             }
 
             return "";
@@ -243,6 +255,12 @@ namespace Tactics.Runtime.Domain.Combat
             var sp = this.Spec(uid, i);
             var result = new AbilityResult { isOk = true, uid = uid, index = i, target = t };
             c.SpendAP(this.Cost(uid, i));
+            if (sp.ManaCost > 0)
+            {
+                c.SpendMana(sp.ManaCost);
+                result.logs.Add($"{c.Tag} spends {sp.ManaCost} Mana.");
+            }
+
             if (c.HasHide() && (sp.HasTag("attack") || sp.Effects.Any(e => e.Kind == EffectKind.Damage)))
             {
                 c.RemoveHide();
@@ -378,6 +396,10 @@ namespace Tactics.Runtime.Domain.Combat
             var c = this.characters[uid];
             var sb = new StringBuilder();
             sb.Append($"<b>{sp.Name}</b>   {this.Cost(uid, i)} AP");
+            if (sp.ManaCost > 0)
+            {
+                sb.Append($"  ·  {sp.ManaCost} Mana");
+            }
             if (sp.Range > 0)
             {
                 sb.Append($"  ·  range {sp.Range}");

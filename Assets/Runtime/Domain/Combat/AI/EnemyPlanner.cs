@@ -157,7 +157,7 @@ namespace Tactics.Runtime.Domain.Combat.AI
                 }
             }
 
-            return null;
+            return this.DefendFallback(c);
         }
 
         private EnemyPlan MakeScoredPlan(Character c)
@@ -199,7 +199,38 @@ namespace Tactics.Runtime.Domain.Combat.AI
                 }
             }
 
-            return bestScore > 0 ? bestPlan : null;
+            if (bestScore > 0)
+            {
+                return bestPlan;
+            }
+
+            return this.DefendFallback(c);
+        }
+
+        private EnemyPlan DefendFallback(Character c)
+        {
+            if (!c.IsRootedNow && this.MoveBudget(c, 0) > 0)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < this.actions.Count(c.Uid); i++)
+            {
+                Ability ability = this.actions.Spec(c.Uid, i);
+                if (ability == null || !InnateAbilities.IsInnate(ability) || ability.TemplateId != InnateAbilities.DefendId)
+                {
+                    continue;
+                }
+
+                if (this.actions.Check(c.Uid, i) != "")
+                {
+                    continue;
+                }
+
+                return new EnemyPlan { abilityIndex = i, move = c.Cell, target = c.Cell };
+            }
+
+            return null;
         }
 
         private IEnumerable<CellCoord> CandidateTargets(Character character, Ability ability, CellCoord origin)
