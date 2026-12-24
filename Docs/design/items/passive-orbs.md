@@ -12,6 +12,14 @@ A **Character** may equip more than one copy of the same **Passive Orb**, up to 
 
 If the **Party** has two copies of the same **Passive Orb**, two **Characters** may each equip one, or one **Character** may equip both.
 
+## Authoring
+
+A **Passive Orb** is a mixed bag. Some lean toward [Ability Orb](ability-orbs.md) ideas. Some lean toward [Support Orb](support-orbs.md) ideas. Experiment.
+
+The settled rule is **Character**-wide. The granted **Condition** stays on the **Character**. A trigger can create a play moment. Rewriting one granted **Ability** belongs on a Support Orb.
+
+Prefer trigger Passives over standing "do X% more" Passives. Number Passives still have a place. The set needs variety that makes the player think about how pieces combine, inside one **Loadout** and between **Characters**.
+
 ## Later
 
 **Passive Orb** **Tags** for browse and search can wait.
