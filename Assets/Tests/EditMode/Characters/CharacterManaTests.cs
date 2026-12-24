@@ -122,6 +122,7 @@ namespace Tactics.Tests.EditMode.Characters
             IReadOnlyList<ICharacterTemplate> partyMembers = session.Party.PartyMembers;
 
             // Then
+            var seenPresets = new HashSet<string>();
             Assert.Greater(partyMembers.Count, 0);
             for (int i = 0; i < partyMembers.Count; i++)
             {
@@ -129,6 +130,7 @@ namespace Tactics.Tests.EditMode.Characters
                 RecruitPreset preset = FindPreset(recruit.PresetName);
                 Assert.AreEqual(preset.MaxMana, recruit.MaxMana);
                 Assert.Greater(recruit.MaxMana, 0);
+                seenPresets.Add(preset.Name);
             }
 
             IReadOnlyList<RecruitOffer> offers = session.ListRecruits();
@@ -137,7 +139,10 @@ namespace Tactics.Tests.EditMode.Characters
                 ICharacterTemplate recruit = offers[i].Character;
                 RecruitPreset preset = FindPreset(recruit.PresetName);
                 Assert.AreEqual(preset.MaxMana, recruit.MaxMana);
+                seenPresets.Add(preset.Name);
             }
+
+            Assert.AreEqual(RecruitPresets.All.Length, seenPresets.Count);
         }
 
         [Test]

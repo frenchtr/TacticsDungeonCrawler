@@ -144,24 +144,37 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
-            CharacterSnapshot selected = world.Session.Snapshot(world.Session.Selected);
             CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
             CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
-            var anchors = new[]
+            var anchors = new CombatHudPlateAnchor[snapshot.PresentUids.Count];
+            for (int i = 0; i < snapshot.PresentUids.Count; i++)
             {
-                new CombatHudPlateAnchor(selected.Uid, new Vector2(120f, 80f), true)
-            };
+                anchors[i] = new CombatHudPlateAnchor(snapshot.PresentUids[i], new Vector2(120f + (i * 20f), 80f), true);
+            }
 
             // When
             fixture.Chrome.UpdatePlates(snapshot, anchors);
 
             // Then
-            VisualElement plate = fixture.Root.Q("plate-" + selected.Uid);
-            int healthIndex = CombatHudChromeFixture.ChildIndex(plate, plate.Q("plate-hp"));
-            int manaIndex = CombatHudChromeFixture.ChildIndex(plate, plate.Q("plate-mana"));
-            Assert.Greater(selected.MaxMana, 0);
-            Assert.Less(healthIndex, manaIndex);
-            Assert.AreEqual(DisplayStyle.Flex, plate.Q("plate-mana").style.display.value);
+            int livingCount = 0;
+            for (int i = 0; i < snapshot.PresentUids.Count; i++)
+            {
+                CharacterSnapshot character = snapshot.Character(snapshot.PresentUids[i]);
+                if (character == null || !character.IsAlive)
+                {
+                    continue;
+                }
+
+                livingCount++;
+                VisualElement plate = fixture.Root.Q("plate-" + character.Uid);
+                int healthIndex = CombatHudChromeFixture.ChildIndex(plate, plate.Q("plate-hp"));
+                int manaIndex = CombatHudChromeFixture.ChildIndex(plate, plate.Q("plate-mana"));
+                Assert.Greater(character.MaxMana, 0);
+                Assert.Less(healthIndex, manaIndex);
+                Assert.AreEqual(DisplayStyle.Flex, plate.Q("plate-mana").style.display.value);
+            }
+
+            Assert.Greater(livingCount, 1);
         }
 
         [Test]
