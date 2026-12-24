@@ -1,52 +1,52 @@
 # Plan: TAC-41 Search Stash and Inventory Items
 
-Cloud Agent: https://cursor.com/agents/bc-5e59bfbe-280a-505f-98ac-9e08b554acbf
+Cloud Agent: https://cursor.com/agents/bc-8b60d5b9-33b3-5456-a309-165c28faf10f
 
 Parent: TAC-40 Browse Stash and Inventory
 
 Ticket: TAC-41 Search Stash and Inventory Items
 
-Plan written Wednesday 23 Dec 2026, after live Jira, git, and GitHub checks. Recheck those before Implement.
+Plan revised Wednesday 23 Dec 2026, after live Jira, git, and GitHub checks. Recheck those before Implement.
+
+Previous Plan: comments 10396 and 10397, commit `a3f85ca9d5c6fbcdcc5472a789621fdfae5d7a15`. This revision keeps the same spec, seams, BDD cases, PR target, and no-split decision. It updates live facts after TAC-38 landed and after later occupancy and Mana design changes on `main`.
 
 ## Live verification
 
-Checked Wednesday 23 Dec 2026:
+Checked Wednesday 23 Dec 2026, 23:30 PT:
 
 - TAC-41 is Plan, unflagged, and unassigned. It is blocked by TAC-38 and blocks TAC-43.
-- TAC-38 is Implement, not Done. Unflagged. Unassigned.
-- TAC-38 branch `cursor/tac-38-inventory-stash-slots` is still at `8dcfacd0923dcfcbe271a9626600a1a62d9f41c7`. The only unique file versus its parent `7fd28796` is `.scratch/tac-38-arrange-inventory-stash-slots/plan.md`. There is no TAC-38 pull request.
-- Combined TAC-23 PR #86 merged to `main` at `9e7531b136ebaebec91e3eb73ac78a2f9a4b6455`. The PR body lists TAC-38 as not included.
-- Live `main` and this core branch are at `9e7531b136ebaebec91e3eb73ac78a2f9a4b6455`.
-- On live `main`, `Inventory` and `Stash` still store template counts. They do not use `PositionalActionSlots`. `PositionalActionSlots` is used by Loadout and Ability Orb Support Containers only.
-- Party panel Stash and Inventory currently list unique templates with counts. Inventory pads empty tiles without Action Slot indices. Stash shows occupied tiles only. There is no Stash or Inventory search box.
-- Old integration branch `cursor/tac-23-action-slots-8ca0` is still at `7fd28796` and is no longer the right PR target now that #86 merged.
-- Open PRs #88 (TAC-25 Plan file) and #68 (killed Character / Recruit) both target `main`. Neither is TAC-38 or TAC-41.
+- TAC-38 is Done. TAC-38 PR #90 merged as `508266d1`. Later `main` commits `#96` and `#97` deepened occupancy so Inventory and Stash own growable positional `Container` Action Slots.
+- Live `main` is at `d6a4c76f772a542bb75f9cd87d39f3f73890f0cf` (`Document Mana as a carrying Combat Resource. (#102)`).
+- This core branch `cursor/tac-41-ticket-agent-474e` has been merged with that live `main`.
+- On live `main`, `Inventory` and `Stash` own growable positional Action Slots. Empty slots stay empty. `Inventory.ItemAt`, `Stash.ItemAt`, `SlotCount`, and gap restore after refresh are covered by `PositionalInventoryStashActionSlotTests` and `PositionalInventoryStashContainerTests`.
+- `PartyLoadoutView.RebuildStash` and `RebuildInventory` walk those positional Action Slots, including empty placement slots. There is still no Stash or Inventory search box.
+- Party panel Stash and Inventory columns live in `CombatHud.uxml` as `build-stash-column` and `build-inventory-column`. Search boxes belong above those Containers' Action Slots.
+- Item hover text still comes from `LoadoutInspector`. Equipment and Consumable tooltips can include `Compared with` lines. Ability Orb tooltips show granted Ability name, description, Range, AoE, Cooldown, and Support Orb link count. Current tooltips do not show Ability Tags, Support Orb Requires or forbidden Tags, or Mana costs.
+- `Docs/design/items/browse.md` now names Mana costs as not searchable, alongside stat values, Action Point costs, and Support Orb link count.
+- Glossary already records that Inventory and Stash Action Slots are positional.
+- PR target remains `main`. Combined TAC-23 work is already on `main`. No TAC-41 pull request exists.
+- Open PRs #99 and #100 are Hidden Condition rename and Orb authoring docs. Neither is TAC-41.
+- TAC-42 is Implement. TAC-43 remains To Do and blocked by TAC-41. Do not start TAC-43.
 
 ## Implement gate
 
-Plan can be approved while TAC-38 is unfinished. **Implement cannot start until TAC-38 positional Inventory and Stash Action Slots actually land.**
+TAC-38 positional Inventory and Stash Action Slots are on live `main`. The earlier layout gate is open.
 
-TAC-41 acceptance includes restoring that Container's positional Action Slots and gaps after clearing search. That layout does not exist on live `main`. Do not invent it. Do not implement TAC-38 inside TAC-41. Do not implement search against the current compacted template-count lists.
+Implement still starts only after Plan approval. Moving TAC-41 from Plan to Implement is that approval.
 
-Implement starts only after all of these are true:
-
-- TAC-38 is Done because its PR merged to the named target.
-- Live code for Inventory and Stash uses positional Action Slots, including empty gaps.
-- This TAC-41 core branch has been updated from the branch that contains that TAC-38 work.
-
-If TAC-38 is still Implement, or Inventory and Stash still store template counts, stop. Do not guess the missing layout.
+Before Implement, recheck live `main`. If Inventory and Stash no longer keep positional Action Slots and gaps, stop. Do not invent a missing layout. Do not implement search against compacted template-count lists.
 
 ## Spec
 
 ### Problem Statement
 
-As a player browsing Items, the Stash and Inventory have no search. Finding a named Item, a Slot, a Description, or a tooltip stat name such as Speed means scanning every Action Slot. After TAC-38, those Containers keep positional Action Slots and gaps, so a long list is harder to scan by eye. The player needs to type a query and see matching Items as they type, then clear the query and get the same arrangement back.
+As a player browsing Items, the Stash and Inventory have no search. Finding a named Item, a Slot, a Description, or a tooltip stat name such as Speed means scanning every Action Slot. Those Containers keep positional Action Slots and gaps, so a long list is harder to scan by eye. The player needs to type a query and see matching Items as they type, then clear the query and get the same arrangement back.
 
 ### Solution
 
 Each of the Stash and the Inventory gets its own search box with the placeholder `Search`, sitting on the Party panel above that Container's Action Slots. Search is live. It ignores case and leading or trailing spaces. The whole typed string is one query. A blank or whitespace-only box is an empty search.
 
-Search matches the hovered Item's displayed tooltip properties: Name, Slot, Description, stat names the tooltip shows, granted Ability name and description, current Ability Tags the tooltip shows, Support Orb Requires and forbidden Tags the tooltip shows, Passive Orb trigger and effect names, and other tooltip stat names such as Range, AoE, or Cooldown. Stat values, Action Point costs, and Support Orb link count are not searchable. A number that is part of a name or description can still match. Comparison text, and any other tooltip line that describes something other than the hovered Item, stays out of search.
+Search matches the hovered Item's displayed tooltip properties: Name, Slot, Description, stat names the tooltip shows, granted Ability name and description, current Ability Tags the tooltip shows, Support Orb Requires and forbidden Tags the tooltip shows, Passive Orb trigger and effect names, and other tooltip stat names such as Range, AoE, or Cooldown. Stat values, Action Point costs, Mana costs, and Support Orb link count are not searchable. A number that is part of a name or description can still match. Comparison text, and any other tooltip line that describes something other than the hovered Item, stays out of search.
 
 While search is active, that Container shows matching Items in a compact view with no empty placement Action Slots. Search hides non-matching Items. It does not move Items. A Container that has Items, but whose search hides all of them, shows `No matching Items`. Clearing search restores that Container's positional Action Slot layout, including gaps. Stash search does not change Inventory search, and Inventory search does not change Stash search.
 
@@ -70,7 +70,7 @@ While search is active, that Container shows matching Items in a compact view wi
 16. As a player searching Range, AoE, or Cooldown, I want Items whose tooltip shows that stat name to remain visible.
 17. As a player searching a stat value such as `2`, I want an Item hidden when `2` is only a stat value, so that values are not search keys.
 18. As a player searching a number that is part of a Name or Description, I want that Item to remain visible, so that name and description numbers still match.
-19. As a player searching an Action Point cost or Support Orb link count, I want those numbers not to keep an Item visible by themselves.
+19. As a player searching an Action Point cost, a Mana cost, or a Support Orb link count, I want those numbers not to keep an Item visible by themselves.
 20. As a player comparing Equipment, I want comparison text and other tooltip lines about a different Item kept out of search, so that the hovered Item is what matches.
 21. As a player with an active search, I want matching Items shown in a compact view with no empty placement Action Slots, so that matches are easy to scan.
 22. As a player with an active search, I want non-matching Items hidden without moving any Item, so that my arrangement is unchanged underneath.
@@ -98,49 +98,50 @@ While search is active, that Container shows matching Items in a compact view wi
 - A blank or whitespace-only query is an empty search. Empty search shows every Item in that Container, subject to later TAC-43 chips. Until TAC-43 lands, the kind chip is All.
 - Search matches displayed tooltip properties of the hovered Item. The searchable set is the browse.md list, using the lines the Item tooltip actually shows. Later tooltip properties join search when they appear on the Item.
 - Searchable displayed properties include Name, Slot, Description, stat names the tooltip shows, granted Ability name and description, current Ability Tags the tooltip shows, Support Orb Requires and forbidden Tags the tooltip shows, Passive Orb trigger and effect names, and other tooltip stat names such as Range, AoE, or Cooldown.
-- Stat values, Action Point costs, and Support Orb link count are not searchable. A number that is part of a Name or Description can still match.
+- Stat values, Action Point costs, Mana costs, and Support Orb link count are not searchable. A number that is part of a Name or Description can still match.
 - Comparison text, including `Compared with` lines and equipped-Item comparison lines, stays out of search. Any other tooltip line that describes something other than the hovered Item also stays out.
 - Passive Orb Tags for browse and search can wait, as the Orb design docs already say.
 - An Item matches when the normalized query is a substring of any searchable displayed property.
 - Search and chips both apply once TAC-43 exists. TAC-41 implements search. TAC-43 implements chips and the AND with search.
 - While search is active, the Container shows matching Items in a compact view. Compact view has no empty placement Action Slots. Search hides; it does not rearrange Container Action Slots.
-- Clearing search restores the positional Action Slot layout TAC-38 lands, including gaps. TAC-41 does not create that layout.
+- Clearing search restores the positional Action Slot layout already on live `main`, including gaps. TAC-41 does not create that layout.
 - A Container with no Items and empty search keeps its usual empty Action Slots. A Container that has Items, but whose search hides all of them, shows `No matching Items`.
 - Drag, tooltip, Default Action, context menu, and other current Item actions still work on visible Items.
 - Browse query state stays while the Party panel is open, including after taking or moving Items and after switching the selected Character. Closing the Party panel resets both Containers.
 - Opening the Party panel leaves both search boxes unfocused. A focused search box owns the keyboard. Escape clears that query, then leaves the box, then closes the Party panel.
 - Inventory stays usable during Combat. Inventory search stays available whenever the Inventory is shown. Stash search is available only while the Stash is reachable.
 - Search does not change holdings counts, Container ownership, or Action Slot contents.
-- Current live `main` tooltip text is the starting displayed-property source. Implement must keep search aligned with the tooltip the player actually sees after TAC-38, including comparison lines that must stay excluded.
+- Current live `main` tooltip text is the starting displayed-property source. Implement must keep search aligned with the tooltip the player actually sees, including comparison lines that must stay excluded.
 
 ### Testing Decisions
 
 - Test observable player behavior: which Items stay visible, whether the compact view hides gaps, whether `No matching Items` appears, whether clearing search restores positional Action Slots and gaps, and whether Stash and Inventory queries stay independent.
 - Prefer existing PartyLoadoutView seams used by Action Slot tests: construct the Party panel view, drive the player action, then read visible Stash and Inventory contents after refresh.
-- Keep a domain or inspector seam for searchable versus non-searchable displayed properties, so stat values, Action Point costs, Support Orb link count, and comparison text can be asserted without relying on compact layout alone.
+- Keep a domain or inspector seam for searchable versus non-searchable displayed properties, so stat values, Action Point costs, Mana costs, Support Orb link count, and comparison text can be asserted without relying on compact layout alone.
 - Keep tests in EditMode. Search matching and Party panel visibility can be asserted without Play Mode when the view seam is enough.
-- Re-assess these cases at Implement, after TAC-38 has landed. Write and run automated tests only then.
-- Do not write tests that treat the current template-count Stash and Inventory lists as the positional layout search must restore.
+- Re-assess these cases at Implement. Write and run automated tests only then.
+- Restore tests must use the live positional Inventory and Stash Action Slots, including gaps. Do not treat compacted template-count lists as that layout.
 
 ### Out of Scope
 
-- TAC-38 positional Inventory and Stash Action Slots, gaps, stacks, and placement. TAC-41 consumes that layout after it lands.
+- TAC-38 positional Inventory and Stash Action Slots, gaps, stacks, and placement. TAC-41 consumes that landed layout.
 - TAC-42 sort. Sort rearranges Action Slots. Search does not.
 - TAC-43 kind chips, including the rule that search and the selected chip both apply.
 - Loadout, Action Bar, Ability Library, Support Container, and Shop browse controls.
 - Changing tooltip content except where search must ignore comparison text and other lines about a different Item.
 - Passive Orb Tags for browse and search.
 - Stack splitting, Rations, Shop buy and sell, and persistence of browse state across Party panel close.
-- Implementing search on the current compacted template-count Inventory and Stash.
+- Implementing Mana, Mana Items, or Mana tooltip lines. Search only ignores Mana costs if a tooltip later shows them.
 
 ### Further Notes
 
-Current live `main` behavior this ticket will sit on after TAC-38:
+Current live `main` behavior this ticket sits on:
 
-- Inventory and Stash still store template counts and do not use positional Action Slots.
-- PartyLoadoutView rebuilds Stash from `Stash.Items` with counts, and Inventory from unique Equipment, Consumable, Passive Orb, Ability Orb, and Support Orb pools.
+- Inventory and Stash own growable positional `Container` Action Slots. Empty slots stay empty after refresh.
+- PartyLoadoutView rebuilds Stash and Inventory by walking `SlotCount` and `ItemAt`, then padding visible empty Action Slots.
 - Item tooltips currently come from LoadoutInspector. Equipment and Consumable tooltips can include comparison lines when a worn Item is present. Those comparison lines must stay out of search.
-- Ability Orb tooltips currently show granted Ability name, description, Range, AoE, Cooldown, and Support Orb link count. Support Orb link count is not searchable. Ability Tags and Support Orb Requires / forbidden Tags join search when the tooltip shows them.
+- Ability Orb tooltips currently show granted Ability name, description, Range, AoE, Cooldown, and Support Orb link count. Support Orb link count is not searchable. Ability Tags, Support Orb Requires / forbidden Tags, and Mana costs join the match or exclusion rules when the tooltip shows them.
+- Search boxes sit on the Party panel above each Container's Action Slots, in `build-stash-column` and `build-inventory-column`.
 
 ## Tech decisions
 
@@ -153,32 +154,31 @@ Do not target `cursor/tac-23-action-slots-8ca0`.
 Why:
 
 - Factory default PR target is `main`.
-- Combined TAC-23 PR #86 already merged that integration branch into `main` at `9e7531b136ebaebec91e3eb73ac78a2f9a4b6455`.
-- Live `main` now contains TAC-24 through TAC-33 Action Slot work. The old integration branch is stale at `7fd28796`.
-- `factory-config.tac.md` names an integration branch only when related tickets must be tested together. After #86, remaining work can land on `main`.
+- Combined TAC-23 PR #86 already merged that integration branch into `main`.
+- TAC-38 PR #90 and later occupancy work `#96` and `#97` are on live `main`.
+- `factory-config.tac.md` names an integration branch only when related tickets must be tested together. Remaining browse work can land on `main`.
 - Pull requests into `main` run CI. Pull requests into an integration branch do not.
-- TAC-38's posted Plan still named the old integration branch. That Plan was written before #86 merged. TAC-41 confirms the target from live `main`.
 
-If TAC-38 later lands on a newly named integration branch that has not merged to `main`, Implement must reconfirm the TAC-41 PR target before opening the PR. As of this Plan, no such branch exists.
+If a later named integration branch appears and has not merged to `main`, Implement must reconfirm the TAC-41 PR target before opening the PR. As of this Plan, no such branch exists.
 
 ### Ticket core branch name
 
 `cursor/tac-41-ticket-agent-474e`
 
-Created from live `main` at `9e7531b136ebaebec91e3eb73ac78a2f9a4b6455`. After TAC-38 lands, update this core branch from the branch that contains TAC-38 before Implement.
+Originally created from `main` at `9e7531b136ebaebec91e3eb73ac78a2f9a4b6455`. This revision merged live `main` at `d6a4c76f772a542bb75f9cd87d39f3f73890f0cf`. Recheck `main` again before Implement.
 
 ### Test seams
 
 Plan approval covers these seams. Implement does not ask again.
 
-1. **PartyLoadoutView search and refresh.** Highest player seam, already used by `PositionalLoadoutActionSlotTests`, `OccupiedActionSlotSwapTests`, and other Party panel EditMode tests. After TAC-38, drive Stash and Inventory search through the Party panel, then read visible Items, compact view, `No matching Items`, and restored positional Action Slots after refresh.
-2. **Displayed-property search match.** Seam for live matching rules: case, surrounding spaces, whole-string query, searchable tooltip fields, and non-searchable stat values, Action Point costs, Support Orb link count, and comparison text. Prefer the same displayed tooltip properties the Party panel hover uses.
+1. **PartyLoadoutView search and refresh.** Highest player seam, already used by `PositionalInventoryStashActionSlotTests`, `PositionalLoadoutActionSlotTests`, `OccupiedActionSlotSwapTests`, and other Party panel EditMode tests. Drive Stash and Inventory search through the Party panel, then read visible Items, compact view, `No matching Items`, and restored positional Action Slots after refresh.
+2. **Displayed-property search match.** Seam for live matching rules: case, surrounding spaces, whole-string query, searchable tooltip fields, and non-searchable stat values, Action Point costs, Mana costs, Support Orb link count, and comparison text. Prefer the same displayed tooltip properties the Party panel hover uses.
 
 Use both. The view seam proves the player sees search, compact results, miss text, independent queries, and restored gaps. The displayed-property seam proves what a query is allowed to match.
 
 ### Other tech decisions
 
-- Implement TAC-41 only after TAC-38 positional Inventory and Stash Action Slots exist. Search restore tests need real Action Slot indices and gaps.
+- Search restore tests use the live positional Inventory and Stash Action Slot indices and gaps.
 - Keep browse query state on the Party panel for the Stash and Inventory separately. Domain Inventory and Stash stay the Item owners. Search does not move Items.
 - Compact filtered view is a display of matching Items. Clearing search returns to the positional Action Slot layout, including empty placement slots and gaps.
 - Kind chips stay TAC-43. Until then, search behaves as if All is selected.
@@ -237,6 +237,10 @@ When Ability Tags or Support Orb Requires and forbidden Tags are shown on the to
 37. Given an Ability Orb whose tooltip shows Tag Projectile, when the player types Projectile, then that Ability Orb remains visible.
 38. Given a Support Orb whose tooltip shows a Requires or forbidden Tag, when the player types that Tag, then that Support Orb remains visible.
 
+When a tooltip shows a Mana cost, add:
+
+39. Given an Item whose tooltip shows a Mana cost, when the player searches that cost and the cost is not in its name or description, then that Item is hidden.
+
 ## Design links
 
 - Docs/design/items/browse.md
@@ -252,9 +256,11 @@ When Ability Tags or Support Orb Requires and forbidden Tags are shown on the to
 - Docs/design/items/passive-orbs.md
 - Docs/design/items/tags.md
 - Docs/design/combat/action-bar.md — Action Bar does not use Stash and Inventory search
-- GLOSSARY.md — Inventory, Stash, Container, Action Slot, Action Button, Item, Equipment, Consumable, Orb, Ability Orb, Support Orb, Passive Orb, Ability, Tag, Requires, Prepare
+- Docs/design/combat/mana.md — Mana costs are not searchable when a tooltip shows them
+- GLOSSARY.md — Inventory, Stash, Container, Action Slot, Action Button, Item, Equipment, Consumable, Orb, Ability Orb, Support Orb, Passive Orb, Ability, Tag, Requires, Prepare, Mana
 - Docs/adr/0006-module-ownership.md — Party owns Inventory; Town owns Stash
 - Docs/adr/0007-runtime-content-authoring.md — authored Item content stays in Runtime/Content
+- Docs/adr/0010-mana-carries-like-health.md — Mana is a carrying Combat Resource; TAC-41 does not implement Mana
 
 ## Glossary and ADR proposals
 
@@ -264,7 +270,7 @@ Propose text only. Do not edit `GLOSSARY.md` or `Docs/adr/` in Plan. The seriali
 
 No new glossary terms. Search, query, compact view, and `No matching Items` stay ordinary language or UI copy.
 
-Keep the current Inventory, Stash, Container, and Action Slot definitions. TAC-38 already proposed adding that Inventory and Stash Action Slots are positional. TAC-41 does not repeat that proposal.
+Keep the current Inventory, Stash, Container, and Action Slot definitions. Glossary already records that Inventory and Stash Action Slots are positional.
 
 ### ADR
 
@@ -278,8 +284,8 @@ TAC-41 stays in Plan with the scope above.
 
 Already separate:
 
-- TAC-38 Arrange Inventory and Stash Action Slots — blocker. Implement cannot start until this lands.
-- TAC-42 Sort Stash and Inventory Action Slots
+- TAC-38 Arrange Inventory and Stash Action Slots — Done. Positional layout is on live `main`.
+- TAC-42 Sort Stash and Inventory Action Slots — Implement
 - TAC-43 Filter Stash and Inventory by kind — blocked by TAC-38 and TAC-41
 
 Also out of scope, with no new tickets:
@@ -289,9 +295,10 @@ Also out of scope, with no new tickets:
 - Stack splitting
 - Ration content
 - Shop buy and sell
+- Mana implementation
 
 ## Impediment
 
-None for writing this Plan. Acceptance criteria, design links, and domain terms are clear enough without grilling.
+None. Acceptance criteria, design links, and domain terms are clear enough without grilling.
 
-Implement remains gated on TAC-38. That is an Implement gate, not a Plan impediment. Do not Flag TAC-41 for writing this Plan.
+TAC-38 is Done and positional Inventory and Stash Action Slots are on live `main`. Plan approval is still required before Implement.
