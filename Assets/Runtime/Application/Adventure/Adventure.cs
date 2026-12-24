@@ -190,19 +190,13 @@ namespace Tactics.Runtime.Application.Adventure
                 return CompatibilityResult.Incompatible("A Killed Character stays Killed.");
             }
 
-            IEncounterTemplate encounter = this.ResolveOutOfCombatEncounter();
-            if (encounter == null)
-            {
-                return CompatibilityResult.Incompatible("The Skirmish that just ended is missing.");
-            }
-
             Character character = partyMember.Create(
                 new CharacterSpawn(
                     1,
                     "party",
                     new CellCoord(0, 0),
                     new CombatRules(),
-                    encounter,
+                    this.CurrentEncounter,
                     this.random,
                     this.catalog));
             character.ApplyLoadout(this.Party.Evaluate(partyMember), new CombatRules());
@@ -214,7 +208,7 @@ namespace Tactics.Runtime.Application.Adventure
 
             character.SetHealth(nextHealth);
 
-            var resolver = new EffectResolver(encounter, this.catalog, this.random, new GrantedConditionResolver(), null);
+            var resolver = new EffectResolver(this.CurrentEncounter, this.catalog, this.random, new GrantedConditionResolver(), null);
             EffectContext context = EffectContext.ForCharacter(
                 character,
                 character,
@@ -236,21 +230,6 @@ namespace Tactics.Runtime.Application.Adventure
         public int OutfitHealth(ICharacterTemplate partyMember)
         {
             return this.CarriedHealthOrFull(partyMember);
-        }
-
-        private IEncounterTemplate ResolveOutOfCombatEncounter()
-        {
-            if (this.CurrentEncounter != null)
-            {
-                return this.CurrentEncounter;
-            }
-
-            if (this.StopPool != null && this.StopPool.Skirmishes != null && this.StopPool.Skirmishes.Count > 0)
-            {
-                return this.StopPool.Skirmishes[0];
-            }
-
-            return null;
         }
 
         private int CarriedHealthOrFull(ICharacterTemplate partyMember)

@@ -1773,8 +1773,6 @@ namespace Tactics.Runtime.Presentation.Party
         private bool CanReachStash => this.game != null && this.game.CanReachStash;
 
 
-        private bool IsOutfitBeat => this.game != null && this.game.IsAwaitingOutfit;
-
         private bool UsesAdventureConsumable => this.game != null && (this.game.IsAwaitingOutfit || this.game.IsAtCampsite);
 
         private void ApplyLoadoutCombatLock()

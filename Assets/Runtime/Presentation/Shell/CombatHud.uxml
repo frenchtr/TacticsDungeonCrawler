@@ -131,6 +131,7 @@
             <ui:VisualElement class="party-build-card">
                 <ui:VisualElement class="party-build-header">
                     <ui:Label class="orb-workshop-title" text="Party" picking-mode="Ignore" />
+                    <ui:Button name="build-campsite-continue" class="orb-back" text="Continue" style="display: none;" />
                     <ui:Button name="build-close" class="orb-back" text="Close" />
                 </ui:VisualElement>
                 <ui:VisualElement class="party-build-body">

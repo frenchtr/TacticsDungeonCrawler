@@ -151,6 +151,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button prepareStartCombat;
         private Button prepareTitle;
         private Button buildClose;
+        private Button buildCampsiteContinue;
         private Button buildTitle;
         private Button buildOrbs;
         private Button buildEncounters;
@@ -461,6 +462,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.prepareStartCombat = this.Root.Q<Button>("prepare-start-combat");
             this.prepareTitle = this.Root.Q<Button>("prepare-title");
             this.buildClose = this.Root.Q<Button>("build-close");
+            this.buildCampsiteContinue = this.Root.Q<Button>("build-campsite-continue");
             this.buildTitle = this.Root.Q<Button>("build-title");
             this.buildOrbs = this.Root.Q<Button>("build-orbs");
             this.buildEncounters = this.Root.Q<Button>("build-encounters");
@@ -532,6 +534,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.BindEncounterPick(this.prepareStartCombat, this.OnBuildStartCombat);
             this.BindEncounterPick(this.prepareTitle, this.OnBuildTitle);
             this.BindEncounterPick(this.buildClose, this.OnPartyClose);
+            this.BindEncounterPick(this.buildCampsiteContinue, this.OnCampsiteContinue);
             this.BindEncounterPick(this.buildTitle, this.OnBuildTitle);
             this.BindEncounterPick(this.buildOrbs, this.OnBuildOrbs);
             this.BindEncounterPick(this.buildEncounters, this.OnBuildEncounters);
@@ -1078,15 +1081,28 @@ namespace Tactics.Runtime.Presentation.Shell
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
             this.partyGame = game;
+            bool keepPartyOpen = this.wantsCampsite && this.wantsParty;
             this.wantsCampsite = true;
             this.wantsOutset = false;
-            this.wantsParty = false;
+            this.wantsParty = keepPartyOpen;
             this.ShowShellRoot();
-            this.SetVisible(this.campsiteScreen, true);
-            this.SetVisible(this.partyBuild, false);
+            this.SetVisible(this.campsiteScreen, !keepPartyOpen);
+            this.SetVisible(this.partyBuild, keepPartyOpen);
             this.SetVisible(this.outsetScreen, false);
-            this.SetCombatChromeVisible(false);
+            if (keepPartyOpen)
+            {
+                this.SetPrepareChromeVisible();
+                this.partyBuildView?.SetCombatEncounterActive(false);
+                this.partyBuildView?.Show(this.partyCatalog, this.partyLoadout, this.partyGame);
+                this.RefreshPrepareActionBar();
+            }
+            else
+            {
+                this.SetCombatChromeVisible(false);
+            }
+
             this.SetPartyToggleVisible(false);
+            this.SetCampsiteContinueVisible(keepPartyOpen);
             if (this.campsiteParty != null)
             {
                 this.campsiteParty.text = "Party";
@@ -1126,6 +1142,21 @@ namespace Tactics.Runtime.Presentation.Shell
         private bool PassesGameSessionToParty()
         {
             return this.wantsPrepare || this.wantsOutfit || this.wantsCampsite;
+        }
+
+        private bool IsOutOfCombatSetup()
+        {
+            return this.wantsPrepare || this.wantsCampsite;
+        }
+
+        private void SetCampsiteContinueVisible(bool visible)
+        {
+            if (this.buildCampsiteContinue == null)
+            {
+                return;
+            }
+
+            this.buildCampsiteContinue.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private static AdventureDoor[] CopyDoors(IReadOnlyList<AdventureDoor> doors)
@@ -1334,7 +1365,10 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.wantsCampsite)
             {
                 this.SetVisible(this.campsiteScreen, false);
+                this.SetPrepareChromeVisible();
+                this.SetCampsiteContinueVisible(true);
             }
+
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
             this.RefreshPartyToggle();
@@ -1361,6 +1395,8 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.wantsCampsite)
             {
                 this.SetVisible(this.campsiteScreen, true);
+                this.SetCombatChromeVisible(false);
+                this.SetCampsiteContinueVisible(false);
                 if (this.campsiteParty != null)
                 {
                     this.campsiteParty.text = "Party";
@@ -1741,12 +1777,18 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.ShowShellRoot();
                 this.SetVisible(this.campsiteScreen, !this.wantsParty);
                 this.SetVisible(this.partyBuild, this.wantsParty);
-                this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
+                this.SetCampsiteContinueVisible(this.wantsParty);
                 if (this.wantsParty)
                 {
+                    this.SetPrepareChromeVisible();
                     this.partyBuildView?.SetCombatEncounterActive(false);
-                    this.partyBuildView?.Show(this.partyCatalog, this.partyLoadout, this.partyGame);
+                    this.partyBuildView?.Refresh();
+                    this.RefreshPrepareActionBar();
+                }
+                else
+                {
+                    this.SetCombatChromeVisible(false);
                 }
 
                 this.chrome?.ClearHover();
@@ -1862,7 +1904,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void RefreshPrepareActionBar()
         {
-            if (!this.wantsPrepare || this.partyCatalog == null || this.partyLoadout == null || this.abilities == null)
+            if (!this.IsOutOfCombatSetup() || this.partyCatalog == null || this.partyLoadout == null || this.abilities == null)
             {
                 return;
             }
@@ -2131,7 +2173,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 }
             }
 
-            if (payload.Kind == HudIconKind.Ability && payload.Ability != null && this.session != null && !this.wantsPrepare)
+            if (payload.Kind == HudIconKind.Ability && payload.Ability != null && this.session != null && !this.IsOutOfCombatSetup())
             {
                 int legalIndex = this.LegalActionIndex(payload);
                 if (legalIndex >= 0)
@@ -2142,17 +2184,17 @@ namespace Tactics.Runtime.Presentation.Shell
                 return LoadoutInspector.DescribeAbility(payload.Ability);
             }
 
-            if (payload.Kind == HudIconKind.Ability && this.session != null && !this.wantsPrepare && int.TryParse(payload.SourceId, out int index))
+            if (payload.Kind == HudIconKind.Ability && this.session != null && !this.IsOutOfCombatSetup() && int.TryParse(payload.SourceId, out int index))
             {
                 return this.session.DescribeAbility(index);
             }
 
-            if (this.session != null && !this.wantsPrepare && payload.Kind == HudIconKind.Consumable && payload.Item != null)
+            if (this.session != null && !this.IsOutOfCombatSetup() && payload.Kind == HudIconKind.Consumable && payload.Item != null)
             {
                 return LoadoutInspector.DescribeItem(payload.Item, null);
             }
 
-            if (this.wantsPrepare && this.partyCatalog != null && this.partyLoadout != null)
+            if (this.IsOutOfCombatSetup() && this.partyCatalog != null && this.partyLoadout != null)
             {
                 if (payload.Kind == HudIconKind.Ability && payload.Ability != null)
                 {
@@ -2171,13 +2213,13 @@ namespace Tactics.Runtime.Presentation.Shell
         public void PerformDefault(HudIconPayload payload)
         {
             this.NotifyUiClicked();
-            if (payload != null && payload.Location == "action-bar" && this.wantsPrepare)
+            if (payload != null && payload.Location == "action-bar" && this.IsOutOfCombatSetup())
             {
                 this.ShowAbilityInspect(payload);
                 return;
             }
 
-            if (payload != null && payload.Kind == HudIconKind.Ability && this.session != null && !this.wantsPrepare)
+            if (payload != null && payload.Kind == HudIconKind.Ability && this.session != null && !this.IsOutOfCombatSetup())
             {
                 int index = this.LegalActionIndex(payload);
                 if (index >= 0)
@@ -2188,7 +2230,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
-            if (payload != null && payload.Kind == HudIconKind.Consumable && this.session != null && !this.wantsPrepare)
+            if (payload != null && payload.Kind == HudIconKind.Consumable && this.session != null && !this.IsOutOfCombatSetup())
             {
                 this.session.Submit(CombatCommand.UseItem(this.session.Selected, payload.Item));
             }
@@ -2212,7 +2254,7 @@ namespace Tactics.Runtime.Presentation.Shell
             var actions = new List<HudMenuAction>();
             if (payload != null && payload.Location == "action-bar" && !this.wantsRewards)
             {
-                if (this.wantsPrepare)
+                if (this.IsOutOfCombatSetup())
                 {
                     actions.Add(new HudMenuAction("Inspect", () => this.PerformDefault(payload)));
                 }
