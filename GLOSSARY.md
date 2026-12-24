@@ -271,7 +271,7 @@ The **Items** a **Character** has equipped. A **Loadout** is made of separate **
 _Avoid_: Build, kit, setup
 
 **Action Bar**:
-A row of **Action Slots** whose **Action Buttons** are shortcuts to **Abilities** and **Items**. An **Action Bar** button does not hold the **Item**; the **Item** stays in its **Container**.
+A row of 12 **Action Slots** per **Character**. Those **Action Buttons** are shortcuts to **Abilities** and **Consumables**. An **Action Bar** button does not hold the **Item**; the **Item** stays in its **Container**. The **Action Bar** is not a **Container**.
 _Avoid_: hotbar, Container, Loadout
 
 **Campsite**:

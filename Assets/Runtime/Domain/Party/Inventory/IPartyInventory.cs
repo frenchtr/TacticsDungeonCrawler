@@ -12,7 +12,6 @@ namespace Tactics.Runtime.Domain.Party.Inventory
         Tactics.Runtime.Domain.Party.Inventory.Inventory Inventory { get; }
         IReadOnlyList<IItemTemplate> EquipmentPool { get; }
         IReadOnlyList<IItemTemplate> PassiveOrbPool { get; }
-        IReadOnlyList<IItemTemplate> ActionBarItems { get; }
         int InventoryCount(IItemTemplate item);
         int AvailableCount(IItemTemplate item);
         bool ContainsInInventory(IItemTemplate item);

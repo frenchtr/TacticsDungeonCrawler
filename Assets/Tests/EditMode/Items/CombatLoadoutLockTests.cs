@@ -84,9 +84,11 @@ namespace Tactics.Tests.EditMode.Items
             CombatLoadoutLockFixture fixture = CombatLoadoutLockFixture.StartSkirmish();
             IItemTemplate potion = CatalogFind.Item(fixture.Catalog, "health_potion");
             Assert.Greater(fixture.Party.AvailableCount(potion), 0);
-            Assert.IsFalse(ContainsActionBarItem(fixture.Party, potion.Id));
+            fixture.Party.ActionBarSlots(fixture.Rowan);
+            int emptySlot = FirstEmptyActionBarSlot(fixture.Party, fixture.Rowan);
+            Assert.GreaterOrEqual(emptySlot, 0);
             var payload = fixture.InventoryConsumablePayload(potion);
-            var target = new HudDropTarget("action-bar", true);
+            var target = new HudDropTarget("action-bar", true, fixture.Rowan, null, EquipmentSlot.Weapon, false, null, emptySlot);
 
             // When
             bool canPickUp = ActionButtonControls.CanPickUp(payload);
@@ -97,7 +99,7 @@ namespace Tactics.Tests.EditMode.Items
             Assert.IsFalse(payload.IsLocked);
             Assert.IsTrue(canPickUp);
             Assert.IsTrue(canDrop);
-            Assert.IsTrue(ContainsActionBarItem(fixture.Party, potion.Id));
+            Assert.AreEqual(potion.Id, fixture.Party.ActionBarSlots(fixture.Rowan)[emptySlot].Consumable.Id);
         }
 
         private static Character BeginPartyTurn(CombatTestWorld world)
@@ -122,17 +124,18 @@ namespace Tactics.Tests.EditMode.Items
             return character;
         }
 
-        private static bool ContainsActionBarItem(PartyModel party, string itemId)
+        private static int FirstEmptyActionBarSlot(PartyModel party, ICharacterTemplate partyMember)
         {
-            for (int i = 0; i < party.ActionBarItems.Count; i++)
+            var slots = party.ActionBarSlots(partyMember);
+            for (int i = 0; i < slots.Count; i++)
             {
-                if (party.ActionBarItems[i] != null && party.ActionBarItems[i].Id == itemId)
+                if (slots[i] == null || slots[i].IsEmpty)
                 {
-                    return true;
+                    return i;
                 }
             }
 
-            return false;
+            return -1;
         }
 
         [Test]

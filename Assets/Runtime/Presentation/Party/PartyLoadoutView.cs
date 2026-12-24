@@ -55,6 +55,7 @@ namespace Tactics.Runtime.Presentation.Party
 
         public System.Action PartyMemberChanged;
         public System.Action LoadoutChanged;
+        public System.Action<HudIconPayload> CombatActionBarUsed;
 
         public ICharacterTemplate SelectedPartyMember => this.partyMember;
 
@@ -271,6 +272,12 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
+            if (this.combatEncounterActive && payload.Location == "action-bar" && this.CombatActionBarUsed != null)
+            {
+                this.CombatActionBarUsed(payload);
+                return;
+            }
+
             if (!ActionButtonControls.CanAutoPlace(payload) && payload.Kind != HudIconKind.Ability && payload.Kind != HudIconKind.Consumable)
             {
                 this.SetFeedback("That Action Slot is locked.");
@@ -280,6 +287,12 @@ namespace Tactics.Runtime.Presentation.Party
             if (payload.Kind == HudIconKind.Ability)
             {
                 this.SetFeedback(payload.Caption ?? "Ability", true);
+                return;
+            }
+
+            if (payload.Location == "action-bar")
+            {
+                this.SetFeedback(payload.Caption ?? "Action Bar shortcut", true);
                 return;
             }
 
@@ -306,6 +319,13 @@ namespace Tactics.Runtime.Presentation.Party
             var actions = new List<HudMenuAction>();
             if (payload == null)
             {
+                return actions;
+            }
+
+            if (payload.Location == "action-bar")
+            {
+                actions.Add(new HudMenuAction("Inspect", () => this.PerformDefault(payload)));
+                actions.Add(new HudMenuAction("Clear", () => this.ClearActionBarShortcut(payload)));
                 return actions;
             }
 
@@ -379,6 +399,11 @@ namespace Tactics.Runtime.Presentation.Party
                 return false;
             }
 
+            if (payload.Location == "action-bar")
+            {
+                return target.Kind == "action-bar";
+            }
+
             if (payload.Kind == HudIconKind.Ability)
             {
                 return target.Kind == "action-bar";
@@ -438,11 +463,21 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
+            if (payload.Location == "action-bar" && target.Kind == "action-bar")
+            {
+                ICharacterTemplate partyMember = target.PartyMember ?? payload.PartyMember ?? this.partyMember;
+                this.SetFeedback(
+                    this.loadout.TryMoveActionBarShortcut(partyMember, payload.SlotIndex, target.SlotIndex),
+                    payload.Caption + " moved on the Action Bar.");
+                this.Refresh();
+                return;
+            }
+
             if (payload.Kind == HudIconKind.Ability)
             {
                 ICharacterTemplate partyMember = target.PartyMember ?? payload.PartyMember ?? this.partyMember;
                 this.SetFeedback(
-                    this.loadout.TryPlaceActionBarAbility(partyMember, payload.Ability),
+                    this.loadout.TryPlaceActionBarAbility(partyMember, payload.Ability, target.SlotIndex),
                     payload.Caption + " is on the action bar.");
                 this.Refresh();
                 return;
@@ -464,7 +499,10 @@ namespace Tactics.Runtime.Presentation.Party
             {
                 if (target.Kind == "action-bar")
                 {
-                    this.SetFeedback(this.loadout.TryPlaceActionBarItem(payload.Item), payload.Caption + " is on the action bar.");
+                    ICharacterTemplate partyMember = target.PartyMember ?? payload.PartyMember ?? this.partyMember;
+                    this.SetFeedback(
+                        this.loadout.TryPlaceActionBarItem(partyMember, payload.Item, target.SlotIndex),
+                        payload.Caption + " is on the action bar.");
                     this.Refresh();
                     return;
                 }
@@ -777,12 +815,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return false;
             }
 
-            if (this.ContainsActionBarItem(payload.Item))
-            {
-                return true;
-            }
-
-            return this.loadout.ActionBarItems.Count < PartyModel.MaxActionBarItems;
+            return payload.Item.IsConsumable && this.loadout.AvailableCount(payload.Item) > 0;
         }
 
         private bool CanDropEquipment(HudIconPayload payload, HudDropTarget target)
@@ -1048,18 +1081,11 @@ namespace Tactics.Runtime.Presentation.Party
             return false;
         }
 
-        private bool ContainsActionBarItem(IItemTemplate item)
+        private void ClearActionBarShortcut(HudIconPayload payload)
         {
-            IReadOnlyList<IItemTemplate> actionBarItems = this.loadout.ActionBarItems;
-            for (int i = 0; i < actionBarItems.Count; i++)
-            {
-                if (TemplateIdentity<IItemTemplate>.Same(actionBarItems[i], item))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            ICharacterTemplate partyMember = payload.PartyMember ?? this.partyMember;
+            this.SetFeedback(this.loadout.TryClearActionBarSlot(partyMember, payload.SlotIndex), "Action Bar shortcut cleared.");
+            this.Refresh();
         }
 
         private bool CanSwapOntoOccupiedAbilityOrbSlot(HudIconPayload payload, HudDropTarget target)
