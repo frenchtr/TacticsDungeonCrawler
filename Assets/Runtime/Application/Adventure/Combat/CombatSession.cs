@@ -179,7 +179,6 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         private void ApplyCarriedMana(Character character, ICharacterTemplate partyMember)
         {
-            this.Party.ClampCarriedMana(partyMember);
             if (!this.Party.TryGetCarriedMana(partyMember, out int carriedMana))
             {
                 return;

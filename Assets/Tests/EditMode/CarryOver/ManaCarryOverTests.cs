@@ -64,10 +64,11 @@ namespace Tactics.Tests.EditMode.CarryOver
             ManaCarryOverFixture fixture = ManaCarryOverFixture.FinishFirstSkirmishWithShortManaAndCampsiteAhead();
             Assert.IsTrue(fixture.Session.Party.TryGetCarriedMana(fixture.PartyMember, out int shortMana));
             Assert.AreEqual(fixture.CarriedMana, shortMana);
-            fixture.WalkToCampsite();
+            fixture.Session.ContinueAfterOutfit();
+            int campsiteDoor = ManaCarryOverFixture.FirstCampsiteDoor(fixture.Session);
 
             // When
-            Assert.IsNotNull(fixture.Session.Adventure.CurrentCampsite);
+            fixture.Session.ChooseDoor(campsiteDoor);
 
             // Then
             Assert.IsTrue(fixture.Session.Party.TryGetCarriedMana(fixture.PartyMember, out int restedMana));
@@ -86,13 +87,16 @@ namespace Tactics.Tests.EditMode.CarryOver
             firstCombatMember.SetMana(4);
             session.CompleteCombatEncounter(false);
             Assert.IsTrue(session.Adventure.IsOver);
+
             // When
             session.ReturnToTown();
+
+            // Then
+            Assert.IsFalse(session.Party.TryGetCarriedMana(partyMemberTemplate, out int restoredMana));
+            Assert.AreEqual(0, restoredMana);
             session.Embark();
             session.ChooseDoor(ManaCarryOverFixture.FirstSkirmishDoor(session));
             Character partyMember = ManaCarryOverFixture.FindPartyMember(session.Adventure.CurrentCombat, partyMemberTemplate);
-
-            // Then
             Assert.AreEqual(partyMember.MaxMana, partyMember.Mana);
         }
 
@@ -285,31 +289,6 @@ namespace Tactics.Tests.EditMode.CarryOver
                 Assert.IsTrue(this.Session.IsCombatEncounterInProgress);
             }
 
-            public void WalkToCampsite()
-            {
-                this.Session.ContinueAfterOutfit();
-                for (int step = 0; step < 8; step++)
-                {
-                    int campsiteDoor = FirstCampsiteDoorOrMissing(this.Session);
-                    if (campsiteDoor >= 0)
-                    {
-                        this.Session.ChooseDoor(campsiteDoor);
-                        return;
-                    }
-
-                    this.Session.ChooseDoor(FirstSkirmishDoor(this.Session));
-                    this.Session.CompleteCombatEncounter(true);
-                    if (this.Session.Adventure.IsOver)
-                    {
-                        break;
-                    }
-
-                    this.Session.ContinueAfterOutfit();
-                }
-
-                Assert.Fail("The Adventure did not reach a Campsite.");
-            }
-
             public Character CombatPartyMember()
             {
                 return FindPartyMember(this.Session.Adventure.CurrentCombat, this.PartyMember);
@@ -392,7 +371,14 @@ namespace Tactics.Tests.EditMode.CarryOver
                 return -1;
             }
 
-            private static int FirstCampsiteDoorOrMissing(GameSession session)
+            public static int FirstCampsiteDoor(GameSession session)
+            {
+                int door = FirstCampsiteDoorOrMissing(session);
+                Assert.GreaterOrEqual(door, 0, "The Outset did not offer a Campsite.");
+                return door;
+            }
+
+            public static int FirstCampsiteDoorOrMissing(GameSession session)
             {
                 for (int i = 0; i < session.Adventure.Doors.Count; i++)
                 {

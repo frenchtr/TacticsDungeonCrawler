@@ -282,7 +282,7 @@ namespace Tactics.Runtime.Application.Session
             if (this.Adventure.IsOver)
             {
                 this.SettleAdventureInventory();
-                this.Party.RestoreFullHealth();
+                this.Party.RestoreFullResources();
                 this.Town.AdvanceRecruitsAfterAdventure(this.Party);
                 this.UnbindAdventure();
                 this.Adventure = this.CreateAdventure();

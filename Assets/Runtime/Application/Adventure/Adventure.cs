@@ -249,16 +249,9 @@ namespace Tactics.Runtime.Application.Adventure
 
         private int CarriedManaOrFull(ICharacterTemplate partyMember)
         {
-            this.Party.ClampCarriedMana(partyMember);
             if (this.Party.TryGetCarriedMana(partyMember, out int carriedMana))
             {
-                int maximumMana = this.Party.Evaluate(partyMember).MaxMana;
-                if (carriedMana > maximumMana)
-                {
-                    return maximumMana;
-                }
-
-                return carriedMana < 0 ? 0 : carriedMana;
+                return carriedMana;
             }
 
             return this.Party.Evaluate(partyMember).MaxMana;
