@@ -155,6 +155,26 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(DisplayStyle.Flex, plate.style.display.value);
         }
 
+        [Test]
+        public void GivenReadyEncounterSnapshot_WhenChromeRefreshes_ThenActionBarShowsTwelveSlots()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            Assert.AreEqual(12, snapshot.ActionBarSlots.Count);
+            VisualElement abilities = fixture.Root.Q("abilities");
+            Assert.IsNotNull(abilities);
+            Assert.AreEqual(12, abilities.childCount);
+            Assert.IsNotNull(fixture.Root.Q<Button>("ability-0"));
+            Assert.IsNotNull(fixture.Root.Q<Button>("ability-11"));
+        }
+
         private sealed class CombatHudChromeFixture
         {
             public VisualElement Root { get; }

@@ -366,6 +366,25 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
+        public void GivenCombatEncounter_WhenPlayerLeftClicksConsumableShortcut_ThenThatConsumableIsUsed()
+        {
+            // Given
+            RearrangeActionBarFixture fixture = RearrangeActionBarFixture.CreateCombat();
+            Character actor = fixture.ReadySelectedPartyMember();
+            CombatSession combat = fixture.Session.Adventure.CurrentCombat;
+            int slot = fixture.FirstConsumableSlot(fixture.Potion);
+            Assert.GreaterOrEqual(slot, 0);
+            int potionsBefore = fixture.Party.AvailableCount(fixture.Potion);
+
+            // When
+            CombatCommandResult used = combat.UseItem(actor.Uid, fixture.Party.ActionBarSlots(fixture.Rowan)[slot].Consumable);
+
+            // Then
+            Assert.IsTrue(used.IsOk, used.Reason);
+            Assert.AreEqual(potionsBefore - 1, fixture.Party.AvailableCount(fixture.Potion));
+        }
+
+        [Test]
         public void GivenPrepareView_WhenPlayerLeftClicksActionBarShortcut_ThenShortcutIsInspectedAndNotUsed()
         {
             // Given
