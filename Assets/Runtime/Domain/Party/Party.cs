@@ -315,8 +315,8 @@ namespace Tactics.Runtime.Domain.Party
         }
 
         /// <summary>
-        /// Rest restores full Health to Party members who are not Killed.
-        /// Killed Characters stay Killed.
+        /// Rest restores half of missing Health, rounded half up, to Party members who are not Killed.
+        /// A Character already at full Health stays at full Health. Killed Characters stay Killed.
         /// </summary>
         public void Rest()
         {
@@ -334,7 +334,37 @@ namespace Tactics.Runtime.Domain.Party
                     continue;
                 }
 
-                this.RecordCarriedHealth(partyMember, this.Evaluate(partyMember).MaxHealth);
+                int maxHealth = this.Evaluate(partyMember).MaxHealth;
+                int currentHealth = maxHealth;
+                if (this.TryGetCarriedHealth(partyMember, out carriedHealth))
+                {
+                    currentHealth = carriedHealth;
+                }
+
+                if (currentHealth > maxHealth)
+                {
+                    currentHealth = maxHealth;
+                }
+
+                int missingHealth = maxHealth - currentHealth;
+                if (missingHealth < 0)
+                {
+                    missingHealth = 0;
+                }
+
+                int recoveredHealth = 0;
+                if (missingHealth > 0)
+                {
+                    recoveredHealth = (missingHealth + 1) / 2;
+                }
+
+                int nextHealth = currentHealth + recoveredHealth;
+                if (nextHealth > maxHealth)
+                {
+                    nextHealth = maxHealth;
+                }
+
+                this.RecordCarriedHealth(partyMember, nextHealth);
             }
         }
 
