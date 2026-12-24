@@ -6,7 +6,7 @@
 
 Attack and Defend are innate **Abilities**. Other **Abilities** can come from **Ability Orbs**. **Support Orbs** modify linked **Abilities**. **Passive Orbs** grant **Conditions**. **Requires** reads **Tags** on the composed **Ability**. See [Orbs](../items/orbs.md). The [Ability Library](ability-library.md) lists a **Character**'s current **Abilities**. The [Action Bar](action-bar.md) holds shortcuts to those **Abilities** and to **Consumables**.
 
-**Health**, **Armor**, and **Action Points** are **Resources**. **Armor** returns to full at the start of each **Combat**. See [ADR 0005](../../adr/0005-armor-as-resource.md). A **Character** is **Killed** at 0 **Health**.
+**Health**, **Armor**, **Mana**, and **Action Points** are **Resources**. **Armor** returns to full at the start of each **Combat**. See [ADR 0005](../../adr/0005-armor-as-resource.md). Some **Abilities** spend **Mana** beside **Action Points**. Current **Mana** carries between **Skirmishes**. See [Mana](mana.md) and [ADR 0010](../../adr/0010-mana-carries-like-health.md). A **Character** is **Killed** at 0 **Health**.
 
 **Conditions**, **Cooldowns**, and enemy **Combat** AI are part of the current combat rules.
 
@@ -15,9 +15,10 @@ During every **Combat Encounter**, **Loadout Containers** lock. The **Action Bar
 ## Details
 
 - [Carry-over between Skirmishes](carry-over.md)
+- [Mana](mana.md)
 - [Ability Library](ability-library.md)
 - [Action Bar](action-bar.md)
 
 ## Later
 
-**Mana** and ability **Charges** are named in the glossary and are not designed yet. The Charge **Ability** is a different thing.
+Ability **Charges** are named in the glossary and are not designed yet. The Charge **Ability** is a different thing.

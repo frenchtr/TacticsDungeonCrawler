@@ -24,7 +24,7 @@ Search matches the hovered **Item**'s displayed properties:
 - **Passive Orb** trigger and effect names
 - Other stat names the tooltip shows, such as Range, AoE, or Cooldown
 
-Search `Speed` finds **Items** whose tooltip shows a Speed property. Stat values, **Action Point** costs, and **Support Orb** link count are not searchable. A number that is part of a name or description can still match.
+Search `Speed` finds **Items** whose tooltip shows a Speed property. Stat values, **Action Point** costs, **Mana** costs, and **Support Orb** link count are not searchable. A number that is part of a name or description can still match.
 
 Comparison text, and any other tooltip line that describes something other than the hovered **Item**, stays out of search. Later tooltip properties join search when they appear on the **Item**.
 

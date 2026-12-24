@@ -31,7 +31,7 @@ One of a few named special **Stats**: Power, Toughness, or Speed. Power affects 
 _Avoid_: Strength, Dexterity, Intelligence, Constitution, Wisdom, ability score, primary stat
 
 **Stat**:
-A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Maximum **Health** and maximum **Armor** are **Stats**. Any **Stat** can potentially drive other **Stats**. The **Stats** are Power, Toughness, Speed, **Initiative**, Crit Chance, Attack Range, Damage, Movement, maximum **Health**, and maximum **Armor**.
+A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Maximum **Health**, maximum **Armor**, and maximum **Mana** are **Stats**. Any **Stat** can potentially drive other **Stats**. The **Stats** are Power, Toughness, Speed, **Initiative**, Crit Chance, Attack Range, Damage, Movement, maximum **Health**, maximum **Armor**, and maximum **Mana**.
 _Avoid_: property, number
 
 **Skill**:
@@ -127,7 +127,7 @@ A **Combat** **Resource** spent on actions such as moving, using an **Ability**,
 _Avoid_: Energy, mana
 
 **Mana**:
-A **Resource**. **Mana** is not **Action Points**.
+A **Resource** some **Abilities** spend. Current **Mana** and maximum **Mana** make the pool. Maximum **Mana** is a **Stat**. **Mana** is not **Action Points**.
 _Avoid_: Energy, Action Points
 
 **Cooldown**:

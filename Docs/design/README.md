@@ -24,6 +24,6 @@ The player build is still a combat slice with a stub **Adventure**. **Town** off
 
 ## Named, not yet broken down
 
-These glossary ideas exist, but they do not have design docs yet: **Reserve**, roster choice, **Skills**, **Rations**, **Shop**, **Event**, **Puzzle**, **Elite**, **Boss**, **Mana**, ability **Charges**, persistence, and later **Quest** variety.
+These glossary ideas exist, but they do not have design docs yet: **Reserve**, roster choice, **Skills**, **Rations**, **Shop**, **Event**, **Puzzle**, **Elite**, **Boss**, ability **Charges**, persistence, and later **Quest** variety.
 
 Square **Grid** conversion is settled in [Grid](grid/README.md). The earlier baked-space **Grid** work is an experimental prototype and is not settled design.

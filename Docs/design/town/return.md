@@ -2,7 +2,7 @@
 
 After an **Adventure**, the **Party** sees the **Summary** and returns to **Town**. See [Quest](../adventure/quest.md).
 
-A **Killed** **Character** has already left the **Party**. **Town** restores remaining **Party** members to full **Health**. See [Carry-over](../combat/carry-over.md).
+A **Killed** **Character** has already left the **Party**. **Town** restores remaining **Party** members to full **Health** and full **Mana**. See [Carry-over](../combat/carry-over.md).
 
 A successful **Adventure** returns remaining [Inventory](../items/inventory.md) **Items** and [Loadout](../items/loadout.md) **Items** to the [Stash](../items/stash.md).
 
