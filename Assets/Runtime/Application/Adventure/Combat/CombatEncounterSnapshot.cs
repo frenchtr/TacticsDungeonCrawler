@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Grid;
+using Tactics.Runtime.Domain.Party;
 
 namespace Tactics.Runtime.Application.Adventure.Combat
 {
@@ -34,6 +35,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public IReadOnlyList<int> ReadyUids { get; }
         public IReadOnlyList<CombatLegalAction> LegalActions { get; }
         public IReadOnlyList<CombatLegalItem> LegalItems { get; }
+        public IReadOnlyList<ActionBarShortcut> ActionBarSlots { get; }
         public int PreviewSpend { get; }
         public IReadOnlyDictionary<int, CombatForecast> Forecasts { get; }
         public string InspectForecastLine { get; }
@@ -65,7 +67,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             IReadOnlyList<CombatLegalItem> legalItems,
             int previewSpend,
             IReadOnlyDictionary<int, CombatForecast> forecasts,
-            string inspectForecastLine)
+            string inspectForecastLine,
+            IReadOnlyList<ActionBarShortcut> actionBarSlots = null)
         {
             this.IsReady = isReady;
             this.IsOver = isOver;
@@ -91,6 +94,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.ReadyUids = readyUids;
             this.LegalActions = legalActions;
             this.LegalItems = legalItems;
+            this.ActionBarSlots = actionBarSlots ?? System.Array.Empty<ActionBarShortcut>();
             this.PreviewSpend = previewSpend;
             this.Forecasts = forecasts;
             this.InspectForecastLine = inspectForecastLine ?? string.Empty;
