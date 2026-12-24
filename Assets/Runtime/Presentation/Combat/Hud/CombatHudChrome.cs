@@ -4,6 +4,7 @@ using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -47,6 +48,7 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
         private int builtAbilityUid = -1;
         private int builtAbilityCount = -1;
         private int builtActionBarItemCount = -1;
+        private string builtActionBarKey = "";
         private string lastLog = "";
         private string lastTimeline = "";
         private string lastSide = "";
@@ -105,6 +107,7 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             this.builtAbilityUid = -1;
             this.builtAbilityCount = -1;
             this.builtActionBarItemCount = -1;
+            this.builtActionBarKey = "";
             this.lastLog = "";
             this.lastTimeline = "";
             this.lastSide = "";
@@ -693,29 +696,36 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                 FillAp(this.characterAp, character.Ap, character.MaxAp, spend);
             }
 
-            IReadOnlyList<CombatLegalAction> legalActions = this.snapshot.LegalActions ?? Array.Empty<CombatLegalAction>();
-            IReadOnlyList<CombatLegalItem> legalItems = this.snapshot.LegalItems ?? Array.Empty<CombatLegalItem>();
-            int n = legalActions.Count;
-            int itemCount = legalItems.Count;
-            if (this.builtAbilityUid != this.snapshot.Selected || this.builtAbilityCount != n || this.builtActionBarItemCount != itemCount)
+            IReadOnlyList<ActionBarShortcut> slots = this.snapshot.ActionBarSlots ?? Array.Empty<ActionBarShortcut>();
+            string slotKey = this.ActionBarSlotKey(slots);
+            if (this.builtAbilityUid != this.snapshot.Selected || this.builtAbilityCount != slots.Count || this.builtActionBarKey != slotKey)
             {
-                this.RebuildAbilities(n, partyOverlayOpen);
+                this.RebuildAbilities(slots, partyOverlayOpen);
             }
 
+            IReadOnlyList<CombatLegalAction> legalActions = this.snapshot.LegalActions ?? Array.Empty<CombatLegalAction>();
+            IReadOnlyList<CombatLegalItem> legalItems = this.snapshot.LegalItems ?? Array.Empty<CombatLegalItem>();
             for (int i = 0; i < this.abilityButtons.Count; i++)
             {
                 Button btn = this.abilityButtons[i];
-                CombatLegalAction legal = i < legalActions.Count ? legalActions[i] : null;
-                string reason = legal != null ? legal.RejectionReason : "";
-                bool ok = legal != null && legal.IsLegal;
+                ActionBarShortcut slot = i < slots.Count ? slots[i] : ActionBarShortcut.Empty;
+                CombatLegalAction legal = slot != null && slot.Ability != null
+                    ? this.FindLegalAction(legalActions, slot.Ability.Id)
+                    : null;
+                CombatLegalItem legalItem = slot != null && slot.Consumable != null
+                    ? this.FindLegalItem(legalItems, slot.Consumable)
+                    : null;
+                string reason = legal != null ? legal.RejectionReason : (legalItem != null ? legalItem.RejectionReason : "");
+                bool occupied = slot != null && !slot.IsEmpty;
+                bool ok = !occupied || (legal != null && legal.IsLegal) || (legalItem != null && legalItem.IsLegal);
                 int cd = legal != null ? legal.RemainingCooldown : 0;
                 btn.EnableInClassList("selected", legal != null && legal.IsPending);
-                btn.EnableInClassList("disabled", !ok);
-                btn.tooltip = legal != null ? (ok ? legal.Name : reason) : "";
+                btn.EnableInClassList("disabled", occupied && !ok);
+                btn.tooltip = occupied ? (ok ? (legal != null ? legal.Name : slot.Consumable.Name) : reason) : "";
                 Label cost = btn.Q<Label>("ability-cost");
                 if (cost != null)
                 {
-                    cost.text = legal != null ? legal.Cost.ToString() : "";
+                    cost.text = legal != null ? legal.Cost.ToString() : (legalItem != null ? legalItem.Item.UseActionPoints.ToString() : "");
                 }
 
                 VisualElement cdOverlay = btn.Q("ability-cd");
@@ -730,29 +740,39 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                     cdText.text = cd > 0 ? cd.ToString() : "";
                 }
 
-                this.SetAbilityIcon(btn.Q("ability-icon"), legal != null ? legal.TemplateId : null);
+                if (slot != null && slot.Ability != null)
+                {
+                    this.SetAbilityIcon(btn.Q("ability-icon"), slot.Ability.Id);
+                }
+                else
+                {
+                    this.SetAbilityIcon(btn.Q("ability-icon"), null);
+                }
             }
 
             this.host.Submit(CombatCommand.HoverAction(this.hoverAbility));
         }
 
-        private void RebuildAbilities(int n, bool partyOverlayOpen)
+        private void RebuildAbilities(IReadOnlyList<ActionBarShortcut> slots, bool partyOverlayOpen)
         {
             this.abilities.Clear();
             this.abilityButtons.Clear();
             this.builtAbilityUid = this.snapshot.Selected;
-            this.builtAbilityCount = n;
+            this.builtAbilityCount = slots.Count;
+            this.builtActionBarKey = this.ActionBarSlotKey(slots);
             this.hoverAbility = -1;
             if (!partyOverlayOpen)
             {
                 this.iconHost?.BeginSurface(this.iconSurface);
             }
 
-            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false));
+            ICharacterTemplate partyMember = null;
+            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false, partyMember));
             IReadOnlyList<CombatLegalAction> legalActions = this.snapshot.LegalActions ?? Array.Empty<CombatLegalAction>();
-            for (int i = 0; i < n; i++)
+            for (int i = 0; i < slots.Count; i++)
             {
-                int index = i;
+                int slotIndex = i;
+                ActionBarShortcut slot = slots[i] ?? ActionBarShortcut.Empty;
                 var btn = new Button { name = "ability-" + i, text = "" };
                 btn.AddToClassList("ability");
                 btn.style.backgroundImage = StyleKeyword.None;
@@ -776,46 +796,126 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                 btn.Add(cdOverlay);
                 btn.Add(key);
                 btn.Add(cost);
-                btn.RegisterCallback<PointerEnterEvent>(_ => this.hoverAbility = index);
+                CombatLegalAction legal = slot.Ability != null ? this.FindLegalAction(legalActions, slot.Ability.Id) : null;
+                int hoverIndex = legal != null ? legal.Index : -1;
+                btn.RegisterCallback<PointerEnterEvent>(_ => this.hoverAbility = hoverIndex);
                 btn.RegisterCallback<PointerLeaveEvent>(_ =>
                 {
-                    if (this.hoverAbility == index)
+                    if (this.hoverAbility == hoverIndex)
                     {
                         this.hoverAbility = -1;
                     }
                 });
-                CombatLegalAction legal = index < legalActions.Count ? legalActions[index] : null;
-                IAbilityTemplate template = legal != null ? this.host.AbilityTemplate(legal.TemplateId) : null;
-                Sprite sprite = legal != null ? this.host.AbilitySprite(legal.TemplateId) : null;
-                var payload = new HudIconPayload(HudIconKind.Ability, "action-bar", false, sprite, legal != null ? legal.Name : "", null, template, null, null, index.ToString());
-                this.iconHost?.BindIcon(btn, payload, true);
-                this.iconHost?.RegisterDropTarget(btn, new HudDropTarget("action-bar", false));
+                HudIconPayload payload = null;
+                if (slot.Ability != null)
+                {
+                    Sprite sprite = this.host.AbilitySprite(slot.Ability.Id);
+                    payload = new HudIconPayload(
+                        HudIconKind.Ability,
+                        "action-bar",
+                        false,
+                        sprite,
+                        slot.Ability.Name,
+                        null,
+                        slot.Ability,
+                        null,
+                        partyMember,
+                        slot.Ability.Id,
+                        false,
+                        slotIndex);
+                }
+                else if (slot.Consumable != null)
+                {
+                    Sprite sprite = this.host.ItemSprite(slot.Consumable);
+                    payload = new HudIconPayload(
+                        HudIconKind.Consumable,
+                        "action-bar",
+                        false,
+                        sprite,
+                        slot.Consumable.Name,
+                        slot.Consumable,
+                        null,
+                        null,
+                        partyMember,
+                        slotIndex.ToString(),
+                        false,
+                        slotIndex);
+                    IItemTemplate captured = slot.Consumable;
+                    btn.RegisterCallback<ClickEvent>(_ => this.host.Submit(CombatCommand.UseItem(this.snapshot.Selected, captured)));
+                }
+
+                if (payload != null)
+                {
+                    this.iconHost?.BindIcon(btn, payload, true);
+                }
+
+                this.iconHost?.RegisterDropTarget(
+                    btn,
+                    new HudDropTarget("action-bar", slot.IsEmpty, partyMember, null, EquipmentSlot.Weapon, false, null, slotIndex));
                 this.abilities.Add(btn);
                 this.abilityButtons.Add(btn);
             }
 
-            this.builtActionBarItemCount = 0;
-            IReadOnlyList<CombatLegalItem> legalItems = this.snapshot.LegalItems ?? Array.Empty<CombatLegalItem>();
+            this.builtActionBarItemCount = slots.Count;
+        }
+
+        private CombatLegalAction FindLegalAction(IReadOnlyList<CombatLegalAction> legalActions, string templateId)
+        {
+            for (int i = 0; i < legalActions.Count; i++)
+            {
+                if (legalActions[i] != null && legalActions[i].TemplateId == templateId)
+                {
+                    return legalActions[i];
+                }
+            }
+
+            return null;
+        }
+
+        private CombatLegalItem FindLegalItem(IReadOnlyList<CombatLegalItem> legalItems, IItemTemplate item)
+        {
             for (int i = 0; i < legalItems.Count; i++)
             {
-                CombatLegalItem legalItem = legalItems[i];
-                if (legalItem == null || legalItem.Item == null)
+                if (legalItems[i] != null && legalItems[i].Item != null && legalItems[i].Item.Id == item.Id)
                 {
-                    continue;
+                    return legalItems[i];
+                }
+            }
+
+            return null;
+        }
+
+        private string ActionBarSlotKey(IReadOnlyList<ActionBarShortcut> slots)
+        {
+            if (slots == null || slots.Count == 0)
+            {
+                return "";
+            }
+
+            var key = new System.Text.StringBuilder();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (i > 0)
+                {
+                    key.Append('|');
                 }
 
-                IItemTemplate captured = legalItem.Item;
-                Sprite sprite = this.host.ItemSprite(legalItem.Item);
-                var tile = new HudIconTile(legalItem.Item.Name, sprite, legalItem.Count, false, false, true);
-                bool ok = legalItem.IsLegal;
-                tile.EnableInClassList("disabled", !ok);
-                tile.tooltip = ok ? legalItem.Item.Name + " · " + legalItem.Item.UseActionPoints + " AP" : legalItem.RejectionReason;
-                var payload = new HudIconPayload(HudIconKind.Consumable, "action-bar", false, sprite, legalItem.Item.Name, legalItem.Item);
-                this.iconHost?.BindIcon(tile, payload, true);
-                tile.RegisterCallback<ClickEvent>(_ => this.host.Submit(CombatCommand.UseItem(this.snapshot.Selected, captured)));
-                this.abilities.Add(tile);
-                this.builtActionBarItemCount++;
+                ActionBarShortcut slot = slots[i];
+                if (slot == null || slot.IsEmpty)
+                {
+                    key.Append('-');
+                }
+                else if (slot.Ability != null)
+                {
+                    key.Append(slot.Ability.Id);
+                }
+                else if (slot.Consumable != null)
+                {
+                    key.Append(slot.Consumable.Id);
+                }
             }
+
+            return key.ToString();
         }
 
         private void RefreshTooltip()

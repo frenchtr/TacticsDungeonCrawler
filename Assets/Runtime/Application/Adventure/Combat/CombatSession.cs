@@ -938,7 +938,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 this.LegalItems(),
                 this.PreviewSpend(),
                 forecasts,
-                inspectUid > 0 ? this.InspectForecastLine(inspectUid) : string.Empty);
+                inspectUid > 0 ? this.InspectForecastLine(inspectUid) : string.Empty,
+                this.SelectedActionBarSlots());
         }
 
         public CombatOutcome Outcome()
@@ -1018,13 +1019,16 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 return items;
             }
 
-            foreach (IItemTemplate item in this.Party.ActionBarItems)
+            IReadOnlyList<ActionBarShortcut> slots = this.SelectedActionBarSlots();
+            for (int i = 0; i < slots.Count; i++)
             {
-                if (item == null)
+                ActionBarShortcut slot = slots[i];
+                if (slot == null || slot.Consumable == null)
                 {
                     continue;
                 }
 
+                IItemTemplate item = slot.Consumable;
                 CompatibilityResult check = this.Selected > 0
                     ? this.CheckConsumable(this.Selected, item)
                     : CompatibilityResult.Incompatible("Select a Character first.");
@@ -1032,6 +1036,27 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             return items;
+        }
+
+        private IReadOnlyList<ActionBarShortcut> SelectedActionBarSlots()
+        {
+            ICharacterTemplate partyMember = this.SelectedPartyMember();
+            if (this.Party == null || partyMember == null)
+            {
+                return System.Array.Empty<ActionBarShortcut>();
+            }
+
+            return this.Party.ActionBarSlots(partyMember);
+        }
+
+        private ICharacterTemplate SelectedPartyMember()
+        {
+            if (this.Selected <= 0 || !this.Characters.TryGetValue(this.Selected, out Character character) || character == null)
+            {
+                return null;
+            }
+
+            return character.Template;
         }
 
         public string DescribeAbility(int index)

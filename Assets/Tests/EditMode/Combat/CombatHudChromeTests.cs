@@ -240,7 +240,8 @@ namespace Tactics.Tests.EditMode.Combat
                     snapshot.LegalItems,
                     snapshot.PreviewSpend,
                     snapshot.Forecasts,
-                    snapshot.InspectForecastLine);
+                    snapshot.InspectForecastLine,
+                    snapshot.ActionBarSlots);
             }
 
             public static string StripSizeTags(string text)

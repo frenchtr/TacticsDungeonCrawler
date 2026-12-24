@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
@@ -527,12 +528,20 @@ namespace Tactics.Tests.EditMode.Party
             var loadout = StartingPartyFixture.CreateOutfitted(catalog);
 
             // When
-            var result = loadout.TryPlaceActionBarItem(CatalogFind.Item(catalog, "health_potion"));
+            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            var potion = CatalogFind.Item(catalog, "health_potion");
+            loadout.ActionBarSlots(rowan);
+            for (int i = 0; i < PartyModel.ActionBarSlotCount; i++)
+            {
+                loadout.TryClearActionBarSlot(rowan, i);
+            }
+
+            var result = loadout.TryPlaceActionBarItem(rowan, potion, 0);
 
             // Then
             Assert.IsTrue(result.IsCompatible);
-            Assert.AreEqual(1, loadout.ActionBarItems.Count);
-            Assert.AreEqual("health_potion", loadout.ActionBarItems[0].Id);
+            Assert.AreEqual(1, loadout.ActionBarItems(rowan).Count);
+            Assert.AreEqual("health_potion", loadout.ActionBarItems(rowan)[0].Id);
         }
 
         [Test]
@@ -541,7 +550,8 @@ namespace Tactics.Tests.EditMode.Party
             // Given
             var catalog = new GameCatalog();
             var loadout = StartingPartyFixture.CreateOutfitted(catalog);
-            loadout.TryPlaceActionBarItem(CatalogFind.Item(catalog, "health_potion"));
+            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            loadout.TryPlaceActionBarItem(rowan, CatalogFind.Item(catalog, "health_potion"), 0);
 
             // When
             loadout.TryUseItem(CatalogFind.Item(catalog, "health_potion"));
@@ -549,7 +559,7 @@ namespace Tactics.Tests.EditMode.Party
 
             // Then
             Assert.AreEqual(0, loadout.EquipmentCount(CatalogFind.Item(catalog, "health_potion")));
-            Assert.AreEqual(0, loadout.ActionBarItems.Count);
+            Assert.AreEqual(0, loadout.ActionBarItems(rowan).Count);
         }
 
         [Test]
