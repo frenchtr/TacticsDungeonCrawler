@@ -5,6 +5,7 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party;
+using Tactics.Tests.EditMode.Party;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Tests.EditMode.Items
@@ -58,7 +59,8 @@ namespace Tactics.Tests.EditMode.Items
             // Given
             GameCatalog catalog = new GameCatalog();
             var session = new GameSession(catalog, new CombatRandom((minInclusive, maxExclusive) => minInclusive));
-            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            GameSessionPartyFixture.ClearLoadoutsToStash(session);
+            ICharacterTemplate rowan = GameSessionPartyFixture.MemberAt(session.Party, 0);
             IItemTemplate sword = CatalogFind.Item(catalog, "iron_sword");
             IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
             IItemTemplate leftover = CatalogFind.Item(catalog, "oak_bow");
@@ -92,7 +94,8 @@ namespace Tactics.Tests.EditMode.Items
             // Given
             GameCatalog catalog = new GameCatalog();
             var session = new GameSession(catalog, new CombatRandom((minInclusive, maxExclusive) => minInclusive));
-            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            GameSessionPartyFixture.ClearLoadoutsToStash(session);
+            ICharacterTemplate rowan = GameSessionPartyFixture.MemberAt(session.Party, 0);
             IItemTemplate sword = CatalogFind.Item(catalog, "iron_sword");
             IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
             Assert.IsTrue(session.TryTakeFromStash(sword).IsCompatible);

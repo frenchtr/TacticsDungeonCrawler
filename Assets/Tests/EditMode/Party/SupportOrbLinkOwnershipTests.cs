@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
@@ -52,7 +53,7 @@ namespace Tactics.Tests.EditMode.Party
                 fixture.OccupiedAbilityOrbTarget(fixture.Alden, fixture.FrostNova));
 
             // Then
-            CharacterOrbLoadout loadout = fixture.Party.CharacterOrbs(fixture.Alden);
+            CharacterLoadout loadout = fixture.Party.CharacterOrbs(fixture.Alden);
             Assert.AreEqual(fixture.FrostNova.Id, loadout.AbilityOrbs[0].AbilityOrb.Id);
             Assert.AreEqual(fixture.Fireball.Id, loadout.AbilityOrbs[1].AbilityOrb.Id);
             CollectionAssert.AreEqual(

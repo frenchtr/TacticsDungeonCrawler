@@ -2,6 +2,7 @@ using NUnit.Framework;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
@@ -268,51 +269,84 @@ namespace Tactics.Tests.EditMode.Items
         }
 
         [Test]
-        public void GivenEmptyItemSlots_WhenWeaponAndArmorAreEquipped_ThenStatsAndAttackRangeCombine()
+        public void GivenEmptyCharacterEquipment_WhenWeaponAndArmorAreEquipped_ThenOccupancyHoldsThoseItems()
         {
             // Given
             var catalog = new GameCatalog();
-            var slots = new ItemSlots();
+            var equipment = new CharacterEquipment();
             Item sword = CatalogFind.Item(catalog, "iron_sword").Create();
             Item vest = CatalogFind.Item(catalog, "chain_vest").Create();
             Item bow = CatalogFind.Item(catalog, "oak_bow").Create();
 
             // When
-            var swordEquip = slots.TryEquip(sword, out var firstPrevious);
-            var vestEquip = slots.TryEquip(vest, out var armorPrevious);
-            var bowEquip = slots.TryEquip(bow, out var replacedWeapon);
-            ItemStatModifiers stats = slots.SumStats();
+            Item firstPrevious = equipment.Get(EquipmentSlot.Weapon);
+            equipment.Set(EquipmentSlot.Weapon, sword);
+            Item armorPrevious = equipment.Get(EquipmentSlot.Armor);
+            equipment.Set(EquipmentSlot.Armor, vest);
+            Item replacedWeapon = equipment.Get(EquipmentSlot.Weapon);
+            equipment.Set(EquipmentSlot.Weapon, bow);
+
+            // Then
+            Assert.IsNull(firstPrevious);
+            Assert.IsNull(armorPrevious);
+            Assert.AreSame(sword, replacedWeapon);
+            Assert.AreSame(bow, equipment.Weapon);
+            Assert.AreSame(vest, equipment.Armor);
+            Assert.AreSame(bow, equipment.Get(EquipmentSlot.Weapon));
+            Assert.AreSame(vest, equipment.Get(EquipmentSlot.Armor));
+            Assert.IsNull(equipment.Accessory);
+        }
+
+        [Test]
+        public void GivenWeaponArmorAndReplacementBow_WhenLoadoutIsEvaluated_ThenStatsAndAttackRangeCombine()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            IItemTemplate sword = CatalogFind.Item(catalog, "iron_sword");
+            IItemTemplate vest = CatalogFind.Item(catalog, "chain_vest");
+            IItemTemplate bow = CatalogFind.Item(catalog, "oak_bow");
+            party.TryAddItem(sword);
+            party.TryAddItem(vest);
+            party.TryAddItem(bow);
+
+            // When
+            var swordEquip = party.TryEquip(rowan, sword);
+            var vestEquip = party.TryEquip(rowan, vest);
+            var bowEquip = party.TryEquip(rowan, bow);
+            EvaluatedLoadout build = party.Evaluate(rowan);
 
             // Then
             Assert.IsTrue(swordEquip.IsCompatible, swordEquip.Reason);
             Assert.IsTrue(vestEquip.IsCompatible, vestEquip.Reason);
             Assert.IsTrue(bowEquip.IsCompatible, bowEquip.Reason);
-            Assert.IsNull(firstPrevious);
-            Assert.IsNull(armorPrevious);
-            Assert.AreSame(sword, replacedWeapon);
-            Assert.AreSame(bow, slots.Weapon);
-            Assert.AreSame(vest, slots.Armor);
-            Assert.AreEqual(0, stats.Power);
-            Assert.AreEqual(1, stats.Speed);
-            Assert.AreEqual(1, stats.Toughness);
-            Assert.AreEqual(1, stats.Armor);
-            Assert.AreEqual(5, slots.ResolveAttackRange(1));
+            Assert.AreEqual("oak_bow", party.EquippedItem(rowan, EquipmentSlot.Weapon)?.Id);
+            Assert.AreEqual("chain_vest", party.EquippedItem(rowan, EquipmentSlot.Armor)?.Id);
+            Assert.AreEqual(rowan.Power, build.Power);
+            Assert.AreEqual(rowan.Speed + 1, build.Speed);
+            Assert.AreEqual(rowan.Toughness + 1, build.Toughness);
+            Assert.AreEqual(rowan.Armor + 1, build.Armor);
+            Assert.AreEqual(5, build.AttackRange);
         }
 
         [Test]
-        public void GivenHealthPotion_WhenEquippedToItemSlots_ThenEquipIsRejected()
+        public void GivenHealthPotion_WhenEquippedToCharacter_ThenEquipIsRejected()
         {
             // Given
-            var slots = new ItemSlots();
-            Item potion = CatalogFind.Item(new GameCatalog(), "health_potion").Create();
+            var catalog = new GameCatalog();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
+            party.TryAddItem(potion);
 
             // When
-            var result = slots.TryEquip(potion, out var previous);
+            var result = party.TryEquip(rowan, potion);
 
             // Then
             Assert.IsFalse(result.IsCompatible);
-            Assert.IsNull(previous);
-            Assert.IsNull(slots.Weapon);
+            Assert.IsNull(party.EquippedItem(rowan, EquipmentSlot.Weapon));
+            Assert.IsTrue(party.ContainsInInventory(potion));
         }
 
         [Test]
@@ -357,19 +391,23 @@ namespace Tactics.Tests.EditMode.Items
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = new AbilityOrbLoadout();
-            Item fireball = CatalogFind.Item(catalog, "orb_fireball").Create();
-            Item burning = CatalogFind.Item(catalog, "support_burning").Create();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate alden = CatalogFind.Character(catalog, "alden");
+            IItemTemplate fireballTemplate = CatalogFind.Item(catalog, "orb_fireball");
+            IItemTemplate burningTemplate = CatalogFind.Item(catalog, "support_burning");
+            party.TryAddItem(fireballTemplate);
+            party.TryAddItem(burningTemplate);
 
             // When
-            var granted = loadout.TryGrant(fireball);
-            var linked = loadout.TryLinkSupport(CatalogFind.Item(catalog, "orb_fireball"), burning);
+            var granted = party.TryEquipAbilityOrb(alden, fireballTemplate);
+            var linked = party.TryLinkSupport(alden, fireballTemplate, burningTemplate);
+            Item fireball = party.AbilityItems(alden)[0];
 
             // Then
             Assert.IsTrue(granted.IsCompatible, granted.Reason);
             Assert.IsTrue(linked.IsCompatible, linked.Reason);
             Assert.AreEqual(1, fireball.LinkedSupports.Count);
-            Assert.AreSame(burning, fireball.LinkedSupports[0]);
+            Assert.AreEqual(burningTemplate.Id, fireball.LinkedSupports[0].TemplateId);
             Assert.AreEqual(1, fireball.CreateSnapshot().LinkedSupportCount);
         }
 
@@ -378,19 +416,24 @@ namespace Tactics.Tests.EditMode.Items
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = new AbilityOrbLoadout();
-            loadout.TryGrant(CatalogFind.Item(catalog, "orb_fireball").Create());
-            loadout.TryGrant(CatalogFind.Item(catalog, "orb_frost_nova").Create());
-            loadout.TryGrant(CatalogFind.Item(catalog, "orb_heavy_strike").Create());
-            loadout.TryGrant(CatalogFind.Item(catalog, "orb_challenge").Create());
-            Item extra = CatalogFind.Item(catalog, "orb_healing_light").Create();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate alden = CatalogFind.Character(catalog, "alden");
+            party.TryAddItem(CatalogFind.Item(catalog, "orb_fireball"));
+            party.TryAddItem(CatalogFind.Item(catalog, "orb_frost_nova"));
+            party.TryAddItem(CatalogFind.Item(catalog, "orb_heavy_strike"));
+            party.TryAddItem(CatalogFind.Item(catalog, "orb_challenge"));
+            party.TryAddItem(CatalogFind.Item(catalog, "orb_healing_light"));
+            party.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_fireball"));
+            party.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_frost_nova"));
+            party.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_heavy_strike"));
+            party.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_challenge"));
 
             // When
-            var result = loadout.TryGrant(extra);
+            var result = party.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_healing_light"));
 
             // Then
             Assert.IsFalse(result.IsCompatible);
-            Assert.AreEqual(4, loadout.AbilityItems.Count);
+            Assert.AreEqual(4, party.AbilityItems(alden).Count);
         }
 
         [Test]
@@ -398,18 +441,21 @@ namespace Tactics.Tests.EditMode.Items
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = new PassiveItemLoadout();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            IItemTemplate vitality = CatalogFind.Item(catalog, "passive_vitality");
+            party.TryAddItem(vitality);
 
             // When
-            Item item = CatalogFind.Item(catalog, "passive_vitality").Create();
-            var assigned = loadout.TryEquip(item);
+            Item item = vitality.Create();
+            var assigned = party.TryEquipPassiveOrb(rowan, vitality);
 
             // Then
             Assert.AreEqual(ItemKind.PassiveOrb, item.Kind);
             Assert.AreEqual(ItemSlot.Passive, item.ItemSlot);
             Assert.AreEqual("passive_vitality", item.GrantedCondition.Id);
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
-            Assert.AreEqual(1, loadout.PassiveItems.Count);
+            Assert.AreEqual(1, party.PassiveItems(rowan).Count);
             Assert.IsTrue(CatalogFind.Item(catalog, "passive_vitality") != null);
             Assert.AreEqual(ItemKind.PassiveOrb, CatalogFind.Item(catalog, "passive_vitality").Kind);
         }

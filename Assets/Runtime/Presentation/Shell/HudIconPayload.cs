@@ -1,4 +1,5 @@
 using Tactics.Runtime.Domain.Abilities;
+using Tactics.Runtime.Domain.ActionSlots;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
 using UnityEngine;
@@ -10,6 +11,8 @@ namespace Tactics.Runtime.Presentation.Shell
     /// </summary>
     public sealed class HudIconPayload
     {
+        private readonly bool lockedFlag;
+
         public HudIconKind Kind { get; }
         public string Id { get; }
         public IItemTemplate Item { get; }
@@ -22,7 +25,9 @@ namespace Tactics.Runtime.Presentation.Shell
         public bool FromPool { get; }
         public Sprite Sprite { get; }
         public string Caption { get; }
-        public bool IsLocked { get; }
+        public ActionSlot ActionSlot { get; }
+        public bool IsLocked => this.ActionSlot != null ? this.ActionSlot.IsLocked : this.lockedFlag;
+        public int SlotIndex { get; }
 
         public HudIconPayload(
             HudIconKind kind,
@@ -35,7 +40,9 @@ namespace Tactics.Runtime.Presentation.Shell
             IItemTemplate sourceItem = null,
             ICharacterTemplate partyMember = null,
             string sourceId = null,
-            bool isLocked = false)
+            bool isLocked = false,
+            int slotIndex = -1,
+            ActionSlot actionSlot = null)
         {
             this.Kind = kind;
             this.Item = item;
@@ -47,7 +54,9 @@ namespace Tactics.Runtime.Presentation.Shell
             this.FromPool = fromPool;
             this.Sprite = sprite;
             this.Caption = caption;
-            this.IsLocked = isLocked;
+            this.lockedFlag = isLocked;
+            this.SlotIndex = slotIndex;
+            this.ActionSlot = actionSlot;
             this.SourceId = !string.IsNullOrEmpty(sourceId)
                 ? sourceId
                 : (sourceItem != null ? sourceItem.Id : string.Empty);

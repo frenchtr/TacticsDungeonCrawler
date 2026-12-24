@@ -22,12 +22,16 @@ _Avoid_: Bench, inactive, standby
 A starting setup for a **Character**, such as Warrior, including **Attributes**, **Loadout**, **Orbs**, and **Skill** starting values. A **Character** can diverge from a **Preset**.
 _Avoid_: Class, archetype, template
 
+**Role**:
+The job a **Character** fills for the **Party**, such as tank, damage, healer, support, or controller. Different **Presets** can fill the same **Role** in different ways.
+_Avoid_: Class, job, archetype
+
 **Attribute**:
 One of a few named special **Stats**: Power, Toughness, or Speed. Power affects the magnitude of **Abilities**. Toughness affects maximum **Health**. Speed increases Movement, **Initiative**, and **Action Point** recovery each **Turn**.
 _Avoid_: Strength, Dexterity, Intelligence, Constitution, Wisdom, ability score, primary stat
 
 **Stat**:
-A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Maximum **Health** and maximum **Armor** are **Stats**. Any **Stat** can potentially drive other **Stats**. The **Stats** are Power, Toughness, Speed, **Initiative**, Crit Chance, Attack Range, Damage, Movement, maximum **Health**, and maximum **Armor**.
+A gameplay value that modifiers can change. An **Attribute** is a **Stat**. Maximum **Health**, maximum **Armor**, and maximum **Mana** are **Stats**. Any **Stat** can potentially drive other **Stats**. The **Stats** are Power, Toughness, Speed, **Initiative**, Crit Chance, Attack Range, Damage, Movement, maximum **Health**, maximum **Armor**, and maximum **Mana**.
 _Avoid_: property, number
 
 **Skill**:
@@ -43,11 +47,11 @@ The fill toward the next **Rank** of a **Skill**.
 _Avoid_: XP, experience, skill points
 
 **Inventory**:
-The unequipped **Items** the **Party** is carrying on an **Adventure**. The **Inventory** is a **Container**. Equipped **Items** are not in the **Inventory**.
+The unequipped **Items** the **Party** is carrying on an **Adventure**. The **Inventory** is a **Container** whose **Action Slots** are positional. Equipped **Items** are not in the **Inventory**.
 _Avoid_: Bag, loot pool, Loadout
 
 **Stash**:
-The unequipped **Items** kept in **Town** rather than taken on an **Adventure**. The **Stash** is a **Container**. The **Stash** is not lost on **Defeat**.
+The unequipped **Items** kept in **Town** rather than taken on an **Adventure**. The **Stash** is a **Container** whose **Action Slots** are positional. The **Stash** is not lost on **Defeat**.
 _Avoid_: Inventory, storage, vault, bank
 
 ### Items
@@ -67,6 +71,10 @@ _Avoid_: Slot, item slot, action button slot, socket, pocket, cell
 **Action Button**:
 A clickable control that exposes a Default Action, a context menu, and optional drag. An **Action Button** is bound to an **Item**, an **Ability**, or another action, and sits in an **Action Slot**.
 _Avoid_: icon, tile, widget
+
+**Default Action**:
+The action a left-click runs on an **Action Button**. Default Action prefers the first legal **Action Slot** in display order, using an empty or merge **Action Slot** before a swap.
+_Avoid_: primary action, auto-equip, quick equip
 
 **Equipment**:
 A weapon, armor, or accessory **Item**. Being usable does not decide whether an **Item** is **Equipment**.
@@ -119,7 +127,7 @@ A **Combat** **Resource** spent on actions such as moving, using an **Ability**,
 _Avoid_: Energy, mana
 
 **Mana**:
-A **Resource**. **Mana** is not **Action Points**.
+A **Resource** some **Abilities** spend. Current **Mana** and maximum **Mana** make the pool. Maximum **Mana** is a **Stat**. **Mana** is not **Action Points**.
 _Avoid_: Energy, Action Points
 
 **Cooldown**:

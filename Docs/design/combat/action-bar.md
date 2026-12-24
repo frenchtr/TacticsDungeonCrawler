@@ -11,3 +11,5 @@ Dragging an **Ability Orb** equips the **Orb**. It does not put the **Orb** on t
 Each **Character** keeps their own **Action Bar** arrangement in memory for the current play session. No new persistence system is part of this work.
 
 The **Action Bar** stays unlocked, including during a **Combat Encounter**. Using an **Ability** or **Consumable** from the bar during **Combat** still works. Left-click uses the **Ability** during **Combat**. Outside **Combat**, left-click inspects.
+
+An **Action Bar** **Ability** button shows the **Action Point** cost. When that **Ability** has a **Mana** cost above 0, the button also shows the **Mana** cost. See [Mana](mana.md).

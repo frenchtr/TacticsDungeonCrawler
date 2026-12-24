@@ -9,23 +9,42 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 {
     public sealed class EquippedAbilityOrb
     {
-        private readonly PositionalActionSlots<SupportOrbSlot> supportOrbSlots;
+        private static readonly ActionButtonKind[] SupportOrbKinds = { ActionButtonKind.SupportOrb };
+
+        private readonly Container supportOrbSlots;
         private readonly List<IItemTemplate> occupiedSupportOrbs = new List<IItemTemplate>();
 
-        public IItemTemplate AbilityOrb { get; }
+        public Item AbilityItem { get; }
+        public IItemTemplate AbilityOrb => this.AbilityItem != null ? this.AbilityItem.Template : null;
+        public Container SupportContainer => this.supportOrbSlots;
         public IReadOnlyList<IItemTemplate> SupportOrbs => this.occupiedSupportOrbs;
         public int SupportOrbSlotCount => this.supportOrbSlots.SlotCount;
 
-        public EquippedAbilityOrb(IItemTemplate abilityOrb)
+        public EquippedAbilityOrb(Item abilityItem)
         {
-            this.AbilityOrb = abilityOrb ?? throw new ArgumentNullException(nameof(abilityOrb));
-            this.supportOrbSlots = new PositionalActionSlots<SupportOrbSlot>(PartyOrbLoadout.MaxSupportOrbsPerAbility);
+            this.AbilityItem = abilityItem ?? throw new ArgumentNullException(nameof(abilityItem));
+            if (abilityItem.Template == null)
+            {
+                throw new ArgumentException("Ability Orb Item must have a template.", nameof(abilityItem));
+            }
+
+            this.supportOrbSlots = new Container("Support Orbs", PartyOrbLoadout.MaxSupportOrbsPerAbility, SupportOrbKinds);
         }
 
         public IItemTemplate SupportOrbAt(int slotIndex)
         {
-            SupportOrbSlot slot = this.supportOrbSlots[slotIndex];
-            return slot != null ? slot.SupportOrb : null;
+            Item supportItem = this.supportOrbSlots.ItemAt(slotIndex);
+            return supportItem != null ? supportItem.Template : null;
+        }
+
+        public Item SupportItemAt(int slotIndex)
+        {
+            return this.supportOrbSlots.ItemAt(slotIndex);
+        }
+
+        public ActionSlot SupportActionSlot(int slotIndex)
+        {
+            return this.supportOrbSlots.SlotAt(slotIndex);
         }
 
         public int OccupiedSupportOrbCount => this.supportOrbSlots.OccupiedCount;
@@ -37,21 +56,18 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 
         public int SlotIndexOfSupport(IItemTemplate supportOrb)
         {
-            for (int i = 0; i < this.supportOrbSlots.SlotCount; i++)
-            {
-                IItemTemplate linked = this.SupportOrbAt(i);
-                if (linked != null && TemplateIdentity<IItemTemplate>.Same(linked, supportOrb))
-                {
-                    return i;
-                }
-            }
-
-            return -1;
+            return this.supportOrbSlots.SlotIndexOf(supportOrb);
         }
 
         public bool TryPlaceSupportOrb(int slotIndex, IItemTemplate supportOrb)
         {
-            if (supportOrb == null || !this.supportOrbSlots.TryPlace(slotIndex, new SupportOrbSlot(supportOrb)))
+            Item supportItem = this.FindLinkedSupportItem(supportOrb);
+            if (supportItem == null)
+            {
+                supportItem = supportOrb != null ? supportOrb.Create() : null;
+            }
+
+            if (supportItem == null || !this.supportOrbSlots.TryPlace(slotIndex, supportItem))
             {
                 return false;
             }
@@ -97,15 +113,38 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 
         public bool TryReplaceSupportOrb(int slotIndex, IItemTemplate supportOrb)
         {
-            if (supportOrb == null || !this.supportOrbSlots.IsValidSlot(slotIndex) || this.supportOrbSlots[slotIndex] == null)
+            if (supportOrb == null || !this.supportOrbSlots.IsValidSlot(slotIndex) || this.supportOrbSlots.ItemAt(slotIndex) == null)
             {
                 return false;
             }
 
+            Item supportItem = this.FindLinkedSupportItem(supportOrb) ?? supportOrb.Create();
             this.supportOrbSlots.Clear(slotIndex);
-            bool placed = this.supportOrbSlots.TryPlace(slotIndex, new SupportOrbSlot(supportOrb));
+            bool placed = this.supportOrbSlots.TryPlace(slotIndex, supportItem);
             this.RebuildOccupiedSupportOrbs();
             return placed;
+        }
+
+        private Item FindLinkedSupportItem(IItemTemplate supportOrb)
+        {
+            if (supportOrb == null || this.AbilityItem == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < this.AbilityItem.LinkedSupports.Count; i++)
+            {
+                Item linked = this.AbilityItem.LinkedSupports[i];
+                if (linked != null && TemplateIdentity<IItemTemplate>.Same(linked.Template, supportOrb))
+                {
+                    if (this.supportOrbSlots.SlotIndexOf(linked) < 0)
+                    {
+                        return linked;
+                    }
+                }
+            }
+
+            return null;
         }
 
         private void RebuildOccupiedSupportOrbs()
@@ -118,16 +157,6 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 {
                     this.occupiedSupportOrbs.Add(supportOrb);
                 }
-            }
-        }
-
-        private sealed class SupportOrbSlot
-        {
-            public IItemTemplate SupportOrb { get; }
-
-            public SupportOrbSlot(IItemTemplate supportOrb)
-            {
-                this.SupportOrb = supportOrb;
             }
         }
     }

@@ -21,6 +21,10 @@ namespace Tactics.Runtime.Presentation.Shell
 
         public IHudIconSurface Surface { get; set; }
 
+        public bool HasActiveDrag => this.activeDrag != null;
+
+        public HudIconPayload ActiveDrag => this.activeDrag;
+
         public HudInteractionHost(VisualElement overlayRoot)
         {
             this.overlayRoot = overlayRoot;
@@ -31,6 +35,8 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.overlayRoot != null)
             {
                 this.overlayRoot.RegisterCallback<PointerDownEvent>(this.OnOverlayPointerDown, TrickleDown.TrickleDown);
+                this.overlayRoot.RegisterCallback<PointerMoveEvent>(this.OnOverlayPointerMove, TrickleDown.TrickleDown);
+                this.overlayRoot.RegisterCallback<PointerUpEvent>(this.OnOverlayPointerUp, TrickleDown.TrickleDown);
             }
         }
 
@@ -41,6 +47,22 @@ namespace Tactics.Runtime.Presentation.Shell
             this.HideTooltip();
             this.HideMenu();
             this.ClearDragVisuals();
+        }
+
+        public void BeginSurfacePreservingDrag(IHudIconSurface surface)
+        {
+            this.Surface = surface;
+            this.dropTargets.Clear();
+            this.HideTooltip();
+            this.HideMenu();
+        }
+
+        public void RestoreActiveDragHighlights()
+        {
+            if (this.activeDrag != null)
+            {
+                this.HighlightDropTargets(this.activeDrag);
+            }
         }
 
         public void RegisterDropTarget(VisualElement element, HudDropTarget target)
@@ -134,6 +156,11 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void OnDragEnded(HudIconPayload payload, Vector2 panelPosition)
         {
+            if (this.activeDrag == null)
+            {
+                return;
+            }
+
             var target = this.FindDropTarget(panelPosition);
             this.ClearDragVisuals();
             if (!ActionButtonControls.CanDrop(payload, target))
@@ -230,8 +257,21 @@ namespace Tactics.Runtime.Presentation.Shell
             }
         }
 
+        public bool IsPreservingDragRebuild { get; private set; }
+
+        public void BeginDragRebuild()
+        {
+            this.IsPreservingDragRebuild = true;
+        }
+
+        public void EndDragRebuild()
+        {
+            this.IsPreservingDragRebuild = false;
+        }
+
         private void OnOverlayPointerDown(PointerDownEvent evt)
         {
+            this.HideTooltip();
             if (this.contextMenu == null || !this.contextMenu.ClassListContains("visible"))
             {
                 return;
@@ -244,6 +284,26 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.HideMenu();
+        }
+
+        private void OnOverlayPointerMove(PointerMoveEvent evt)
+        {
+            if (this.activeDrag == null)
+            {
+                return;
+            }
+
+            this.OnDragMoved(evt.position);
+        }
+
+        private void OnOverlayPointerUp(PointerUpEvent evt)
+        {
+            if (this.activeDrag == null || evt.button != (int)MouseButton.LeftMouse)
+            {
+                return;
+            }
+
+            this.OnDragEnded(this.activeDrag, evt.position);
         }
 
         private void HighlightDropTargets(HudIconPayload payload)
@@ -265,15 +325,38 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private HudDropTarget FindDropTarget(Vector2 panelPosition)
         {
-            for (int i = this.dropTargets.Count - 1; i >= 0; i--)
+            VisualElement bestElement = null;
+            HudDropTarget bestTarget = null;
+            float bestArea = float.MaxValue;
+            for (int i = 0; i < this.dropTargets.Count; i++)
             {
-                if (this.dropTargets[i].worldBound.Contains(panelPosition))
+                VisualElement element = this.dropTargets[i];
+                if (!element.worldBound.Contains(panelPosition))
                 {
-                    return this.dropTargets[i].userData as HudDropTarget;
+                    continue;
                 }
+
+                HudDropTarget target = element.userData as HudDropTarget;
+                if (target == null)
+                {
+                    continue;
+                }
+
+                float area = element.worldBound.width * element.worldBound.height;
+                bool betterSlot = bestTarget == null
+                    || (target.SlotIndex >= 0 && bestTarget.SlotIndex < 0)
+                    || (target.SlotIndex >= 0 == bestTarget.SlotIndex >= 0 && area < bestArea);
+                if (!betterSlot)
+                {
+                    continue;
+                }
+
+                bestElement = element;
+                bestTarget = target;
+                bestArea = area;
             }
 
-            return null;
+            return bestElement != null ? bestTarget : null;
         }
 
         private void CreateGhost(HudIconPayload payload)
