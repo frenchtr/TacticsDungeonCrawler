@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Presentation.Party;
@@ -45,6 +46,25 @@ namespace Tactics.Tests.EditMode.Party
             StringAssert.Contains("10 Mana", fireballInspect);
             StringAssert.Contains("AP", attackTooltip);
             Assert.IsFalse(attackTooltip.Contains("Mana"));
+        }
+
+        [Test]
+        public void GivenManaAbilityOrbInTheWorkshopPool_WhenThePoolReadoutIsShown_ThenItShowsManaCostBesideActionPointCost()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            IAbilityTemplate fireball = CatalogFind.Item(catalog, "orb_fireball").GrantedAbility;
+            IAbilityTemplate attack = CatalogFind.Ability(catalog, "attack");
+
+            // When
+            string fireballPool = LoadoutInspector.DescribeAbilityPoolCost(fireball);
+            string attackPool = LoadoutInspector.DescribeAbilityPoolCost(attack);
+
+            // Then
+            StringAssert.Contains("AP", fireballPool);
+            StringAssert.Contains("10 Mana", fireballPool);
+            StringAssert.Contains("AP", attackPool);
+            Assert.IsFalse(attackPool.Contains("Mana"));
         }
 
         private static PartyModel StartingParty(GameCatalog catalog)

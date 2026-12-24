@@ -10,6 +10,10 @@ namespace Tactics.Runtime.Domain.Abilities
     {
         public const string Tag = "mana";
 
+        /// <summary>
+        /// The Mana Tag is present when the current Mana cost is above 0.
+        /// Other Tags still read the authored Tag list.
+        /// </summary>
         public static bool HasTag(string[] tags, int manaCost, string tag)
         {
             if (string.Equals(tag, Tag, StringComparison.Ordinal))

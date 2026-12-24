@@ -226,6 +226,22 @@ namespace Tactics.Runtime.Presentation.Party
             return DescribeAbility(ability, null);
         }
 
+        public static string DescribeAbilityPoolCost(IAbilityTemplate ability)
+        {
+            if (ability == null)
+            {
+                return "";
+            }
+
+            string readout = ability.Name + "  ·  " + ability.ActionPoints + " AP";
+            if (ability.ManaCost > 0)
+            {
+                readout += "  ·  " + ability.ManaCost + " Mana";
+            }
+
+            return readout;
+        }
+
         public static string DescribeAbility(ModifiedAbility modified)
         {
             if (modified == null)

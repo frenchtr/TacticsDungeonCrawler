@@ -209,6 +209,11 @@ namespace Tactics.Runtime.Domain.Combat.AI
 
         private EnemyPlan DefendFallback(Character c)
         {
+            if (!this.IsManaShort(c))
+            {
+                return null;
+            }
+
             if (!c.IsRootedNow && this.MoveBudget(c, 0) > 0)
             {
                 return null;
@@ -409,6 +414,20 @@ namespace Tactics.Runtime.Domain.Combat.AI
             }
 
             return CombatMath.Max(0, CombatMath.Min((c.Ap - abilityCost) / this.grid.moveCost, c.MoveRange - c.MovedThisTurn));
+        }
+
+        private bool IsManaShort(Character c)
+        {
+            for (int i = 0; i < this.actions.Count(c.Uid); i++)
+            {
+                Ability ability = this.actions.Spec(c.Uid, i);
+                if (ability != null && ability.ManaCost > 0 && c.Mana < ability.ManaCost)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

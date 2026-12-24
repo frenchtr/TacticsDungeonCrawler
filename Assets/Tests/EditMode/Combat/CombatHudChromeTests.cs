@@ -339,7 +339,9 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsNotNull(attack);
             Assert.AreEqual("2", attack.Q<Label>("ability-cost").text);
             Label manaCost = attack.Q<Label>("ability-mana-cost");
-            Assert.IsTrue(manaCost == null || string.IsNullOrEmpty(manaCost.text) || manaCost.style.display.value == DisplayStyle.None);
+            Assert.IsNotNull(manaCost);
+            Assert.AreEqual(string.Empty, manaCost.text);
+            Assert.AreEqual(DisplayStyle.None, manaCost.style.display.value);
         }
 
         [Test]

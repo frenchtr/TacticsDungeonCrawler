@@ -179,6 +179,31 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
+        public void GivenRootedEnemyWithoutShortMana_WhenPlanning_ThenItDoesNotFallBackToDefend()
+        {
+            // Given
+            var world = new CombatTestWorld("ridge_watch");
+            var bruiser = world.Enemy("bruiser");
+            world.Place(bruiser, new CellCoord(8, 8));
+            world.Place(world.PartyMember("rowan"), new CellCoord(1, 1));
+            world.Place(world.PartyMember("sera"), new CellCoord(1, 14));
+            world.Place(world.PartyMember("nyx"), new CellCoord(14, 1));
+            world.Place(world.PartyMember("alden"), new CellCoord(14, 14));
+            world.Place(world.Enemy("skirmisher"), new CellCoord(9, 8));
+            world.Place(world.Enemies("skirmisher")[1], new CellCoord(7, 8));
+            bruiser.AddCondition(CatalogFind.Condition(world.Session.Catalog, "root"), 1, 0, bruiser.Uid);
+            bruiser.BeginTurn(true);
+            world.Ready(bruiser);
+            Assert.IsTrue(bruiser.IsRootedNow);
+
+            // When
+            var plan = world.Session.PlanEnemy(bruiser.Uid);
+
+            // Then
+            Assert.IsNull(plan);
+        }
+
+        [Test]
         public void GivenSkirmisher_WhenPlanning_ThenTheEnemyStillSelectsATarget()
         {
             // Given
