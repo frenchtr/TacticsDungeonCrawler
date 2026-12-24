@@ -55,6 +55,11 @@ namespace Tactics.Runtime.Application.Session
             return this.Adventure.OutfitHealth(partyMember);
         }
 
+        public int OutfitMana(ICharacterTemplate partyMember)
+        {
+            return this.Adventure.OutfitMana(partyMember);
+        }
+
         public event Action TownRequested;
 
         public event Action PrepareRequested;
