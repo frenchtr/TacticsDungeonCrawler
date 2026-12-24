@@ -79,7 +79,10 @@ namespace Tactics.Runtime.Domain.ActionSlots
 
             for (int i = 0; i < occupied.Count; i++)
             {
-                container.TryPlace(i, occupied[i].Item);
+                if (!container.TryPlace(i, occupied[i].Item))
+                {
+                    throw new InvalidOperationException(container.Name + " could not pack a sorted Item into Action Slot " + i + ".");
+                }
             }
         }
 

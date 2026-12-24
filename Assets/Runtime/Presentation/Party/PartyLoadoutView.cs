@@ -42,10 +42,10 @@ namespace Tactics.Runtime.Presentation.Party
         private readonly VisualElement inventoryColumn;
         private readonly ScrollView stashList;
         private readonly VisualElement stashColumn;
-        private readonly DropdownField inventorySortKeyDropdown;
-        private readonly DropdownField inventorySortDirectionDropdown;
-        private readonly DropdownField stashSortKeyDropdown;
-        private readonly DropdownField stashSortDirectionDropdown;
+        private readonly BrowseSortDropdownField inventorySortKeyDropdown;
+        private readonly BrowseSortDropdownField inventorySortDirectionDropdown;
+        private readonly BrowseSortDropdownField stashSortKeyDropdown;
+        private readonly BrowseSortDropdownField stashSortDirectionDropdown;
         private readonly Label feedback;
 
         private GameCatalog catalog;
@@ -136,10 +136,10 @@ namespace Tactics.Runtime.Presentation.Party
             this.inventoryColumn = this.root.Q("build-inventory-column");
             this.stashList = this.root.Q<ScrollView>("build-stash");
             this.stashColumn = this.root.Q("build-stash-column");
-            this.inventorySortKeyDropdown = this.root.Q<DropdownField>("build-inventory-sort-key");
-            this.inventorySortDirectionDropdown = this.root.Q<DropdownField>("build-inventory-sort-direction");
-            this.stashSortKeyDropdown = this.root.Q<DropdownField>("build-stash-sort-key");
-            this.stashSortDirectionDropdown = this.root.Q<DropdownField>("build-stash-sort-direction");
+            this.inventorySortKeyDropdown = this.root.Q<BrowseSortDropdownField>("build-inventory-sort-key");
+            this.inventorySortDirectionDropdown = this.root.Q<BrowseSortDropdownField>("build-inventory-sort-direction");
+            this.stashSortKeyDropdown = this.root.Q<BrowseSortDropdownField>("build-stash-sort-key");
+            this.stashSortDirectionDropdown = this.root.Q<BrowseSortDropdownField>("build-stash-sort-direction");
             this.feedback = this.root.Q<Label>("build-feedback");
             this.inventoryList?.RegisterCallback<GeometryChangedEvent>(_ => this.PadInventorySlots());
             this.stashList?.RegisterCallback<GeometryChangedEvent>(_ => this.PadInventorySlots());
@@ -1984,10 +1984,26 @@ namespace Tactics.Runtime.Presentation.Party
             this.inventorySortDirectionDropdown?.RegisterValueChangedCallback(_ => this.OnInventorySortDropdownChanged());
             this.stashSortKeyDropdown?.RegisterValueChangedCallback(_ => this.OnStashSortDropdownChanged());
             this.stashSortDirectionDropdown?.RegisterValueChangedCallback(_ => this.OnStashSortDropdownChanged());
-            this.inventorySortKeyDropdown?.RegisterCallback<PointerDownEvent>(_ => this.OnInventorySortDropdownChosen());
-            this.inventorySortDirectionDropdown?.RegisterCallback<PointerDownEvent>(_ => this.OnInventorySortDropdownChosen());
-            this.stashSortKeyDropdown?.RegisterCallback<PointerDownEvent>(_ => this.OnStashSortDropdownChosen());
-            this.stashSortDirectionDropdown?.RegisterCallback<PointerDownEvent>(_ => this.OnStashSortDropdownChosen());
+            if (this.inventorySortKeyDropdown != null)
+            {
+                this.inventorySortKeyDropdown.Chosen += this.OnInventorySortDropdownChosen;
+            }
+
+            if (this.inventorySortDirectionDropdown != null)
+            {
+                this.inventorySortDirectionDropdown.Chosen += this.OnInventorySortDropdownChosen;
+            }
+
+            if (this.stashSortKeyDropdown != null)
+            {
+                this.stashSortKeyDropdown.Chosen += this.OnStashSortDropdownChosen;
+            }
+
+            if (this.stashSortDirectionDropdown != null)
+            {
+                this.stashSortDirectionDropdown.Chosen += this.OnStashSortDropdownChosen;
+            }
+
             this.SyncSortDropdowns();
         }
 

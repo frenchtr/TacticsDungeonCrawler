@@ -130,7 +130,7 @@ namespace Tactics.Tests.EditMode.Items
         }
 
         [Test]
-        public void GivenTwoEquipmentItems_WhenSortedByNameAscending_ThenThoseNamesOrderAToZIgnoringCase()
+        public void GivenIronSwordAndOakBow_WhenSortedByNameAscending_ThenIronSwordComesBeforeOakBow()
         {
             // Given
             GameCatalog catalog = new GameCatalog();

@@ -357,7 +357,8 @@ namespace Tactics.Tests.EditMode.Party
             Assert.AreEqual(vitality.Id, fixture.Session.Town.Stash.TemplateAt(0).Id);
 
             // When
-            fixture.View.ChooseStashSort(ContainerSortKey.Kind, ContainerSortDirection.Ascending);
+            fixture.StashSortKeyDropdown.value = "Kind";
+            fixture.StashSortDirectionDropdown.value = "Ascending";
 
             // Then
             Assert.AreEqual(sword.Id, fixture.Session.Town.Stash.TemplateAt(0).Id);
@@ -382,13 +383,13 @@ namespace Tactics.Tests.EditMode.Party
 
             public VisualElement PartyBuild { get; }
 
-            public DropdownField StashSortKeyDropdown => this.PartyBuild.Q<DropdownField>("build-stash-sort-key");
+            public BrowseSortDropdownField StashSortKeyDropdown => this.PartyBuild.Q<BrowseSortDropdownField>("build-stash-sort-key");
 
-            public DropdownField StashSortDirectionDropdown => this.PartyBuild.Q<DropdownField>("build-stash-sort-direction");
+            public BrowseSortDropdownField StashSortDirectionDropdown => this.PartyBuild.Q<BrowseSortDropdownField>("build-stash-sort-direction");
 
-            public DropdownField InventorySortKeyDropdown => this.PartyBuild.Q<DropdownField>("build-inventory-sort-key");
+            public BrowseSortDropdownField InventorySortKeyDropdown => this.PartyBuild.Q<BrowseSortDropdownField>("build-inventory-sort-key");
 
-            public DropdownField InventorySortDirectionDropdown => this.PartyBuild.Q<DropdownField>("build-inventory-sort-direction");
+            public BrowseSortDropdownField InventorySortDirectionDropdown => this.PartyBuild.Q<BrowseSortDropdownField>("build-inventory-sort-direction");
 
             public static SortViewFixture Create()
             {
