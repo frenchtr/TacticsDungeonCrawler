@@ -8,7 +8,10 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Domain.Party.Orbs;
+using Tactics.Runtime.Presentation.Party;
 using Tactics.Tests.EditMode.Party;
+using UnityEditor;
+using UnityEngine.UIElements;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Tests.EditMode.Campsite
@@ -208,14 +211,26 @@ namespace Tactics.Tests.EditMode.Campsite
             int maxHealth = fixture.Party.Evaluate(fixture.PartyMember).MaxHealth;
             Assert.Greater(maxHealth, 10);
             fixture.Party.RecordCarriedHealth(fixture.PartyMember, maxHealth - 10);
+            fixture.Session.ChooseDoor(fixture.CampsiteDoor);
+            int postRestHealth = maxHealth - 10 + 5;
+
+            VisualTreeAsset tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                "Assets/Runtime/Presentation/Shell/CombatHud.uxml");
+            Assert.IsNotNull(tree);
+            TemplateContainer clone = tree.CloneTree();
+            VisualElement partyBuild = clone.Q("party-build");
+            Assert.IsNotNull(partyBuild);
+            var view = new PartyLoadoutView(partyBuild, null, null, null);
 
             // When
-            fixture.Session.ChooseDoor(fixture.CampsiteDoor);
+            view.Show(fixture.Session.Catalog, fixture.Party, fixture.Session);
+            view.Refresh();
 
             // Then
             Assert.IsTrue(fixture.Session.IsAtCampsite);
-            Assert.AreEqual(maxHealth - 10 + 5, fixture.Session.OutfitHealth(fixture.PartyMember));
-            Assert.AreEqual(maxHealth, fixture.Party.Evaluate(fixture.PartyMember).MaxHealth);
+            Label healthValue = partyBuild.Q<Label>(className: "build-resource-value");
+            Assert.IsNotNull(healthValue);
+            Assert.AreEqual(postRestHealth + " / " + maxHealth, healthValue.text);
         }
 
         private void AssertRestRecoveredHealth(int missingHealth, int recoveredHealth)

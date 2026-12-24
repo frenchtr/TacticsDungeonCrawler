@@ -48,6 +48,7 @@ namespace Tactics.Tests.EditMode.Campsite
             // Then
             StringAssert.DoesNotContain("full Health", restBody);
             StringAssert.DoesNotContain("restored full Health", restBody);
+            StringAssert.Contains("half of missing Health", restBody);
         }
 
         private sealed class CampsiteReadoutFixture

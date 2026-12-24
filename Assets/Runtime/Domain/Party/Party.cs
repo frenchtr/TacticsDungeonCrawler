@@ -347,24 +347,13 @@ namespace Tactics.Runtime.Domain.Party
                 }
 
                 int missingHealth = maxHealth - currentHealth;
-                if (missingHealth < 0)
-                {
-                    missingHealth = 0;
-                }
-
                 int recoveredHealth = 0;
                 if (missingHealth > 0)
                 {
                     recoveredHealth = (missingHealth + 1) / 2;
                 }
 
-                int nextHealth = currentHealth + recoveredHealth;
-                if (nextHealth > maxHealth)
-                {
-                    nextHealth = maxHealth;
-                }
-
-                this.RecordCarriedHealth(partyMember, nextHealth);
+                this.RecordCarriedHealth(partyMember, currentHealth + recoveredHealth);
             }
         }
 
