@@ -19,6 +19,7 @@ namespace Tactics.Runtime.Domain.Characters
         public ColorRgba Color { get; }
         public float BodyScale { get; }
         public int BaseHealth { get; }
+        public int MaxMana { get; }
         public int Power { get; }
         public int Toughness { get; }
         public int Speed { get; }
@@ -41,6 +42,7 @@ namespace Tactics.Runtime.Domain.Characters
             ColorRgba color,
             float bodyScale,
             int baseHealth,
+            int maxMana,
             int power,
             int toughness,
             int speed,
@@ -62,6 +64,7 @@ namespace Tactics.Runtime.Domain.Characters
             this.Color = color;
             this.BodyScale = bodyScale;
             this.BaseHealth = baseHealth;
+            this.MaxMana = maxMana < 0 ? 0 : maxMana;
             this.Power = power;
             this.Toughness = toughness;
             this.Speed = speed;

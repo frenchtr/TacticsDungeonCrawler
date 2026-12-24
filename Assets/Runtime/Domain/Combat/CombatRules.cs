@@ -8,6 +8,7 @@ namespace Tactics.Runtime.Domain.Combat
         public int startAp = 6;
         public int apPerRound = 6;
         public int maxAp = 6;
+        public int manaTurnRestore = 3;
         public int moveApPerCell = 1;
         public float abilityCostScale = 1f;
         public float enemyStrength = 1f;

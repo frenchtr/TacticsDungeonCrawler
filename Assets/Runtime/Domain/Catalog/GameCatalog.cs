@@ -1191,16 +1191,16 @@ namespace Tactics.Runtime.Domain.Catalog
         {
             return new List<ICharacterTemplate>
             {
-                PartyMember("rowan", "Rowan", "Warrior", "Tank / Frontline", Hex("3D6FBF"), 6, 7, 3, 2, 4, 3, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
-                PartyMember("sera", "Sera", "Cleric", "Healer / Support", Hex("E0B84A"), 6, 6, 3, 1, 4, 3, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
-                PartyMember("nyx", "Nyx", "Rogue", "Damage / Control", Hex("3FA36A"), 6, 4, 6, 0, 5, 6, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
-                PartyMember("alden", "Alden", "Mage", "Ranged / Control", Hex("8B5AD6"), 7, 4, 4, 0, 4, 4, 1, null, null, null, Array.Empty<IAbilityLoadout>()),
-                Enemy("bruiser", "Ogre Bruiser", "Ogre Bruiser", "bruiser", Hex("8E2B2B"), 1.2f, 30, 2, 3, 2, 6, 5, 1, abilities, Array.Empty<string>()),
-                Enemy("skirmisher", "Goblin Skirmisher", "Goblin Skirmisher", "skirmisher", Hex("D9863A"), 0.82f, 14, 0, 5, 6, 6, 2, 6, abilities, Array.Empty<string>()),
-                Enemy("caster", "Goblin Hexer", "Goblin Caster", "caster", Hex("A15CC2"), 0.85f, 16, 0, 3, 4, 5, 2, 3, abilities, new[] { "s2_hexbolt", "s2_cinder" }),
-                Enemy("ogre_captain", "Ogre Captain", "Ogre Captain", "bruiser", Hex("6B1F1F"), 1.35f, 38, 3, 3, 3, 7, 6, 1, abilities, new[] { "s3_heavy_strike" }),
-                Enemy("goblin_cutthroat", "Goblin Cutthroat", "Goblin Cutthroat", "skirmisher", Hex("C46A2A"), 0.8f, 12, 0, 6, 7, 6, 2, 7, abilities, new[] { "s2_hamstring" }),
-                Enemy("goblin_shaman", "Goblin Shaman", "Goblin Shaman", "caster", Hex("7A4AA8"), 0.88f, 18, 0, 3, 4, 6, 2, 3, abilities, new[] { "s2_hexbolt", "chill" }),
+                PartyMember("rowan", "Rowan", "Warrior", "Tank / Frontline", Hex("3D6FBF"), 6, 7, 3, 2, 4, 3, 1, 12, null, null, null, Array.Empty<IAbilityLoadout>()),
+                PartyMember("sera", "Sera", "Cleric", "Healer / Support", Hex("E0B84A"), 6, 6, 3, 1, 4, 3, 1, 24, null, null, null, Array.Empty<IAbilityLoadout>()),
+                PartyMember("nyx", "Nyx", "Rogue", "Damage / Control", Hex("3FA36A"), 6, 4, 6, 0, 5, 6, 1, 12, null, null, null, Array.Empty<IAbilityLoadout>()),
+                PartyMember("alden", "Alden", "Mage", "Ranged / Control", Hex("8B5AD6"), 7, 4, 4, 0, 4, 4, 1, 24, null, null, null, Array.Empty<IAbilityLoadout>()),
+                Enemy("bruiser", "Ogre Bruiser", "Ogre Bruiser", "bruiser", Hex("8E2B2B"), 1.2f, 30, 8, 2, 3, 2, 6, 5, 1, abilities, Array.Empty<string>()),
+                Enemy("skirmisher", "Goblin Skirmisher", "Goblin Skirmisher", "skirmisher", Hex("D9863A"), 0.82f, 14, 8, 0, 5, 6, 6, 2, 6, abilities, Array.Empty<string>()),
+                Enemy("caster", "Goblin Hexer", "Goblin Caster", "caster", Hex("A15CC2"), 0.85f, 16, 20, 0, 3, 4, 5, 2, 3, abilities, new[] { "s2_hexbolt", "s2_cinder" }),
+                Enemy("ogre_captain", "Ogre Captain", "Ogre Captain", "bruiser", Hex("6B1F1F"), 1.35f, 38, 8, 3, 3, 3, 7, 6, 1, abilities, new[] { "s3_heavy_strike" }),
+                Enemy("goblin_cutthroat", "Goblin Cutthroat", "Goblin Cutthroat", "skirmisher", Hex("C46A2A"), 0.8f, 12, 8, 0, 6, 7, 6, 2, 7, abilities, new[] { "s2_hamstring" }),
+                Enemy("goblin_shaman", "Goblin Shaman", "Goblin Shaman", "caster", Hex("7A4AA8"), 0.88f, 18, 20, 0, 3, 4, 6, 2, 3, abilities, new[] { "s2_hexbolt", "chill" }),
             };
         }
 
@@ -1217,6 +1217,7 @@ namespace Tactics.Runtime.Domain.Catalog
             int moveRange,
             int initiative,
             int attackRange,
+            int maxMana,
             IItemTemplate[] equipment,
             IConditionTemplate[] conditions,
             IItemTemplate[] startingOrbs,
@@ -1231,6 +1232,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 color,
                 1f,
                 0,
+                maxMana,
                 power,
                 toughness,
                 speed,
@@ -1252,6 +1254,7 @@ namespace Tactics.Runtime.Domain.Catalog
             ColorRgba color,
             float bodyScale,
             int baseHealth,
+            int maxMana,
             int armor,
             int moveRange,
             int initiative,
@@ -1277,6 +1280,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 color,
                 bodyScale,
                 baseHealth,
+                maxMana,
                 power,
                 toughness,
                 speed,

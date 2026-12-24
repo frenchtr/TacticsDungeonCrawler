@@ -18,6 +18,7 @@ namespace Tactics.Runtime.Domain.Characters
         ColorRgba Color { get; }
         float BodyScale { get; }
         int BaseHealth { get; }
+        int MaxMana { get; }
         int Power { get; }
         int Toughness { get; }
         int Speed { get; }

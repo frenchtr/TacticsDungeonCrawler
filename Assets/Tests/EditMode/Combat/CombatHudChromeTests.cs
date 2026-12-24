@@ -3,6 +3,7 @@ using NUnit.Framework;
 using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
+using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Combat.Turns;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Presentation.Combat.Hud;
@@ -112,6 +113,147 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual("Victory", fixture.Root.Q<Label>("result-title").text);
             Assert.AreEqual("The Party won.", fixture.Root.Q<Label>("result-body").text);
             Assert.AreEqual("Collect Reward", fixture.Root.Q<Button>("collect-rewards").text);
+        }
+
+        [Test]
+        public void GivenReadyCombatHudSnapshot_WhenChromeRefreshes_ThenPartyCardShowsManaBarUnderHealthThenActionPoints()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            CharacterSnapshot partyMember = world.Session.Snapshot(world.Session.PartyMemberUids[0]);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+
+            // When
+            fixture.Chrome.Refresh(CombatHudChromeFixture.ReadySnapshot(world), 0f, false, false);
+
+            // Then
+            VisualElement card = fixture.Root.Q("party-card-0");
+            VisualElement copy = card.Q(className: "party-copy");
+            int healthIndex = CombatHudChromeFixture.ChildIndex(copy, copy.Q(className: "hp-row"));
+            int manaIndex = CombatHudChromeFixture.ChildIndex(copy, copy.Q("party-mana-row"));
+            int actionPointIndex = CombatHudChromeFixture.ChildIndex(copy, copy.Q<Label>("party-ap"));
+            Assert.Greater(partyMember.MaxMana, 0);
+            Assert.AreEqual($"{partyMember.Mana}/{partyMember.MaxMana}", card.Q<Label>("party-mana").text);
+            Assert.Less(healthIndex, manaIndex);
+            Assert.Less(manaIndex, actionPointIndex);
+            Assert.AreEqual(DisplayStyle.Flex, card.Q("party-mana-row").style.display.value);
+        }
+
+        [Test]
+        public void GivenLivingCharacters_WhenNameplatesUpdate_ThenEachNameplateShowsManaBarUnderHealth()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+            var anchors = new CombatHudPlateAnchor[snapshot.PresentUids.Count];
+            for (int i = 0; i < snapshot.PresentUids.Count; i++)
+            {
+                anchors[i] = new CombatHudPlateAnchor(snapshot.PresentUids[i], new Vector2(120f + (i * 20f), 80f), true);
+            }
+
+            // When
+            fixture.Chrome.UpdatePlates(snapshot, anchors);
+
+            // Then
+            int livingCount = 0;
+            for (int i = 0; i < snapshot.PresentUids.Count; i++)
+            {
+                CharacterSnapshot character = snapshot.Character(snapshot.PresentUids[i]);
+                if (character == null || !character.IsAlive)
+                {
+                    continue;
+                }
+
+                livingCount++;
+                VisualElement plate = fixture.Root.Q("plate-" + character.Uid);
+                int healthIndex = CombatHudChromeFixture.ChildIndex(plate, plate.Q("plate-hp"));
+                int manaIndex = CombatHudChromeFixture.ChildIndex(plate, plate.Q("plate-mana"));
+                Assert.Greater(character.MaxMana, 0);
+                Assert.Less(healthIndex, manaIndex);
+                Assert.AreEqual(DisplayStyle.Flex, plate.Q("plate-mana").style.display.value);
+            }
+
+            Assert.Greater(livingCount, 1);
+        }
+
+        [Test]
+        public void GivenHoveredLivingCharacter_WhenChromeRefreshes_ThenInspectShowsHealthAndManaThenActionPointsAndArmor()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character selected = world.SelectedCharacter();
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            string body = fixture.Root.Q<Label>("inspect-body").text;
+            int healthIndex = body.IndexOf("Health " + selected.Health + "/" + selected.MaxHealth);
+            int manaIndex = body.IndexOf("Mana " + selected.Mana + "/" + selected.MaxMana);
+            int actionPointIndex = body.IndexOf("AP " + selected.Ap + "/" + selected.MaxAp);
+            int armorIndex = body.IndexOf("Armor " + selected.Armor + "/" + selected.MaxArmor);
+            Assert.Greater(selected.MaxMana, 0);
+            Assert.GreaterOrEqual(healthIndex, 0);
+            Assert.Greater(manaIndex, healthIndex);
+            Assert.Greater(actionPointIndex, manaIndex);
+            Assert.Greater(armorIndex, actionPointIndex);
+        }
+
+        [Test]
+        public void GivenSelectedCharacterWhoCanAct_WhenChromeRefreshes_ThenSelectedHudShowsHealthAndManaAboveActionPointPips()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character selected = world.SelectedCharacter();
+            world.Ready(selected);
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+            Assert.IsTrue(snapshot.CanActSelected);
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            VisualElement actionBar = fixture.Root.Q("action-bar");
+            int healthIndex = CombatHudChromeFixture.ChildIndex(actionBar, actionBar.Q("character-health-row"));
+            int manaIndex = CombatHudChromeFixture.ChildIndex(actionBar, actionBar.Q("character-mana-row"));
+            int pipsIndex = CombatHudChromeFixture.ChildIndex(actionBar, actionBar.Q("character-ap"));
+            Assert.AreEqual($"{selected.Health}/{selected.MaxHealth}", fixture.Root.Q<Label>("character-hp").text);
+            Assert.AreEqual($"{selected.Mana}/{selected.MaxMana}", fixture.Root.Q<Label>("character-mana").text);
+            Assert.Less(healthIndex, manaIndex);
+            Assert.Less(manaIndex, pipsIndex);
+            Assert.AreEqual(DisplayStyle.Flex, fixture.Root.Q("character-mana-row").style.display.value);
+        }
+
+        [Test]
+        public void GivenCharacterWithZeroMaximumMana_WhenChromeRefreshes_ThenManaUiIsHidden()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character original = world.Session.Characters[world.Session.PartyMemberUids[0]];
+            Character zeroMana = CombatHudChromeFixture.ReplaceWithZeroMana(world, original);
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.WithFocus(
+                CombatHudChromeFixture.ReadySnapshot(world),
+                zeroMana.Uid);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+            var anchors = new[]
+            {
+                new CombatHudPlateAnchor(zeroMana.Uid, new Vector2(120f, 80f), true)
+            };
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+            fixture.Chrome.UpdatePlates(snapshot, anchors);
+
+            // Then
+            Assert.AreEqual(0, zeroMana.MaxMana);
+            Assert.AreEqual(DisplayStyle.None, fixture.Root.Q("party-card-0").Q("party-mana-row").style.display.value);
+            Assert.AreEqual(DisplayStyle.None, fixture.Root.Q("plate-" + zeroMana.Uid).Q("plate-mana").style.display.value);
+            StringAssert.DoesNotContain("Mana ", fixture.Root.Q<Label>("inspect-body").text);
+            Assert.AreEqual(DisplayStyle.None, fixture.Root.Q("character-mana-row").style.display.value);
         }
 
         [Test]
@@ -226,6 +368,39 @@ namespace Tactics.Tests.EditMode.Combat
                 return Copy(snapshot, snapshot.IsReady, snapshot.Outcome, logLines);
             }
 
+            public static CombatEncounterSnapshot WithFocus(CombatEncounterSnapshot snapshot, int uid)
+            {
+                return new CombatEncounterSnapshot(
+                    snapshot.IsReady,
+                    snapshot.IsOver,
+                    snapshot.IsBusy,
+                    snapshot.IsPlayerLocked,
+                    uid,
+                    snapshot.Pending,
+                    snapshot.HoverAction,
+                    snapshot.Hover,
+                    uid,
+                    snapshot.CurrentSide,
+                    snapshot.Round,
+                    snapshot.Banner,
+                    snapshot.FlashText,
+                    snapshot.FlashUntil,
+                    snapshot.LogLines,
+                    snapshot.PartyMemberUids,
+                    snapshot.PresentUids,
+                    snapshot.Characters,
+                    snapshot.Outcome,
+                    uid,
+                    true,
+                    snapshot.ReadyUids,
+                    snapshot.LegalActions,
+                    snapshot.LegalItems,
+                    snapshot.PreviewSpend,
+                    snapshot.Forecasts,
+                    snapshot.InspectForecastLine,
+                    snapshot.ActionBarSlots);
+            }
+
             private static CombatEncounterSnapshot Copy(
                 CombatEncounterSnapshot snapshot,
                 bool isReady,
@@ -264,6 +439,59 @@ namespace Tactics.Tests.EditMode.Combat
                     snapshot.ActionBarSlots);
             }
 
+            public static Character ReplaceWithZeroMana(CombatTestWorld world, Character original)
+            {
+                ICharacterTemplate source = original.Template;
+                var template = new CatalogCharacterTemplate(
+                    source.Id,
+                    source.DisplayName,
+                    source.PresetName,
+                    source.Roles,
+                    source.Ai,
+                    source.Color,
+                    source.BodyScale,
+                    source.BaseHealth,
+                    0,
+                    source.Power,
+                    source.Toughness,
+                    source.Speed,
+                    source.Armor,
+                    source.MoveRange,
+                    source.Initiative,
+                    source.AttackRange,
+                    source.Equipment,
+                    source.Conditions,
+                    source.StartingAbilityOrbs,
+                    source.Abilities);
+                Character replacement = template.Create(new CharacterSpawn(
+                    original.Uid,
+                    original.Side,
+                    original.Cell,
+                    world.Session.Rules,
+                    world.Session.Encounter,
+                    new CombatRandom((minInclusive, maxExclusive) => minInclusive),
+                    world.Session.Catalog));
+                world.Session.Characters[original.Uid] = replacement;
+                world.Ready(replacement);
+                return replacement;
+            }
+
+            public static int ChildIndex(VisualElement parent, VisualElement child)
+            {
+                Assert.IsNotNull(parent);
+                Assert.IsNotNull(child);
+                for (int i = 0; i < parent.childCount; i++)
+                {
+                    if (parent[i] == child)
+                    {
+                        return i;
+                    }
+                }
+
+                Assert.Fail("The child is not in the parent.");
+                return -1;
+            }
+
             public static string StripSizeTags(string text)
             {
                 if (string.IsNullOrEmpty(text))
@@ -292,6 +520,14 @@ namespace Tactics.Tests.EditMode.Combat
                 actionBar.Add(Named("character-portrait-icon"));
                 actionBar.Add(new Label { name = "character-name" });
                 actionBar.Add(new Label { name = "character-initial" });
+                var healthRow = Named("character-health-row");
+                healthRow.Add(Named("character-hp-fill"));
+                healthRow.Add(new Label { name = "character-hp" });
+                actionBar.Add(healthRow);
+                var manaRow = Named("character-mana-row");
+                manaRow.Add(Named("character-mana-fill"));
+                manaRow.Add(new Label { name = "character-mana" });
+                actionBar.Add(manaRow);
                 actionBar.Add(new Label { name = "character-ap-text" });
                 actionBar.Add(Named("character-ap"));
                 actionBar.Add(Named("abilities"));
