@@ -2007,6 +2007,17 @@
     margin-bottom: 10px;
 }
 
+.build-container-search {
+    flex-shrink: 0;
+    margin-bottom: 6px;
+}
+
+.build-no-matching-items {
+    margin-top: 8px;
+    color: rgb(196, 184, 160);
+    -unity-font-style: italic;
+}
+
 .build-stash-scroll {
     flex-grow: 1;
     min-height: 80px;

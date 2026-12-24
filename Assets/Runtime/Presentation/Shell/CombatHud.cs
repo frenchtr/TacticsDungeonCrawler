@@ -20,6 +20,7 @@ using Tactics.Runtime.Presentation.Combat.Hud;
 using Tactics.Runtime.Presentation.Input;
 using Tactics.Runtime.Presentation.Party;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 using Tactics.Runtime.Domain.Grid;
@@ -1281,6 +1282,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
+            bool opening = !this.wantsParty;
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
             this.wantsParty = true;
@@ -1293,6 +1295,11 @@ namespace Tactics.Runtime.Presentation.Shell
 
             this.partyBuildView?.SetCombatEncounterActive(this.IsCombatEncounterActive);
             this.partyBuildView?.Show(catalog, loadout, this.wantsPrepare || this.wantsOutfit ? this.partyGame : null);
+            if (opening)
+            {
+                this.partyBuildView?.UnfocusSearchBoxes();
+            }
+
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
             this.RefreshPartyToggle();
@@ -1301,8 +1308,25 @@ namespace Tactics.Runtime.Presentation.Shell
         public void HidePartyBuild()
         {
             this.wantsParty = false;
+            this.partyBuildView?.ResetBrowseSearch();
             this.SetVisible(this.partyBuild, false);
             this.RefreshPartyToggle();
+        }
+
+        public bool HandlePartyPanelEscape()
+        {
+            if (!this.wantsParty)
+            {
+                return false;
+            }
+
+            if (this.partyBuildView != null && this.partyBuildView.HandleSearchEscape())
+            {
+                return true;
+            }
+
+            this.ClosePartyBuild();
+            return true;
         }
 
         public void ClosePartyBuild()
@@ -1613,6 +1637,13 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void Update()
         {
+            if (this.wantsParty
+                && Keyboard.current != null
+                && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                this.HandlePartyPanelEscape();
+            }
+
             this.Refresh();
         }
 

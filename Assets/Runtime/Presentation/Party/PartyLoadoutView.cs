@@ -42,6 +42,8 @@ namespace Tactics.Runtime.Presentation.Party
         private readonly VisualElement inventoryColumn;
         private readonly ScrollView stashList;
         private readonly VisualElement stashColumn;
+        private readonly TextField inventorySearch;
+        private readonly TextField stashSearch;
         private readonly Label feedback;
 
         private GameCatalog catalog;
@@ -52,6 +54,10 @@ namespace Tactics.Runtime.Presentation.Party
         private bool combatEncounterActive;
         private bool loadoutLockedForCombat;
         private readonly Container abilityLibraryContainer = new Container("Ability Library");
+        private string stashQuery = "";
+        private string inventoryQuery = "";
+        private TextField focusedSearch;
+        private bool suppressSearchCallback;
 
         public System.Action PartyMemberChanged;
         public System.Action LoadoutChanged;
@@ -119,9 +125,74 @@ namespace Tactics.Runtime.Presentation.Party
             this.inventoryColumn = this.root.Q("build-inventory-column");
             this.stashList = this.root.Q<ScrollView>("build-stash");
             this.stashColumn = this.root.Q("build-stash-column");
+            this.inventorySearch = this.EnsureSearchField(this.inventoryColumn, "build-inventory-search");
+            this.stashSearch = this.EnsureSearchField(this.stashColumn, "build-stash-search");
+            this.BindSearchField(this.stashSearch, true);
+            this.BindSearchField(this.inventorySearch, false);
             this.feedback = this.root.Q<Label>("build-feedback");
             this.inventoryList?.RegisterCallback<GeometryChangedEvent>(_ => this.PadInventorySlots());
             this.stashList?.RegisterCallback<GeometryChangedEvent>(_ => this.PadInventorySlots());
+        }
+
+        public bool HasFocusedSearch => this.focusedSearch != null;
+
+        public void ResetBrowseSearch()
+        {
+            this.stashQuery = "";
+            this.inventoryQuery = "";
+            this.SetSearchFieldValue(this.stashSearch, "");
+            this.SetSearchFieldValue(this.inventorySearch, "");
+            this.UnfocusSearchBoxes();
+            if (this.catalog != null && this.loadout != null)
+            {
+                this.Refresh();
+            }
+        }
+
+        public void UnfocusSearchBoxes()
+        {
+            this.focusedSearch = null;
+            this.stashSearch?.Blur();
+            this.inventorySearch?.Blur();
+        }
+
+        public void FocusStashSearch()
+        {
+            this.focusedSearch = this.stashSearch;
+            this.stashSearch?.Focus();
+        }
+
+        public void FocusInventorySearch()
+        {
+            this.focusedSearch = this.inventorySearch;
+            this.inventorySearch?.Focus();
+        }
+
+        public bool HandleSearchEscape()
+        {
+            if (this.focusedSearch == null)
+            {
+                return false;
+            }
+
+            if (!ItemDisplayedSearch.IsEmptyQuery(this.focusedSearch.value))
+            {
+                this.SetSearchFieldValue(this.focusedSearch, "");
+                if (this.focusedSearch == this.stashSearch)
+                {
+                    this.stashQuery = "";
+                }
+                else
+                {
+                    this.inventoryQuery = "";
+                }
+
+                this.Refresh();
+                return true;
+            }
+
+            this.UnfocusSearchBoxes();
+            return true;
         }
 
         public void Show(GameCatalog gameCatalog, PartyModel partyLoadout)
@@ -146,6 +217,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
+            this.SyncSearchQueriesFromFields();
             this.ApplyLoadoutCombatLock();
             bool preserveDrag = this.host != null && this.host.HasActiveDrag;
             if (preserveDrag)
@@ -1932,16 +2004,14 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            this.stashList.Clear();
-            var grid = new VisualElement();
-            grid.AddToClassList("build-inventory-grid");
-            int slotCount = this.VisibleContainerSlotCount(this.game.Town.Stash.SlotCount, this.stashList);
-            for (int i = 0; i < slotCount; i++)
-            {
-                this.AddContainerSlotTile(grid, "stash", i, this.game.Town.Stash.ItemAt(i), this.StashIsLocked());
-            }
-
-            this.stashList.Add(grid);
+            this.RebuildContainerSlots(
+                this.stashList,
+                "stash",
+                this.game.Town.Stash.SlotCount,
+                this.game.Town.Stash.ItemAt,
+                this.game.Town.Stash.IsEmpty,
+                this.stashQuery,
+                this.StashIsLocked());
             this.host?.RegisterDropTarget(this.stashList, new HudDropTarget("stash", true, null, null, EquipmentSlot.Weapon, this.StashIsLocked(), ActionButtonKinds.ItemKinds));
             this.host?.RegisterDropTarget(this.stashColumn, new HudDropTarget("stash", true, null, null, EquipmentSlot.Weapon, this.StashIsLocked(), ActionButtonKinds.ItemKinds));
         }
@@ -2159,16 +2229,14 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            this.inventoryList.Clear();
-            var grid = new VisualElement();
-            grid.AddToClassList("build-inventory-grid");
-            int slotCount = this.VisibleContainerSlotCount(this.loadout.Inventory.SlotCount, this.inventoryList);
-            for (int i = 0; i < slotCount; i++)
-            {
-                this.AddContainerSlotTile(grid, "inventory", i, this.loadout.Inventory.ItemAt(i), this.InventoryIsLocked());
-            }
-
-            this.inventoryList.Add(grid);
+            this.RebuildContainerSlots(
+                this.inventoryList,
+                "inventory",
+                this.loadout.Inventory.SlotCount,
+                this.loadout.Inventory.ItemAt,
+                this.loadout.Inventory.IsEmpty,
+                this.inventoryQuery,
+                this.InventoryIsLocked());
             this.host?.RegisterDropTarget(this.inventoryList, new HudDropTarget("inventory", true, null, null, EquipmentSlot.Weapon, this.InventoryIsLocked(), ActionButtonKinds.ItemKinds));
             if (this.inventoryColumn != null)
             {
@@ -2183,12 +2251,16 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            this.PadContainerSlots(
-                this.inventoryList,
-                "inventory",
-                this.loadout.Inventory.SlotCount,
-                this.InventoryIsLocked());
-            if (this.CanReachStash && this.game != null)
+            if (ItemDisplayedSearch.IsEmptyQuery(this.inventoryQuery))
+            {
+                this.PadContainerSlots(
+                    this.inventoryList,
+                    "inventory",
+                    this.loadout.Inventory.SlotCount,
+                    this.InventoryIsLocked());
+            }
+
+            if (this.CanReachStash && this.game != null && ItemDisplayedSearch.IsEmptyQuery(this.stashQuery))
             {
                 this.PadContainerSlots(
                     this.stashList,
@@ -2196,6 +2268,168 @@ namespace Tactics.Runtime.Presentation.Party
                     this.game.Town.Stash.SlotCount,
                     this.StashIsLocked());
             }
+        }
+
+        private TextField EnsureSearchField(VisualElement column, string fieldName)
+        {
+            if (this.root == null)
+            {
+                return null;
+            }
+
+            TextField field = this.root.Q<TextField>(fieldName);
+            if (field != null)
+            {
+                if (string.IsNullOrEmpty(field.textEdition.placeholder))
+                {
+                    field.textEdition.placeholder = "Search";
+                }
+
+                return field;
+            }
+
+            if (column == null)
+            {
+                return null;
+            }
+
+            field = new TextField { name = fieldName };
+            field.AddToClassList("build-container-search");
+            field.textEdition.placeholder = "Search";
+            ScrollView list = column.Q<ScrollView>();
+            int insertIndex = list != null ? column.IndexOf(list) : column.childCount;
+            column.Insert(insertIndex, field);
+            return field;
+        }
+
+        private void BindSearchField(TextField field, bool isStash)
+        {
+            if (field == null)
+            {
+                return;
+            }
+
+            field.RegisterValueChangedCallback(evt => this.OnSearchChanged(isStash, evt.newValue));
+            field.RegisterCallback<FocusInEvent>(_ => this.focusedSearch = field);
+            field.RegisterCallback<FocusOutEvent>(_ =>
+            {
+                if (this.focusedSearch == field)
+                {
+                    this.focusedSearch = null;
+                }
+            });
+        }
+
+        private void SyncSearchQueriesFromFields()
+        {
+            if (this.stashSearch != null)
+            {
+                this.stashQuery = this.stashSearch.value ?? "";
+            }
+
+            if (this.inventorySearch != null)
+            {
+                this.inventoryQuery = this.inventorySearch.value ?? "";
+            }
+        }
+
+        private void OnSearchChanged(bool isStash, string query)
+        {
+            if (this.suppressSearchCallback)
+            {
+                return;
+            }
+
+            if (isStash)
+            {
+                this.stashQuery = query ?? "";
+            }
+            else
+            {
+                this.inventoryQuery = query ?? "";
+            }
+
+            this.Refresh();
+        }
+
+        private void SetSearchFieldValue(TextField field, string value)
+        {
+            if (field == null)
+            {
+                return;
+            }
+
+            this.suppressSearchCallback = true;
+            field.value = value ?? "";
+            this.suppressSearchCallback = false;
+        }
+
+        private void RebuildContainerSlots(
+            ScrollView list,
+            string containerKind,
+            int slotCount,
+            System.Func<int, Item> itemAt,
+            bool containerIsEmpty,
+            string query,
+            bool isLocked)
+        {
+            list.Clear();
+            if (!ItemDisplayedSearch.IsEmptyQuery(query))
+            {
+                this.RebuildCompactMatches(list, containerKind, slotCount, itemAt, containerIsEmpty, query, isLocked);
+                return;
+            }
+
+            var grid = new VisualElement();
+            grid.AddToClassList("build-inventory-grid");
+            int visibleSlotCount = this.VisibleContainerSlotCount(slotCount, list);
+            for (int i = 0; i < visibleSlotCount; i++)
+            {
+                this.AddContainerSlotTile(grid, containerKind, i, itemAt(i), isLocked);
+            }
+
+            list.Add(grid);
+        }
+
+        private void RebuildCompactMatches(
+            ScrollView list,
+            string containerKind,
+            int slotCount,
+            System.Func<int, Item> itemAt,
+            bool containerIsEmpty,
+            string query,
+            bool isLocked)
+        {
+            var grid = new VisualElement();
+            grid.AddToClassList("build-inventory-grid");
+            int matchCount = 0;
+            for (int i = 0; i < slotCount; i++)
+            {
+                Item item = itemAt(i);
+                if (item == null || item.Template == null)
+                {
+                    continue;
+                }
+
+                if (!ItemDisplayedSearch.Matches(item.Template, query))
+                {
+                    continue;
+                }
+
+                this.AddContainerSlotTile(grid, containerKind, i, item, isLocked);
+                matchCount++;
+            }
+
+            if (matchCount == 0 && !containerIsEmpty)
+            {
+                var miss = new Label("No matching Items");
+                miss.AddToClassList("build-no-matching-items");
+                miss.pickingMode = PickingMode.Ignore;
+                list.Add(miss);
+                return;
+            }
+
+            list.Add(grid);
         }
 
         private void PadContainerSlots(ScrollView list, string containerKind, int occupiedSlotCount, bool isLocked)
