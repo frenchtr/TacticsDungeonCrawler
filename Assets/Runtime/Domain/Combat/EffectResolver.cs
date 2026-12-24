@@ -40,7 +40,7 @@ namespace Tactics.Runtime.Domain.Combat
 
         public EffectResolver(IEncounterTemplate encounter, GameCatalog catalog, CombatRandom random, GrantedConditionResolver grantedConditions, Tactics.Runtime.Domain.Grid.Grid grid)
         {
-            this.encounter = encounter ?? throw new ArgumentNullException(nameof(encounter));
+            this.encounter = encounter;
             this.catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             this.random = random ?? throw new ArgumentNullException(nameof(random));
             this.grantedConditions = grantedConditions ?? throw new ArgumentNullException(nameof(grantedConditions));

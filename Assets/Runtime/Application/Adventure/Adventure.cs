@@ -159,14 +159,14 @@ namespace Tactics.Runtime.Application.Adventure
         }
 
         /// <summary>
-        /// Uses a Consumable on the post-Victory outfit beat. The Combat effect applies to carried Health.
-        /// A Killed Character stays Killed.
+        /// Uses a Consumable on the post-Victory outfit beat or at a Campsite.
+        /// The Combat effect applies to carried Health. A Killed Character stays Killed.
         /// </summary>
         public CompatibilityResult TryUseOutfitConsumable(ICharacterTemplate partyMember, IItemTemplate item)
         {
-            if (!this.IsStarted || this.IsOver || !this.IsAwaitingOutfit)
+            if (!this.IsStarted || this.IsOver || (!this.IsAwaitingOutfit && this.CurrentCampsite == null))
             {
-                return CompatibilityResult.Incompatible("Consumables can be used after a non-final Victory.");
+                return CompatibilityResult.Incompatible("Consumables can be used after a non-final Victory or at a Campsite.");
             }
 
             if (partyMember == null)
@@ -188,11 +188,6 @@ namespace Tactics.Runtime.Application.Adventure
             if (carriedHealth <= 0)
             {
                 return CompatibilityResult.Incompatible("A Killed Character stays Killed.");
-            }
-
-            if (this.CurrentEncounter == null)
-            {
-                return CompatibilityResult.Incompatible("The Skirmish that just ended is missing.");
             }
 
             Character character = partyMember.Create(
