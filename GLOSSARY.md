@@ -275,7 +275,7 @@ A row of 12 **Action Slots** per **Character**. Those **Action Buttons** are sho
 _Avoid_: hotbar, Container, Loadout
 
 **Campsite**:
-An **Adventure** **Stop** where the **Party** can **Rest**.
+An **Adventure** **Stop** where the **Party** can **Rest** and change **Loadout**, **Inventory**, **Ability Library**, **Action Bar**, and **Consumable** setup. There is no **Party** swap. The **Stash** stays unreachable.
 _Avoid_: Camp, rest stop, Town
 
 **Shop**:

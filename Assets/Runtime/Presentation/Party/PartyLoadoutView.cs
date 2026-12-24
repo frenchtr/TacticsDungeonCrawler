@@ -44,6 +44,10 @@ namespace Tactics.Runtime.Presentation.Party
         private readonly VisualElement stashColumn;
         private readonly TextField inventorySearch;
         private readonly TextField stashSearch;
+        private readonly BrowseSortDropdownField inventorySortKeyDropdown;
+        private readonly BrowseSortDropdownField inventorySortDirectionDropdown;
+        private readonly BrowseSortDropdownField stashSortKeyDropdown;
+        private readonly BrowseSortDropdownField stashSortDirectionDropdown;
         private readonly Label feedback;
 
         private GameCatalog catalog;
@@ -53,6 +57,11 @@ namespace Tactics.Runtime.Presentation.Party
         private IItemTemplate selectedAbilityOrb;
         private bool combatEncounterActive;
         private bool loadoutLockedForCombat;
+        private bool syncingSortDropdowns;
+        private ContainerSortKey inventorySortKey = ContainerSortKey.Kind;
+        private ContainerSortDirection inventorySortDirection = ContainerSortDirection.Ascending;
+        private ContainerSortKey stashSortKey = ContainerSortKey.Kind;
+        private ContainerSortDirection stashSortDirection = ContainerSortDirection.Ascending;
         private readonly Container abilityLibraryContainer = new Container("Ability Library");
         private string stashQuery = "";
         private string inventoryQuery = "";
@@ -64,6 +73,14 @@ namespace Tactics.Runtime.Presentation.Party
         public System.Action<HudIconPayload> CombatActionBarUsed;
 
         public ICharacterTemplate SelectedPartyMember => this.partyMember;
+
+        public ContainerSortKey InventorySortKey => this.inventorySortKey;
+
+        public ContainerSortDirection InventorySortDirection => this.inventorySortDirection;
+
+        public ContainerSortKey StashSortKey => this.stashSortKey;
+
+        public ContainerSortDirection StashSortDirection => this.stashSortDirection;
 
         public void SelectPartyMember(ICharacterTemplate partyMember)
         {
@@ -129,9 +146,14 @@ namespace Tactics.Runtime.Presentation.Party
             this.stashSearch = this.EnsureSearchField(this.stashColumn, "build-stash-search");
             this.BindSearchField(this.stashSearch, true);
             this.BindSearchField(this.inventorySearch, false);
+            this.inventorySortKeyDropdown = this.root.Q<BrowseSortDropdownField>("build-inventory-sort-key");
+            this.inventorySortDirectionDropdown = this.root.Q<BrowseSortDropdownField>("build-inventory-sort-direction");
+            this.stashSortKeyDropdown = this.root.Q<BrowseSortDropdownField>("build-stash-sort-key");
+            this.stashSortDirectionDropdown = this.root.Q<BrowseSortDropdownField>("build-stash-sort-direction");
             this.feedback = this.root.Q<Label>("build-feedback");
             this.inventoryList?.RegisterCallback<GeometryChangedEvent>(_ => this.PadInventorySlots());
             this.stashList?.RegisterCallback<GeometryChangedEvent>(_ => this.PadInventorySlots());
+            this.BindSortDropdowns();
         }
 
         public bool HasFocusedSearch => this.focusedSearch != null;
@@ -231,6 +253,7 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             this.EnsureSelectedPartyMember();
+            this.SyncSortDropdowns();
             this.RebuildPartyMembers();
             if (this.partyMember == null)
             {
@@ -275,6 +298,39 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             this.LoadoutChanged?.Invoke();
+        }
+
+        public void ChooseInventorySort(ContainerSortKey key, ContainerSortDirection direction)
+        {
+            this.inventorySortKey = key;
+            this.inventorySortDirection = direction;
+            if (this.loadout != null)
+            {
+                this.loadout.Inventory.Sort(key, direction);
+            }
+
+            this.Refresh();
+        }
+
+        public void ChooseStashSort(ContainerSortKey key, ContainerSortDirection direction)
+        {
+            this.stashSortKey = key;
+            this.stashSortDirection = direction;
+            if (this.CanReachStash && this.game != null)
+            {
+                this.game.Town.Stash.Sort(key, direction);
+            }
+
+            this.Refresh();
+        }
+
+        public void ResetBrowseSort()
+        {
+            this.inventorySortKey = ContainerSortKey.Kind;
+            this.inventorySortDirection = ContainerSortDirection.Ascending;
+            this.stashSortKey = ContainerSortKey.Kind;
+            this.stashSortDirection = ContainerSortDirection.Ascending;
+            this.SyncSortDropdowns();
         }
 
         public string TooltipFor(HudIconPayload payload)
@@ -1354,7 +1410,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            CompatibilityResult used = this.IsOutfitBeat
+            CompatibilityResult used = this.UsesAdventureConsumable
                 ? this.game.TryUseOutfitConsumable(this.partyMember, payload.Item)
                 : this.loadout.TryUseItem(payload.Item);
             this.SetFeedback(used, "Used " + payload.Caption + ".");
@@ -1845,7 +1901,7 @@ namespace Tactics.Runtime.Presentation.Party
         private bool CanReachStash => this.game != null && this.game.CanReachStash;
 
 
-        private bool IsOutfitBeat => this.game != null && this.game.IsAwaitingOutfit;
+        private bool UsesAdventureConsumable => this.game != null && (this.game.IsAwaitingOutfit || this.game.IsAtCampsite);
 
         private void ApplyLoadoutCombatLock()
         {
@@ -1973,7 +2029,7 @@ namespace Tactics.Runtime.Presentation.Party
 
         private int ShownHealth(EvaluatedLoadout build)
         {
-            if (!this.IsOutfitBeat || this.partyMember == null)
+            if (!this.UsesAdventureConsumable || this.partyMember == null)
             {
                 return build.MaxHealth;
             }
@@ -1990,6 +2046,142 @@ namespace Tactics.Runtime.Presentation.Party
         private bool IsStashPayload(HudIconPayload payload)
         {
             return payload != null && string.Equals(payload.Location, "stash", System.StringComparison.Ordinal);
+        }
+
+        private void BindSortDropdowns()
+        {
+            this.PrepareSortDropdown(this.inventorySortKeyDropdown, this.inventorySortDirectionDropdown);
+            this.PrepareSortDropdown(this.stashSortKeyDropdown, this.stashSortDirectionDropdown);
+            this.inventorySortKeyDropdown?.RegisterValueChangedCallback(_ => this.OnInventorySortDropdownChanged());
+            this.inventorySortDirectionDropdown?.RegisterValueChangedCallback(_ => this.OnInventorySortDropdownChanged());
+            this.stashSortKeyDropdown?.RegisterValueChangedCallback(_ => this.OnStashSortDropdownChanged());
+            this.stashSortDirectionDropdown?.RegisterValueChangedCallback(_ => this.OnStashSortDropdownChanged());
+            if (this.inventorySortKeyDropdown != null)
+            {
+                this.inventorySortKeyDropdown.Chosen += this.OnInventorySortDropdownChosen;
+            }
+
+            if (this.inventorySortDirectionDropdown != null)
+            {
+                this.inventorySortDirectionDropdown.Chosen += this.OnInventorySortDropdownChosen;
+            }
+
+            if (this.stashSortKeyDropdown != null)
+            {
+                this.stashSortKeyDropdown.Chosen += this.OnStashSortDropdownChosen;
+            }
+
+            if (this.stashSortDirectionDropdown != null)
+            {
+                this.stashSortDirectionDropdown.Chosen += this.OnStashSortDropdownChosen;
+            }
+
+            this.SyncSortDropdowns();
+        }
+
+        private void PrepareSortDropdown(DropdownField keyDropdown, DropdownField directionDropdown)
+        {
+            if (keyDropdown != null)
+            {
+                keyDropdown.choices = new System.Collections.Generic.List<string> { "Kind", "Name" };
+            }
+
+            if (directionDropdown != null)
+            {
+                directionDropdown.choices = new System.Collections.Generic.List<string> { "Ascending", "Descending" };
+            }
+        }
+
+        private void SyncSortDropdowns()
+        {
+            this.syncingSortDropdowns = true;
+            this.SetDropdownValue(this.inventorySortKeyDropdown, SortKeyLabel(this.inventorySortKey));
+            this.SetDropdownValue(this.inventorySortDirectionDropdown, SortDirectionLabel(this.inventorySortDirection));
+            this.SetDropdownValue(this.stashSortKeyDropdown, SortKeyLabel(this.stashSortKey));
+            this.SetDropdownValue(this.stashSortDirectionDropdown, SortDirectionLabel(this.stashSortDirection));
+            this.syncingSortDropdowns = false;
+        }
+
+        private void SetDropdownValue(DropdownField dropdown, string value)
+        {
+            if (dropdown != null)
+            {
+                dropdown.SetValueWithoutNotify(value);
+            }
+        }
+
+        private void OnInventorySortDropdownChanged()
+        {
+            if (this.syncingSortDropdowns)
+            {
+                return;
+            }
+
+            this.ChooseInventorySort(
+                ParseSortKey(this.inventorySortKeyDropdown),
+                ParseSortDirection(this.inventorySortDirectionDropdown));
+        }
+
+        private void OnStashSortDropdownChanged()
+        {
+            if (this.syncingSortDropdowns)
+            {
+                return;
+            }
+
+            this.ChooseStashSort(
+                ParseSortKey(this.stashSortKeyDropdown),
+                ParseSortDirection(this.stashSortDirectionDropdown));
+        }
+
+        private void OnInventorySortDropdownChosen()
+        {
+            if (this.syncingSortDropdowns)
+            {
+                return;
+            }
+
+            this.ChooseInventorySort(this.inventorySortKey, this.inventorySortDirection);
+        }
+
+        private void OnStashSortDropdownChosen()
+        {
+            if (this.syncingSortDropdowns)
+            {
+                return;
+            }
+
+            this.ChooseStashSort(this.stashSortKey, this.stashSortDirection);
+        }
+
+        private static ContainerSortKey ParseSortKey(DropdownField dropdown)
+        {
+            if (dropdown != null && string.Equals(dropdown.value, "Name", System.StringComparison.Ordinal))
+            {
+                return ContainerSortKey.Name;
+            }
+
+            return ContainerSortKey.Kind;
+        }
+
+        private static ContainerSortDirection ParseSortDirection(DropdownField dropdown)
+        {
+            if (dropdown != null && string.Equals(dropdown.value, "Descending", System.StringComparison.Ordinal))
+            {
+                return ContainerSortDirection.Descending;
+            }
+
+            return ContainerSortDirection.Ascending;
+        }
+
+        private static string SortKeyLabel(ContainerSortKey key)
+        {
+            return key == ContainerSortKey.Name ? "Name" : "Kind";
+        }
+
+        private static string SortDirectionLabel(ContainerSortDirection direction)
+        {
+            return direction == ContainerSortDirection.Descending ? "Descending" : "Ascending";
         }
 
         private void RebuildStash()

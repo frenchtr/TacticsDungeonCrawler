@@ -222,7 +222,13 @@ namespace Tactics.Runtime.Presentation
             string campsiteName = this.game.Adventure.CurrentCampsite != null && this.game.Adventure.CurrentCampsite.Campsite != null
                 ? this.game.Adventure.CurrentCampsite.Campsite.Name
                 : "Campsite";
-            this.hud.ShowCampsite(campsiteName, this.game.Adventure.Quest, this.BuildCampsiteRestBody());
+            this.hud.ShowCampsite(
+                campsiteName,
+                this.game.Adventure.Quest,
+                this.BuildCampsiteRestBody(),
+                this.catalog,
+                this.game.Party,
+                this.game);
         }
 
         private string BuildCampsiteRestBody()
