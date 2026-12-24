@@ -1262,6 +1262,8 @@ namespace Tactics.Runtime.Presentation.Shell
 
         public bool IsPartyOpen => this.wantsParty;
 
+        public bool HasFocusedPartySearch => this.partyBuildView != null && this.partyBuildView.HasFocusedSearch;
+
         private bool IsCombatEncounterActive => this.session != null && this.session.isReady;
 
         public void TogglePartyBuild()
@@ -1282,7 +1284,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
-            bool opening = !this.wantsParty;
+            bool isOpening = !this.wantsParty;
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
             this.wantsParty = true;
@@ -1295,7 +1297,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             this.partyBuildView?.SetCombatEncounterActive(this.IsCombatEncounterActive);
             this.partyBuildView?.Show(catalog, loadout, this.wantsPrepare || this.wantsOutfit ? this.partyGame : null);
-            if (opening)
+            if (isOpening)
             {
                 this.partyBuildView?.UnfocusSearchBoxes();
             }
@@ -1638,6 +1640,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private void Update()
         {
             if (this.wantsParty
+                && !this.IsCombatEncounterActive
                 && Keyboard.current != null
                 && Keyboard.current.escapeKey.wasPressedThisFrame)
             {

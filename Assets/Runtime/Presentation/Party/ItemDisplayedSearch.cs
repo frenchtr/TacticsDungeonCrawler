@@ -51,7 +51,11 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             ItemDisplayedSearch.AddIfPresent(properties, item.Name);
-            ItemDisplayedSearch.AddIfPresent(properties, item.Slot);
+            if (item.Kind == ItemKind.Equipment || item.Kind == ItemKind.Consumable)
+            {
+                ItemDisplayedSearch.AddIfPresent(properties, item.Slot);
+            }
+
             ItemDisplayedSearch.AddIfPresent(properties, item.Description);
 
             if (item.Kind == ItemKind.AbilityOrb)

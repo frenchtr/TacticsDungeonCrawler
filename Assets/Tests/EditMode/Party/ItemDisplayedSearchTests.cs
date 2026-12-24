@@ -282,6 +282,25 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
+        public void GivenFireballOrbWhoseTooltipDoesNotShowSlot_WhenTheQueryIsAbility_ThenTheHiddenSlotDoesNotMatchByItself()
+        {
+            // Given
+            GameCatalog catalog = new GameCatalog();
+            IItemTemplate orb = CatalogFind.Item(catalog, "orb_heavy_strike");
+            string tooltip = LoadoutInspector.DescribeAbilityOrb(catalog, orb);
+
+            // When
+            bool matches = ItemDisplayedSearch.Matches(orb, "ability");
+
+            // Then
+            Assert.AreEqual("ability", orb.Slot);
+            Assert.IsFalse(tooltip.Contains("(ability)"));
+            Assert.IsFalse(orb.Name.IndexOf("ability", System.StringComparison.OrdinalIgnoreCase) >= 0);
+            Assert.IsFalse(orb.Description.IndexOf("ability", System.StringComparison.OrdinalIgnoreCase) >= 0);
+            Assert.IsFalse(matches);
+        }
+
+        [Test]
         public void GivenCurrentAbilityOrbTooltip_WhenTagsAreNotShown_ThenSearchingATagDoesNotMatchFromHiddenTags()
         {
             // Given
