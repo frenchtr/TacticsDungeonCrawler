@@ -32,3 +32,7 @@ The five canonical triage roles use the same label strings in TAC. See `Docs/age
 ### Domain docs
 
 single-context. See `Docs/agents/domain.md`.
+
+### HUD review and fact checks
+
+HUD or shell work is not review-ready until Title labels are readable on a launched player. Fact checks name `origin/main` and the open pull request head. See `Docs/agents/hud-review-and-fact-checks.md`.
