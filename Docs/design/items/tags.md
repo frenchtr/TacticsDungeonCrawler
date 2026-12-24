@@ -15,7 +15,7 @@ Authored **Tags** are the source of truth for matching. If an **Ability** deals 
 
 Targeting facts such as Enemy, Ally, Self, or Cell stay targeting rules. They become **Tags** only when a Support needs to match them.
 
-`attack` and `ability` are not matching **Tags**.
+`attack` and `ability` are not matching **Tags**. An **Ability** name or id is not a **Tag**. Firebolt has Projectile and Fire. It does not have a Firebolt **Tag**.
 
 ## Starter Ability Tags
 

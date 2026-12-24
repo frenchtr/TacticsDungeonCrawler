@@ -538,7 +538,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 new CatalogConditionTemplate("bulwark", "Shield Wall", 0, 6, false, 1f, Hex("7EA0C8"), false, false, false, false, false, false),
                 new CatalogConditionTemplate("shield", "Shield", 0, 0, false, 1f, Hex("8FE3FF"), false, false, false, true, false, false),
                 new CatalogConditionTemplate("weaken", "Weakened", 0, 0, false, 0.75f, Hex("B58FD8"), false, false, false, false, false, true),
-                new CatalogConditionTemplate("hide", "Hide", 0, 0, false, 1f, Hex("8A8F9A"), false, false, false, false, true, false),
+                new CatalogConditionTemplate("hide", "Hidden", 0, 0, false, 1f, Hex("8A8F9A"), false, false, false, false, true, false),
                 new CatalogConditionTemplate("evade", "Evading", 0, 5, false, 1f, Hex("C8E6A0"), false, false, false, false, false, false, true),
                 Granted("bloodlust", "Bloodlust", "Killing an enemy restores 2 AP", ConditionGrantTrigger.None, ConditionGrantKind.None, 0, 1f, 0f, 2, 0, 0),
                 Granted("regen", "Regeneration", "Heal 2 at the start of your turn", ConditionGrantTrigger.None, ConditionGrantKind.None, 0, 1f, 0f, 0, 2, 0),

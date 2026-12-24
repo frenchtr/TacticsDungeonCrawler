@@ -29,6 +29,8 @@ namespace Tactics.Tests.PlayMode.Content
             Assert.IsTrue(CatalogFind.Character(catalog, "skirmisher") != null);
             Assert.AreEqual("Attack", CatalogFind.Ability(catalog, "attack").Name);
             Assert.AreEqual("Defend", CatalogFind.Ability(catalog, "defend").Name);
+            Assert.AreEqual("Hide", CatalogFind.Ability(catalog, "hide").Name);
+            Assert.AreEqual("Hidden", CatalogFind.Condition(catalog, "hide").Name);
             Assert.AreEqual("ridge_watch", CatalogFind.Encounter(catalog, "ridge_watch").Id);
             Assert.AreEqual("Ridge Watch", CatalogFind.Encounter(catalog, "ridge_watch").Name);
             Assert.IsTrue(CatalogFind.Encounter(catalog, "stone_ford") != null);

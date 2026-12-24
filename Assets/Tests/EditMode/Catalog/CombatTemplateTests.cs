@@ -151,6 +151,7 @@ namespace Tactics.Tests.EditMode.Catalog
             Assert.IsTrue(shield.AbsorbsDamage);
             Assert.AreEqual(3, burn.TickDamage);
             Assert.IsTrue(bleed.CanStack);
+            Assert.AreEqual("Hidden", stealth.Name);
             Assert.IsTrue(stealth.GrantsHide);
         }
 
