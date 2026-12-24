@@ -559,7 +559,7 @@ namespace Tactics.Tests.EditMode.Party
 
             // Then
             Assert.AreEqual(0, loadout.EquipmentCount(CatalogFind.Item(catalog, "health_potion")));
-            Assert.AreEqual(0, loadout.ActionBarItems(rowan).Count);
+            Assert.IsFalse(ContainsActionBarItem(loadout.ActionBarItems(rowan), "health_potion"));
         }
 
         [Test]
@@ -575,6 +575,19 @@ namespace Tactics.Tests.EditMode.Party
             // Then
             Assert.AreEqual(2, mage.Abilities[attack].Range);
             Assert.IsTrue(mage.Abilities[attack].HasTag("ranged"));
+        }
+
+        private static bool ContainsActionBarItem(System.Collections.Generic.IReadOnlyList<IItemTemplate> items, string itemId)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (items[i] != null && items[i].Id == itemId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

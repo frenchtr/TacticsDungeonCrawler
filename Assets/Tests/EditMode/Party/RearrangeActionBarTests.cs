@@ -411,22 +411,34 @@ namespace Tactics.Tests.EditMode.Party
             // Then
             Assert.AreEqual(12, snapshot.ActionBarSlots.Count);
             Assert.IsTrue(snapshot.ActionBarSlots[0].IsEmpty);
-            Assert.Greater(snapshot.LegalActions.Count, 1);
-            Assert.AreNotEqual(snapshot.LegalActions.Count, OccupiedSlotCount(snapshot.ActionBarSlots));
+            Assert.IsTrue(ContainsLegalAction(snapshot, fixture.Catalog.AttackAbility.Id));
+            Assert.IsFalse(ContainsAbilityShortcut(snapshot.ActionBarSlots, fixture.Catalog.AttackAbility.Id));
         }
 
-        private static int OccupiedSlotCount(IReadOnlyList<ActionBarShortcut> slots)
+        private static bool ContainsLegalAction(CombatEncounterSnapshot snapshot, string abilityId)
         {
-            int count = 0;
-            for (int i = 0; i < slots.Count; i++)
+            for (int i = 0; i < snapshot.LegalActions.Count; i++)
             {
-                if (slots[i] != null && !slots[i].IsEmpty)
+                if (snapshot.LegalActions[i].TemplateId == abilityId)
                 {
-                    count++;
+                    return true;
                 }
             }
 
-            return count;
+            return false;
+        }
+
+        private static bool ContainsAbilityShortcut(IReadOnlyList<ActionBarShortcut> slots, string abilityId)
+        {
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i] != null && slots[i].Ability != null && slots[i].Ability.Id == abilityId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private sealed class RearrangeActionBarFixture
