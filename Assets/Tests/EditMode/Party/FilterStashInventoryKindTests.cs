@@ -10,7 +10,6 @@ using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEditor;
 using UnityEngine.UIElements;
-using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Tests.EditMode.Party
 {
@@ -671,8 +670,6 @@ namespace Tactics.Tests.EditMode.Party
             public VisualElement PartyBuild { get; }
 
             public TextField StashSearch => this.PartyBuild.Q<TextField>("build-stash-search");
-
-            public TextField InventorySearch => this.PartyBuild.Q<TextField>("build-inventory-search");
 
             public static KindChipFixture CreatePrepare()
             {
