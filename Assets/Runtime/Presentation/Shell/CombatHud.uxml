@@ -1,4 +1,4 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:party="Tactics.Runtime.Presentation.Party" editor-extension-mode="False">
     <ui:Style src="CombatHud.uss" />
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
         <ui:VisualElement name="prepare-screen" class="prepare-screen" picking-mode="Ignore">
@@ -163,10 +163,18 @@
                         <ui:VisualElement name="build-stash-column" class="party-build-stash">
                             <ui:Label class="orb-section-title" text="Stash" picking-mode="Ignore" />
                             <ui:Label class="orb-section-hint" text="Take an Item to move it into the Inventory." picking-mode="Ignore" />
+                            <ui:VisualElement name="build-stash-sort" class="build-container-sort">
+                                <party:BrowseSortDropdownField name="build-stash-sort-key" class="build-container-sort-dropdown" label="Sort" />
+                                <party:BrowseSortDropdownField name="build-stash-sort-direction" class="build-container-sort-dropdown" label="Order" />
+                            </ui:VisualElement>
                             <ui:ScrollView name="build-stash" class="build-stash-scroll" />
                         </ui:VisualElement>
                         <ui:VisualElement name="build-inventory-column" class="party-build-inventory">
                             <ui:Label class="orb-section-title" text="Inventory" picking-mode="Ignore" />
+                            <ui:VisualElement name="build-inventory-sort" class="build-container-sort">
+                                <party:BrowseSortDropdownField name="build-inventory-sort-key" class="build-container-sort-dropdown" label="Sort" />
+                                <party:BrowseSortDropdownField name="build-inventory-sort-direction" class="build-container-sort-dropdown" label="Order" />
+                            </ui:VisualElement>
                             <ui:ScrollView name="build-inventory" class="build-inventory-scroll" />
                         </ui:VisualElement>
                     </ui:VisualElement>

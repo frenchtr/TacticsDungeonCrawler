@@ -226,6 +226,11 @@ namespace Tactics.Runtime.Domain.Party.Inventory
             return this.slots.OccupiedItems();
         }
 
+        public void Sort(ContainerSortKey key, ContainerSortDirection direction)
+        {
+            ContainerItemSort.Rearrange(this.slots, key, direction);
+        }
+
         public void Clear()
         {
             this.slots.ResetSlots();

@@ -218,6 +218,11 @@ namespace Tactics.Runtime.Domain.Town
             return this.slots.OccupiedItems();
         }
 
+        public void Sort(ContainerSortKey key, ContainerSortDirection direction)
+        {
+            ContainerItemSort.Rearrange(this.slots, key, direction);
+        }
+
         public void Clear()
         {
             this.slots.ResetSlots();

@@ -2012,6 +2012,23 @@
     min-height: 80px;
 }
 
+.build-container-sort {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-bottom: 6px;
+}
+
+.build-container-sort-dropdown {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 6px;
+}
+
+.build-container-sort-dropdown:last-child {
+    margin-right: 0;
+}
+
 .party-build-inventory-column {
     flex-grow: 1;
     flex-shrink: 1;
