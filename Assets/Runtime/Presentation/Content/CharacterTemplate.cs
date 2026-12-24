@@ -29,6 +29,7 @@ namespace Tactics.Runtime.Presentation.Content
         [Header("Stats")]
         [FormerlySerializedAs("baseHp")]
         [SerializeField] private int baseHealth;
+        [SerializeField] private int maxMana;
         [SerializeField] private int power;
         [SerializeField] private int toughness;
         [SerializeField] private int speed;
@@ -51,6 +52,7 @@ namespace Tactics.Runtime.Presentation.Content
         public ColorRgba Color => this.color;
         public float BodyScale => this.bodyScale;
         public int BaseHealth => this.baseHealth;
+        public int MaxMana => this.maxMana < 0 ? 0 : this.maxMana;
         public int Power => this.power;
         public int Toughness => this.toughness;
         public int Speed => this.speed;
@@ -80,6 +82,7 @@ namespace Tactics.Runtime.Presentation.Content
             this.color = template.Color;
             this.bodyScale = template.BodyScale;
             this.baseHealth = template.BaseHealth;
+            this.maxMana = template.MaxMana;
             this.power = template.Power;
             this.toughness = template.Toughness;
             this.speed = template.Speed;

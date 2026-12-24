@@ -40,6 +40,8 @@ namespace Tactics.Runtime.Domain.Characters
         public CellCoord Cell { get; private set; }
         public int Health { get; private set; }
         public int MaxHealth { get; private set; }
+        public int Mana { get; private set; }
+        public int MaxMana { get; private set; }
         public int Ap { get; private set; }
         public int MaxAp { get; private set; }
         public int Initiative { get; }
@@ -135,6 +137,8 @@ namespace Tactics.Runtime.Domain.Characters
             this.Ap = CombatMath.Min(this.MaxAp, spawn.Rules.startAp + this.Speed);
             this.MaxHealth = this.ResolveMaxHealth(definition, spawn.Rules);
             this.Health = this.MaxHealth;
+            this.MaxMana = definition.MaxMana < 0 ? 0 : definition.MaxMana;
+            this.Mana = this.MaxMana;
             this.IsAlive = true;
             this.EnsureInnateAbilities();
         }
@@ -158,6 +162,17 @@ namespace Tactics.Runtime.Domain.Characters
         {
             this.Health = hp < 0 ? 0 : hp;
             this.IsAlive = this.Health > 0;
+        }
+
+        public void SetMana(int mana)
+        {
+            if (mana < 0)
+            {
+                this.Mana = 0;
+                return;
+            }
+
+            this.Mana = mana > this.MaxMana ? this.MaxMana : mana;
         }
 
         public void SetCell(CellCoord cell)
@@ -403,6 +418,8 @@ namespace Tactics.Runtime.Domain.Characters
                 this.ApplyHostHeal(regen, EffectTrigger.OnTurnStart, this.GrantedConditionName(condition => condition.TurnStartHeal));
             }
 
+            this.RestoreTurnMana();
+
             this.IsStunnedNow = false;
             this.IsRootedNow = false;
             this.TauntSourceUid = 0;
@@ -540,6 +557,28 @@ namespace Tactics.Runtime.Domain.Characters
             this.Health = CombatMath.Min(this.MaxHealth, this.Health + amount);
             this.Float("+" + (this.Health - before), GameCatalog.Hex("7CFF9A"));
             return this.Health - before;
+        }
+
+        private void RestoreTurnMana()
+        {
+            if (this.MaxMana <= 0 || this.rules == null)
+            {
+                return;
+            }
+
+            int restore = this.rules.manaTurnRestore;
+            if (restore <= 0 || this.Mana >= this.MaxMana)
+            {
+                return;
+            }
+
+            int before = this.Mana;
+            this.Mana = CombatMath.Min(this.MaxMana, this.Mana + restore);
+            int restored = this.Mana - before;
+            if (restored > 0)
+            {
+                this.Float("+" + restored + " Mana", GameCatalog.Hex("6EB6FF"));
+            }
         }
 
         public void AddAbility(Ability ability)
@@ -774,6 +813,8 @@ namespace Tactics.Runtime.Domain.Characters
                 this.Cell,
                 this.Health,
                 this.MaxHealth,
+                this.Mana,
+                this.MaxMana,
                 this.Ap,
                 this.MaxAp,
                 this.Initiative,

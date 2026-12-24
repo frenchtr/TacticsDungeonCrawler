@@ -180,6 +180,7 @@ namespace Tactics.Runtime.Domain.Town
                 preset.Color,
                 1f,
                 0,
+                preset.MaxMana,
                 preset.Power,
                 preset.Toughness,
                 preset.Speed,

@@ -291,6 +291,23 @@
     min-width: 46px;
 }
 
+.mana-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    height: 8px;
+    background-color: #4A8FD4;
+}
+
+.mana-text {
+    color: #8FCBFF;
+}
+
+.character-resource-row {
+    width: 168px;
+}
+
 .ap-row {
     flex-direction: row;
     margin-top: 3px;
@@ -369,6 +386,22 @@
 
 .plate-hp-preview.heal {
     background-color: var(--hp-heal);
+}
+
+.plate-mana {
+    width: 84px;
+    height: 7px;
+    margin-top: 2px;
+    background-color: rgba(0, 0, 0, 0.82);
+    overflow: hidden;
+}
+
+.plate-mana-fill {
+    position: absolute;
+    left: 1px;
+    top: 1px;
+    height: 5px;
+    background-color: #4A8FD4;
 }
 
 .plate-predict {

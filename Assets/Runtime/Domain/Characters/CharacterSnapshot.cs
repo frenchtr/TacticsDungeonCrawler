@@ -24,6 +24,8 @@ namespace Tactics.Runtime.Domain.Characters
         public CellCoord Cell { get; }
         public int Health { get; }
         public int MaxHealth { get; }
+        public int Mana { get; }
+        public int MaxMana { get; }
         public int Ap { get; }
         public int MaxAp { get; }
         public int Initiative { get; }
@@ -70,6 +72,8 @@ namespace Tactics.Runtime.Domain.Characters
             CellCoord cell,
             int health,
             int maxHealth,
+            int mana,
+            int maxMana,
             int ap,
             int maxAp,
             int initiative,
@@ -114,6 +118,8 @@ namespace Tactics.Runtime.Domain.Characters
             this.Cell = cell;
             this.Health = health;
             this.MaxHealth = maxHealth;
+            this.Mana = mana;
+            this.MaxMana = maxMana;
             this.Ap = ap;
             this.MaxAp = maxAp;
             this.Initiative = initiative;

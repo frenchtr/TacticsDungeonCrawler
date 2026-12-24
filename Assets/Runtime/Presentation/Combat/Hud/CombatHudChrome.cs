@@ -33,6 +33,10 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
         private VisualElement inspect;
         private Label flashText;
         private Label characterName;
+        private Label characterHealthText;
+        private Label characterManaText;
+        private VisualElement characterHealthRow;
+        private VisualElement characterManaRow;
         private Label characterApText;
         private Label characterInitial;
         private Label tooltipBody;
@@ -92,6 +96,10 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             this.inspectName = root.Q<Label>("inspect-name");
             this.inspectBody = root.Q<Label>("inspect-body");
             this.characterName = root.Q<Label>("character-name");
+            this.characterHealthText = root.Q<Label>("character-hp");
+            this.characterManaText = root.Q<Label>("character-mana");
+            this.characterHealthRow = root.Q("character-health-row");
+            this.characterManaRow = root.Q("character-mana-row");
             this.characterApText = root.Q<Label>("character-ap-text");
             this.characterInitial = root.Q<Label>("character-initial");
             this.characterPortraitIcon = root.Q("character-portrait-icon");
@@ -191,6 +199,7 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                 VisualElement fill = plate.Q("plate-hp-fill");
                 CombatForecast forecast = snapshot.ForecastFor(character.Uid);
                 SetHpBar(fill, plate.Q("plate-hp-preview"), character, forecast.DamageMax, forecast.Heal, 82f);
+                this.ApplyPlateMana(plate, character);
                 Label predict = plate.Q<Label>("plate-predict");
                 if (forecast.DamageMax > 0)
                 {
@@ -307,6 +316,7 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                 card.Q<Label>("party-name").text = character.DisplayName;
                 card.Q<Label>("party-class").text = character.IsAlive ? character.PresetName : "Killed";
                 card.Q<Label>("party-hp").text = character.IsAlive ? $"{character.Health}/{character.MaxHealth}" : "0/" + character.MaxHealth;
+                this.ApplyPartyMana(card, character);
                 card.Q<Label>("party-condition").text = PartyCondition(character, active, ready);
                 Label ap = card.Q<Label>("party-ap");
                 if (ap != null)
@@ -325,6 +335,29 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                 CombatForecast forecast = this.snapshot.ForecastFor(character.Uid);
                 SetHpBar(card.Q("party-hp-fill"), card.Q("party-hp-preview"), character, forecast.DamageMax, forecast.Heal, 0f);
             }
+        }
+
+        private void ApplyPartyMana(VisualElement card, CharacterSnapshot character)
+        {
+            VisualElement manaRow = card.Q("party-mana-row");
+            Label mana = card.Q<Label>("party-mana");
+            bool showMana = character.MaxMana > 0;
+            if (manaRow != null)
+            {
+                manaRow.style.display = showMana ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            if (!showMana)
+            {
+                return;
+            }
+
+            if (mana != null)
+            {
+                mana.text = character.IsAlive ? $"{character.Mana}/{character.MaxMana}" : "0/" + character.MaxMana;
+            }
+
+            SetManaBar(card.Q("party-mana-fill"), character, 0f);
         }
 
         private static string PartyCondition(CharacterSnapshot snapshot, bool active, bool ready)
@@ -377,6 +410,7 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             copy.Add(top);
             copy.Add(cls);
             copy.Add(MakeHpRow("party-hp-fill", "party-hp-preview", "party-hp"));
+            copy.Add(MakeManaRow("party-mana-row", "party-mana-fill", "party-mana"));
             copy.Add(ap);
             copy.Add(effects);
             card.Add(copy);
@@ -570,7 +604,10 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             this.inspect.style.display = DisplayStyle.Flex;
             this.inspect.EnableInClassList("ally", character.Side == "party");
             this.inspectName.text = character.DisplayName;
-            string body = $"{character.PresetName}  ·  {character.Roles}\nHealth {character.Health}/{character.MaxHealth}   AP {character.Ap}/{character.MaxAp}   Armor {character.Armor}/{character.MaxArmor}   Crit {character.CritChance}%\nPower {character.Power}  Toughness {character.Toughness}  Speed {character.Speed}";
+            string resources = character.MaxMana > 0
+                ? $"Health {character.Health}/{character.MaxHealth}   Mana {character.Mana}/{character.MaxMana}   AP {character.Ap}/{character.MaxAp}   Armor {character.Armor}/{character.MaxArmor}"
+                : $"Health {character.Health}/{character.MaxHealth}   AP {character.Ap}/{character.MaxAp}   Armor {character.Armor}/{character.MaxArmor}";
+            string body = $"{character.PresetName}  ·  {character.Roles}\n{resources}   Crit {character.CritChance}%\nPower {character.Power}  Toughness {character.Toughness}  Speed {character.Speed}";
             if (character.Items.Count > 0)
             {
                 var equipmentNames = new string[character.Items.Count];
@@ -680,6 +717,8 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             {
                 this.characterName.text = character.DisplayName;
             }
+
+            this.ApplySelectedResources(character);
 
             if (character != null)
             {
@@ -1007,11 +1046,73 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             condition.AddToClassList("plate-condition");
             condition.pickingMode = PickingMode.Ignore;
             condition.enableRichText = true;
+            var manaTrack = new VisualElement { name = "plate-mana" };
+            manaTrack.AddToClassList("plate-mana");
+            manaTrack.pickingMode = PickingMode.Ignore;
+            var manaFill = new VisualElement { name = "plate-mana-fill" };
+            manaFill.AddToClassList("plate-mana-fill");
+            manaFill.pickingMode = PickingMode.Ignore;
+            manaTrack.Add(manaFill);
             plate.Add(name);
             plate.Add(track);
+            plate.Add(manaTrack);
             plate.Add(predict);
             plate.Add(condition);
             return plate;
+        }
+
+        private void ApplyPlateMana(VisualElement plate, CharacterSnapshot character)
+        {
+            VisualElement manaTrack = plate.Q("plate-mana");
+            bool showMana = character.MaxMana > 0;
+            if (manaTrack != null)
+            {
+                manaTrack.style.display = showMana ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            if (showMana)
+            {
+                SetManaBar(plate.Q("plate-mana-fill"), character, 82f);
+            }
+        }
+
+        private void ApplySelectedResources(CharacterSnapshot character)
+        {
+            if (character == null)
+            {
+                return;
+            }
+
+            if (this.characterHealthText != null)
+            {
+                this.characterHealthText.text = $"{character.Health}/{character.MaxHealth}";
+            }
+
+            if (this.characterHealthRow != null)
+            {
+                SetHpBar(this.characterHealthRow.Q("character-hp-fill"), null, character, 0, 0, 0f);
+            }
+
+            bool showMana = character.MaxMana > 0;
+            if (this.characterManaRow != null)
+            {
+                this.characterManaRow.style.display = showMana ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            if (!showMana)
+            {
+                return;
+            }
+
+            if (this.characterManaText != null)
+            {
+                this.characterManaText.text = $"{character.Mana}/{character.MaxMana}";
+            }
+
+            if (this.characterManaRow != null)
+            {
+                SetManaBar(this.characterManaRow.Q("character-mana-fill"), character, 0f);
+            }
         }
 
         private void SetAbilityIcon(VisualElement icon, string templateId)
@@ -1098,6 +1199,25 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             return frame;
         }
 
+        private static VisualElement MakeManaRow(string rowName, string fillName, string textName)
+        {
+            var manaRow = new VisualElement { name = rowName };
+            manaRow.AddToClassList("hp-row");
+            manaRow.AddToClassList("mana-row");
+            var track = new VisualElement();
+            track.AddToClassList("hp-track");
+            track.AddToClassList("mana-track");
+            var fill = new VisualElement { name = fillName };
+            fill.AddToClassList("mana-fill");
+            track.Add(fill);
+            var mana = new Label { name = textName };
+            mana.AddToClassList("hp-text");
+            mana.AddToClassList("mana-text");
+            manaRow.Add(track);
+            manaRow.Add(mana);
+            return manaRow;
+        }
+
         private static VisualElement MakeHpRow(string fillName, string previewName, string textName)
         {
             var hpRow = new VisualElement();
@@ -1141,6 +1261,17 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                 row[i].EnableInClassList("filled", i < keep);
                 row[i].EnableInClassList("spend", i >= keep && i < ap);
             }
+        }
+
+        private static void SetManaBar(VisualElement fill, CharacterSnapshot snapshot, float maxWidth)
+        {
+            if (fill == null || snapshot == null || snapshot.MaxMana <= 0)
+            {
+                return;
+            }
+
+            float current = Mathf.Clamp01((float)snapshot.Mana / snapshot.MaxMana);
+            SetFill(fill, current, maxWidth > 0f ? Mathf.Max(0f, maxWidth - 2f) : 0f);
         }
 
         private static void SetHpBar(VisualElement fill, VisualElement preview, CharacterSnapshot snapshot, int damage, int heal, float maxWidth)

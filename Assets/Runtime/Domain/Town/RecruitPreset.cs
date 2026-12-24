@@ -19,6 +19,7 @@ namespace Tactics.Runtime.Domain.Town
             int moveRange,
             int initiative,
             int attackRange,
+            int maxMana,
             string[] equipmentIds,
             string[] abilityOrbIds,
             string supportAbilityOrbId,
@@ -36,6 +37,7 @@ namespace Tactics.Runtime.Domain.Town
             this.MoveRange = moveRange;
             this.Initiative = initiative;
             this.AttackRange = attackRange;
+            this.MaxMana = maxMana < 0 ? 0 : maxMana;
             this.EquipmentIds = equipmentIds;
             this.AbilityOrbIds = abilityOrbIds;
             this.SupportAbilityOrbId = supportAbilityOrbId;
@@ -54,6 +56,7 @@ namespace Tactics.Runtime.Domain.Town
         public int MoveRange { get; }
         public int Initiative { get; }
         public int AttackRange { get; }
+        public int MaxMana { get; }
         public string[] EquipmentIds { get; }
         public string[] AbilityOrbIds { get; }
         public string SupportAbilityOrbId { get; }

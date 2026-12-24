@@ -127,7 +127,7 @@ A **Combat** **Resource** spent on actions such as moving, using an **Ability**,
 _Avoid_: Energy, mana
 
 **Mana**:
-A **Resource** some **Abilities** spend. Current **Mana** and maximum **Mana** make the pool. Maximum **Mana** is a **Stat**. **Mana** is not **Action Points**.
+A **Resource** some **Abilities** spend. Every **Character** has current **Mana** and maximum **Mana**, including enemies. Current **Mana** and maximum **Mana** make the pool. Maximum **Mana** is a **Stat** and can be 0. **Mana** is not **Action Points**.
 _Avoid_: Energy, Action Points
 
 **Cooldown**:

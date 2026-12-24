@@ -33,6 +33,7 @@ MonoBehaviour:
   moveRange: 5
   initiative: 6
   attackRange: 1
+  maxMana: 8
   equipment: []
   conditions: []
   startingAbilityOrbs: []

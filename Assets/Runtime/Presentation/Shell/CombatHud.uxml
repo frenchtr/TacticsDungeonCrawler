@@ -113,6 +113,18 @@
                 </ui:VisualElement>
                 <ui:VisualElement class="character-stats">
                     <ui:Label name="character-name" class="character-name" picking-mode="Ignore" />
+                    <ui:VisualElement name="character-health-row" class="hp-row character-resource-row">
+                        <ui:VisualElement class="hp-track">
+                            <ui:VisualElement name="character-hp-fill" class="hp-fill" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="character-hp" class="hp-text" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="character-mana-row" class="hp-row character-resource-row">
+                        <ui:VisualElement class="hp-track mana-track">
+                            <ui:VisualElement name="character-mana-fill" class="mana-fill" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="character-mana" class="hp-text mana-text" picking-mode="Ignore" />
+                    </ui:VisualElement>
                     <ui:VisualElement class="ap-block">
                         <ui:Label name="character-ap-text" class="character-ap-text" picking-mode="Ignore" />
                         <ui:VisualElement name="character-ap" class="ap-row" picking-mode="Ignore" />
