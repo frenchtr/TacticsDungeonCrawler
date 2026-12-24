@@ -151,8 +151,8 @@ The state of a **Character** at 0 **Health**.
 _Avoid_: Dead, dies, death, falls, Fallen
 
 **Condition**:
-The current state affecting a **Character**, such as Vitality, Guard, Stun, Hide, or Taunt. A **Condition** may last while its source is present, or for a duration. While active, a **Condition** may change **Stats**, trigger effects, or do both.
-_Avoid_: Status, buff, debuff, boon, bane, aura
+The current state affecting a **Character**, such as Vitality, Guard, Stun, Hidden, or Taunt. Hidden is distinct from the Hide **Ability**; a **Condition** may last while its source is present or for a duration, and while active it may change **Stats**, trigger effects, or do both.
+_Avoid_: Status, buff, debuff, boon, bane, aura, Hide
 
 **Requires**:
 A **Tag** rule that an **Ability** must satisfy before a **Support Orb** can modify it. **Requires** reads the composed **Ability**, including **Tags** changed by already linked **Support Orbs**.

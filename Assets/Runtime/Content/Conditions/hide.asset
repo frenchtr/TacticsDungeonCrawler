@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: hide
   m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Content.ConditionTemplate
   id: hide
-  displayName: Hide
+  displayName: Hidden
   description: 
   color:
     r: 0.5411765
