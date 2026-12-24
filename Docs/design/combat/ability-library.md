@@ -7,3 +7,5 @@ The library shows Attack, Defend, then **Abilities** from equipped **Ability Orb
 Dragging an **Ability** from the library onto the **Action Bar** places a shortcut and leaves the **Ability** in the library. Equipping or unequipping an **Ability Orb** updates the library. Losing an **Ability** clears its **Action Bar** shortcuts.
 
 The library stays visible during a **Combat Encounter** and at a [Campsite](../adventure/campsite.md). During a **Combat Encounter**, library-to-bar drag stays available because the **Action Bar** stays unlocked.
+
+The library shows an **Ability**'s **Action Point** cost. When that **Ability** has a **Mana** cost above 0, the library also shows the **Mana** cost. See [Mana](mana.md).

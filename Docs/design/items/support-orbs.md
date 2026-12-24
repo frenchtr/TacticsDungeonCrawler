@@ -12,7 +12,7 @@ Each equipped **Ability Orb** has up to 4 Support Orb **Action Slots**. Those sl
 
 A **Support Orb** may **Require** all of a **Tag** set, any of a **Tag** set, forbid **Tags**, or combine those. See [Tags](tags.md).
 
-A **Support Orb** may add **Tags**, remove **Tags**, or both. A Support that only changes numbers leaves **Tags** alone.
+A **Support Orb** may add **Tags**, remove **Tags**, or both. A Support that only changes numbers leaves **Tags** alone, except a **Mana** cost change: if the composed **Mana** cost falls to 0, the Support removes the Mana **Tag**, and if that cost rises above 0, the Support adds the Mana **Tag**. See [Mana](../combat/mana.md).
 
 Linking checks the composed **Ability** against the **Support Orb** being linked. A new link is illegal when that composed **Ability** does not meet the new Support's **Requires**. A new link is also illegal when any already linked **Support Orb** would then fail **Requires**.
 

@@ -17,7 +17,7 @@ The **Presets** are:
 - Hexer: controller, disable
 - Warden: controller, hold space
 
-A **Preset** is a starting setup: **Attributes**, **Loadout**, **Orbs**, and **Skill** starting values. A **Character** can diverge from a **Preset**. See [Recruit pool](recruit-pool.md).
+A **Preset** is a starting setup: **Attributes**, maximum **Mana**, **Loadout**, **Orbs**, and **Skill** starting values. A **Character** can diverge from a **Preset**. Each **Preset** starts with maximum **Mana** above 0. Mage, Cleric, Hexer, and Bard start higher. Guardian, Monk, Bloodreaver, Rogue, Ranger, and Warden start lower. See [Recruit pool](recruit-pool.md) and [Mana](../combat/mana.md).
 
 ## Starting Party
 
@@ -27,4 +27,4 @@ Survivors stay in the **Party**. A **Killed** **Character** leaves the **Party**
 
 ## After an Adventure
 
-**Town** restores remaining **Party** members to full **Health**. An empty or short **Party** is refilled at [Recruit](../town/recruit.md). See [Town](../town/README.md).
+**Town** restores remaining **Party** members to full **Health** and full **Mana**. An empty or short **Party** is refilled at [Recruit](../town/recruit.md). See [Town](../town/README.md).

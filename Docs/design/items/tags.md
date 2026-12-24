@@ -19,9 +19,11 @@ Targeting facts such as Enemy, Ally, Self, or Cell stay targeting rules. They be
 
 ## Starter Ability Tags
 
-Starter **Ability Tags** are Melee, Ranged, Projectile, Area, Damage, Heal, Condition, Movement, Pierce, Fire, and Frost.
+Starter **Ability Tags** are Melee, Ranged, Projectile, Area, Damage, Heal, Condition, Movement, Pierce, Fire, Frost, and Mana.
 
-An **Ability** gets every **Tag** that is true of it now. Fireball is Ranged, Projectile, Area, Damage, and Fire. Cleave is Melee, Area, and Damage. Blink is Movement.
+An **Ability** whose current **Mana** cost is above 0 has the Mana **Tag**. See [Mana](../combat/mana.md).
+
+An **Ability** gets every **Tag** that is true of it now. Fireball is Ranged, Projectile, Area, Damage, Fire, and Mana. Cleave is Melee, Area, and Damage. Blink is Movement and Mana.
 
 **Tag** names can get a later pass once the full list is visible. Pierce is the current name for that capability.
 
