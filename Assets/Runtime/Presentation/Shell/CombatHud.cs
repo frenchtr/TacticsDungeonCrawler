@@ -1301,6 +1301,7 @@ namespace Tactics.Runtime.Presentation.Shell
         public void HidePartyBuild()
         {
             this.wantsParty = false;
+            this.partyBuildView?.ResetBrowseSort();
             this.SetVisible(this.partyBuild, false);
             this.RefreshPartyToggle();
         }
