@@ -55,6 +55,7 @@ namespace Tactics.Runtime.Presentation.Party
 
         public System.Action PartyMemberChanged;
         public System.Action LoadoutChanged;
+        public System.Action<HudIconPayload> CombatActionBarUsed;
 
         public ICharacterTemplate SelectedPartyMember => this.partyMember;
 
@@ -268,6 +269,12 @@ namespace Tactics.Runtime.Presentation.Party
             this.uiClicked?.Invoke();
             if (payload == null)
             {
+                return;
+            }
+
+            if (this.combatEncounterActive && payload.Location == "action-bar" && this.CombatActionBarUsed != null)
+            {
+                this.CombatActionBarUsed(payload);
                 return;
             }
 

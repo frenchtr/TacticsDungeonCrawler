@@ -100,7 +100,7 @@ namespace Tactics.Tests.EditMode.Combat
             party.TryEquip(alden, CatalogFind.Item(catalog, "silk_robe"));
             party.TryEquip(alden, CatalogFind.Item(catalog, "focus_band"));
             party.TryEquipPassiveOrb(alden, CatalogFind.Item(catalog, "passive_focus"));
-            party.TryPlaceActionBarItem(CatalogFind.Item(catalog, "health_potion"));
+            party.TryPlaceActionBarItem(rowan, CatalogFind.Item(catalog, "health_potion"), -1);
         }
     }
 }

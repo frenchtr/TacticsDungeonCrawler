@@ -412,6 +412,7 @@ namespace Tactics.Runtime.Presentation.Shell
             {
                 this.partyBuildView.PartyMemberChanged += this.OnPartyMemberChanged;
                 this.partyBuildView.LoadoutChanged += this.OnPartyChanged;
+                this.partyBuildView.CombatActionBarUsed = this.PerformDefault;
             }
             this.logCaret = this.Root.Q<Label>("log-caret");
             this.characterName = this.Root.Q<Label>("character-name");
@@ -2025,6 +2026,31 @@ namespace Tactics.Runtime.Presentation.Shell
             return CatalogFind.Ability(this.encounterCatalog, templateId);
         }
 
+        public ICharacterTemplate ActionBarCharacter()
+        {
+            if (this.session == null || this.session.Selected <= 0 || this.session.Party == null)
+            {
+                return this.partyBuildView != null ? this.partyBuildView.SelectedPartyMember : null;
+            }
+
+            CharacterSnapshot selected = this.session.Snapshot(this.session.Selected);
+            if (selected == null)
+            {
+                return null;
+            }
+
+            IReadOnlyList<ICharacterTemplate> members = this.session.Party.PartyMembers;
+            for (int i = 0; i < members.Count; i++)
+            {
+                if (members[i] != null && members[i].Id == selected.TemplateId)
+                {
+                    return members[i];
+                }
+            }
+
+            return null;
+        }
+
         public string TooltipFor(HudIconPayload payload)
         {
             if (payload == null)
@@ -2045,9 +2071,25 @@ namespace Tactics.Runtime.Presentation.Shell
                 }
             }
 
-            if (payload.Kind == HudIconKind.Ability && this.session != null && int.TryParse(payload.SourceId, out int index))
+            if (payload.Kind == HudIconKind.Ability && payload.Ability != null && this.session != null && !this.wantsPrepare)
+            {
+                int legalIndex = this.LegalActionIndex(payload);
+                if (legalIndex >= 0)
+                {
+                    return this.session.DescribeAbility(legalIndex);
+                }
+
+                return LoadoutInspector.DescribeAbility(payload.Ability);
+            }
+
+            if (payload.Kind == HudIconKind.Ability && this.session != null && !this.wantsPrepare && int.TryParse(payload.SourceId, out int index))
             {
                 return this.session.DescribeAbility(index);
+            }
+
+            if (this.session != null && !this.wantsPrepare && payload.Kind == HudIconKind.Consumable && payload.Item != null)
+            {
+                return LoadoutInspector.DescribeItem(payload.Item, null);
             }
 
             if (this.wantsPrepare && this.partyCatalog != null && this.partyLoadout != null)
@@ -2147,11 +2189,12 @@ namespace Tactics.Runtime.Presentation.Shell
                 return true;
             }
 
+            PartyModel inventoryParty = this.partyLoadout ?? (this.session != null ? this.session.Party : null);
             return payload.Kind == HudIconKind.Consumable
                 && payload.Item != null
-                && this.partyLoadout != null
+                && inventoryParty != null
                 && payload.Item.IsConsumable
-                && this.partyLoadout.AvailableCount(payload.Item) > 0;
+                && inventoryParty.AvailableCount(payload.Item) > 0;
         }
 
         public void ApplyDrop(HudIconPayload payload, HudDropTarget target)
@@ -2167,27 +2210,29 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
-            ICharacterTemplate partyMember = target.PartyMember ?? payload.PartyMember;
-            if (partyMember == null && this.partyBuildView != null)
-            {
-                partyMember = this.partyBuildView.SelectedPartyMember;
-            }
-
+            ICharacterTemplate partyMember = this.ResolveActionBarCharacter(target.PartyMember ?? payload.PartyMember);
+            CompatibilityResult result;
             if (payload.Location == "action-bar")
             {
-                actionBarParty.TryMoveActionBarShortcut(partyMember, payload.SlotIndex, target.SlotIndex);
+                result = actionBarParty.TryMoveActionBarShortcut(partyMember, payload.SlotIndex, target.SlotIndex);
             }
             else if (payload.Kind == HudIconKind.Consumable)
             {
-                actionBarParty.TryPlaceActionBarItem(partyMember, payload.Item, target.SlotIndex);
+                result = actionBarParty.TryPlaceActionBarItem(partyMember, payload.Item, target.SlotIndex);
             }
             else if (payload.Kind == HudIconKind.Ability)
             {
-                actionBarParty.TryPlaceActionBarAbility(partyMember, payload.Ability, target.SlotIndex);
+                result = actionBarParty.TryPlaceActionBarAbility(partyMember, payload.Ability, target.SlotIndex);
+            }
+            else
+            {
+                return;
             }
 
+            this.ReportActionBarResult(result);
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
+            this.chrome?.InvalidateActionBar();
         }
 
         public Sprite GhostSprite(HudIconPayload payload)
@@ -2261,15 +2306,37 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
-            ICharacterTemplate partyMember = payload.PartyMember;
-            if (partyMember == null && this.partyBuildView != null)
-            {
-                partyMember = this.partyBuildView.SelectedPartyMember;
-            }
-
-            actionBarParty.TryClearActionBarSlot(partyMember, payload.SlotIndex);
+            ICharacterTemplate partyMember = this.ResolveActionBarCharacter(payload.PartyMember);
+            this.ReportActionBarResult(actionBarParty.TryClearActionBarSlot(partyMember, payload.SlotIndex));
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
+            this.chrome?.InvalidateActionBar();
+        }
+
+        private ICharacterTemplate ResolveActionBarCharacter(ICharacterTemplate partyMember)
+        {
+            if (partyMember != null)
+            {
+                return partyMember;
+            }
+
+            ICharacterTemplate combatCharacter = this.ActionBarCharacter();
+            if (combatCharacter != null)
+            {
+                return combatCharacter;
+            }
+
+            return this.partyBuildView != null ? this.partyBuildView.SelectedPartyMember : null;
+        }
+
+        private void ReportActionBarResult(CompatibilityResult result)
+        {
+            if (result.IsCompatible || this.session == null)
+            {
+                return;
+            }
+
+            this.session.Flash(result.Reason);
         }
 
         private int LegalActionIndex(HudIconPayload payload)

@@ -60,8 +60,19 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsFalse(fixture.Party.ActionBarSlots(fixture.Rowan)[0].IsEmpty);
 
             // When
-            fixture.View.MenuFor(fixture.ActionBarAbilityPayload(fixture.Catalog.AttackAbility, 0));
-            Assert.IsTrue(fixture.Party.TryClearActionBarSlot(fixture.Rowan, 0).IsCompatible);
+            System.Collections.Generic.IReadOnlyList<HudMenuAction> actions =
+                fixture.View.MenuFor(fixture.ActionBarAbilityPayload(fixture.Catalog.AttackAbility, 0));
+            HudMenuAction clear = null;
+            for (int i = 0; i < actions.Count; i++)
+            {
+                if (actions[i].Label == "Clear")
+                {
+                    clear = actions[i];
+                }
+            }
+
+            Assert.IsNotNull(clear);
+            clear.Invoke();
             fixture.View.Refresh();
 
             // Then

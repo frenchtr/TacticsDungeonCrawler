@@ -20,7 +20,6 @@ namespace Tactics.Runtime.Domain.Party
     {
         public const int MaxPassiveOrbsPerCharacter = 4;
         public const int ActionBarSlotCount = CharacterActionBar.SlotCount;
-        public const int MaxActionBarItems = ActionBarSlotCount;
         public const int MaxPartyMembers = 4;
 
         private readonly GameCatalog catalog;

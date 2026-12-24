@@ -5,6 +5,7 @@ using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party;
+using Tactics.Runtime.Presentation.ActionSlots;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -744,6 +745,10 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                 {
                     this.SetAbilityIcon(btn.Q("ability-icon"), slot.Ability.Id);
                 }
+                else if (slot != null && slot.Consumable != null)
+                {
+                    this.SetItemIcon(btn.Q("ability-icon"), slot.Consumable);
+                }
                 else
                 {
                     this.SetAbilityIcon(btn.Q("ability-icon"), null);
@@ -766,8 +771,10 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                 this.iconHost?.BeginSurface(this.iconSurface);
             }
 
-            ICharacterTemplate partyMember = null;
-            this.iconHost?.RegisterDropTarget(this.abilities, new HudDropTarget("action-bar", false, partyMember));
+            ICharacterTemplate partyMember = this.host != null ? this.host.ActionBarCharacter() : null;
+            this.iconHost?.RegisterDropTarget(
+                this.abilities,
+                new HudDropTarget("action-bar", false, partyMember, null, EquipmentSlot.Weapon, false, ActionButtonKinds.ActionBarKinds));
             IReadOnlyList<CombatLegalAction> legalActions = this.snapshot.LegalActions ?? Array.Empty<CombatLegalAction>();
             for (int i = 0; i < slots.Count; i++)
             {
@@ -820,7 +827,7 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                         slot.Ability,
                         null,
                         partyMember,
-                        slot.Ability.Id,
+                        slotIndex.ToString(),
                         false,
                         slotIndex);
                 }
@@ -840,8 +847,6 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                         slotIndex.ToString(),
                         false,
                         slotIndex);
-                    IItemTemplate captured = slot.Consumable;
-                    btn.RegisterCallback<ClickEvent>(_ => this.host.Submit(CombatCommand.UseItem(this.snapshot.Selected, captured)));
                 }
 
                 if (payload != null)
@@ -851,7 +856,15 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
 
                 this.iconHost?.RegisterDropTarget(
                     btn,
-                    new HudDropTarget("action-bar", slot.IsEmpty, partyMember, null, EquipmentSlot.Weapon, false, null, slotIndex));
+                    new HudDropTarget(
+                        "action-bar",
+                        slot.IsEmpty,
+                        partyMember,
+                        null,
+                        EquipmentSlot.Weapon,
+                        false,
+                        ActionButtonKinds.ActionBarKinds,
+                        slotIndex));
                 this.abilities.Add(btn);
                 this.abilityButtons.Add(btn);
             }
@@ -1009,6 +1022,22 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             }
 
             Sprite sprite = !string.IsNullOrEmpty(templateId) ? this.host.AbilitySprite(templateId) : null;
+            this.SetIconSprite(icon, sprite);
+        }
+
+        private void SetItemIcon(VisualElement icon, IItemTemplate item)
+        {
+            Sprite sprite = item != null && this.host != null ? this.host.ItemSprite(item) : null;
+            this.SetIconSprite(icon, sprite);
+        }
+
+        private void SetIconSprite(VisualElement icon, Sprite sprite)
+        {
+            if (icon == null)
+            {
+                return;
+            }
+
             if (sprite != null)
             {
                 icon.style.backgroundImage = new StyleBackground(sprite);

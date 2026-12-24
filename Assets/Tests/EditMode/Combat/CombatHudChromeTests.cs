@@ -349,6 +349,11 @@ namespace Tactics.Tests.EditMode.Combat
             {
                 return null;
             }
+
+            public ICharacterTemplate ActionBarCharacter()
+            {
+                return null;
+            }
         }
     }
 }
