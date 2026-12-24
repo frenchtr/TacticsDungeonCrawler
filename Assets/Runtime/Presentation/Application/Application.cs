@@ -7,6 +7,7 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Presentation.Combat;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 using Tactics.Runtime.Presentation.Content;
+using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
 using PresentationTown = Tactics.Runtime.Presentation.Town.Town;
 using UnityEngine;
@@ -233,31 +234,7 @@ namespace Tactics.Runtime.Presentation
 
         private string BuildCampsiteRestBody()
         {
-            var body = "Rest restored full Health to remaining Party members.";
-            PartyModel party = this.game.Party;
-            for (int i = 0; i < party.PartyMembers.Count; i++)
-            {
-                var partyMember = party.PartyMembers[i];
-                if (partyMember == null)
-                {
-                    continue;
-                }
-
-                var build = party.Evaluate(partyMember);
-                int health = party.TryGetCarriedHealth(partyMember, out int carriedHealth)
-                    ? carriedHealth
-                    : build.MaxHealth;
-                if (health <= 0)
-                {
-                    body += "\n" + build.DisplayName + " stays Killed.";
-                }
-                else
-                {
-                    body += "\n" + build.DisplayName + " is at full Health.";
-                }
-            }
-
-            return body;
+            return CampsiteRestText.Describe(this.game.Party);
         }
 
         private void StartCombatEncounter(CombatSession combat)

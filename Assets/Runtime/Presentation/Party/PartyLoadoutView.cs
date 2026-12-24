@@ -1707,6 +1707,12 @@ namespace Tactics.Runtime.Presentation.Party
                 int maxAp = new CombatRules().maxAp;
                 int shownHealth = this.ShownHealth(build);
                 this.AddResourceBar(this.resourceBars, "Health", shownHealth, build.MaxHealth, "health", () => LoadoutInspector.DescribeStat(build, "Health"));
+                if (build.MaxMana > 0)
+                {
+                    int shownMana = this.ShownMana(build);
+                    this.AddResourceBar(this.resourceBars, "Mana", shownMana, build.MaxMana, "mana", () => "Mana " + shownMana + " / " + build.MaxMana);
+                }
+
                 this.AddResourceBar(this.resourceBars, "Armor", build.Armor, build.Armor, "armor", () => LoadoutInspector.DescribeStat(build, "Armor"));
                 int shownAp = maxAp + build.Speed;
                 this.AddResourceBar(this.resourceBars, "AP", shownAp, shownAp, "ap", () => "AP " + shownAp + "\nAction points available each turn.");
@@ -2086,6 +2092,22 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             return carriedHealth < 0 ? 0 : carriedHealth;
+        }
+
+        private int ShownMana(EvaluatedLoadout build)
+        {
+            if (!this.UsesAdventureConsumable || this.partyMember == null || this.game == null)
+            {
+                return build.MaxMana;
+            }
+
+            int carriedMana = this.game.OutfitMana(this.partyMember);
+            if (carriedMana > build.MaxMana)
+            {
+                return build.MaxMana;
+            }
+
+            return carriedMana < 0 ? 0 : carriedMana;
         }
 
         private bool IsStashPayload(HudIconPayload payload)

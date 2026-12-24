@@ -28,6 +28,8 @@ namespace Tactics.Runtime.Domain.Party
         private readonly Dictionary<ICharacterTemplate, CharacterLoadout> characters = new Dictionary<ICharacterTemplate, CharacterLoadout>(TemplateIdentity<ICharacterTemplate>.Instance);
         private readonly Dictionary<ICharacterTemplate, CharacterActionBar> actionBars = new Dictionary<ICharacterTemplate, CharacterActionBar>(TemplateIdentity<ICharacterTemplate>.Instance);
         private readonly Dictionary<ICharacterTemplate, int> carriedHealth = new Dictionary<ICharacterTemplate, int>(TemplateIdentity<ICharacterTemplate>.Instance);
+        private readonly Dictionary<ICharacterTemplate, int> carriedMana = new Dictionary<ICharacterTemplate, int>(TemplateIdentity<ICharacterTemplate>.Instance);
+        private readonly Dictionary<ICharacterTemplate, int> maximumManaOverrides = new Dictionary<ICharacterTemplate, int>(TemplateIdentity<ICharacterTemplate>.Instance);
         private readonly List<ICharacterTemplate> partyMembers;
         private readonly List<ICharacterTemplate> newlyKilledMembers = new List<ICharacterTemplate>();
         private readonly LoadoutDefaultAction defaultAction;
@@ -155,6 +157,96 @@ namespace Tactics.Runtime.Domain.Party
         }
 
         /// <summary>
+        /// Remembers current Mana after a Skirmish. Mana carries like Health.
+        /// </summary>
+        public void RecordCarriedMana(ICharacterTemplate partyMember, int mana)
+        {
+            if (partyMember == null)
+            {
+                throw new ArgumentNullException(nameof(partyMember));
+            }
+
+            this.carriedMana[partyMember] = mana < 0 ? 0 : mana;
+        }
+
+        public bool TryGetCarriedMana(ICharacterTemplate partyMember, out int mana)
+        {
+            mana = 0;
+            if (partyMember == null)
+            {
+                return false;
+            }
+
+            return this.carriedMana.TryGetValue(partyMember, out mana);
+        }
+
+        /// <summary>
+        /// Clamps carried Mana to the evaluated Loadout maximum. A rise leaves current Mana where it is.
+        /// </summary>
+        public void ClampCarriedMana(ICharacterTemplate partyMember)
+        {
+            if (partyMember == null)
+            {
+                throw new ArgumentNullException(nameof(partyMember));
+            }
+
+            if (!this.TryGetCarriedMana(partyMember, out int mana))
+            {
+                return;
+            }
+
+            int maximumMana = this.Evaluate(partyMember).MaxMana;
+            if (mana > maximumMana)
+            {
+                this.RecordCarriedMana(partyMember, maximumMana);
+            }
+        }
+
+        /// <summary>
+        /// Applies a maximum Mana change after Loadout evaluation.
+        /// Until Loadout Items can change maximum Mana, tests use this public clamp path.
+        /// </summary>
+        public void ApplyMaximumManaChange(ICharacterTemplate partyMember, int maximumMana)
+        {
+            if (partyMember == null)
+            {
+                throw new ArgumentNullException(nameof(partyMember));
+            }
+
+            this.maximumManaOverrides[partyMember] = maximumMana < 0 ? 0 : maximumMana;
+            this.ClampCarriedMana(partyMember);
+        }
+
+        private void ClampCarriedManaAfterLoadoutChange(
+            CompatibilityResult result,
+            ICharacterTemplate firstPartyMember,
+            ICharacterTemplate secondPartyMember = null)
+        {
+            if (result == null || !result.IsCompatible)
+            {
+                return;
+            }
+
+            this.ClampCarriedManaAfterLoadoutChange(firstPartyMember, secondPartyMember);
+        }
+
+        private void ClampCarriedManaAfterLoadoutChange(
+            ICharacterTemplate firstPartyMember,
+            ICharacterTemplate secondPartyMember = null)
+        {
+            if (firstPartyMember != null)
+            {
+                this.ClampCarriedMana(firstPartyMember);
+            }
+
+            if (secondPartyMember != null
+                && !TemplateIdentity<ICharacterTemplate>.Same(firstPartyMember, secondPartyMember))
+            {
+                this.ClampCarriedMana(secondPartyMember);
+            }
+        }
+
+        /// <summary>
         /// A Killed Character leaves the Party. Remaining members stay.
         /// Equipped Items return to the Inventory.
         /// </summary>
@@ -174,6 +266,8 @@ namespace Tactics.Runtime.Domain.Party
                     this.UnequipCharacter(partyMember);
                     this.partyMembers.RemoveAt(i);
                     this.carriedHealth.Remove(partyMember);
+                    this.carriedMana.Remove(partyMember);
+                    this.maximumManaOverrides.Remove(partyMember);
                     this.newlyKilledMembers.Add(partyMember);
                 }
             }
@@ -217,6 +311,8 @@ namespace Tactics.Runtime.Domain.Party
             this.partyMembers.Add(recruit);
             this.EnsureCharacter(recruit);
             this.carriedHealth.Remove(recruit);
+            this.carriedMana.Remove(recruit);
+            this.maximumManaOverrides.Remove(recruit);
             return CompatibilityResult.Compatible();
         }
 
@@ -307,15 +403,17 @@ namespace Tactics.Runtime.Domain.Party
         }
 
         /// <summary>
-        /// Town restores every remaining Party member to full Health.
+        /// Town restores every remaining Party member to full Health and full Mana.
         /// </summary>
-        public void RestoreFullHealth()
+        public void RestoreFullResources()
         {
             this.carriedHealth.Clear();
+            this.carriedMana.Clear();
+            this.maximumManaOverrides.Clear();
         }
 
         /// <summary>
-        /// Rest restores full Health to Party members who are not Killed.
+        /// Rest restores full Health and full Mana to Party members who are not Killed.
         /// Killed Characters stay Killed.
         /// </summary>
         public void Rest()
@@ -335,6 +433,7 @@ namespace Tactics.Runtime.Domain.Party
                 }
 
                 this.RecordCarriedHealth(partyMember, this.Evaluate(partyMember).MaxHealth);
+                this.RecordCarriedMana(partyMember, this.Evaluate(partyMember).MaxMana);
             }
         }
 
@@ -376,7 +475,13 @@ namespace Tactics.Runtime.Domain.Party
 
         public EvaluatedLoadout Evaluate(ICharacterTemplate partyMember)
         {
-            return this.evaluator.Evaluate(partyMember, this.EnsureCharacter(partyMember), this.orbs);
+            EvaluatedLoadout build = this.evaluator.Evaluate(partyMember, this.EnsureCharacter(partyMember), this.orbs);
+            if (this.maximumManaOverrides.TryGetValue(partyMember, out int maximumMana))
+            {
+                build.MaxMana = maximumMana;
+            }
+
+            return build;
         }
 
         public List<Ability> LoadoutAbilities(ICharacterTemplate partyMember)
@@ -485,6 +590,7 @@ namespace Tactics.Runtime.Domain.Party
                 this.Inventory.Add(previous);
             }
 
+            this.ClampCarriedMana(partyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -513,6 +619,7 @@ namespace Tactics.Runtime.Domain.Party
 
             source.SetEquipment(slot, null);
             destination.SetEquipment(slot, item);
+            this.ClampCarriedManaAfterLoadoutChange(sourcePartyMember, destinationPartyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -589,6 +696,7 @@ namespace Tactics.Runtime.Domain.Party
             Item occupantItem = destination.EquipmentAt(slot);
             source.SetEquipment(slot, occupantItem);
             destination.SetEquipment(slot, incomingItem);
+            this.ClampCarriedManaAfterLoadoutChange(sourcePartyMember, destinationPartyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -603,6 +711,7 @@ namespace Tactics.Runtime.Domain.Party
 
             character.SetEquipment(slot, null);
             this.Inventory.Add(item);
+            this.ClampCarriedMana(partyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -660,6 +769,7 @@ namespace Tactics.Runtime.Domain.Party
                 return equipped;
             }
 
+            this.ClampCarriedMana(partyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -668,7 +778,9 @@ namespace Tactics.Runtime.Domain.Party
             IItemTemplate abilityOrb,
             int slotIndex)
         {
-            return this.orbs.TryMoveAbilityOrbToActionSlot(partyMember, abilityOrb, slotIndex);
+            CompatibilityResult moved = this.orbs.TryMoveAbilityOrbToActionSlot(partyMember, abilityOrb, slotIndex);
+            this.ClampCarriedManaAfterLoadoutChange(moved, partyMember);
+            return moved;
         }
 
         public CompatibilityResult TryMoveAbilityOrbToCharacterActionSlot(
@@ -677,11 +789,13 @@ namespace Tactics.Runtime.Domain.Party
             IItemTemplate abilityOrb,
             int slotIndex)
         {
-            return this.orbs.TryMoveAbilityOrbToCharacterActionSlot(
+            CompatibilityResult moved = this.orbs.TryMoveAbilityOrbToCharacterActionSlot(
                 sourcePartyMember,
                 destinationPartyMember,
                 abilityOrb,
                 slotIndex);
+            this.ClampCarriedManaAfterLoadoutChange(moved, sourcePartyMember, destinationPartyMember);
+            return moved;
         }
 
         public CompatibilityResult TryUnequipAbilityOrb(ICharacterTemplate partyMember, IItemTemplate abilityOrb)
@@ -709,6 +823,7 @@ namespace Tactics.Runtime.Domain.Party
                 this.Inventory.Add(abilityOrb);
             }
 
+            this.ClampCarriedMana(partyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -767,6 +882,7 @@ namespace Tactics.Runtime.Domain.Party
 
             }
 
+            this.ClampCarriedManaAfterLoadoutChange(sourcePartyMember, destinationPartyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -821,6 +937,7 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible(supportOrb.Name + " is not available in the Inventory.");
             }
 
+            this.ClampCarriedMana(partyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -830,7 +947,9 @@ namespace Tactics.Runtime.Domain.Party
             IItemTemplate supportOrb,
             int slotIndex)
         {
-            return this.orbs.TryMoveSupportOrbToActionSlot(partyMember, abilityOrb, supportOrb, slotIndex);
+            CompatibilityResult moved = this.orbs.TryMoveSupportOrbToActionSlot(partyMember, abilityOrb, supportOrb, slotIndex);
+            this.ClampCarriedManaAfterLoadoutChange(moved, partyMember);
+            return moved;
         }
 
         public CompatibilityResult TryMoveSupportOrbToCharacterActionSlot(
@@ -841,13 +960,15 @@ namespace Tactics.Runtime.Domain.Party
             IItemTemplate supportOrb,
             int slotIndex)
         {
-            return this.orbs.TryMoveSupportOrbToCharacterActionSlot(
+            CompatibilityResult moved = this.orbs.TryMoveSupportOrbToCharacterActionSlot(
                 sourcePartyMember,
                 sourceAbilityOrb,
                 destinationPartyMember,
                 destinationAbilityOrb,
                 supportOrb,
                 slotIndex);
+            this.ClampCarriedManaAfterLoadoutChange(moved, sourcePartyMember, destinationPartyMember);
+            return moved;
         }
 
         public CompatibilityResult CanSwapOccupiedSupportOrb(
@@ -899,6 +1020,7 @@ namespace Tactics.Runtime.Domain.Party
                 this.Inventory.Add(occupant);
             }
 
+            this.ClampCarriedManaAfterLoadoutChange(sourcePartyMember, destinationPartyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -911,6 +1033,7 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             this.Inventory.Add(supportOrb);
+            this.ClampCarriedMana(partyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -974,6 +1097,7 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible("That Passive Orb Action Slot is occupied.");
             }
 
+            this.ClampCarriedMana(partyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -1005,6 +1129,7 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             character.TryMovePassiveOrb(fromSlotIndex, slotIndex);
+            this.ClampCarriedMana(partyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -1049,6 +1174,7 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible("That Passive Orb Action Slot is occupied.");
             }
 
+            this.ClampCarriedManaAfterLoadoutChange(sourcePartyMember, destinationPartyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -1160,6 +1286,7 @@ namespace Tactics.Runtime.Domain.Party
             }
 
             character.TrySwapPassiveOrbs(firstIndex, secondIndex);
+            this.ClampCarriedMana(destinationPartyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -1205,6 +1332,7 @@ namespace Tactics.Runtime.Domain.Party
                 return CompatibilityResult.Incompatible("That Passive Orb Action Slot is occupied.");
             }
 
+            this.ClampCarriedManaAfterLoadoutChange(sourcePartyMember, destinationPartyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -1228,6 +1356,7 @@ namespace Tactics.Runtime.Domain.Party
 
             this.Inventory.Remove(incoming);
             this.Inventory.Add(occupant);
+            this.ClampCarriedMana(partyMember);
             return CompatibilityResult.Compatible();
         }
 
@@ -1241,6 +1370,7 @@ namespace Tactics.Runtime.Domain.Party
 
             character.ClearPassiveOrb(passiveOrb);
             this.Inventory.Add(passiveOrb);
+            this.ClampCarriedMana(partyMember);
             return CompatibilityResult.Compatible();
         }
 

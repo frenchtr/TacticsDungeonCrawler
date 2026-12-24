@@ -329,6 +329,12 @@ namespace Tactics.Runtime.Domain.Characters
             float healthScale = combatRules != null ? combatRules.partyMemberHealthScale : 1f;
             this.MaxHealth = CombatMath.Max(1, CombatRules.RoundHalfUp(evaluated.MaxHealth * healthScale));
             this.Health = this.MaxHealth;
+            this.MaxMana = evaluated.MaxMana < 0 ? 0 : evaluated.MaxMana;
+            if (this.Mana > this.MaxMana)
+            {
+                this.Mana = this.MaxMana;
+            }
+
             this.RefillArmor();
         }
 
