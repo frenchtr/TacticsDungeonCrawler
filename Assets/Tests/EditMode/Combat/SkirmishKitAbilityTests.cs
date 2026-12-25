@@ -41,6 +41,10 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.IsTrue(clustered.IsVictory, "Clustered play should reach Victory. " + clustered);
             Assert.IsTrue(spread.IsVictory, "Position play should reach Victory. " + spread);
+            Assert.LessOrEqual(
+                clustered.MaxPartySpread,
+                2,
+                "Clustered play should keep Party Characters within Chebyshev 2 of the Party center. clustered=" + clustered);
             Assert.Less(
                 spread.HealthSpent,
                 clustered.HealthSpent,

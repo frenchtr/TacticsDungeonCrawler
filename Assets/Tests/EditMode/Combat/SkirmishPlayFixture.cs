@@ -19,6 +19,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             var world = new CombatTestWorld(encounterId);
             int startHealth = this.PartyHealth(world);
+            int maxPartySpread = this.PartySpread(world);
             world.BeginTurns();
             int guard = 0;
             while (!world.Session.isOver && guard < GroupGuard)
@@ -57,6 +58,12 @@ namespace Tactics.Tests.EditMode.Combat
                     }
                 }
 
+                int spread = this.PartySpread(world);
+                if (spread > maxPartySpread)
+                {
+                    maxPartySpread = spread;
+                }
+
                 guard++;
             }
 
@@ -67,7 +74,8 @@ namespace Tactics.Tests.EditMode.Combat
                 outcome.IsVictory,
                 startHealth - this.PartyHealth(world),
                 this.PartyKills(world),
-                guard);
+                guard,
+                maxPartySpread);
         }
 
         public static bool IsCheaper(SkirmishPlayResult candidate, SkirmishPlayResult baseline)
@@ -143,6 +151,16 @@ namespace Tactics.Tests.EditMode.Combat
                     continue;
                 }
 
+                if (play == SkirmishPlayKind.Clustered)
+                {
+                    if (!this.TryMoveTowardEnemyWhileClustered(world, uid))
+                    {
+                        break;
+                    }
+
+                    continue;
+                }
+
                 if (!this.TryMoveTowardEnemy(world, uid))
                 {
                     break;
@@ -198,14 +216,22 @@ namespace Tactics.Tests.EditMode.Combat
 
         private void KeepClustered(CombatTestWorld world, int uid)
         {
-            CharacterSnapshot self = world.Session.Snapshot(uid);
-            CellCoord center = this.PartyCenter(world);
-            if (self == null || Square.Distance(self.Cell, center) <= 2)
+            int safety = 0;
+            while (world.Session.CanAct(uid) && safety < 8)
             {
-                return;
-            }
+                safety++;
+                CharacterSnapshot self = world.Session.Snapshot(uid);
+                CellCoord center = this.PartyCenter(world);
+                if (self == null || !self.IsAlive || Square.Distance(self.Cell, center) <= 2)
+                {
+                    return;
+                }
 
-            this.TryMoveTowardCell(world, uid, center);
+                if (!this.TryMoveTowardCell(world, uid, center))
+                {
+                    return;
+                }
+            }
         }
 
         private bool TryAttackNearest(CombatTestWorld world, int uid)
@@ -240,6 +266,49 @@ namespace Tactics.Tests.EditMode.Combat
             }
 
             return this.TryMoveTowardCell(world, uid, enemy.Cell);
+        }
+
+        private bool TryMoveTowardEnemyWhileClustered(CombatTestWorld world, int uid)
+        {
+            CharacterSnapshot self = world.Session.Snapshot(uid);
+            CharacterSnapshot enemy = this.NearestEnemy(world, self);
+            if (self == null || enemy == null)
+            {
+                return false;
+            }
+
+            world.Session.Select(uid);
+            CombatBoardSnapshot board = world.Session.Board();
+            CellCoord best = self.Cell;
+            int bestDistance = Square.Distance(self.Cell, enemy.Cell);
+            foreach (KeyValuePair<CellCoord, int> reachable in board.Reachable)
+            {
+                if (!this.StaysClustered(world, uid, reachable.Key))
+                {
+                    continue;
+                }
+
+                int distance = Square.Distance(reachable.Key, enemy.Cell);
+                if (distance < bestDistance)
+                {
+                    best = reachable.Key;
+                    bestDistance = distance;
+                }
+            }
+
+            if (best == self.Cell)
+            {
+                return false;
+            }
+
+            MoveResult moved = world.Session.TryMove(uid, best);
+            world.Session.FinishWalk();
+            return moved.isOk;
+        }
+
+        private bool StaysClustered(CombatTestWorld world, int uid, CellCoord destination)
+        {
+            return Square.Distance(destination, this.PartyCenterIfMemberAt(world, uid, destination)) <= 2;
         }
 
         private bool TryMoveTowardControlTarget(CombatTestWorld world, int uid)
@@ -584,6 +653,29 @@ namespace Tactics.Tests.EditMode.Combat
             return best;
         }
 
+        private int PartySpread(CombatTestWorld world)
+        {
+            CellCoord center = this.PartyCenter(world);
+            int spread = 0;
+            IReadOnlyList<int> present = world.Session.PresentUids;
+            for (int i = 0; i < present.Count; i++)
+            {
+                CharacterSnapshot snapshot = world.Session.Snapshot(present[i]);
+                if (snapshot == null || snapshot.Side != "party" || !snapshot.IsAlive)
+                {
+                    continue;
+                }
+
+                int distance = Square.Distance(snapshot.Cell, center);
+                if (distance > spread)
+                {
+                    spread = distance;
+                }
+            }
+
+            return spread;
+        }
+
         private CellCoord PartyCenter(CombatTestWorld world)
         {
             int x = 0;
@@ -604,6 +696,42 @@ namespace Tactics.Tests.EditMode.Combat
             if (count == 0)
             {
                 return new CellCoord(0, 0);
+            }
+
+            return new CellCoord(x / count, z / count);
+        }
+
+        private CellCoord PartyCenterIfMemberAt(CombatTestWorld world, int uid, CellCoord destination)
+        {
+            int x = 0;
+            int z = 0;
+            int count = 0;
+            IReadOnlyList<int> present = world.Session.PresentUids;
+            for (int i = 0; i < present.Count; i++)
+            {
+                CharacterSnapshot snapshot = world.Session.Snapshot(present[i]);
+                if (snapshot == null || snapshot.Side != "party" || !snapshot.IsAlive)
+                {
+                    continue;
+                }
+
+                if (present[i] == uid)
+                {
+                    x += destination.x;
+                    z += destination.z;
+                }
+                else
+                {
+                    x += snapshot.Cell.x;
+                    z += snapshot.Cell.z;
+                }
+
+                count++;
+            }
+
+            if (count == 0)
+            {
+                return destination;
             }
 
             return new CellCoord(x / count, z / count);
@@ -652,19 +780,22 @@ namespace Tactics.Tests.EditMode.Combat
 
         public int Groups { get; }
 
-        public SkirmishPlayResult(bool finished, bool isVictory, int healthSpent, int kills, int groups)
+        public int MaxPartySpread { get; }
+
+        public SkirmishPlayResult(bool finished, bool isVictory, int healthSpent, int kills, int groups, int maxPartySpread)
         {
             this.Finished = finished;
             this.IsVictory = isVictory;
             this.HealthSpent = healthSpent;
             this.Kills = kills;
             this.Groups = groups;
+            this.MaxPartySpread = maxPartySpread;
         }
 
         public override string ToString()
         {
             string outcome = !this.Finished ? "Timeout" : (this.IsVictory ? "Victory" : "Defeat");
-            return outcome + " healthSpent=" + this.HealthSpent + " kills=" + this.Kills + " groups=" + this.Groups;
+            return outcome + " healthSpent=" + this.HealthSpent + " kills=" + this.Kills + " groups=" + this.Groups + " spread=" + this.MaxPartySpread;
         }
     }
 }
