@@ -432,7 +432,8 @@ namespace Tactics.Runtime.Domain.Party
                     continue;
                 }
 
-                int maxHealth = this.Evaluate(partyMember).MaxHealth;
+                EvaluatedLoadout build = this.Evaluate(partyMember);
+                int maxHealth = build.MaxHealth;
                 int currentHealth = maxHealth;
                 if (this.TryGetCarriedHealth(partyMember, out carriedHealth))
                 {
@@ -452,7 +453,7 @@ namespace Tactics.Runtime.Domain.Party
                 }
 
                 this.RecordCarriedHealth(partyMember, currentHealth + recoveredHealth);
-                this.RecordCarriedMana(partyMember, this.Evaluate(partyMember).MaxMana);
+                this.RecordCarriedMana(partyMember, build.MaxMana);
             }
         }
 

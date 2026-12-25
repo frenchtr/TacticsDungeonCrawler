@@ -136,7 +136,7 @@ namespace Tactics.Tests.EditMode.Campsite
             Assert.IsTrue(fixture.Party.TryGetCarriedHealth(fixture.PartyMember, out int postRestHealth));
             Assert.AreEqual(maxHealth - 10 + 5, postRestHealth);
             fixture.Session.ContinueAfterRest();
-            int skirmishDoor = CampsiteRestFixture.FirstSkirmishDoor(fixture.Session);
+            int skirmishDoor = CampsiteRestFixture.AdvanceUntilSkirmishDoor(fixture.Session);
 
             // When
             fixture.Session.ChooseDoor(skirmishDoor);
@@ -194,10 +194,10 @@ namespace Tactics.Tests.EditMode.Campsite
             Assert.Less(postRestHealth, maxHealth);
 
             // When
-            CompatibilityResult used = fixture.Session.TryUseOutfitConsumable(fixture.PartyMember, potion);
+            CompatibilityResult useResult = fixture.Session.TryUseOutfitConsumable(fixture.PartyMember, potion);
 
             // Then
-            Assert.IsTrue(used.IsCompatible, used.Reason);
+            Assert.IsTrue(useResult.IsCompatible, useResult.Reason);
             Assert.IsTrue(fixture.Party.TryGetCarriedHealth(fixture.PartyMember, out int healthAfterPotion));
             Assert.Greater(healthAfterPotion, postRestHealth);
             Assert.LessOrEqual(healthAfterPotion, maxHealth);
@@ -300,7 +300,7 @@ namespace Tactics.Tests.EditMode.Campsite
                 return new CampsiteRestFixture(session, partyMember, campsiteDoor);
             }
 
-            public static int FirstSkirmishDoor(GameSession session)
+            public static int AdvanceUntilSkirmishDoor(GameSession session)
             {
                 for (int attempt = 0; attempt < 20; attempt++)
                 {
