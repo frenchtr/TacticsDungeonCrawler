@@ -114,7 +114,9 @@ namespace Tactics.Tests.EditMode.CarryOver
         {
             // Given
             OutfitHealthUseFixture fixture = OutfitHealthUseFixture.AdventureOutfitWithShortHealth();
+            Assert.AreEqual(1, fixture.HealthPotion.UseActionPoints);
             Assert.IsFalse(fixture.Session.IsCombatEncounterInProgress);
+            Assert.IsNull(fixture.Session.Adventure.CurrentCombat);
 
             // When
             CompatibilityResult result = fixture.Session.TryUseOutfitConsumable(fixture.PartyMember, fixture.HealthPotion);
@@ -122,6 +124,7 @@ namespace Tactics.Tests.EditMode.CarryOver
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.IsFalse(fixture.Session.IsCombatEncounterInProgress);
+            Assert.IsNull(fixture.Session.Adventure.CurrentCombat);
             Assert.IsTrue(fixture.Session.IsAwaitingOutfit);
         }
 
@@ -167,8 +170,10 @@ namespace Tactics.Tests.EditMode.CarryOver
             OutfitHealthUseFixture fixture = OutfitHealthUseFixture.CampsiteWithShortHealth();
             int potionsBefore = fixture.Session.Party.AvailableCount(fixture.HealthPotion);
             int carriedBefore = fixture.Session.OutfitHealth(fixture.PartyMember);
+            Assert.AreEqual(1, fixture.HealthPotion.UseActionPoints);
             Assert.IsTrue(fixture.Session.IsAtCampsite);
             Assert.IsFalse(fixture.Session.IsCombatEncounterInProgress);
+            Assert.IsNull(fixture.Session.Adventure.CurrentCombat);
             Assert.Less(carriedBefore, fixture.Session.Party.Evaluate(fixture.PartyMember).MaxHealth);
 
             // When
@@ -180,6 +185,7 @@ namespace Tactics.Tests.EditMode.CarryOver
             Assert.AreEqual(potionsBefore - 1, fixture.Session.Party.AvailableCount(fixture.HealthPotion));
             Assert.IsTrue(fixture.Session.IsAtCampsite);
             Assert.IsFalse(fixture.Session.IsCombatEncounterInProgress);
+            Assert.IsNull(fixture.Session.Adventure.CurrentCombat);
         }
 
         [Test]
