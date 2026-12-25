@@ -275,7 +275,26 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenEditModeHoverPreviewAndConfirm_WhenThoseTestsRun_ThenHudPaintDoesNotWriteHover()
+        public void GivenHoveredAbility_WhenSelectedPartyMemberIsDefeated_ThenHoverActionClears()
+        {
+            // Given
+            CombatTestWorld world = OpenPartyTurn();
+            Character acting = world.SelectedCharacter();
+            world.Ready(acting);
+            int attack = world.AbilityIndex(acting, "attack");
+            world.Session.Submit(CombatCommand.HoverAction(attack));
+            Assert.AreEqual(attack, world.Session.HoverAction);
+
+            // When
+            acting.SetHealth(0);
+            world.Session.OnDefeated(acting.Uid);
+
+            // Then
+            Assert.AreEqual(-1, world.Session.HoverAction);
+        }
+
+        [Test]
+        public void GivenHoveredAbilityAndHoveredCell_WhenPlayerConfirmsChosenAbility_ThenAbilityResolvesWithoutHudPaint()
         {
             // Given
             CombatTestWorld world = OpenMageTurn();
@@ -295,7 +314,6 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.AreEqual(fireball, preview.HoverAction);
-            Assert.IsTrue(world.Session.Board().IsAbilityPaint || confirmed.IsOk);
             Assert.IsTrue(confirmed.IsOk, confirmed.Reason);
             Assert.AreEqual(-1, world.Session.Pending);
         }

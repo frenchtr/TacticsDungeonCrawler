@@ -9,6 +9,7 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Presentation.Combat.Hud;
 using Tactics.Runtime.Presentation.Shell;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -16,6 +17,19 @@ namespace Tactics.Tests.EditMode.Combat
 {
     public class CombatHudChromeTests
     {
+        [TearDown]
+        public void TearDown()
+        {
+            UIDocument[] documents = UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < documents.Length; i++)
+            {
+                if (documents[i] != null && documents[i].gameObject.name == "combat-hud-chrome-panel")
+                {
+                    UnityEngine.Object.DestroyImmediate(documents[i].gameObject);
+                }
+            }
+        }
+
         [Test]
         public void GivenReadyEncounterSnapshot_WhenChromeRefreshes_ThenPartyStripShowsHealthAndActionPoints()
         {
@@ -475,7 +489,7 @@ namespace Tactics.Tests.EditMode.Combat
             Character selected = world.SelectedCharacter();
             world.Ready(selected);
             CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
-            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.CreateWithPanel();
             fixture.Chrome.Refresh(snapshot, 0f, false, false);
             fixture.Host.Commands.Clear();
             Button attack = CombatHudChromeFixture.ActionBarButton(fixture, snapshot, "attack");
@@ -486,15 +500,10 @@ namespace Tactics.Tests.EditMode.Combat
 
             // When
             CombatHudChromeFixture.TryRaisePointerEnter(attack);
-            bool raised = fixture.Host.Commands.Count > 0;
-            if (!raised)
-            {
-                world.Session.Submit(CombatCommand.HoverAction(legal.Index));
-            }
-            else
-            {
-                world.Session.Submit(fixture.Host.Commands[0]);
-            }
+            Assert.Greater(fixture.Host.Commands.Count, 0, "Pointer enter did not submit HoverAction.");
+            Assert.AreEqual(CombatCommandKind.HoverAction, fixture.Host.Commands[0].Kind);
+            Assert.AreEqual(legal.Index, fixture.Host.Commands[0].Index);
+            world.Session.Submit(fixture.Host.Commands[0]);
 
             CombatEncounterSnapshot hovered = CombatHudChromeFixture.ReadySnapshot(world);
             fixture.Host.Commands.Clear();
@@ -504,6 +513,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(legal.Index, hovered.HoverAction);
             AssertNoHoverAction(fixture.Host.Commands);
             StringAssert.Contains(CombatHudChromeFixture.StripSizeTags(hovered.LegalActions[legal.Index].Description), fixture.Root.Q<Label>("tooltip-body").text);
+            fixture.DestroyPanel();
         }
 
         [Test]
@@ -514,36 +524,29 @@ namespace Tactics.Tests.EditMode.Combat
             Character selected = world.SelectedCharacter();
             world.Ready(selected);
             CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
-            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.CreateWithPanel();
             fixture.Chrome.Refresh(snapshot, 0f, false, false);
             Button attack = CombatHudChromeFixture.ActionBarButton(fixture, snapshot, "attack");
             CombatLegalAction legal = CombatHudChromeFixture.LegalAction(snapshot, "attack");
             world.Session.Submit(CombatCommand.HoverAction(legal.Index));
             fixture.Chrome.Refresh(CombatHudChromeFixture.ReadySnapshot(world), 0f, false, false);
+            attack = CombatHudChromeFixture.ActionBarButton(fixture, CombatHudChromeFixture.ReadySnapshot(world), "attack");
+            Assert.IsNotNull(attack);
             fixture.Host.Commands.Clear();
 
             // When
             CombatHudChromeFixture.TryRaisePointerEnter(attack);
-            bool entered = fixture.Host.Commands.Count > 0;
-            if (entered)
-            {
-                world.Session.Submit(fixture.Host.Commands[0]);
-                fixture.Chrome.Refresh(CombatHudChromeFixture.ReadySnapshot(world), 0f, false, false);
-            }
-
+            Assert.Greater(fixture.Host.Commands.Count, 0, "Pointer enter did not submit HoverAction.");
+            world.Session.Submit(fixture.Host.Commands[0]);
+            fixture.Chrome.Refresh(CombatHudChromeFixture.ReadySnapshot(world), 0f, false, false);
+            attack = CombatHudChromeFixture.ActionBarButton(fixture, CombatHudChromeFixture.ReadySnapshot(world), "attack");
+            Assert.IsNotNull(attack);
             fixture.Host.Commands.Clear();
             CombatHudChromeFixture.TryRaisePointerLeave(attack);
-            bool left = fixture.Host.Commands.Count > 0;
-            if (!entered || !left)
-            {
-                world.Session.Submit(CombatCommand.HoverAction(-1));
-            }
-            else
-            {
-                Assert.AreEqual(CombatCommandKind.HoverAction, fixture.Host.Commands[0].Kind);
-                Assert.AreEqual(-1, fixture.Host.Commands[0].Index);
-                world.Session.Submit(fixture.Host.Commands[0]);
-            }
+            Assert.Greater(fixture.Host.Commands.Count, 0, "Pointer leave did not submit HoverAction.");
+            Assert.AreEqual(CombatCommandKind.HoverAction, fixture.Host.Commands[0].Kind);
+            Assert.AreEqual(-1, fixture.Host.Commands[0].Index);
+            world.Session.Submit(fixture.Host.Commands[0]);
 
             fixture.Host.Commands.Clear();
             fixture.Chrome.Refresh(CombatHudChromeFixture.ReadySnapshot(world), 0f, false, false);
@@ -552,6 +555,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(-1, world.Session.EncounterSnapshot().HoverAction);
             AssertNoHoverAction(fixture.Host.Commands);
             Assert.IsFalse(fixture.Root.Q("tooltip").ClassListContains("visible"));
+            fixture.DestroyPanel();
         }
 
         [Test]
@@ -606,13 +610,35 @@ namespace Tactics.Tests.EditMode.Combat
 
             // When
             fixture.Chrome.InvalidateActionBar();
+            fixture.RecordedCommands.Clear();
             CombatEncounterSnapshot rebuilt = CombatHudChromeFixture.ReadySnapshot(world);
             fixture.Chrome.Refresh(rebuilt, 0f, false, false);
 
             // Then
             Assert.AreEqual(fireball, world.Session.HoverAction);
             Assert.AreEqual(fireball, rebuilt.HoverAction);
+            AssertNoHoverAction(fixture.RecordedCommands);
             StringAssert.Contains("10 Mana", fixture.Root.Q<Label>("tooltip-body").text);
+        }
+
+        [Test]
+        public void GivenHoveredAbility_WhenChromeRefreshesAfterHoverPreview_ThenHudPaintDoesNotWriteHover()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character selected = world.SelectedCharacter();
+            world.Ready(selected);
+            int attack = world.AbilityIndex(selected, "attack");
+            world.Session.Submit(CombatCommand.HoverAction(attack));
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.CreateWired(world.Session);
+
+            // When
+            fixture.RecordedCommands.Clear();
+            fixture.Chrome.Refresh(CombatHudChromeFixture.ReadySnapshot(world), 0f, false, false);
+
+            // Then
+            Assert.AreEqual(attack, world.Session.HoverAction);
+            AssertNoHoverAction(fixture.RecordedCommands);
         }
 
         [Test]
@@ -643,12 +669,16 @@ namespace Tactics.Tests.EditMode.Combat
             public VisualElement Root { get; }
             public CombatHudChrome Chrome { get; }
             public RecordingChromeHost Host { get; }
+            public List<CombatCommand> RecordedCommands { get; }
+            private GameObject panelObject;
+            private PanelSettings panelSettings;
 
-            private CombatHudChromeFixture(VisualElement root, CombatHudChrome chrome, ICombatHudChromeHost host)
+            private CombatHudChromeFixture(VisualElement root, CombatHudChrome chrome, ICombatHudChromeHost host, List<CombatCommand> recordedCommands)
             {
                 this.Root = root;
                 this.Chrome = chrome;
                 this.Host = host as RecordingChromeHost;
+                this.RecordedCommands = recordedCommands;
             }
 
             public static CombatHudChromeFixture Create()
@@ -657,7 +687,33 @@ namespace Tactics.Tests.EditMode.Combat
                 var host = new RecordingChromeHost();
                 var chrome = new CombatHudChrome();
                 chrome.Bind(root, new HudInteractionHost(root), host, null);
-                return new CombatHudChromeFixture(root, chrome, host);
+                return new CombatHudChromeFixture(root, chrome, host, host.Commands);
+            }
+
+            public static CombatHudChromeFixture CreateWithPanel()
+            {
+                CombatHudChromeFixture fixture = Create();
+                fixture.AttachPanel();
+                return fixture;
+            }
+
+            public void AttachPanel()
+            {
+                this.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>("Assets/Runtime/Presentation/Shell/PanelSettings.asset");
+                Assert.IsNotNull(this.panelSettings, "Combat HUD PanelSettings asset is missing.");
+                this.panelObject = new GameObject("combat-hud-chrome-panel");
+                UIDocument document = this.panelObject.AddComponent<UIDocument>();
+                document.panelSettings = this.panelSettings;
+                document.rootVisualElement.Add(this.Root);
+            }
+
+            public void DestroyPanel()
+            {
+                if (this.panelObject != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(this.panelObject);
+                    this.panelObject = null;
+                }
             }
 
             public static CombatHudChromeFixture CreateWired(CombatSession session)
@@ -666,7 +722,7 @@ namespace Tactics.Tests.EditMode.Combat
                 var host = new SessionChromeHost(session);
                 var chrome = new CombatHudChrome();
                 chrome.Bind(root, new HudInteractionHost(root), host, null);
-                return new CombatHudChromeFixture(root, chrome, host);
+                return new CombatHudChromeFixture(root, chrome, host, host.Commands);
             }
 
             public static CombatTestWorld ReadyWorld()

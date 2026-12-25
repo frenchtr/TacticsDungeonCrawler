@@ -394,6 +394,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             {
                 this.Selected = 0;
                 this.Pending = -1;
+                this.HoverAction = -1;
             }
 
             this.CharacterDefeated?.Invoke(uid);

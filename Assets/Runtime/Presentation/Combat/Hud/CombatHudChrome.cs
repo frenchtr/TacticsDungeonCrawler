@@ -849,6 +849,11 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
                     int hoverIndex = legal != null ? legal.Index : -1;
                     btn.RegisterCallback<PointerEnterEvent>(_ =>
                     {
+                        if (this.rebuildingActionBar)
+                        {
+                            return;
+                        }
+
                         this.pointerHoverAction = hoverIndex;
                         this.host.Submit(CombatCommand.HoverAction(hoverIndex));
                     });

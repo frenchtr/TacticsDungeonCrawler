@@ -1364,8 +1364,8 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetPrepareChromeVisible();
             }
 
-            this.partyBuildView?.SetCombatEncounterActive(this.IsCombatEncounterActive);
             this.FeedCombatPartySnapshot();
+            this.partyBuildView?.SetCombatEncounterActive(this.IsCombatEncounterActive);
             this.partyBuildView?.Show(catalog, loadout, this.PassesGameSessionToParty() ? this.partyGame : null);
             if (isOpening)
             {
