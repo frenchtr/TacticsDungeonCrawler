@@ -156,7 +156,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
             var world = new CombatTestWorld("ridge_watch", catalog, loadout);
             var cleric = world.PartyMember("sera");
-            var attackers = world.Enemies("skirmisher");
+            var attackers = world.Enemies("skirmish_skirmisher");
             var skirmisher = attackers[0];
             world.Place(cleric, new CellCoord(0, 0));
             world.Place(skirmisher, new CellCoord(1, 0));
@@ -185,7 +185,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(assigned.IsCompatible, assigned.Reason);
             var world = new CombatTestWorld("ridge_watch", catalog, loadout);
             var mage = world.PartyMember("alden");
-            var bruiser = world.Enemy("bruiser");
+            var bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(0, 0));
             world.Place(bruiser, new CellCoord(2, 0));
             world.Ready(mage);
@@ -248,7 +248,7 @@ namespace Tactics.Tests.EditMode.Party
 
             // When
             var warrior = world.PartyMember("rowan");
-            var grunt = world.Enemies("bruiser")[0];
+            var grunt = world.Enemies("skirmish_bruiser")[0];
 
             // Then
             Assert.AreEqual("attack", warrior.Abilities[0].TemplateId);

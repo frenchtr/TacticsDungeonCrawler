@@ -143,14 +143,14 @@ namespace Tactics.Tests.EditMode.Party
             var world = new CombatTestWorld("ridge_watch", catalog, party);
             var rogue = world.PartyMember("nyx");
             var warrior = world.PartyMember("rowan");
-            var skirmisher = world.Enemy("skirmisher");
+            var skirmisher = world.Enemy("skirmish_skirmisher");
             world.Place(rogue, new CellCoord(4, 4));
             world.Place(warrior, new CellCoord(5, 4));
             world.Place(world.PartyMember("sera"), new CellCoord(2, 6));
             world.Place(world.PartyMember("alden"), new CellCoord(2, 2));
             world.Place(skirmisher, new CellCoord(4, 5));
-            world.Place(world.Enemy("bruiser"), new CellCoord(7, 6));
-            world.Place(world.Enemies("skirmisher")[1], new CellCoord(7, 2));
+            world.Place(world.Enemy("skirmish_bruiser"), new CellCoord(7, 6));
+            world.Place(world.Enemies("skirmish_skirmisher")[1], new CellCoord(7, 2));
             world.Ready(rogue);
             world.Ready(skirmisher);
             int stealth = world.AbilityIndex(rogue, "hide");

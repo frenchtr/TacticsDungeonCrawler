@@ -81,15 +81,17 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("ridge_watch");
 
             // When
-            int bruisers = world.Enemies("bruiser").Count;
-            int skirmishers = world.Enemies("skirmisher").Count;
-            int casters = world.Enemies("caster").Count;
+            int bruisers = this.CountDisplayName(world, "Ogre Bruiser");
+            int skirmishers = this.CountDisplayName(world, "Goblin Skirmisher");
+            int casters = this.CountDisplayName(world, "Goblin Hexer");
 
             // Then
             Assert.AreEqual(1, bruisers);
             Assert.AreEqual(2, skirmishers);
             Assert.AreEqual(0, casters);
             Assert.AreEqual(3, this.EnemyCount(world));
+            Assert.AreEqual(1, world.Enemies("skirmish_bruiser").Count);
+            Assert.AreEqual(2, world.Enemies("skirmish_skirmisher").Count);
         }
 
         [Test]
@@ -99,15 +101,17 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("stone_ford");
 
             // When
-            int bruisers = world.Enemies("bruiser").Count;
-            int skirmishers = world.Enemies("skirmisher").Count;
-            int casters = world.Enemies("caster").Count;
+            int bruisers = this.CountDisplayName(world, "Ogre Bruiser");
+            int skirmishers = this.CountDisplayName(world, "Goblin Skirmisher");
+            int casters = this.CountDisplayName(world, "Goblin Hexer");
 
             // Then
             Assert.AreEqual(0, bruisers);
             Assert.AreEqual(3, skirmishers);
             Assert.AreEqual(1, casters);
             Assert.AreEqual(4, this.EnemyCount(world));
+            Assert.AreEqual(3, world.Enemies("skirmish_skirmisher").Count);
+            Assert.AreEqual(1, world.Enemies("skirmish_hexer").Count);
         }
 
         [Test]
@@ -117,15 +121,18 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("caster_hollow");
 
             // When
-            int bruisers = world.Enemies("bruiser").Count;
-            int skirmishers = world.Enemies("skirmisher").Count;
-            int casters = world.Enemies("caster").Count;
+            int bruisers = this.CountDisplayName(world, "Ogre Bruiser");
+            int skirmishers = this.CountDisplayName(world, "Goblin Skirmisher");
+            int casters = this.CountDisplayName(world, "Goblin Hexer");
 
             // Then
             Assert.AreEqual(1, bruisers);
             Assert.AreEqual(1, skirmishers);
             Assert.AreEqual(1, casters);
             Assert.AreEqual(3, this.EnemyCount(world));
+            Assert.AreEqual(1, world.Enemies("skirmish_bruiser").Count);
+            Assert.AreEqual(1, world.Enemies("skirmish_hexer").Count);
+            Assert.AreEqual(1, world.Enemies("skirmish_skirmisher").Count);
         }
 
         [Test]
@@ -427,6 +434,24 @@ namespace Tactics.Tests.EditMode.Combat
                 Assert.IsTrue(world.Grid.IsRock(expected[i]));
                 Assert.IsTrue(Contains(board.Rocks, expected[i]));
             }
+        }
+
+        private int CountDisplayName(CombatTestWorld world, string displayName)
+        {
+            int count = 0;
+            IReadOnlyList<int> present = world.Session.PresentUids;
+            for (int i = 0; i < present.Count; i++)
+            {
+                CharacterSnapshot snapshot = world.Session.Snapshot(present[i]);
+                if (snapshot != null
+                    && snapshot.Side == "enemy"
+                    && (snapshot.DisplayName == displayName || snapshot.DisplayName.StartsWith(displayName + " ")))
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private int EnemyCount(CombatTestWorld world)
