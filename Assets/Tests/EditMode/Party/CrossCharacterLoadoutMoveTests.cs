@@ -949,9 +949,10 @@ namespace Tactics.Tests.EditMode.Party
                     return null;
                 }
 
-                for (int i = 0; i < equipmentSlots.childCount; i++)
+                var tiles = equipmentSlots.Query(className: "icon-slot").ToList();
+                for (int i = 0; i < tiles.Count; i++)
                 {
-                    HudDropTarget target = equipmentSlots[i].userData as HudDropTarget;
+                    HudDropTarget target = tiles[i].userData as HudDropTarget;
                     if (target != null && target.Kind == "equipment" && target.Slot == slot)
                     {
                         return target;

@@ -6,6 +6,7 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Presentation.Party;
+using UnityEditor;
 using UnityEngine.UIElements;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
@@ -31,6 +32,15 @@ namespace Tactics.Tests.EditMode.Party
             Assert.AreEqual(healthIndex + 1, manaIndex);
             Assert.AreEqual(manaIndex + 1, armorIndex);
             Assert.AreEqual(armorIndex + 1, actionPointIndex);
+            VisualElement paperdoll = fixture.Root.Q("build-paperdoll");
+            Assert.IsNotNull(paperdoll);
+            VisualElement abilitySlots = fixture.Root.Q("build-ability-slots");
+            VisualElement statRow = fixture.Root.Q("build-stat-row");
+            Assert.IsNotNull(abilitySlots);
+            Assert.IsNotNull(statRow);
+            Assert.Greater(fixture.PaperdollOrder(fixture.ResourceBars), fixture.PaperdollOrder(statRow));
+            Assert.Less(fixture.PaperdollOrder(fixture.ResourceBars), fixture.PaperdollOrder(abilitySlots));
+            Assert.AreSame(paperdoll, fixture.ResourceBars.parent);
         }
 
         [Test]
@@ -237,6 +247,35 @@ namespace Tactics.Tests.EditMode.Party
                 return amount.text;
             }
 
+            public int PaperdollOrder(VisualElement element)
+            {
+                VisualElement paperdoll = this.Root.Q("build-paperdoll") ?? this.Root;
+                int order = 0;
+                int found = FindOrder(paperdoll, element, ref order);
+                Assert.GreaterOrEqual(found, 0);
+                return found;
+            }
+
+            private static int FindOrder(VisualElement current, VisualElement target, ref int order)
+            {
+                if (current == target)
+                {
+                    return order;
+                }
+
+                order++;
+                for (int i = 0; i < current.childCount; i++)
+                {
+                    int found = FindOrder(current[i], target, ref order);
+                    if (found >= 0)
+                    {
+                        return found;
+                    }
+                }
+
+                return -1;
+            }
+
             private static PartyLoadoutManaFixture CreateShown(
                 GameCatalog catalog,
                 GameSession session,
@@ -259,10 +298,14 @@ namespace Tactics.Tests.EditMode.Party
 
             private static VisualElement MakeLoadoutRoot(out VisualElement resourceBars)
             {
-                var root = new VisualElement();
-                resourceBars = new VisualElement { name = "build-resource-bars" };
-                root.Add(resourceBars);
-                root.Add(new VisualElement { name = "build-stat-row" });
+                VisualTreeAsset tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                    "Assets/Runtime/Presentation/Shell/CombatHud.uxml");
+                Assert.IsNotNull(tree);
+                TemplateContainer clone = tree.CloneTree();
+                VisualElement root = clone.Q("party-build");
+                Assert.IsNotNull(root);
+                resourceBars = root.Q("build-resource-bars");
+                Assert.IsNotNull(resourceBars);
                 return root;
             }
 

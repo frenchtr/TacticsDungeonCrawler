@@ -685,8 +685,11 @@ namespace Tactics.Tests.EditMode.Party
                 var names = new List<string>();
                 for (int i = 0; i < this.abilitySlots.childCount; i++)
                 {
-                    Label caption = this.abilitySlots[i].Q<Label>(className: "icon-slot-caption");
-                    names.Add(caption != null ? caption.text : string.Empty);
+                    HudIconTile tile = this.abilitySlots[i] as HudIconTile;
+                    if (tile != null && !string.IsNullOrEmpty(tile.Caption))
+                    {
+                        names.Add(tile.Caption);
+                    }
                 }
 
                 return names;
