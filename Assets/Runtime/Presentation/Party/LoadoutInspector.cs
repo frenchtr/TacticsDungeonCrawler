@@ -20,6 +20,7 @@ namespace Tactics.Runtime.Presentation.Party
                 .Append("  Toughness ").Append(build.Toughness)
                 .Append("  Speed ").Append(build.Speed);
             sb.Append("\nMax Health ").Append(build.MaxHealth)
+                .Append("   Max Mana ").Append(build.MaxMana)
                 .Append("   Armor ").Append(build.Armor)
                 .Append("   Crit ").Append(build.CritChance).Append("%")
                 .Append("   Damage +").Append(build.DamageBonus)
@@ -100,6 +101,10 @@ namespace Tactics.Runtime.Presentation.Party
                 sb.Append("\nBase 12");
                 sb.Append("\nToughness ").Append(build.Toughness).Append(": +").Append(build.Toughness * 4);
             }
+            else if (key == "Max Mana")
+            {
+                sb.Append("\nBase ").Append(build.PartyMember != null ? build.PartyMember.MaxMana : 0);
+            }
             else if (key == "Crit")
             {
                 sb.Append("\nSpeed ").Append(build.Speed);
@@ -128,7 +133,7 @@ namespace Tactics.Runtime.Presentation.Party
                     .Append(contribution.Amount);
             }
 
-            if (!any && key != "Max Health" && key != "Crit" && key != "Attack Range")
+            if (!any && key != "Max Health" && key != "Max Mana" && key != "Crit" && key != "Attack Range")
             {
                 sb.Append("\n\nNo additional contributions.");
             }
@@ -494,6 +499,11 @@ namespace Tactics.Runtime.Presentation.Party
                 return "Max Health";
             }
 
+            if (string.Equals(stat, "Mana", StringComparison.OrdinalIgnoreCase) || string.Equals(stat, "Max Mana", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Max Mana";
+            }
+
             if (string.Equals(stat, "Range", StringComparison.OrdinalIgnoreCase) || string.Equals(stat, "Attack Range", StringComparison.OrdinalIgnoreCase))
             {
                 return "Attack Range";
@@ -507,6 +517,11 @@ namespace Tactics.Runtime.Presentation.Party
             if (stat == "Max Health")
             {
                 return "Health";
+            }
+
+            if (stat == "Max Mana")
+            {
+                return "Mana";
             }
 
             if (stat == "Attack Range")
@@ -527,6 +542,11 @@ namespace Tactics.Runtime.Presentation.Party
             if (stat == "Max Health")
             {
                 return build.MaxHealth.ToString();
+            }
+
+            if (stat == "Max Mana")
+            {
+                return build.MaxMana.ToString();
             }
 
             if (stat == "Armor")
@@ -567,6 +587,11 @@ namespace Tactics.Runtime.Presentation.Party
             if (key == "Max Health")
             {
                 return contributionStat == "Max Health";
+            }
+
+            if (key == "Max Mana")
+            {
+                return contributionStat == "Max Mana";
             }
 
             if (key == "Crit")

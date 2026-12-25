@@ -626,6 +626,12 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 return compatibility;
             }
 
+            CompatibilityResult remaining = this.RejectIfLinkedSupportsFailAfter(equipped, supportOrb);
+            if (!remaining.IsCompatible)
+            {
+                return remaining;
+            }
+
             CompatibilityResult linkResult = equipped.AbilityItem.TryLinkSupport(supportOrb.Create());
             if (!linkResult.IsCompatible)
             {
@@ -1156,6 +1162,35 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 
             ModifiedAbility composed = new AbilityComposer().Compose(abilityOrb.GrantedAbility, remaining);
             return SupportCompatibility.Evaluate(composed.Runtime, supportOrb);
+        }
+
+        private CompatibilityResult RejectIfLinkedSupportsFailAfter(
+            EquippedAbilityOrb equipped,
+            IItemTemplate incoming)
+        {
+            var next = new List<IItemTemplate>();
+            for (int i = 0; i < equipped.SupportOrbs.Count; i++)
+            {
+                next.Add(equipped.SupportOrbs[i]);
+            }
+
+            next.Add(incoming);
+            IAbilityTemplate definition = equipped.AbilityItem != null && equipped.AbilityItem.GrantedAbility != null
+                ? equipped.AbilityItem.GrantedAbility
+                : equipped.AbilityOrb.GrantedAbility;
+            ModifiedAbility composed = this.composer.Compose(definition, next);
+            for (int i = 0; i < equipped.SupportOrbs.Count; i++)
+            {
+                CompatibilityResult linked = SupportCompatibility.Evaluate(
+                    composed.Runtime,
+                    equipped.SupportOrbs[i]);
+                if (!linked.IsCompatible)
+                {
+                    return linked;
+                }
+            }
+
+            return CompatibilityResult.Compatible();
         }
 
         private CompatibilityResult SwapInventorySupportOrbIntoOccupiedSlot(

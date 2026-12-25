@@ -1710,7 +1710,7 @@ namespace Tactics.Runtime.Presentation.Party
                 if (build.MaxMana > 0)
                 {
                     int shownMana = this.ShownMana(build);
-                    this.AddResourceBar(this.resourceBars, "Mana", shownMana, build.MaxMana, "mana", () => "Mana " + shownMana + " / " + build.MaxMana);
+                    this.AddResourceBar(this.resourceBars, "Mana", shownMana, build.MaxMana, "mana", () => LoadoutInspector.DescribeStat(build, "Mana"));
                 }
 
                 this.AddResourceBar(this.resourceBars, "Armor", build.Armor, build.Armor, "armor", () => LoadoutInspector.DescribeStat(build, "Armor"));

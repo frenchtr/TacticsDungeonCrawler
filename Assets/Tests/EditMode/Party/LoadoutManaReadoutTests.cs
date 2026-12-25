@@ -5,7 +5,9 @@ using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Combat.Turns;
 using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Presentation.Party;
 using Tactics.Tests.EditMode.Combat;
@@ -61,7 +63,6 @@ namespace Tactics.Tests.EditMode.Party
             // Then
             StringAssert.Contains("Wellspring", tooltip);
             StringAssert.Contains("Increases maximum Mana by 6.", tooltip);
-            StringAssert.Contains("6", tooltip);
         }
 
         [Test]
@@ -77,21 +78,49 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(party.TryLinkSupport(alden, fireballOrb, efficientCasting).IsCompatible);
             ModifiedAbility composed = party.Compose(alden, fireballOrb);
             var world = new CombatTestWorld("ridge_watch", catalog, party);
-            Character mage = world.PartyMember("alden");
-            int fireballIndex = world.AbilityIndex(mage, "s3_fireball");
+            world.BeginTurns();
+            TurnEntry opening = world.AdvanceTurn();
+            foreach (int uid in world.AliveIn(opening))
+            {
+                world.BeginTurnOf(uid);
+            }
+
+            world.Session.OnPlayerTurn();
+            Character mage = SelectManaCaster(world);
+            CombatEncounterSnapshot snapshot = world.Session.EncounterSnapshot();
 
             // When
             string library = LoadoutInspector.DescribeAbility(composed);
             string tooltip = LoadoutInspector.DescribeAbility(composed.Runtime, composed);
             string inspect = AbilityInspector.Describe(catalog, composed.BaseTemplate, composed);
+            CombatLegalAction fireball = FindLegalAction(snapshot, "s3_fireball");
 
             // Then
             Assert.AreEqual(8, composed.Runtime.ManaCost);
             StringAssert.Contains("8 Mana", library);
             StringAssert.Contains("8 Mana", tooltip);
             StringAssert.Contains("8 Mana", inspect);
-            Assert.GreaterOrEqual(fireballIndex, 0);
-            Assert.AreEqual(8, mage.Abilities[fireballIndex].ManaCost);
+            Assert.IsNotNull(fireball);
+            Assert.AreEqual(8, fireball.ManaCost);
+            Assert.AreEqual(mage.Uid, world.Session.Selected);
+        }
+
+        [Test]
+        public void GivenWellspringCharmEquipped_WhenManaInspectIsShown_ThenTheMaximumManaContributionIsListed()
+        {
+            // Given
+            OutfitManaFixture fixture = OutfitManaFixture.AdventureOutfitWithCharm();
+            EvaluatedLoadout build = fixture.Party.Evaluate(fixture.PartyMember);
+
+            // When
+            string inspect = LoadoutInspector.DescribeStat(build, "Mana");
+            fixture.View.Refresh();
+
+            // Then
+            StringAssert.Contains("Mana " + build.MaxMana, inspect);
+            StringAssert.Contains("Wellspring Charm", inspect);
+            StringAssert.Contains("+6", inspect);
+            Assert.AreEqual(fixture.CarriedMana + " / " + build.MaxMana, fixture.ResourceBarValue("Mana"));
         }
 
         [Test]
@@ -110,6 +139,49 @@ namespace Tactics.Tests.EditMode.Party
             StringAssert.Contains("Requires", tooltip);
             StringAssert.Contains("mana", tooltip);
             StringAssert.Contains("Mana", tooltip);
+        }
+
+        private static Character SelectManaCaster(CombatTestWorld world)
+        {
+            Character mage = world.PartyMember("alden");
+            for (int step = 0; step < 16; step++)
+            {
+                if (world.Session.CanAct(mage.Uid))
+                {
+                    world.Ready(mage);
+                    world.Session.Select(mage.Uid);
+                    return mage;
+                }
+
+                if (world.Session.Selected > 0 && world.Session.CanAct(world.Session.Selected))
+                {
+                    world.Session.EndTurn();
+                }
+
+                TurnEntry entry = world.AdvanceTurn();
+                foreach (int uid in world.AliveIn(entry))
+                {
+                    world.BeginTurnOf(uid);
+                }
+
+                world.Session.OnPlayerTurn();
+            }
+
+            Assert.Fail("The Mage could not act.");
+            return mage;
+        }
+
+        private static CombatLegalAction FindLegalAction(CombatEncounterSnapshot snapshot, string abilityId)
+        {
+            for (int i = 0; i < snapshot.LegalActions.Count; i++)
+            {
+                if (snapshot.LegalActions[i] != null && snapshot.LegalActions[i].TemplateId == abilityId)
+                {
+                    return snapshot.LegalActions[i];
+                }
+            }
+
+            return null;
         }
 
         private sealed class OutfitManaFixture

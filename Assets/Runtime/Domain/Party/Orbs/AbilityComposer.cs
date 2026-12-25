@@ -87,6 +87,12 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 supportNames,
                 manaDelta);
 
+            compatibility.Clear();
+            for (int i = 0; i < supportTemplates.Count; i++)
+            {
+                compatibility.Add(SupportCompatibility.Evaluate(runtime, supportTemplates[i]));
+            }
+
             return new ModifiedAbility(definition, runtime, supportTemplates, supportNames, compatibility);
         }
     }
