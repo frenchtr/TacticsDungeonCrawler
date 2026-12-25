@@ -16,7 +16,7 @@ Each Unity game repo keeps a small factory config. The workflow in [`software-fa
 | Integration branch | Optional. Used only when a Plan names one |
 | Status: Backlog | Populate-only intake |
 | Status: To Do | Factory pull source |
-| Status: Plan | Refinement and Plan approval |
+| Status: Plan | Refinement and Plan approval on the Jira ticket |
 | Status: Implement | Test-first build |
 | Status: Review | Human review and merge |
 | Status: Done | After the PR merges |
