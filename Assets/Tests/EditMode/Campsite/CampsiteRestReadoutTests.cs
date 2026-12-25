@@ -4,7 +4,7 @@ using Tactics.Runtime.Domain.Adventure;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Presentation;
+using Tactics.Runtime.Presentation.Party;
 using Tactics.Tests.EditMode.Party;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
@@ -19,7 +19,7 @@ namespace Tactics.Tests.EditMode.Campsite
             CampsiteReadoutFixture fixture = CampsiteReadoutFixture.ArriveMissing10Health();
 
             // When
-            string restBody = CampsiteRestBody.Build(fixture.Party);
+            string restBody = CampsiteRestText.Describe(fixture.Party);
 
             // Then
             Assert.Greater(fixture.Party.PartyMembers.Count, 0);
@@ -30,9 +30,14 @@ namespace Tactics.Tests.EditMode.Campsite
                 int currentHealth = fixture.Party.TryGetCarriedHealth(partyMember, out int carriedHealth)
                     ? carriedHealth
                     : maxHealth;
+                int maxMana = fixture.Party.Evaluate(partyMember).MaxMana;
+                int currentMana = fixture.Party.TryGetCarriedMana(partyMember, out int carriedMana)
+                    ? carriedMana
+                    : maxMana;
                 string displayName = fixture.Party.Evaluate(partyMember).DisplayName;
                 StringAssert.Contains(displayName, restBody);
-                StringAssert.Contains(currentHealth + "/" + maxHealth, restBody);
+                StringAssert.Contains(currentHealth + "/" + maxHealth + " Health", restBody);
+                StringAssert.Contains(currentMana + "/" + maxMana + " Mana", restBody);
             }
         }
 
@@ -43,12 +48,13 @@ namespace Tactics.Tests.EditMode.Campsite
             CampsiteReadoutFixture fixture = CampsiteReadoutFixture.ArriveMissing10Health();
 
             // When
-            string restBody = CampsiteRestBody.Build(fixture.Party);
+            string restBody = CampsiteRestText.Describe(fixture.Party);
 
             // Then
             StringAssert.DoesNotContain("full Health", restBody);
             StringAssert.DoesNotContain("restored full Health", restBody);
             StringAssert.Contains("half of missing Health", restBody);
+            StringAssert.Contains("Mana", restBody);
         }
 
         private sealed class CampsiteReadoutFixture

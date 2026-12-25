@@ -41,16 +41,16 @@ MonoBehaviour:
     z: 9
   enemies:
   - character: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
-    x: 12
+    x: 7
     z: 4
   - character: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
-    x: 12
+    x: 7
     z: 8
   - character: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
-    x: 13
+    x: 8
     z: 12
   - character: {fileID: 11400000, guid: 63be7d7866f682ac3af802c8e49c6e02, type: 2}
-    x: 14
+    x: 9
     z: 7
   victoryEquipmentIds:
   - hunter_edge

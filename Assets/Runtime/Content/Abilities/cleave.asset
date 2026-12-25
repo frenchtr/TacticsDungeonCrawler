@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Sweep your weapon through adjacent enemies.
   icon: {fileID: 21300000, guid: 7aec95fa138adeb40ae8f4dc71c2f3ea, type: 3}
   actionPoints: 3
+  manaCost: 0
   range: 0
   areaRadius: 1
   cooldown: 1

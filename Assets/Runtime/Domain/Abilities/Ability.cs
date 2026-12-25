@@ -26,6 +26,7 @@ namespace Tactics.Runtime.Domain.Abilities
         public string Icon { get; }
         public string Description { get; private set; }
         public int ActionPoints { get; private set; }
+        public int ManaCost { get; private set; }
         public int Range { get; private set; }
         public int AreaRadius { get; private set; }
         public int Cooldown { get; }
@@ -51,6 +52,7 @@ namespace Tactics.Runtime.Domain.Abilities
             this.Icon = definition.Icon;
             this.Description = definition.Description;
             this.ActionPoints = definition.ActionPoints;
+            this.ManaCost = definition.ManaCost < 0 ? 0 : definition.ManaCost;
             this.Range = definition.Range;
             this.AreaRadius = definition.AreaRadius;
             this.Cooldown = definition.Cooldown;
@@ -59,7 +61,7 @@ namespace Tactics.Runtime.Domain.Abilities
             this.Affects = definition.Affects;
             this.AreaShape = definition.AreaShape;
             this.IsTelegraphed = definition.IsTelegraphed;
-            this.Tags = TemplateLists.Copy(definition.Tags);
+            this.Tags = AbilityMana.WithDerivedTag(definition.Tags, this.ManaCost);
             this.effects = CopyEffects(definition.Effects);
             this.linkedModifiers = new List<AbilityModifier>();
             this.supportNames = new List<string>();
@@ -77,6 +79,7 @@ namespace Tactics.Runtime.Domain.Abilities
             this.Icon = source.Icon;
             this.Description = source.Description;
             this.ActionPoints = source.ActionPoints;
+            this.ManaCost = source.ManaCost;
             this.Range = source.Range;
             this.AreaRadius = source.AreaRadius;
             this.Cooldown = source.Cooldown;
@@ -85,7 +88,7 @@ namespace Tactics.Runtime.Domain.Abilities
             this.Affects = source.Affects;
             this.AreaShape = source.AreaShape;
             this.IsTelegraphed = source.IsTelegraphed;
-            this.Tags = TemplateLists.Copy(source.Tags);
+            this.Tags = AbilityMana.WithDerivedTag(source.Tags, this.ManaCost);
             this.effects = CopyEffects(source.effects);
             this.linkedModifiers = new List<AbilityModifier>(source.linkedModifiers);
             this.supportNames = new List<string>(source.supportNames);
@@ -113,7 +116,7 @@ namespace Tactics.Runtime.Domain.Abilities
 
         public bool HasTag(string tag)
         {
-            return this.Tags != null && Array.IndexOf(this.Tags, tag) >= 0;
+            return AbilityMana.HasTag(this.Tags, this.ManaCost, tag);
         }
 
         public bool Matches(string[] required)
@@ -194,7 +197,7 @@ namespace Tactics.Runtime.Domain.Abilities
 
         public void SetTags(string[] tags)
         {
-            this.Tags = TemplateLists.Copy(tags);
+            this.Tags = AbilityMana.WithDerivedTag(tags, this.ManaCost);
         }
 
         public void SetSupportNames(IReadOnlyList<string> names)
@@ -335,13 +338,13 @@ namespace Tactics.Runtime.Domain.Abilities
             this.Range = resolvedRange;
             if (resolvedRange > 1)
             {
-                this.Tags = new[] { "attack", "ranged" };
+                this.Tags = AbilityMana.WithDerivedTag(new[] { "attack", "ranged" }, this.ManaCost);
                 this.Description = "Basic attack at weapon range. Rocks block line of sight.";
                 this.SetEffectStat(0, StatKind.Power);
             }
             else
             {
-                this.Tags = new[] { "attack", "melee" };
+                this.Tags = AbilityMana.WithDerivedTag(new[] { "attack", "melee" }, this.ManaCost);
                 this.Description = "Basic attack at weapon range.";
                 this.SetEffectStat(0, StatKind.Power);
             }
@@ -357,6 +360,7 @@ namespace Tactics.Runtime.Domain.Abilities
                 this.Icon,
                 this.Description,
                 this.ActionPoints,
+                this.ManaCost,
                 this.Range,
                 this.AreaRadius,
                 this.Cooldown,

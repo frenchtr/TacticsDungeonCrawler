@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Scorch a small area from a distance.
   icon: {fileID: 21300000, guid: 83ad9209b7fe3bd40a388944f5c37e71, type: 3}
   actionPoints: 3
+  manaCost: 8
   range: 4
   areaRadius: 1
   cooldown: 1
@@ -29,6 +30,7 @@ MonoBehaviour:
   - ability
   - aoe
   - s2_cinder
+  - mana
   projectiles: 1
   casts: 1
   durationBonus: 0

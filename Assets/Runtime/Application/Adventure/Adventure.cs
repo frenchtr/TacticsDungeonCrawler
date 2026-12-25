@@ -115,7 +115,7 @@ namespace Tactics.Runtime.Application.Adventure
                 throw new InvalidOperationException("Adventure has no Combat Encounter to complete.");
             }
 
-            this.CaptureCarriedHealth();
+            this.CaptureCarriedResources();
             this.Party.RemoveKilledMembers();
             if (!victory)
             {
@@ -232,6 +232,11 @@ namespace Tactics.Runtime.Application.Adventure
             return this.CarriedHealthOrFull(partyMember);
         }
 
+        public int OutfitMana(ICharacterTemplate partyMember)
+        {
+            return this.CarriedManaOrFull(partyMember);
+        }
+
         private int CarriedHealthOrFull(ICharacterTemplate partyMember)
         {
             if (this.Party.TryGetCarriedHealth(partyMember, out int carriedHealth))
@@ -240,6 +245,16 @@ namespace Tactics.Runtime.Application.Adventure
             }
 
             return this.Party.Evaluate(partyMember).MaxHealth;
+        }
+
+        private int CarriedManaOrFull(ICharacterTemplate partyMember)
+        {
+            if (this.Party.TryGetCarriedMana(partyMember, out int carriedMana))
+            {
+                return carriedMana;
+            }
+
+            return this.Party.Evaluate(partyMember).MaxMana;
         }
 
         private void EnterOutset()
@@ -300,7 +315,7 @@ namespace Tactics.Runtime.Application.Adventure
             this.CampsiteRequested?.Invoke();
         }
 
-        private void CaptureCarriedHealth()
+        private void CaptureCarriedResources()
         {
             if (this.CurrentCombat == null)
             {
@@ -315,6 +330,7 @@ namespace Tactics.Runtime.Application.Adventure
                 }
 
                 this.Party.RecordCarriedHealth(character.Template, character.Health);
+                this.Party.RecordCarriedMana(character.Template, character.Mana);
             }
         }
 

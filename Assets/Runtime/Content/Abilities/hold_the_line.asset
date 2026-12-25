@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Brace and grant Guard to nearby allies.
   icon: {fileID: 21300000, guid: 0e31c9b6b0862c647bc180388d1a80ea, type: 3}
   actionPoints: 2
+  manaCost: 0
   range: 0
   areaRadius: 1
   cooldown: 2

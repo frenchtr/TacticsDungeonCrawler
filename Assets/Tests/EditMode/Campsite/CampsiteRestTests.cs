@@ -228,7 +228,13 @@ namespace Tactics.Tests.EditMode.Campsite
 
             // Then
             Assert.IsTrue(fixture.Session.IsAtCampsite);
-            Label healthValue = partyBuild.Q<Label>(className: "build-resource-value");
+            VisualElement resourceBars = partyBuild.Q("build-resource-bars");
+            Assert.IsNotNull(resourceBars);
+            Assert.Greater(resourceBars.childCount, 0);
+            Label healthCaption = resourceBars[0].Q<Label>(className: "build-resource-label");
+            Label healthValue = resourceBars[0].Q<Label>(className: "build-resource-value");
+            Assert.IsNotNull(healthCaption);
+            Assert.AreEqual("Health", healthCaption.text);
             Assert.IsNotNull(healthValue);
             Assert.AreEqual(postRestHealth + " / " + maxHealth, healthValue.text);
         }

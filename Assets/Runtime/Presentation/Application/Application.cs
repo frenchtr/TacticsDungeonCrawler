@@ -6,6 +6,7 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Content;
+using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
 using PresentationTown = Tactics.Runtime.Presentation.Town.Town;
 using UnityEngine;
@@ -224,10 +225,15 @@ namespace Tactics.Runtime.Presentation
             this.hud.ShowCampsite(
                 campsiteName,
                 this.game.Adventure.Quest,
-                CampsiteRestBody.Build(this.game.Party),
+                this.BuildCampsiteRestBody(),
                 this.catalog,
                 this.game.Party,
                 this.game);
+        }
+
+        private string BuildCampsiteRestBody()
+        {
+            return CampsiteRestText.Describe(this.game.Party);
         }
 
         private void StartCombatEncounter(CombatSession combat)

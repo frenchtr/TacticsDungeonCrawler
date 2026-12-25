@@ -120,6 +120,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 character.ApplyLoadout(this.Party.Evaluate(partyMember), this.Rules);
                 character.ReplaceAbilities(this.Party.LoadoutAbilities(partyMember));
                 this.ApplyCarriedHealth(character, partyMember);
+                this.ApplyCarriedMana(character, partyMember);
 
                 this.PartyMemberUids.Add(uid);
                 this.Characters[uid] = character;
@@ -174,6 +175,22 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             character.SetHealth(nextHealth);
+        }
+
+        private void ApplyCarriedMana(Character character, ICharacterTemplate partyMember)
+        {
+            if (!this.Party.TryGetCarriedMana(partyMember, out int carriedMana))
+            {
+                return;
+            }
+
+            int nextMana = carriedMana;
+            if (nextMana > character.MaxMana)
+            {
+                nextMana = character.MaxMana;
+            }
+
+            character.SetMana(nextMana);
         }
 
         private Character Spawn(string side, ICharacterTemplate template, CellCoord cell, int uid)
@@ -939,7 +956,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 this.PreviewSpend(),
                 forecasts,
                 inspectUid > 0 ? this.InspectForecastLine(inspectUid) : string.Empty,
-                this.SelectedActionBarSlots());
+                this.SelectedActionBarSlots(),
+                this.PreviewManaSpend());
         }
 
         public CombatOutcome Outcome()
@@ -1001,6 +1019,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                     spec != null ? spec.TemplateId : string.Empty,
                     spec != null ? spec.Name : string.Empty,
                     spec != null ? this.Actions.Cost(this.Selected, i) : 0,
+                    spec != null ? spec.ManaCost : 0,
                     this.Actions.Check(this.Selected, i),
                     this.Pending == i,
                     remaining,
@@ -1088,6 +1107,28 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             return 0;
+        }
+
+        public int PreviewManaSpend()
+        {
+            if (this.Selected <= 0 || !this.CanAct(this.Selected) || this.Actions == null)
+            {
+                return 0;
+            }
+
+            if (!this.Characters.TryGetValue(this.Selected, out Character character) || character == null || character.MaxMana <= 0)
+            {
+                return 0;
+            }
+
+            int action = this.Pending >= 0 ? this.Pending : this.HoverAction;
+            if (action < 0 || this.Actions.Check(this.Selected, action) != "")
+            {
+                return 0;
+            }
+
+            Ability spec = this.Actions.Spec(this.Selected, action);
+            return spec != null ? spec.ManaCost : 0;
         }
 
         public CombatForecast Forecast(int targetUid)

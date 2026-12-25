@@ -10,6 +10,7 @@ namespace Tactics.Runtime.Domain.Abilities
         public string Icon { get; }
         public string Description { get; }
         public int ActionPoints { get; }
+        public int ManaCost { get; }
         public int Range { get; }
         public int AreaRadius { get; }
         public int Cooldown { get; }
@@ -26,6 +27,7 @@ namespace Tactics.Runtime.Domain.Abilities
             string icon,
             string description,
             int actionPoints,
+            int manaCost,
             int range,
             int areaRadius,
             int cooldown,
@@ -41,6 +43,7 @@ namespace Tactics.Runtime.Domain.Abilities
             this.Icon = icon;
             this.Description = description;
             this.ActionPoints = actionPoints;
+            this.ManaCost = manaCost < 0 ? 0 : manaCost;
             this.Range = range;
             this.AreaRadius = areaRadius;
             this.Cooldown = cooldown;

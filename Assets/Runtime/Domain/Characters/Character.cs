@@ -329,6 +329,12 @@ namespace Tactics.Runtime.Domain.Characters
             float healthScale = combatRules != null ? combatRules.partyMemberHealthScale : 1f;
             this.MaxHealth = CombatMath.Max(1, CombatRules.RoundHalfUp(evaluated.MaxHealth * healthScale));
             this.Health = this.MaxHealth;
+            this.MaxMana = evaluated.MaxMana < 0 ? 0 : evaluated.MaxMana;
+            if (this.Mana > this.MaxMana)
+            {
+                this.Mana = this.MaxMana;
+            }
+
             this.RefillArmor();
         }
 
@@ -461,6 +467,23 @@ namespace Tactics.Runtime.Domain.Characters
             }
 
             this.Ap -= amount;
+            return true;
+        }
+
+        public bool SpendMana(int amount)
+        {
+            if (amount <= 0)
+            {
+                return true;
+            }
+
+            if (amount > this.Mana)
+            {
+                return false;
+            }
+
+            this.Mana -= amount;
+            this.Float("-" + amount + " Mana", GameCatalog.Hex("6EB6FF"));
             return true;
         }
 

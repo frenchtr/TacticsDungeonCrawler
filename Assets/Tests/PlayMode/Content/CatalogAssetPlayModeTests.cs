@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Presentation.Content;
@@ -49,6 +50,45 @@ namespace Tactics.Tests.PlayMode.Content
         }
 
         [Test]
+        public void GivenBakedPlayableCatalog_WhenRidgeWatchStoneFordAndCasterHollowAreRead_ThenEnemyStartingCellsMatchTheAuthoredCombatContactLayout()
+        {
+            // Given
+            GameCatalog catalog = LoadCatalogAsset().Create();
+
+            // When
+            IEncounterTemplate ridgeWatch = CatalogFind.Encounter(catalog, "ridge_watch");
+            IEncounterTemplate stoneFord = CatalogFind.Encounter(catalog, "stone_ford");
+            IEncounterTemplate casterHollow = CatalogFind.Encounter(catalog, "caster_hollow");
+            IEncounterTemplate prototype = CatalogFind.Encounter(catalog, "prototype");
+
+            // Then
+            AssertSpawn(ridgeWatch.PartyMembers, 0, "rowan", 2, 6);
+            AssertSpawn(ridgeWatch.PartyMembers, 1, "sera", 2, 8);
+            AssertSpawn(ridgeWatch.PartyMembers, 2, "nyx", 3, 5);
+            AssertSpawn(ridgeWatch.PartyMembers, 3, "alden", 3, 9);
+            Assert.AreEqual(3, ridgeWatch.Enemies.Length);
+            AssertSpawn(ridgeWatch.Enemies, 0, "bruiser", 8, 8);
+            AssertSpawn(ridgeWatch.Enemies, 1, "skirmisher", 7, 4);
+            AssertSpawn(ridgeWatch.Enemies, 2, "skirmisher", 7, 11);
+
+            Assert.AreEqual(4, stoneFord.Enemies.Length);
+            AssertSpawn(stoneFord.Enemies, 0, "skirmisher", 7, 4);
+            AssertSpawn(stoneFord.Enemies, 1, "skirmisher", 7, 8);
+            AssertSpawn(stoneFord.Enemies, 2, "skirmisher", 8, 12);
+            AssertSpawn(stoneFord.Enemies, 3, "caster", 9, 7);
+
+            Assert.AreEqual(3, casterHollow.Enemies.Length);
+            AssertSpawn(casterHollow.Enemies, 0, "bruiser", 7, 7);
+            AssertSpawn(casterHollow.Enemies, 1, "caster", 8, 5);
+            AssertSpawn(casterHollow.Enemies, 2, "skirmisher", 7, 10);
+
+            Assert.AreEqual(3, prototype.Enemies.Length);
+            AssertSpawn(prototype.Enemies, 0, "bruiser", 16, 9);
+            AssertSpawn(prototype.Enemies, 1, "skirmisher", 17, 7);
+            AssertSpawn(prototype.Enemies, 2, "skirmisher", 17, 11);
+        }
+
+        [Test]
         public void GivenBakedCatalogAsset_WhenCreated_ThenRewardItemIdsResolve()
         {
             // Given
@@ -60,6 +100,14 @@ namespace Tactics.Tests.PlayMode.Content
             // Then
             AssertRewardExists(catalog, victory);
             AssertRewardExists(catalog, defeat);
+        }
+
+        private static void AssertSpawn(IEncounterSpawn[] spawns, int index, string characterId, int x, int z)
+        {
+            Assert.Greater(spawns.Length, index);
+            Assert.AreEqual(characterId, spawns[index].Character.Id);
+            Assert.AreEqual(x, spawns[index].X);
+            Assert.AreEqual(z, spawns[index].Z);
         }
 
         private static GameCatalogAsset LoadCatalogAsset()

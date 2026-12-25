@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Cut an adjacent foe and leave a bleeding wound.
   icon: {fileID: 21300000, guid: bf95627bb701f3a418b9b25238fae338, type: 3}
   actionPoints: 2
+  manaCost: 0
   range: 1
   areaRadius: 0
   cooldown: 0

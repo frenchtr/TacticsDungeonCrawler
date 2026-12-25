@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Burst frost around you, damaging and rooting nearby enemies.
   icon: {fileID: 21300000, guid: 048a2705ec116db4ab58c8c977380ffa, type: 3}
   actionPoints: 3
+  manaCost: 8
   range: 0
   areaRadius: 2
   cooldown: 2
@@ -31,6 +32,7 @@ MonoBehaviour:
   - control
   - frost
   - s3_frost_nova
+  - mana
   projectiles: 1
   casts: 1
   durationBonus: 0

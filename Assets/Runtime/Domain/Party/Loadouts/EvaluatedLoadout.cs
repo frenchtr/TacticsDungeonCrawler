@@ -25,6 +25,7 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
         public int Toughness { get; set; }
         public int Speed { get; set; }
         public int MaxHealth { get; set; }
+        public int MaxMana { get; set; }
         public int Armor { get; set; }
         public int CritChance { get; set; }
         public int DamageBonus { get; set; }

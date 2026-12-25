@@ -18,6 +18,7 @@ namespace Tactics.Runtime.Presentation.Content
 
         [Header("Casting")]
         [SerializeField] private int actionPoints;
+        [SerializeField] private int manaCost;
         [SerializeField] private int range;
         [SerializeField] private int areaRadius;
         [SerializeField] private int cooldown;
@@ -39,6 +40,7 @@ namespace Tactics.Runtime.Presentation.Content
         public string Icon => this.iconId;
         public string Description => this.description;
         public int ActionPoints => this.actionPoints;
+        public int ManaCost => this.manaCost < 0 ? 0 : this.manaCost;
         public int Range => this.range;
         public int AreaRadius => this.areaRadius;
         public int Cooldown => this.cooldown;
@@ -46,7 +48,7 @@ namespace Tactics.Runtime.Presentation.Content
         public AffectsKind Affects => this.affects;
         public AreaShape AreaShape => this.areaShape;
         public bool IsTelegraphed => this.isTelegraphed;
-        public string[] Tags => this.tags ?? Array.Empty<string>();
+        public string[] Tags => AbilityMana.WithDerivedTag(this.tags, this.ManaCost);
         public IReadOnlyList<IEffectTemplate> Effects => this.CopyEffects();
         public int Projectiles => this.projectiles < 1 ? 1 : this.projectiles;
         public int Casts => this.casts < 1 ? 1 : this.casts;
@@ -57,7 +59,7 @@ namespace Tactics.Runtime.Presentation.Content
 
         public bool HasTag(string tag)
         {
-            return this.Tags != null && Array.IndexOf(this.Tags, tag) >= 0;
+            return AbilityMana.HasTag(this.Tags, this.ManaCost, tag);
         }
 
         public bool Matches(string[] required)
@@ -90,6 +92,7 @@ namespace Tactics.Runtime.Presentation.Content
             this.iconId = template.Icon;
             this.description = template.Description;
             this.actionPoints = template.ActionPoints;
+            this.manaCost = template.ManaCost < 0 ? 0 : template.ManaCost;
             this.range = template.Range;
             this.areaRadius = template.AreaRadius;
             this.cooldown = template.Cooldown;
@@ -97,7 +100,7 @@ namespace Tactics.Runtime.Presentation.Content
             this.affects = template.Affects;
             this.areaShape = template.AreaShape;
             this.isTelegraphed = template.IsTelegraphed;
-            this.tags = Copy(template.Tags);
+            this.tags = Copy(AbilityMana.WithDerivedTag(template.Tags, this.manaCost));
             this.effects = effectAssets ?? Array.Empty<EffectTemplate>();
             this.projectiles = template.Projectiles;
             this.casts = template.Casts;

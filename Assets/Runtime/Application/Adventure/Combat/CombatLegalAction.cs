@@ -11,6 +11,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public string TemplateId { get; }
         public string Name { get; }
         public int Cost { get; }
+        public int ManaCost { get; }
         public string RejectionReason { get; }
         public bool IsLegal => string.IsNullOrEmpty(this.RejectionReason);
         public bool IsPending { get; }
@@ -23,6 +24,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             string templateId,
             string name,
             int cost,
+            int manaCost,
             string rejectionReason,
             bool isPending,
             int remainingCooldown,
@@ -33,6 +35,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.TemplateId = templateId ?? string.Empty;
             this.Name = name ?? string.Empty;
             this.Cost = cost;
+            this.ManaCost = manaCost < 0 ? 0 : manaCost;
             this.RejectionReason = rejectionReason ?? string.Empty;
             this.IsPending = isPending;
             this.RemainingCooldown = remainingCooldown;
