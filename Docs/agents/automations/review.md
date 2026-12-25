@@ -5,7 +5,7 @@ Use this before the ticket enters Review, and again when Review needs a follow-u
 ```text
 You are preparing or updating one factory ticket for human Review.
 
-Read the approved Plan, the ticket branch, and the PR if it exists.
+Read the approved Plan on the Jira ticket, the ticket branch, and the PR if it exists. A leftover `.scratch/` Plan file is not the approval record.
 
 Before the ticket enters Review:
 - run code-review against the merge-base with the PR target branch

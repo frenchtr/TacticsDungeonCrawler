@@ -53,7 +53,7 @@ Plan produces:
 
 Hard bugs use `diagnosing-bugs` only when the fix is not obvious or quick.
 
-The Plan artifact is posted on the Jira ticket and committed on the ticket branch, with the Cloud Agent URL.
+The Plan is posted on the Jira ticket with the Cloud Agent URL. Jira is the Plan of record. Do not commit the Plan, do not push a Plan-only branch, and do not open a pull request during Plan. Plan review happens on the Jira ticket while the ticket stays in Plan.
 
 Moving the ticket from Plan to Implement is Plan approval. That approval covers the spec, test seams, BDD cases, and any proposed ticket split. A rejected Plan stays in Plan for revision.
 
@@ -61,11 +61,11 @@ Moving the ticket from Plan to Implement is Plan approval. That approval covers 
 
 Implement starts only after Plan approval.
 
-The Implement subagent works test-first from the approved BDD cases. It re-assesses those cases, writes the remaining automated tests, and runs them. Automated tests are written and run in Implement. There is no Test column.
+The Implement subagent reads the approved Plan from the Jira ticket. A leftover `.scratch/` Plan file is not the approval record. Implement creates the ticket core branch from the named target branch, then works test-first from the approved BDD cases. It re-assesses those cases, writes the remaining automated tests, and runs them. Automated tests are written and run in Implement. There is no Test column.
 
 Large or parallelizable work may use temporary branches. Those branches merge into the ticket's core branch and are deleted before human Review, so only the core branch and PR remain.
 
-The `pr` skill opens the PR to `main`, or to the integration branch named in the Plan. The first Implement agent creates a missing integration branch from `main`.
+The `pr` skill opens the feature PR to `main`, or to the integration branch named in the Plan, after Implement has produced the work. The first Implement agent creates a missing integration branch from `main`. Do not open or merge a pull request whose only change is a Plan.
 
 ### Review
 
@@ -81,7 +81,7 @@ If ticket A merges and ticket B then conflicts, B uses the same wait-for-prompt 
 
 ### Done
 
-A ticket moves to Done after its PR merges to the named target branch. A pull-request-merged automation performs that transition. Human merge is the approval; the extra Done click is not required.
+A ticket moves to Done after its feature PR merges to the named target branch. A pull-request-merged automation performs that transition. Human merge is the approval; the extra Done click is not required. A leftover Plan-only merge does not move the ticket to Done.
 
 If several tickets targeted an integration branch, each ticket is Done when its PR merges to that branch. Merging the integration branch to `main` is a separate human step.
 
@@ -154,6 +154,7 @@ Keep the upstream skill files. The factory overrides these live-human defaults:
 - Glossary and ADR updates are proposed in the Plan. One serialized writer puts accepted updates on that ticket's core branch so they merge with the feature PR. Later conflicts use the Review conflict rule.
 - Implement uses the seams and BDD cases approved in the Plan. There is no second seam confirmation.
 - `code-review` uses the merge-base with the PR target branch and does not ask for a fixed point.
+- `code-review` reads the approved Plan from the Jira ticket. A `.scratch/` Plan file is not the spec source.
 - `handoff` is also posted as a Jira comment.
 
 Columns drive the factory. Triage labels stay optional.
@@ -165,6 +166,7 @@ These are the working rules unless Travis changes them:
 - The dispatcher claims a ticket before starting its agent.
 - A stale claim Flags after 2 hours.
 - A Plan split keeps the original ticket in Plan and puts new tickets in Backlog.
+- The Plan lives on the Jira ticket. Plan review happens there. A pull request opens only after Implement produces the feature work.
 - Implement uses Plan-approved seams.
 - An unreproducible hard bug Flags.
 - Clearing a Flag resumes the same agent when that session still exists.

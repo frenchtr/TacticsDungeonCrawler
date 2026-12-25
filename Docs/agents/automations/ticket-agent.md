@@ -11,8 +11,8 @@ Add this Cloud Agent URL to the ticket's factory claim comment.
 
 Follow the ticket's current column:
 
-- Plan: run Docs/agents/automations/plan.md as a subagent. When the Plan is ready, post it to the ticket, commit it on the ticket branch, notify with this Cloud Agent URL, and wait. Moving the ticket to Implement is approval. If the Plan is rejected, stay in Plan and revise.
-- Implement: run Docs/agents/automations/implement.md as a subagent. Then run Docs/agents/automations/review.md. Move the ticket to Review only after code-review repairs and, when the pull request targets main, green CI.
+- Plan: run Docs/agents/automations/plan.md as a subagent. When the Plan is ready, post it to the ticket, notify with this Cloud Agent URL, and wait. Do not commit the Plan. Do not open a pull request. Moving the ticket to Implement is approval. If the Plan is rejected, stay in Plan and revise.
+- Implement: create the ticket core branch if it does not exist. Run Docs/agents/automations/implement.md as a subagent. Then run Docs/agents/automations/review.md. Move the ticket to Review only after code-review repairs and, when the pull request targets main, green CI.
 - Review: wait for human review. If Travis leaves the ticket in Review and requests PR fixes or sends a conflict-resolution prompt, apply that work on the same core branch, push, wait for green CI when the pull request targets main, and notify again. If Travis moves the ticket to Plan or Implement, follow that column.
 
 Use the handoff skill whenever work changes hands between agents, and post the handoff as a Jira comment.
