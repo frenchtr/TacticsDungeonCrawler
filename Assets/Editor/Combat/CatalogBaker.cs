@@ -172,14 +172,7 @@ namespace Tactics.Editor.Combat
                 ICharacterTemplate template = catalog.CharacterTemplates[i];
                 string path = CharactersFolder + "/" + Sanitize(template.Id) + ".asset";
                 CharacterTemplate asset = LoadOrCreate<CharacterTemplate>(path);
-                string portraitId = template.Id;
-                CatalogCharacterTemplate catalogCharacter = template as CatalogCharacterTemplate;
-                if (catalogCharacter != null && !string.IsNullOrEmpty(catalogCharacter.PortraitKey))
-                {
-                    portraitId = catalogCharacter.PortraitKey;
-                }
-
-                Texture2D portrait = art != null ? art.Portrait(portraitId) : null;
+                Texture2D portrait = art != null ? art.Portrait(CharacterPortraits.Key(template)) : null;
                 asset.SetData(template, portrait, characterPrefab);
                 EditorUtility.SetDirty(asset);
                 baked[template.Id] = asset;

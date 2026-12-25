@@ -75,6 +75,12 @@ namespace Tactics.Tests.EditMode.Catalog
             Assert.AreEqual("bruiser", bruiser.Ai);
             Assert.AreEqual("skirmisher", skirmisher.Ai);
             Assert.AreEqual("caster", hexer.Ai);
+            Assert.AreEqual(48, bruiser.BaseHealth);
+            Assert.AreEqual(7, bruiser.Power);
+            Assert.AreEqual(24, skirmisher.BaseHealth);
+            Assert.AreEqual(7, skirmisher.Power);
+            Assert.AreEqual(22, hexer.BaseHealth);
+            Assert.AreEqual(6, hexer.Power);
             Assert.Greater(bruiser.BaseHealth, CatalogFind.Character(catalog, "bruiser").BaseHealth);
             Assert.Greater(skirmisher.BaseHealth, CatalogFind.Character(catalog, "skirmisher").BaseHealth);
             Assert.Greater(hexer.BaseHealth, CatalogFind.Character(catalog, "caster").BaseHealth);

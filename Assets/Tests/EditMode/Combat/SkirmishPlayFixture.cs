@@ -18,11 +18,6 @@ namespace Tactics.Tests.EditMode.Combat
         public SkirmishPlayResult Run(string encounterId, SkirmishPlayKind play)
         {
             var world = new CombatTestWorld(encounterId);
-            if (play == SkirmishPlayKind.Clustered)
-            {
-                this.ClusterParty(world);
-            }
-
             int startHealth = this.PartyHealth(world);
             world.BeginTurns();
             int guard = 0;
@@ -154,6 +149,11 @@ namespace Tactics.Tests.EditMode.Combat
                 }
             }
 
+            if (play == SkirmishPlayKind.Clustered)
+            {
+                this.KeepClustered(world, uid);
+            }
+
             if (world.Session.CanAct(uid))
             {
                 world.Session.Select(uid);
@@ -194,25 +194,6 @@ namespace Tactics.Tests.EditMode.Combat
             {
                 this.TrySelfAbility(world, uid, "s3_frost_nova");
             }
-        }
-
-        private void ClusterParty(CombatTestWorld world)
-        {
-            this.PlaceIfPresent(world, "rowan", new CellCoord(5, 4));
-            this.PlaceIfPresent(world, "sera", new CellCoord(5, 5));
-            this.PlaceIfPresent(world, "nyx", new CellCoord(5, 6));
-            this.PlaceIfPresent(world, "alden", new CellCoord(6, 6));
-        }
-
-        private void PlaceIfPresent(CombatTestWorld world, string templateId, CellCoord cell)
-        {
-            Character member = world.PartyMember(templateId);
-            if (member == null || world.Grid.IsRock(cell) || world.Session.Occupant(cell) > 0)
-            {
-                return;
-            }
-
-            world.Place(member, cell);
         }
 
         private void KeepClustered(CombatTestWorld world, int uid)

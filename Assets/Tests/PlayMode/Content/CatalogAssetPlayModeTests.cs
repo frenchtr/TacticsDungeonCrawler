@@ -89,6 +89,12 @@ namespace Tactics.Tests.PlayMode.Content
             AssertSpawn(prototype.Enemies, 0, "bruiser", 16, 9);
             AssertSpawn(prototype.Enemies, 1, "skirmisher", 17, 7);
             AssertSpawn(prototype.Enemies, 2, "skirmisher", 17, 11);
+            Assert.AreEqual(48, CatalogFind.Character(catalog, "skirmish_bruiser").BaseHealth);
+            Assert.AreEqual(7, CatalogFind.Character(catalog, "skirmish_bruiser").Power);
+            Assert.AreEqual(24, CatalogFind.Character(catalog, "skirmish_skirmisher").BaseHealth);
+            Assert.AreEqual(7, CatalogFind.Character(catalog, "skirmish_skirmisher").Power);
+            Assert.AreEqual(22, CatalogFind.Character(catalog, "skirmish_hexer").BaseHealth);
+            Assert.AreEqual(6, CatalogFind.Character(catalog, "skirmish_hexer").Power);
         }
 
         [Test]

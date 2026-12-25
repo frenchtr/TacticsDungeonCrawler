@@ -39,10 +39,11 @@ namespace Tactics.Tests.EditMode.Combat
             SkirmishPlayResult spread = fixture.Run("caster_hollow", SkirmishPlayKind.Position);
 
             // Then
-            Assert.IsTrue(clustered.Finished, "Clustered play should finish. " + clustered);
-            Assert.IsTrue(spread.Finished, "Position play should finish. " + spread);
-            Assert.IsTrue(
-                SkirmishPlayFixture.IsCheaper(spread, clustered) || spread.HealthSpent < clustered.HealthSpent,
+            Assert.IsTrue(clustered.IsVictory, "Clustered play should reach Victory. " + clustered);
+            Assert.IsTrue(spread.IsVictory, "Position play should reach Victory. " + spread);
+            Assert.Less(
+                spread.HealthSpent,
+                clustered.HealthSpent,
                 "Spreading or control should spend less Party Health than clustering. clustered=" + clustered + " spread=" + spread);
         }
 
@@ -104,10 +105,10 @@ namespace Tactics.Tests.EditMode.Combat
             SkirmishPlayResult position = fixture.Run(encounterId, SkirmishPlayKind.Position);
 
             // Then
-            Assert.IsTrue(attackSpam.Finished, encounterId + " Attack spam should finish. " + attackSpam);
-            Assert.IsTrue(kit.Finished, encounterId + " kit play should finish. " + kit);
-            Assert.IsTrue(defend.Finished, encounterId + " Defend play should finish. " + defend);
-            Assert.IsTrue(position.Finished, encounterId + " position play should finish. " + position);
+            Assert.IsTrue(attackSpam.IsVictory, encounterId + " Attack spam should reach Victory. " + attackSpam);
+            Assert.IsTrue(kit.IsVictory, encounterId + " kit play should reach Victory. " + kit);
+            Assert.IsTrue(defend.IsVictory, encounterId + " Defend play should reach Victory. " + defend);
+            Assert.IsTrue(position.IsVictory, encounterId + " position play should reach Victory. " + position);
             Assert.IsTrue(
                 SkirmishPlayFixture.IsCheaper(kit, attackSpam)
                     || SkirmishPlayFixture.IsCheaper(defend, attackSpam)
@@ -127,7 +128,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(baseline.Finished, encounterId + " Movement, Attack, and Defend should finish. " + baseline);
-            Assert.IsTrue(kit.Finished, encounterId + " kit play should finish. " + kit);
+            Assert.IsTrue(kit.IsVictory, encounterId + " kit play should reach Victory. " + kit);
             Assert.IsTrue(
                 baseline.Kills > 0
                     || baseline.IsDefeat
