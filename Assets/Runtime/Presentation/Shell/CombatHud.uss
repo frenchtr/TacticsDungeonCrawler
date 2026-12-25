@@ -2031,12 +2031,13 @@
     overflow: visible;
 }
 
-.party-build-side {
+.party-build-bags {
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
-    min-width: 240px;
-    margin-right: 0;
+    flex-direction: row;
+    min-width: 280px;
+    min-height: 0;
     overflow: hidden;
 }
 
@@ -2044,12 +2045,14 @@
 .party-build-inventory {
     flex-grow: 1;
     flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 180px;
     min-height: 0;
     overflow: hidden;
 }
 
 .party-build-stash {
-    margin-bottom: 10px;
+    margin-right: 10px;
 }
 
 .build-container-search {
@@ -2113,11 +2116,7 @@
     flex-grow: 1;
     flex-shrink: 1;
     min-width: 0;
-    margin-right: 6px;
-}
-
-.build-container-sort-dropdown:last-child {
-    margin-right: 0;
+    margin-bottom: 6px;
 }
 
 .party-build-inventory-column {
@@ -2196,10 +2195,12 @@
 }
 
 .build-paperdoll {
-    flex-direction: row;
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: stretch;
     margin-bottom: 8px;
-    flex-shrink: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 280px;
 }
 
 .build-identity {
@@ -2207,6 +2208,37 @@
     width: 188px;
     flex-shrink: 0;
     margin-right: 12px;
+}
+
+.build-character-placeholder {
+    align-self: center;
+    width: 128px;
+    height: 160px;
+    margin-top: 6px;
+    margin-bottom: 10px;
+}
+
+.build-equipment-frame {
+    align-items: center;
+    margin-right: 10px;
+    margin-bottom: 8px;
+    padding: 6px;
+    min-width: 78px;
+    background-color: #161310;
+    border-width: 1px;
+    border-color: var(--iron);
+}
+
+.build-equipment-frame-name {
+    color: var(--accent-soft);
+    font-size: var(--caption);
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+    -unity-text-align: middle-center;
+}
+
+.build-abilities-title {
+    margin-top: 4px;
 }
 
 .build-partyMember-title {
@@ -2253,7 +2285,7 @@
 
 .build-stat-row {
     flex-direction: column;
-    flex-grow: 1;
+    flex-grow: 0;
     margin-top: 6px;
 }
 
@@ -2261,6 +2293,7 @@
     flex-direction: column;
     width: 100%;
     margin-top: 8px;
+    margin-bottom: 8px;
 }
 
 .build-resource-bar {
@@ -2361,22 +2394,21 @@
 }
 
 .build-orb-row {
-    flex-direction: row;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     margin-bottom: 8px;
 }
 
 .build-ability-link {
     margin-right: 10px;
-    margin-bottom: 0;
+    margin-bottom: 4px;
 }
 
 .build-support-links {
     flex-direction: row;
     align-items: center;
     padding-left: 8px;
-    border-left-width: 1px;
-    border-left-color: #3E3428;
+    margin-bottom: 4px;
 }
 
 .icon-slot.build-support-link,
@@ -2418,6 +2450,10 @@
     flex-wrap: wrap;
     flex-shrink: 0;
     margin-bottom: 8px;
+}
+
+.build-ability-slots {
+    width: 100%;
 }
 
 .build-compare-icons {

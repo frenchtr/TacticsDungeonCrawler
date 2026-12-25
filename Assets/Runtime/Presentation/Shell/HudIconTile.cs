@@ -10,8 +10,11 @@ namespace Tactics.Runtime.Presentation.Shell
     /// </summary>
     public sealed class HudIconTile : VisualElement
     {
+        public string Caption { get; }
+
         public HudIconTile(string caption, Sprite sprite, int count, bool selected, bool empty, bool labeled)
         {
+            this.Caption = caption ?? "";
             this.AddToClassList("icon-slot");
             this.EnableInClassList("selected", selected);
             this.EnableInClassList("empty", empty);
