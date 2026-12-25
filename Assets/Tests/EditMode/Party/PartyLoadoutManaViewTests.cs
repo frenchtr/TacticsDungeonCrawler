@@ -78,19 +78,26 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
-        public void GivenRestAtCampsite_WhenCampsiteScreenIsShown_ThenRestTextNamesFullManaBesideFullHealth()
+        public void GivenRestAtCampsite_WhenCampsiteScreenIsShown_ThenRestTextNamesManaBesideCurrentAndMaximumHealth()
         {
             // Given
             PartyLoadoutManaFixture fixture = PartyLoadoutManaFixture.CampsiteAfterRest();
+            int maxHealth = fixture.Party.Evaluate(fixture.PartyMember).MaxHealth;
+            int currentHealth = fixture.Party.TryGetCarriedHealth(fixture.PartyMember, out int carriedHealth)
+                ? carriedHealth
+                : maxHealth;
+            int maxMana = fixture.Party.Evaluate(fixture.PartyMember).MaxMana;
+            int currentMana = fixture.Party.TryGetCarriedMana(fixture.PartyMember, out int carriedMana)
+                ? carriedMana
+                : maxMana;
 
             // When
             string restText = CampsiteRestText.Describe(fixture.Session.Party);
 
             // Then
-            StringAssert.Contains("Health", restText);
-            StringAssert.Contains("Mana", restText);
-            StringAssert.Contains("full Health", restText);
-            StringAssert.Contains("full Mana", restText);
+            StringAssert.Contains(currentHealth + "/" + maxHealth + " Health", restText);
+            StringAssert.Contains(currentMana + "/" + maxMana + " Mana", restText);
+            StringAssert.DoesNotContain("full Health", restText);
         }
 
         private sealed class PartyLoadoutManaFixture

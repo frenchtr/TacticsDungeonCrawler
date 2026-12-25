@@ -11,6 +11,6 @@ On the same **Adventure**, **Combat** state carries from one [Skirmish](../encou
 
 During a **Combat Encounter**, **Loadout Containers** lock. After a **Skirmish Victory** that does not complete the [Quest](../adventure/quest.md), the player may change **Loadout** and use **Consumables** from the **Inventory**. That beat is optional. The [Stash](../items/stash.md) stays unreachable.
 
-A [Campsite](../adventure/campsite.md) can restore **Health** and **Mana** for remaining **Party** members, and it allows setup changes.
+A [Campsite](../adventure/campsite.md) **Rest** restores half of missing **Health**, rounded half up, and restores full **Mana**, for remaining **Party** members, and it allows setup changes.
 
 After the **Adventure** ends, [Town](../town/README.md) restores remaining **Party** members to full **Health** and full **Mana**. Carry-over lasts for one **Adventure** only.
