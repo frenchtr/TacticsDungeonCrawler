@@ -156,6 +156,56 @@ namespace Tactics.Tests.EditMode.Abilities
         }
 
         [Test]
+        public void GivenBlinkLinkedWithEfficientCasting_WhenPreviewingASecondEfficientCastingOnThatCharacter_ThenPreviewIsRejectedAndNamesTheMissingManaTag()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate alden = CatalogFind.Character(catalog, "alden");
+            IItemTemplate blink = CatalogFind.Item(catalog, "orb_blink");
+            IItemTemplate efficientCasting = CatalogFind.Item(catalog, "support_efficient_casting");
+            Assert.IsTrue(party.TryAddItem(blink).IsCompatible);
+            Assert.IsTrue(party.TryAddItem(efficientCasting).IsCompatible);
+            Assert.IsTrue(party.TryAddItem(efficientCasting).IsCompatible);
+            Assert.IsTrue(party.TryEquipAbilityOrb(alden, blink).IsCompatible);
+            Assert.IsTrue(party.TryLinkSupport(alden, blink, efficientCasting).IsCompatible);
+            Assert.AreEqual(2, party.Compose(alden, blink).Runtime.ManaCost);
+
+            // When
+            CompatibilityResult preview = party.PreviewLink(alden, blink, efficientCasting);
+
+            // Then
+            Assert.IsFalse(preview.IsCompatible);
+            StringAssert.Contains("mana", preview.Reason);
+            Assert.AreEqual(2, party.Compose(alden, blink).Runtime.ManaCost);
+        }
+
+        [Test]
+        public void GivenBlinkLinkedWithEfficientCasting_WhenDefaultActionTriesASecondEfficientCasting_ThenTheLinkIsRejectedAndBlinkKeepsComposedCostTwo()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate alden = CatalogFind.Character(catalog, "alden");
+            IItemTemplate blink = CatalogFind.Item(catalog, "orb_blink");
+            IItemTemplate efficientCasting = CatalogFind.Item(catalog, "support_efficient_casting");
+            Assert.IsTrue(party.TryAddItem(blink).IsCompatible);
+            Assert.IsTrue(party.TryAddItem(efficientCasting).IsCompatible);
+            Assert.IsTrue(party.TryAddItem(efficientCasting).IsCompatible);
+            Assert.IsTrue(party.TryEquipAbilityOrb(alden, blink).IsCompatible);
+            Assert.IsTrue(party.TryLinkSupport(alden, blink, efficientCasting).IsCompatible);
+
+            // When
+            CompatibilityResult result = party.TryPerformDefaultAction(alden, efficientCasting, true);
+
+            // Then
+            Assert.IsFalse(result.IsCompatible);
+            StringAssert.Contains("mana", result.Reason);
+            Assert.AreEqual(2, party.Compose(alden, blink).Runtime.ManaCost);
+            Assert.IsTrue(party.ContainsInInventory(efficientCasting));
+        }
+
+        [Test]
         public void GivenCharacterWithEfficientCastingLinkedToAManaAbility_WhenThatCharacterConfirmsTheAbilityInCombat_ThenCurrentManaFallsByTheComposedCost()
         {
             // Given

@@ -936,6 +936,40 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             return SupportCompatibility.Evaluate(abilityOrb.GrantedAbility, supportOrb);
         }
 
+        public CompatibilityResult PreviewLink(
+            ICharacterTemplate partyMember,
+            IItemTemplate abilityOrb,
+            IItemTemplate supportOrb)
+        {
+            if (!this.IsAbilityOrb(abilityOrb))
+            {
+                return CompatibilityResult.Incompatible("Unknown Ability Orb.");
+            }
+
+            if (!this.IsSupportOrb(supportOrb))
+            {
+                return CompatibilityResult.Incompatible("Unknown Support Orb.");
+            }
+
+            EquippedAbilityOrb equipped = partyMember != null
+                ? this.EnsureCharacter(partyMember).FindAbility(abilityOrb)
+                : null;
+            if (equipped == null)
+            {
+                return SupportCompatibility.Evaluate(abilityOrb.GrantedAbility, supportOrb);
+            }
+
+            CompatibilityResult compatibility = SupportCompatibility.Evaluate(
+                this.ComposeEquipped(equipped).Runtime,
+                supportOrb);
+            if (!compatibility.IsCompatible)
+            {
+                return compatibility;
+            }
+
+            return this.RejectIfLinkedSupportsFailAfter(equipped, supportOrb);
+        }
+
         public ModifiedAbility Compose(ICharacterTemplate partyMember, IItemTemplate abilityOrb)
         {
             EquippedAbilityOrb equipped = this.EnsureCharacter(partyMember).FindAbility(abilityOrb);

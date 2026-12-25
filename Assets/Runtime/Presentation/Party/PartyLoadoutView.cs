@@ -1209,8 +1209,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return false;
             }
 
-            ModifiedAbility composed = this.loadout.Compose(destinationPartyMember, target.AbilityOrb);
-            return SupportCompatibility.Evaluate(composed.Runtime, payload.Item).IsCompatible;
+            return this.loadout.PreviewLink(destinationPartyMember, target.AbilityOrb, payload.Item).IsCompatible;
         }
 
         private bool CanPlaceAbilityOrbOnCharacter(HudIconPayload payload, ICharacterTemplate destinationPartyMember)

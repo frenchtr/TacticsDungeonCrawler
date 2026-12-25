@@ -244,7 +244,7 @@ namespace Tactics.Runtime.Presentation.Party
             {
                 IItemTemplate captured = support;
                 CompatibilityResult preview = hasAbility
-                    ? this.loadout.PreviewLink(this.abilityOrb, support)
+                    ? this.loadout.PreviewLink(this.partyMember, this.abilityOrb, support)
                     : CompatibilityResult.Incompatible("Select an equipped Ability Orb first.");
                 string meta = preview.IsCompatible ? support.Description : preview.Reason;
                 var tile = this.CreatePoolTile(support.Name, meta, this.SupportSprite(support), !preview.IsCompatible, preview.IsCompatible);
@@ -986,7 +986,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return CompatibilityResult.Incompatible("That Support Orb link is already filled.");
             }
 
-            return this.loadout.PreviewLink(target.AbilityOrb, payload.Orb);
+            return this.loadout.PreviewLink(this.partyMember, target.AbilityOrb, payload.Orb);
         }
 
         private void CreateGhost(OrbDragPayload payload)

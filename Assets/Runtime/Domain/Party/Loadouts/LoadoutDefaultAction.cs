@@ -217,8 +217,10 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
                 }
 
                 foundAbilityOrb = true;
-                if (!this.CanDefaultLinkSupport(partyMember, equipped, supportOrb))
+                CompatibilityResult preview = this.PreviewDefaultLinkSupport(partyMember, equipped, supportOrb);
+                if (!preview.IsCompatible)
                 {
+                    lastFailure = preview;
                     continue;
                 }
 
@@ -252,27 +254,28 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
             return this.party.TryUnlinkSupport(partyMember, abilityOrb, supportOrb);
         }
 
-        private bool CanDefaultLinkSupport(
+        private CompatibilityResult PreviewDefaultLinkSupport(
             ICharacterTemplate partyMember,
             EquippedAbilityOrb equipped,
             IItemTemplate supportOrb)
         {
             if (equipped == null || supportOrb == null)
             {
-                return false;
+                return CompatibilityResult.Incompatible("Equip an Ability Orb before linking Support Orbs.");
             }
 
-            if (!this.party.PreviewLink(equipped.AbilityOrb, supportOrb).IsCompatible)
+            CompatibilityResult preview = this.party.PreviewLink(partyMember, equipped.AbilityOrb, supportOrb);
+            if (!preview.IsCompatible)
             {
-                return false;
+                return preview;
             }
 
             if (supportOrb.SupportUniquePerAbility && LoadoutDefaultAction.AbilityAlreadyHasSupport(equipped, supportOrb))
             {
-                return false;
+                return CompatibilityResult.Incompatible(supportOrb.Name + " can only be linked once to an ability.");
             }
 
-            return true;
+            return CompatibilityResult.Compatible();
         }
 
         private CompatibilityResult LinkOrSwapSupport(
