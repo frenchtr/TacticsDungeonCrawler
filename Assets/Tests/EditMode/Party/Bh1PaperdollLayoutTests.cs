@@ -111,19 +111,36 @@ namespace Tactics.Tests.EditMode.Party
 
             // Then
             Assert.IsNotNull(fixture.AbilitySlots);
-            Assert.Greater(fixture.AbilitySlots.childCount, 0);
+            Assert.GreaterOrEqual(fixture.AbilitySlots.childCount, 5);
+            Assert.IsTrue(fixture.AbilitySlots.ClassListContains("build-ability-slots"));
             Assert.IsTrue(fixture.IsDescendantOfPaperdoll(fixture.AbilitySlots));
             Assert.Greater(fixture.PaperdollOrder(fixture.AbilitySlots), fixture.PaperdollOrder(fixture.ResourceBars));
+            string uss = fixture.ReadHudUss();
+            StringAssert.Contains(".build-ability-slots {\n    width: 100%;\n}", uss);
+            int occupied = 0;
+            int emptyFill = 0;
             for (int i = 0; i < fixture.AbilitySlots.childCount; i++)
             {
                 HudIconTile tile = fixture.AbilitySlots[i] as HudIconTile;
-                if (tile == null)
-                {
-                    continue;
-                }
-
+                Assert.IsNotNull(tile);
+                Assert.IsTrue(tile.ClassListContains("icon-slot"));
                 Assert.IsFalse(tile.ClassListContains("labeled"));
                 Assert.IsNull(tile.Q(className: "icon-slot-caption"));
+                if (string.IsNullOrEmpty(tile.Caption))
+                {
+                    emptyFill++;
+                    Assert.IsTrue(tile.ClassListContains("empty"));
+                }
+                else
+                {
+                    occupied++;
+                }
+            }
+
+            Assert.Greater(occupied, 0);
+            if (occupied < 5)
+            {
+                Assert.Greater(emptyFill, 0);
             }
         }
 
@@ -141,6 +158,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.AreSame(fixture.StashColumn.parent, fixture.InventoryColumn.parent);
             Assert.IsTrue(fixture.StashColumn.parent.ClassListContains("party-build-bags"));
             Assert.AreNotEqual(fixture.StashColumn.parent, fixture.Paperdoll);
+            StringAssert.Contains(".party-build-bags {\n    flex-grow: 1;\n    flex-shrink: 1;\n    flex-basis: 0;\n    flex-direction: row;", fixture.ReadHudUss());
         }
 
         [Test]
@@ -302,6 +320,8 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsNotNull(partyBuild);
             Assert.IsNull(partyBuild.Q("action-bar"));
             Assert.AreNotSame(actionBar.parent, partyBuild);
+            Assert.IsNull(fixture.Paperdoll.Q("action-bar"));
+            StringAssert.Contains(".party-build {\n    bottom: 100px;", fixture.ReadHudUss());
         }
 
         [Test]
@@ -316,7 +336,10 @@ namespace Tactics.Tests.EditMode.Party
 
             // Then
             Assert.IsNotNull(actionBar);
+            Assert.IsNotNull(partyBuild);
             Assert.IsNull(partyBuild.Q("action-bar"));
+            Assert.IsNull(fixture.Paperdoll.Q("action-bar"));
+            StringAssert.Contains(".party-build {\n    bottom: 100px;", fixture.ReadHudUss());
         }
 
         [Test]
@@ -348,6 +371,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(fixture.Portrait.ClassListContains("build-character-placeholder"));
             Assert.Greater(fixture.PaperdollOrder(fixture.Portrait), fixture.PaperdollOrder(fixture.CharacterName));
             Assert.Less(fixture.PaperdollOrder(fixture.Portrait), fixture.PaperdollOrder(fixture.EquipmentSlots));
+            StringAssert.Contains(".build-portrait.build-character-placeholder {\n    align-self: center;\n    width: 128px;\n    height: 160px;", fixture.ReadHudUss());
         }
 
         [Test]
@@ -365,6 +389,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.Less(fixture.PaperdollOrder(fixture.ResourceBars), fixture.PaperdollOrder(fixture.AbilitySlots));
             Assert.GreaterOrEqual(fixture.ResourceBarIndex("Health"), 0);
             Assert.GreaterOrEqual(fixture.ResourceBarIndex("Mana"), 0);
+            StringAssert.Contains(".build-paperdoll {\n    flex-direction: column;\n    align-items: stretch;\n    margin-bottom: 8px;\n    flex-grow: 1;\n    flex-shrink: 1;\n    min-width: 280px;\n    min-height: 0;\n    overflow: scroll;", fixture.ReadHudUss());
         }
 
         [Test]
@@ -842,7 +867,15 @@ namespace Tactics.Tests.EditMode.Party
 
             public ICharacterTemplate PartyMember { get; }
 
-            public VisualElement Paperdoll => this.PartyBuild.Q("build-paperdoll") ?? this.PartyBuild.Q(className: "party-build-sheet");
+            public VisualElement Paperdoll
+            {
+                get
+                {
+                    VisualElement paperdoll = this.PartyBuild.Q("build-paperdoll");
+                    Assert.IsNotNull(paperdoll);
+                    return paperdoll;
+                }
+            }
 
             public Label CharacterName => this.PartyBuild.Q<Label>("build-partyMember-name");
 
@@ -1002,7 +1035,13 @@ namespace Tactics.Tests.EditMode.Party
                 Assert.Greater(grid.childCount, 0);
                 HudIconTile tile = grid[0] as HudIconTile;
                 Assert.IsNotNull(tile);
+                Assert.IsTrue(tile.ClassListContains("icon-slot"));
                 Assert.IsFalse(tile.ClassListContains("labeled"));
+            }
+
+            public string ReadHudUss()
+            {
+                return System.IO.File.ReadAllText(System.IO.Path.Combine(UnityEngine.Application.dataPath, "Runtime/Presentation/Shell/CombatHud.uss"));
             }
 
             public VisualElement AbilityOrbRow(int index)

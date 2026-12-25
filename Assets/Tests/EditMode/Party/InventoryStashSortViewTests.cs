@@ -17,7 +17,7 @@ namespace Tactics.Tests.EditMode.Party
     public class InventoryStashSortViewTests
     {
         [Test]
-        public void GivenThePartyPanel_WhenItOpens_ThenTheStashSortDropdownsShowKindAndAscending()
+        public void GivenThePartyPanel_WhenItOpens_ThenTheStashSortControlShowsKindAndAscending()
         {
             // Given
             SortViewFixture fixture = SortViewFixture.Create();
@@ -32,7 +32,7 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
-        public void GivenThePartyPanel_WhenItOpens_ThenTheInventorySortDropdownsShowKindAndAscending()
+        public void GivenThePartyPanel_WhenItOpens_ThenTheInventorySortControlShowsKindAndAscending()
         {
             // Given
             SortViewFixture fixture = SortViewFixture.Create();

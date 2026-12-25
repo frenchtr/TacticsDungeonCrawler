@@ -23,6 +23,7 @@ namespace Tactics.Runtime.Presentation.Party
     /// </summary>
     public sealed class PartyLoadoutView : IHudIconSurface
     {
+        private const int MinimumAbilityRowSlots = 5;
         private readonly VisualElement root;
         private readonly HudArtCatalog art;
         private readonly HudInteractionHost host;
@@ -1950,6 +1951,13 @@ namespace Tactics.Runtime.Presentation.Party
                 var payload = new HudIconPayload(HudIconKind.Ability, "ability-library", false, sprite, ability.Name, null, ability.Template, null, this.partyMember, null, this.abilityLibraryContainer.IsLocked);
                 this.host?.BindIcon(tile, payload, true);
             }
+
+            while (this.abilitySlots.childCount < MinimumAbilityRowSlots)
+            {
+                var empty = new HudIconTile("", null, 0, false, true, false);
+                empty.pickingMode = PickingMode.Ignore;
+                this.abilitySlots.Add(empty);
+            }
         }
 
         private bool CanReachStash => this.game != null && this.game.CanReachStash;
@@ -2213,7 +2221,9 @@ namespace Tactics.Runtime.Presentation.Party
 
         private static ContainerSortKey ParseSortKey(DropdownField dropdown)
         {
-            if (dropdown != null && dropdown.value != null && dropdown.value.StartsWith("Name", System.StringComparison.Ordinal))
+            string value = dropdown != null ? dropdown.value : null;
+            if (value == SortControlLabel(ContainerSortKey.Name, ContainerSortDirection.Ascending)
+                || value == SortControlLabel(ContainerSortKey.Name, ContainerSortDirection.Descending))
             {
                 return ContainerSortKey.Name;
             }
@@ -2223,7 +2233,9 @@ namespace Tactics.Runtime.Presentation.Party
 
         private static ContainerSortDirection ParseSortDirection(DropdownField dropdown)
         {
-            if (dropdown != null && dropdown.value != null && dropdown.value.IndexOf("Descending", System.StringComparison.Ordinal) >= 0)
+            string value = dropdown != null ? dropdown.value : null;
+            if (value == SortControlLabel(ContainerSortKey.Kind, ContainerSortDirection.Descending)
+                || value == SortControlLabel(ContainerSortKey.Name, ContainerSortDirection.Descending))
             {
                 return ContainerSortDirection.Descending;
             }

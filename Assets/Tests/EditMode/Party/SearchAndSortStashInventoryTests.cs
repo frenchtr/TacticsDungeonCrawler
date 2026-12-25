@@ -16,7 +16,7 @@ namespace Tactics.Tests.EditMode.Party
     public class SearchAndSortStashInventoryTests
     {
         [Test]
-        public void GivenThePartyPanel_WhenItOpens_ThenStashAndInventoryShowSearchBoxesAndSortDropdowns()
+        public void GivenThePartyPanel_WhenItOpens_ThenStashAndInventoryShowSearchBoxesAndOneSortControl()
         {
             // Given
             CombinedFixture fixture = CombinedFixture.CreateEmptyContainers();

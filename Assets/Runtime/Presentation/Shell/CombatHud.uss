@@ -2023,12 +2023,14 @@
     min-width: 0;
     min-height: 0;
     margin-right: 14px;
+    overflow: hidden;
 }
 
 .party-build-sheet {
     flex-grow: 1;
     flex-shrink: 1;
-    overflow: visible;
+    overflow: hidden;
+    min-height: 0;
 }
 
 .party-build-bags {
@@ -2126,13 +2128,6 @@
     overflow: hidden;
 }
 
-.build-identity-row {
-    flex-direction: row;
-    align-items: flex-start;
-    margin-bottom: 8px;
-    flex-shrink: 0;
-}
-
 .build-partyMember-row {
     width: 92px;
     margin-right: 12px;
@@ -2201,21 +2196,8 @@
     flex-grow: 1;
     flex-shrink: 1;
     min-width: 280px;
-}
-
-.build-identity {
-    align-items: flex-start;
-    width: 188px;
-    flex-shrink: 0;
-    margin-right: 12px;
-}
-
-.build-character-placeholder {
-    align-self: center;
-    width: 128px;
-    height: 160px;
-    margin-top: 6px;
-    margin-bottom: 10px;
+    min-height: 0;
+    overflow: scroll;
 }
 
 .build-equipment-frame {
@@ -2281,6 +2263,14 @@
     border-width: 1px;
     border-color: var(--iron);
     -unity-background-scale-mode: scale-and-crop;
+}
+
+.build-portrait.build-character-placeholder {
+    align-self: center;
+    width: 128px;
+    height: 160px;
+    margin-top: 6px;
+    margin-bottom: 10px;
 }
 
 .build-stat-row {

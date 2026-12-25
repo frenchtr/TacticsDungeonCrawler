@@ -32,7 +32,8 @@ namespace Tactics.Tests.EditMode.Party
             Assert.AreEqual(healthIndex + 1, manaIndex);
             Assert.AreEqual(manaIndex + 1, armorIndex);
             Assert.AreEqual(armorIndex + 1, actionPointIndex);
-            VisualElement paperdoll = fixture.Root.Q("build-paperdoll") ?? fixture.Root;
+            VisualElement paperdoll = fixture.Root.Q("build-paperdoll");
+            Assert.IsNotNull(paperdoll);
             VisualElement abilitySlots = fixture.Root.Q("build-ability-slots");
             VisualElement statRow = fixture.Root.Q("build-stat-row");
             Assert.IsNotNull(abilitySlots);
