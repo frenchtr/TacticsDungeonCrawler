@@ -130,6 +130,23 @@ namespace Tactics.Tests.EditMode.Items
         }
 
         [Test]
+        public void GivenCharacterAlreadyAtMaximumManaInCombat_WhenManaPotionIsUsed_ThenAFloatingNumberShowsZeroManaRestored()
+        {
+            // Given
+            CombatUseFixture fixture = CombatUseFixture.ActingPartyMemberAtMaximumMana();
+            fixture.Character.DrainFloats();
+            var floated = new List<string>();
+            fixture.World.Session.Floated += cue => floated.Add(cue.text);
+
+            // When
+            CompatibilityResult result = fixture.UseManaPotion();
+
+            // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
+            CollectionAssert.Contains(floated, "+0 Mana");
+        }
+
+        [Test]
         public void GivenCharacterBelowMaximumManaInCombat_WhenManaPotionRestoresMana_ThenTheCombatLogNamesMana()
         {
             // Given
@@ -141,6 +158,20 @@ namespace Tactics.Tests.EditMode.Items
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.IsTrue(LogNamesMana(fixture.World.Session.LogLines));
+        }
+
+        [Test]
+        public void GivenCharacterAlreadyAtMaximumManaInCombat_WhenManaPotionIsUsed_ThenTheCombatLogDoesNotNameAManaChange()
+        {
+            // Given
+            CombatUseFixture fixture = CombatUseFixture.ActingPartyMemberAtMaximumMana();
+
+            // When
+            CompatibilityResult result = fixture.UseManaPotion();
+
+            // Then
+            Assert.IsTrue(result.IsCompatible, result.Reason);
+            Assert.IsFalse(LogNamesManaRestore(fixture.World.Session.LogLines));
         }
 
         [Test]
@@ -294,6 +325,19 @@ namespace Tactics.Tests.EditMode.Items
             for (int i = 0; i < logLines.Count; i++)
             {
                 if (logLines[i] != null && logLines[i].Contains("Mana") && logLines[i].Contains("8"))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool LogNamesManaRestore(IReadOnlyList<string> logLines)
+        {
+            for (int i = 0; i < logLines.Count; i++)
+            {
+                if (logLines[i] != null && logLines[i].Contains("restores") && logLines[i].Contains("Mana"))
                 {
                     return true;
                 }
