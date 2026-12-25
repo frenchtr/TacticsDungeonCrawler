@@ -253,7 +253,7 @@ namespace Tactics.Runtime.Domain.Catalog
                     16,
                     new[] { V(6, 7), V(7, 8), V(9, 6) },
                     StartingPartySpawns(characters),
-                    new[] { S(characters, "bruiser", 12, 8), S(characters, "skirmisher", 13, 4), S(characters, "skirmisher", 13, 11) }),
+                    new[] { S(characters, "bruiser", 8, 8), S(characters, "skirmisher", 7, 4), S(characters, "skirmisher", 7, 11) }),
                 Encounter(
                     "stone_ford",
                     "Stone Ford",
@@ -261,7 +261,7 @@ namespace Tactics.Runtime.Domain.Catalog
                     16,
                     new[] { V(5, 4), V(8, 8), V(10, 5), V(7, 11) },
                     StartingPartySpawns(characters),
-                    new[] { S(characters, "skirmisher", 12, 4), S(characters, "skirmisher", 12, 8), S(characters, "skirmisher", 13, 12), S(characters, "caster", 14, 7) }),
+                    new[] { S(characters, "skirmisher", 7, 4), S(characters, "skirmisher", 7, 8), S(characters, "skirmisher", 8, 12), S(characters, "caster", 9, 7) }),
                 Encounter(
                     "caster_hollow",
                     "Caster Hollow",
@@ -269,7 +269,7 @@ namespace Tactics.Runtime.Domain.Catalog
                     16,
                     new[] { V(6, 5), V(6, 10), V(9, 7) },
                     StartingPartySpawns(characters),
-                    new[] { S(characters, "bruiser", 12, 7), S(characters, "caster", 14, 5), S(characters, "skirmisher", 13, 10) }),
+                    new[] { S(characters, "bruiser", 7, 7), S(characters, "caster", 8, 5), S(characters, "skirmisher", 7, 10) }),
                 Encounter(
                     "prototype",
                     "Prototype",
