@@ -339,6 +339,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 StashItem(items, "passive_precision", 1),
                 StashItem(items, "passive_focus", 1),
                 StashItem(items, "health_potion", 2),
+                StashItem(items, "mana_potion", 2),
                 StashItem(items, "knight_lance", 1),
                 StashItem(items, "hunting_spear", 1),
                 StashItem(items, "ritual_dagger", 1),
@@ -714,6 +715,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 Equipment("traveler_boots", "Traveler Boots", "accessory", "+2 Speed.", 0, 0, 2, 0, 0, 0, 0, 1),
                 Equipment("holy_symbol", "Holy Symbol", "accessory", "+1 Power, +1 Toughness.", 1, 1, 0, 0, 0, 0, 0, 1),
                 Consumable("health_potion", "Health Potion", "Drink to restore health. Spends 1 Action Point in Combat.", effects),
+                ConsumableMana("mana_potion", "Mana Potion", "Drink to restore Mana. Spends 1 Action Point in Combat.", 8, effects),
                 ConsumableHeal("greater_health_potion", "Greater Health Potion", "Drink to restore a large amount of Health. Spends 1 Action Point in Combat.", 12, effects),
                 ConsumableHeal("bandage", "Bandage", "Bind wounds to restore a little Health. Spends 1 Action Point in Combat.", 4, effects),
                 ConsumableCondition("guard_tonic", "Guard Tonic", "Drink to gain Defending until your next turn. Spends 1 Action Point in Combat.", conditions, "guard", 1, 0, effects),
@@ -1003,6 +1005,13 @@ namespace Tactics.Runtime.Domain.Catalog
             IEffectTemplate heal = CatalogEffectTemplate.Heal(id + ":heal", amount, amount, StatKind.None);
             effects.Add(heal);
             return ConsumableWithEffects(id, name, description, new IEffectTemplate[] { heal });
+        }
+
+        private static CatalogItemTemplate ConsumableMana(string id, string name, string description, int amount, List<IEffectTemplate> effects)
+        {
+            IEffectTemplate restoreMana = CatalogEffectTemplate.RestoreMana(id + ":mana", amount, amount);
+            effects.Add(restoreMana);
+            return ConsumableWithEffects(id, name, description, new IEffectTemplate[] { restoreMana });
         }
 
         private static CatalogItemTemplate ConsumableCondition(
