@@ -19,7 +19,7 @@ Always visible:
 
 On selection or inspect:
 
-- Selected **Character** sheet: **Stats**, **Resources**, **Loadout**, **Ability Library**, **Action Bar**
+- Selected **Character** sheet: **Stats**, **Resources**, **Loadout**, **Ability Library**
 - **Item**, **Ability**, and **Support Orb** detail in a tooltip
 - **Stash** and **Inventory** browse: search, kind chips, and a sort menu
 
@@ -45,7 +45,6 @@ On selection:
 - Selected **Character** sheet
 - **Inventory**
 - **Ability Library**
-- **Action Bar**, when the situation allows arranging or using it
 
 **Party** never shows the **Stash**. After **Embark**, **Loadout** changes use the **Inventory** only. There is no **Party** swap on the **Adventure**.
 
@@ -69,6 +68,10 @@ See [Outset](adventure/outset.md), [Campsite](adventure/campsite.md), [Carry-ove
 
 **Items** and **Abilities** appear as **Action Slots** the size of the icon. Names, costs, **Tags**, and other detail wait for a tooltip.
 
-**Loadout** summaries on **Party** seats use the same icon slots. Hover shows the tooltip.
+**Equipment** reads as a **Loadout**, not as another bag. Weapon, Armor, and Accessory each have a named frame, and the **Action Slot** sits inside that frame.
+
+**Loadout** summaries on **Party** seats use icon slots. Hover shows the tooltip.
+
+The **Action Bar** stays on the HUD below **Prepare** and **Party**. Those screens do not repeat it.
 
 **Stash** and **Inventory** keep search and kind chips. Sort is one control beside those, opening a menu of Name or Kind and Ascending or Descending.
