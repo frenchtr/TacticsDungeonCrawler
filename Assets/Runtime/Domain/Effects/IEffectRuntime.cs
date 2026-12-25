@@ -19,6 +19,7 @@ namespace Tactics.Runtime.Domain.Effects
 
         void ApplyDamage(IEffectTemplate definition, EffectContext context);
         void ApplyHeal(IEffectTemplate definition, EffectContext context);
+        void ApplyRestoreMana(IEffectTemplate definition, EffectContext context);
         void ApplyCondition(IEffectTemplate definition, EffectContext context);
         void ApplyTeleport(IEffectTemplate definition, EffectContext context);
         void ApplyGainAP(IEffectTemplate definition, EffectContext context);
