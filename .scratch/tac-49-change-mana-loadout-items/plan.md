@@ -105,6 +105,10 @@ Current build facts this ticket changes:
 - Play loads baked `GameCatalogAsset` content. Implement updates both the C# catalog and the baked assets.
 - TAC-46 and TAC-47 are on `main` at `4a6f6e16`. TAC-48 is a separate Implement story and stays out of this ticket.
 
+### Implement reconciliation
+
+Live `main` moved from `4a6f6e16` to `83dfba54` before Implement. TAC-48 landed **Mana Potion** (`mana_potion`, restore 8, starting **Stash** count 2). TAC-50 left missing **Health** after **Campsite Rest**; **Rest** still restores full **Mana**. TAC-49 still does not add **Mana Potion**. Existing **Items**, including **Mana Potion**, stay unchanged. Starting **Stash** keeps **Mana Potion** and adds one of each new **Item**. **Reward** tables stay unchanged.
+
 World of Warcraft remains the default interaction model except where these rules differ. This game lets **Loadout Items** change maximum **Mana** and a composed **Mana** cost.
 
 ## Tech decisions

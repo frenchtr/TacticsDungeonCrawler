@@ -72,6 +72,15 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
                 {
                     build.MaxHealth += contribution.Amount;
                 }
+                else if (contribution.Stat == "Max Mana")
+                {
+                    build.MaxMana += contribution.Amount;
+                }
+            }
+
+            if (build.MaxMana < 0)
+            {
+                build.MaxMana = 0;
             }
 
             build.CritChance = CombatMath.Max(0, build.Speed + this.Sum(build, "Crit"));
@@ -135,6 +144,7 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
             this.AddStat(build, template.Name, "Speed", template.Speed, _ => build.Speed += template.Speed);
             this.AddStat(build, template.Name, "Armor", template.Armor, _ => build.Armor += template.Armor);
             this.AddStat(build, template.Name, "Max Health", template.MaxHealth, _ => { });
+            this.AddStat(build, template.Name, "Max Mana", template.MaxMana, _ => { });
             this.AddStat(build, template.Name, "Damage", template.Damage, _ => build.DamageBonus += template.Damage);
             this.AddStat(build, template.Name, "Crit", template.CritChance, _ => { });
             if (template.SlotKind == EquipmentSlot.Weapon && template.Range > 0)
@@ -185,6 +195,10 @@ namespace Tactics.Runtime.Domain.Party.Loadouts
             if (granted.GrantKind == ConditionGrantKind.MaxHealth)
             {
                 this.AddContribution(build, granted.Name, "Max Health", granted.Amount);
+            }
+            else if (granted.GrantKind == ConditionGrantKind.MaxMana)
+            {
+                this.AddContribution(build, granted.Name, "Max Mana", granted.Amount);
             }
             else if (granted.GrantKind == ConditionGrantKind.CritChance)
             {

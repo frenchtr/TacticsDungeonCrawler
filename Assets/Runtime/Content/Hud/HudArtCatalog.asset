@@ -227,6 +227,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 78c95d8584377b84f8c4bb20ed66568b, type: 3}
   - supportId: support_reduced_cost
     sprite: {fileID: 21300000, guid: 33bd9b8be98cf1b40ae7ff4d7091cf01, type: 3}
+  - supportId: support_efficient_casting
+    sprite: {fileID: 21300000, guid: d0678a67bcf54984aa865871bfc9abcb, type: 3}
   - supportId: support_hemorrhage
     sprite: {fileID: 21300000, guid: 31b14479496b8664f8f51fe19fd698ec, type: 3}
   - supportId: support_enfeebling
@@ -456,6 +458,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 1f94319cc431f974f9751d5b6eb85588, type: 3}
   - itemId: sage_circlet
     sprite: {fileID: 21300000, guid: e4fe3724e26e4f34cb7b223039710131, type: 3}
+  - itemId: wellspring_charm
+    sprite: {fileID: 21300000, guid: e831861ef5ebaf642ac29359e16e2173, type: 3}
   - itemId: traveler_boots
     sprite: {fileID: 21300000, guid: 67a0065621b5002438911fe11d9e5b9c, type: 3}
   - itemId: holy_symbol
@@ -570,6 +574,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 13a212c8b140e7646993e6056ac2946d, type: 3}
   - itemId: support_extended_range
     sprite: {fileID: 21300000, guid: 78c95d8584377b84f8c4bb20ed66568b, type: 3}
+  - itemId: support_efficient_casting
+    sprite: {fileID: 21300000, guid: d0678a67bcf54984aa865871bfc9abcb, type: 3}
   - itemId: support_reduced_cost
     sprite: {fileID: 21300000, guid: 33bd9b8be98cf1b40ae7ff4d7091cf01, type: 3}
   - itemId: support_hemorrhage
@@ -762,6 +768,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 2516c901d105c74468003519721d598e, type: 3}
   - itemId: passive_second_wind
     sprite: {fileID: 21300000, guid: b0ba4cc3207b31b4086b58b129ed19c6, type: 3}
+  - itemId: passive_wellspring
+    sprite: {fileID: 21300000, guid: 3a7744e7c9d39c74096b08f525af11e7, type: 3}
   passiveIcons:
   - passiveId: passive_vitality
     sprite: {fileID: 21300000, guid: 6ca00e4a29cfb6c42b476597b2f227dc, type: 3}
@@ -795,5 +803,7 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 2516c901d105c74468003519721d598e, type: 3}
   - passiveId: passive_second_wind
     sprite: {fileID: 21300000, guid: b0ba4cc3207b31b4086b58b129ed19c6, type: 3}
+  - passiveId: passive_wellspring
+    sprite: {fileID: 21300000, guid: 3a7744e7c9d39c74096b08f525af11e7, type: 3}
   endTurnIcon: {fileID: 21300000, guid: a049e92b7fb73784da5ed6da8fa99fc7, type: 3}
   logIcon: {fileID: 0}

@@ -40,6 +40,7 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             var ordered = accepted.OrderBy(s => s.Id, StringComparer.Ordinal).ToList();
             Ability runtime = AbilityComposition.Create(definition);
             int apDelta = 0;
+            int manaDelta = 0;
             int rangeDelta = 0;
             int aoeDelta = 0;
             int durationDelta = 0;
@@ -54,6 +55,7 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             {
                 IItemTemplate support = ordered[i];
                 apDelta += support.SupportActionPoints;
+                manaDelta += support.SupportManaCost;
                 if (definition.Range > 0)
                 {
                     rangeDelta += support.SupportRange;
@@ -82,7 +84,8 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 damageMult,
                 addedEffects,
                 modifiers,
-                supportNames);
+                supportNames,
+                manaDelta);
 
             return new ModifiedAbility(definition, runtime, supportTemplates, supportNames, compatibility);
         }
