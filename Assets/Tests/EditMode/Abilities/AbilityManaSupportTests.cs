@@ -206,6 +206,115 @@ namespace Tactics.Tests.EditMode.Abilities
         }
 
         [Test]
+        public void GivenBlinkLinkedWithEfficientCastingAndReducedCost_WhenReducedCostIsSwappedForASecondEfficientCasting_ThenTheSwapIsRejectedAndBlinkKeepsComposedCostTwo()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate alden = CatalogFind.Character(catalog, "alden");
+            IItemTemplate blink = CatalogFind.Item(catalog, "orb_blink");
+            IItemTemplate efficientCasting = CatalogFind.Item(catalog, "support_efficient_casting");
+            IItemTemplate reducedCost = CatalogFind.Item(catalog, "support_reduced_cost");
+            Assert.IsTrue(party.TryAddItem(blink).IsCompatible);
+            Assert.IsTrue(party.TryAddItem(efficientCasting).IsCompatible);
+            Assert.IsTrue(party.TryAddItem(efficientCasting).IsCompatible);
+            Assert.IsTrue(party.TryAddItem(reducedCost).IsCompatible);
+            Assert.IsTrue(party.TryEquipAbilityOrb(alden, blink).IsCompatible);
+            Assert.IsTrue(party.TryLinkSupport(alden, blink, efficientCasting).IsCompatible);
+            Assert.IsTrue(party.TryLinkSupport(alden, blink, reducedCost).IsCompatible);
+            Assert.AreEqual(2, party.Compose(alden, blink).Runtime.ManaCost);
+
+            // When
+            CompatibilityResult swapped = party.TrySwapOccupiedSupportOrb(
+                alden,
+                blink,
+                reducedCost,
+                efficientCasting,
+                null,
+                null,
+                true);
+
+            // Then
+            Assert.IsFalse(swapped.IsCompatible);
+            StringAssert.Contains("mana", swapped.Reason);
+            Assert.AreEqual(2, party.Compose(alden, blink).Runtime.ManaCost);
+            Assert.IsTrue(party.Compose(alden, blink).Runtime.HasTag("mana"));
+            Assert.AreEqual(reducedCost.Id, party.CharacterOrbs(alden).FindAbility(blink).SupportOrbAt(1).Id);
+        }
+
+        [Test]
+        public void GivenBlinkAndFireballEachLinkedWithEfficientCasting_WhenFireballsEfficientCastingMovesOntoBlink_ThenTheMoveIsRejectedAndBlinkKeepsComposedCostTwo()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate alden = CatalogFind.Character(catalog, "alden");
+            IItemTemplate blink = CatalogFind.Item(catalog, "orb_blink");
+            IItemTemplate fireball = CatalogFind.Item(catalog, "orb_fireball");
+            IItemTemplate efficientCasting = CatalogFind.Item(catalog, "support_efficient_casting");
+            Assert.IsTrue(party.TryAddItem(blink).IsCompatible);
+            Assert.IsTrue(party.TryAddItem(fireball).IsCompatible);
+            Assert.IsTrue(party.TryAddItem(efficientCasting).IsCompatible);
+            Assert.IsTrue(party.TryAddItem(efficientCasting).IsCompatible);
+            Assert.IsTrue(party.TryEquipAbilityOrb(alden, blink).IsCompatible);
+            Assert.IsTrue(party.TryEquipAbilityOrb(alden, fireball).IsCompatible);
+            Assert.IsTrue(party.TryLinkSupport(alden, blink, efficientCasting).IsCompatible);
+            Assert.IsTrue(party.TryLinkSupport(alden, fireball, efficientCasting).IsCompatible);
+            Assert.AreEqual(2, party.Compose(alden, blink).Runtime.ManaCost);
+
+            // When
+            CompatibilityResult moved = party.TryMoveSupportOrbToCharacterActionSlot(
+                alden,
+                fireball,
+                alden,
+                blink,
+                efficientCasting,
+                1);
+
+            // Then
+            Assert.IsFalse(moved.IsCompatible);
+            StringAssert.Contains("mana", moved.Reason);
+            Assert.AreEqual(2, party.Compose(alden, blink).Runtime.ManaCost);
+            Assert.AreEqual(efficientCasting.Id, party.CharacterOrbs(alden).FindAbility(fireball).SupportOrbAt(0).Id);
+        }
+
+        [Test]
+        public void GivenBlinkLinkedWithEfficientCastingAndReducedCost_WhenThoseSupportsSwapSlots_ThenTheSwapSucceedsAndComposedCostStaysTwo()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            PartyModel party = PartyModel.CreateStartingParty(catalog);
+            ICharacterTemplate alden = CatalogFind.Character(catalog, "alden");
+            IItemTemplate blink = CatalogFind.Item(catalog, "orb_blink");
+            IItemTemplate efficientCasting = CatalogFind.Item(catalog, "support_efficient_casting");
+            IItemTemplate reducedCost = CatalogFind.Item(catalog, "support_reduced_cost");
+            Assert.IsTrue(party.TryAddItem(blink).IsCompatible);
+            Assert.IsTrue(party.TryAddItem(efficientCasting).IsCompatible);
+            Assert.IsTrue(party.TryAddItem(reducedCost).IsCompatible);
+            Assert.IsTrue(party.TryEquipAbilityOrb(alden, blink).IsCompatible);
+            Assert.IsTrue(party.TryLinkSupport(alden, blink, efficientCasting).IsCompatible);
+            Assert.IsTrue(party.TryLinkSupport(alden, blink, reducedCost).IsCompatible);
+            Assert.AreEqual(2, party.Compose(alden, blink).Runtime.ManaCost);
+
+            // When
+            CompatibilityResult swapped = party.TrySwapOccupiedSupportOrb(
+                alden,
+                blink,
+                reducedCost,
+                efficientCasting,
+                alden,
+                blink,
+                false);
+
+            // Then
+            Assert.IsTrue(swapped.IsCompatible);
+            Assert.AreEqual(2, party.Compose(alden, blink).Runtime.ManaCost);
+            Assert.IsTrue(party.Compose(alden, blink).Runtime.HasTag("mana"));
+            Assert.AreEqual(reducedCost.Id, party.CharacterOrbs(alden).FindAbility(blink).SupportOrbAt(0).Id);
+            Assert.AreEqual(efficientCasting.Id, party.CharacterOrbs(alden).FindAbility(blink).SupportOrbAt(1).Id);
+        }
+
+        [Test]
         public void GivenCharacterWithEfficientCastingLinkedToAManaAbility_WhenThatCharacterConfirmsTheAbilityInCombat_ThenCurrentManaFallsByTheComposedCost()
         {
             // Given
