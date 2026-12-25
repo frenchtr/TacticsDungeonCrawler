@@ -418,6 +418,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.Turns.Stop();
             this.Selected = 0;
             this.Pending = -1;
+            this.HoverAction = -1;
             foreach (int heroUid in this.PartyMemberUids)
             {
                 this.grantedConditions.OnEncounterEnd(this.Characters[heroUid], this.effects);
@@ -447,6 +448,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
             this.Selected = uid;
             this.Pending = -1;
+            this.HoverAction = -1;
             var c = this.Characters[uid];
             var others = this.Turns.CanActNow().Where(u => u != uid).Select(u => this.Characters[u].DisplayName).ToList();
             var msg = $"<color=#5CC8E8>Party Initiative Group</color>   {c.Tag} Turn - {c.Ap} AP";
@@ -792,6 +794,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             var c = this.Characters[this.Selected];
             this.Log($"{c.Tag} ends the turn" + (c.Ap > 0 ? $" ({c.Ap} AP unused)" : "") + ".");
             this.Pending = -1;
+            this.HoverAction = -1;
             this.Turns.EndTurn(this.Selected);
             if (this.Turns.CanActNow().Count == 0)
             {

@@ -1365,6 +1365,7 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.partyBuildView?.SetCombatEncounterActive(this.IsCombatEncounterActive);
+            this.FeedCombatPartySnapshot();
             this.partyBuildView?.Show(catalog, loadout, this.PassesGameSessionToParty() ? this.partyGame : null);
             if (isOpening)
             {
@@ -1381,6 +1382,22 @@ namespace Tactics.Runtime.Presentation.Shell
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
             this.RefreshPartyToggle();
+        }
+
+        private void FeedCombatPartySnapshot()
+        {
+            if (this.partyBuildView == null)
+            {
+                return;
+            }
+
+            if (this.IsCombatEncounterActive)
+            {
+                this.partyBuildView.SetCombatEncounterSnapshot(this.session.EncounterSnapshot());
+                return;
+            }
+
+            this.partyBuildView.SetCombatEncounterSnapshot(null);
         }
 
         public void HidePartyBuild()
@@ -1764,7 +1781,6 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetVisible(this.titleScreen, true);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
-                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1774,7 +1790,6 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetVisible(this.townScreen, true);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
-                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1784,7 +1799,6 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetVisible(this.recruitScreen, true);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
-                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1794,7 +1808,6 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetVisible(this.summaryScreen, true);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
-                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1804,7 +1817,6 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetVisible(this.outsetScreen, true);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
-                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1827,7 +1839,6 @@ namespace Tactics.Runtime.Presentation.Shell
                     this.SetCombatChromeVisible(false);
                 }
 
-                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1857,7 +1868,6 @@ namespace Tactics.Runtime.Presentation.Shell
                     this.SetPartyToggleVisible(false);
                 }
 
-                this.chrome?.ClearHover();
                 return;
             }
 
@@ -1870,6 +1880,13 @@ namespace Tactics.Runtime.Presentation.Shell
             this.ApplyAdventureQuestProgress();
             this.SetVisible(this.partyBuild, this.wantsParty);
             this.RefreshPartyToggle();
+            if (this.wantsParty)
+            {
+                this.partyBuildView?.SetCombatEncounterActive(this.IsCombatEncounterActive);
+                this.FeedCombatPartySnapshot();
+                this.partyBuildView?.Refresh();
+            }
+
             if (this.endTurn != null)
             {
                 this.endTurn.style.display = DisplayStyle.Flex;

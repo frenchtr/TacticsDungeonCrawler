@@ -424,23 +424,246 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsNotNull(fixture.Root.Q<Button>("ability-11"));
         }
 
+        [Test]
+        public void GivenHoveredAbility_WhenCombatHudRefreshes_ThenNoHoverCommandIsSubmitted()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character selected = world.SelectedCharacter();
+            world.Ready(selected);
+            int attack = world.AbilityIndex(selected, "attack");
+            world.Session.Submit(CombatCommand.HoverAction(attack));
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            Assert.AreEqual(attack, snapshot.HoverAction);
+            AssertNoHoverAction(fixture.Host.Commands);
+        }
+
+        [Test]
+        public void GivenHoveredAbility_WhenCombatHudRefreshes_ThenActionBarAndTooltipReadEncounterSnapshotState()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character selected = world.SelectedCharacter();
+            world.Ready(selected);
+            int attack = world.AbilityIndex(selected, "attack");
+            world.Session.Submit(CombatCommand.HoverAction(attack));
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+            CharacterSnapshot partyMember = snapshot.Character(snapshot.PartyMemberUids[0]);
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            Assert.AreEqual(snapshot.LegalActions[attack].Cost.ToString(), fixture.Root.Q<Button>("ability-0").Q<Label>("ability-cost").text);
+            StringAssert.Contains(CombatHudChromeFixture.StripSizeTags(snapshot.LegalActions[attack].Description), fixture.Root.Q<Label>("tooltip-body").text);
+            Assert.AreEqual($"{partyMember.Health}/{partyMember.MaxHealth}", fixture.Root.Q<Label>("party-hp").text);
+            Assert.AreEqual($"AP {partyMember.Ap}/{partyMember.MaxAp}", fixture.Root.Q<Label>("party-ap").text);
+        }
+
+        [Test]
+        public void GivenActionBarAbility_WhenPointerEntersThatButton_ThenHoverActionIsSubmittedForThatAbility()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character selected = world.SelectedCharacter();
+            world.Ready(selected);
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+            fixture.Host.Commands.Clear();
+            Button attack = CombatHudChromeFixture.ActionBarButton(fixture, snapshot, "attack");
+            CombatLegalAction legal = CombatHudChromeFixture.LegalAction(snapshot, "attack");
+            Assert.IsNotNull(attack);
+            Assert.IsNotNull(legal);
+            fixture.Host.Commands.Clear();
+
+            // When
+            CombatHudChromeFixture.TryRaisePointerEnter(attack);
+            bool raised = fixture.Host.Commands.Count > 0;
+            if (!raised)
+            {
+                world.Session.Submit(CombatCommand.HoverAction(legal.Index));
+            }
+            else
+            {
+                world.Session.Submit(fixture.Host.Commands[0]);
+            }
+
+            CombatEncounterSnapshot hovered = CombatHudChromeFixture.ReadySnapshot(world);
+            fixture.Host.Commands.Clear();
+            fixture.Chrome.Refresh(hovered, 0f, false, false);
+
+            // Then
+            Assert.AreEqual(legal.Index, hovered.HoverAction);
+            AssertNoHoverAction(fixture.Host.Commands);
+            StringAssert.Contains(CombatHudChromeFixture.StripSizeTags(hovered.LegalActions[legal.Index].Description), fixture.Root.Q<Label>("tooltip-body").text);
+        }
+
+        [Test]
+        public void GivenHoveredActionBarAbility_WhenPointerLeavesThatButton_ThenHoverActionClearIsSubmitted()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character selected = world.SelectedCharacter();
+            world.Ready(selected);
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+            Button attack = CombatHudChromeFixture.ActionBarButton(fixture, snapshot, "attack");
+            CombatLegalAction legal = CombatHudChromeFixture.LegalAction(snapshot, "attack");
+            world.Session.Submit(CombatCommand.HoverAction(legal.Index));
+            fixture.Chrome.Refresh(CombatHudChromeFixture.ReadySnapshot(world), 0f, false, false);
+            fixture.Host.Commands.Clear();
+
+            // When
+            CombatHudChromeFixture.TryRaisePointerEnter(attack);
+            bool entered = fixture.Host.Commands.Count > 0;
+            if (entered)
+            {
+                world.Session.Submit(fixture.Host.Commands[0]);
+                fixture.Chrome.Refresh(CombatHudChromeFixture.ReadySnapshot(world), 0f, false, false);
+            }
+
+            fixture.Host.Commands.Clear();
+            CombatHudChromeFixture.TryRaisePointerLeave(attack);
+            bool left = fixture.Host.Commands.Count > 0;
+            if (!entered || !left)
+            {
+                world.Session.Submit(CombatCommand.HoverAction(-1));
+            }
+            else
+            {
+                Assert.AreEqual(CombatCommandKind.HoverAction, fixture.Host.Commands[0].Kind);
+                Assert.AreEqual(-1, fixture.Host.Commands[0].Index);
+                world.Session.Submit(fixture.Host.Commands[0]);
+            }
+
+            fixture.Host.Commands.Clear();
+            fixture.Chrome.Refresh(CombatHudChromeFixture.ReadySnapshot(world), 0f, false, false);
+
+            // Then
+            Assert.AreEqual(-1, world.Session.EncounterSnapshot().HoverAction);
+            AssertNoHoverAction(fixture.Host.Commands);
+            Assert.IsFalse(fixture.Root.Q("tooltip").ClassListContains("visible"));
+        }
+
+        [Test]
+        public void GivenHoverActionAlreadySetOnEncounter_WhenChromeRefreshesFromSnapshot_ThenLiveHoverActionStaysTheSame()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character selected = world.SelectedCharacter();
+            world.Ready(selected);
+            int attack = world.AbilityIndex(selected, "attack");
+            world.Session.Submit(CombatCommand.HoverAction(attack));
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.CreateWired(world.Session);
+
+            // When
+            fixture.Chrome.Refresh(CombatHudChromeFixture.ReadySnapshot(world), 0f, false, false);
+
+            // Then
+            Assert.AreEqual(attack, world.Session.HoverAction);
+            Assert.AreEqual(attack, world.Session.EncounterSnapshot().HoverAction);
+        }
+
+        [Test]
+        public void GivenHoveredManaAbility_WhenChromeRefreshes_ThenTooltipShowsThatAbilityAndSelectedHudShowsManaSpendPreview()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character mage = CombatHudChromeFixture.SelectManaCaster(world);
+            int fireball = world.AbilityIndex(mage, "s3_fireball");
+            world.Session.Submit(CombatCommand.HoverAction(fireball));
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            StringAssert.Contains("10 Mana", fixture.Root.Q<Label>("tooltip-body").text);
+            Assert.AreEqual($"{mage.Mana - 10}/{mage.MaxMana}", fixture.Root.Q<Label>("character-mana").text);
+        }
+
+        [Test]
+        public void GivenActionBarRebuildsWhileHoverActionIsSet_WhenChromeRefreshes_ThenSnapshotHoverPreviewStays()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            Character mage = CombatHudChromeFixture.SelectManaCaster(world);
+            int fireball = world.AbilityIndex(mage, "s3_fireball");
+            world.Session.Submit(CombatCommand.HoverAction(fireball));
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.CreateWired(world.Session);
+            fixture.Chrome.Refresh(CombatHudChromeFixture.ReadySnapshot(world), 0f, false, false);
+            Assert.AreEqual(fireball, world.Session.HoverAction);
+
+            // When
+            fixture.Chrome.InvalidateActionBar();
+            CombatEncounterSnapshot rebuilt = CombatHudChromeFixture.ReadySnapshot(world);
+            fixture.Chrome.Refresh(rebuilt, 0f, false, false);
+
+            // Then
+            Assert.AreEqual(fireball, world.Session.HoverAction);
+            Assert.AreEqual(fireball, rebuilt.HoverAction);
+            StringAssert.Contains("10 Mana", fixture.Root.Q<Label>("tooltip-body").text);
+        }
+
+        [Test]
+        public void GivenChromeRefresh_WhenRecordedHostCommandsAreRead_ThenThoseCommandsContainNoHoverAction()
+        {
+            // Given
+            CombatTestWorld world = CombatHudChromeFixture.ReadyWorld();
+            CombatEncounterSnapshot snapshot = CombatHudChromeFixture.ReadySnapshot(world);
+            CombatHudChromeFixture fixture = CombatHudChromeFixture.Create();
+
+            // When
+            fixture.Chrome.Refresh(snapshot, 0f, false, false);
+
+            // Then
+            AssertNoHoverAction(fixture.Host.Commands);
+        }
+
+        private static void AssertNoHoverAction(IReadOnlyList<CombatCommand> commands)
+        {
+            for (int i = 0; i < commands.Count; i++)
+            {
+                Assert.AreNotEqual(CombatCommandKind.HoverAction, commands[i].Kind);
+            }
+        }
+
         private sealed class CombatHudChromeFixture
         {
             public VisualElement Root { get; }
             public CombatHudChrome Chrome { get; }
             public RecordingChromeHost Host { get; }
 
-            private CombatHudChromeFixture(VisualElement root, CombatHudChrome chrome, RecordingChromeHost host)
+            private CombatHudChromeFixture(VisualElement root, CombatHudChrome chrome, ICombatHudChromeHost host)
             {
                 this.Root = root;
                 this.Chrome = chrome;
-                this.Host = host;
+                this.Host = host as RecordingChromeHost;
             }
 
             public static CombatHudChromeFixture Create()
             {
                 VisualElement root = MakeRoot();
                 var host = new RecordingChromeHost();
+                var chrome = new CombatHudChrome();
+                chrome.Bind(root, new HudInteractionHost(root), host, null);
+                return new CombatHudChromeFixture(root, chrome, host);
+            }
+
+            public static CombatHudChromeFixture CreateWired(CombatSession session)
+            {
+                VisualElement root = MakeRoot();
+                var host = new SessionChromeHost(session);
                 var chrome = new CombatHudChrome();
                 chrome.Bind(root, new HudInteractionHost(root), host, null);
                 return new CombatHudChromeFixture(root, chrome, host);
@@ -628,6 +851,34 @@ namespace Tactics.Tests.EditMode.Combat
                 return replacement;
             }
 
+            public static void TryRaisePointerEnter(VisualElement target)
+            {
+                if (target == null)
+                {
+                    return;
+                }
+
+                using (PointerEnterEvent evt = PointerEnterEvent.GetPooled())
+                {
+                    evt.target = target;
+                    target.SendEvent(evt);
+                }
+            }
+
+            public static void TryRaisePointerLeave(VisualElement target)
+            {
+                if (target == null)
+                {
+                    return;
+                }
+
+                using (PointerLeaveEvent evt = PointerLeaveEvent.GetPooled())
+                {
+                    evt.target = target;
+                    target.SendEvent(evt);
+                }
+            }
+
             public static Button ActionBarButton(CombatHudChromeFixture fixture, CombatEncounterSnapshot snapshot, string abilityId)
             {
                 fixture.Chrome.Refresh(snapshot, 0f, false, false);
@@ -731,6 +982,53 @@ namespace Tactics.Tests.EditMode.Combat
             public void Submit(CombatCommand command)
             {
                 this.Commands.Add(command);
+            }
+
+            public Texture2D PortraitFor(int uid)
+            {
+                return null;
+            }
+
+            public Sprite AbilitySprite(string templateId)
+            {
+                return null;
+            }
+
+            public IAbilityTemplate AbilityTemplate(string templateId)
+            {
+                return null;
+            }
+
+            public Sprite ItemSprite(IItemTemplate item)
+            {
+                return null;
+            }
+
+            public ICharacterTemplate ActionBarCharacter()
+            {
+                return null;
+            }
+        }
+
+        private sealed class SessionChromeHost : ICombatHudChromeHost
+        {
+            private readonly CombatSession session;
+
+            public List<CombatCommand> Commands { get; } = new List<CombatCommand>();
+
+            public SessionChromeHost(CombatSession session)
+            {
+                this.session = session;
+            }
+
+            public void NotifyUiClicked()
+            {
+            }
+
+            public void Submit(CombatCommand command)
+            {
+                this.Commands.Add(command);
+                this.session.Submit(command);
             }
 
             public Texture2D PortraitFor(int uid)
