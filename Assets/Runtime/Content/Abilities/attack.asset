@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Basic attack at weapon range.
   icon: {fileID: 21300000, guid: 0a55a60e62fba3f49bf7c8c27543be74, type: 3}
   actionPoints: 2
+  manaCost: 0
   range: 1
   areaRadius: 0
   cooldown: 0

@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Shield allies in an area (absorbs 6 damage).
   icon: {fileID: 21300000, guid: c112b191ee9970a4db6450df8f889ca0, type: 3}
   actionPoints: 3
+  manaCost: 6
   range: 3
   areaRadius: 1
   cooldown: 2
@@ -31,6 +32,7 @@ MonoBehaviour:
   - aoe
   - defensive
   - blessing
+  - mana
   projectiles: 1
   casts: 1
   durationBonus: 0

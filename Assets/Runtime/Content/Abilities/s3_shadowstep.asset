@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Teleport to an empty Cell, ignoring obstacles.
   icon: {fileID: 21300000, guid: 6e72f10b3315c8d4fb71d6483c7ad58b, type: 3}
   actionPoints: 1
+  manaCost: 0
   range: 4
   areaRadius: 0
   cooldown: 0

@@ -18,6 +18,11 @@ namespace Tactics.Runtime.Presentation.Party
             var sb = new StringBuilder();
             sb.Append("Base: ").Append(definition.Name);
             sb.Append("  AP ").Append(definition.ActionPoints);
+            if (definition.ManaCost > 0)
+            {
+                sb.Append("  ").Append(definition.ManaCost).Append(" Mana");
+            }
+
             sb.Append("  range ").Append(definition.Range);
             sb.Append("  area ").Append(definition.AreaRadius);
             sb.Append("  casts ").Append(definition.Casts);
@@ -41,6 +46,11 @@ namespace Tactics.Runtime.Presentation.Party
 
             Ability ability = modified.Runtime;
             sb.Append("\nModified: AP ").Append(ability.ActionPoints);
+            if (ability.ManaCost > 0)
+            {
+                sb.Append("  ").Append(ability.ManaCost).Append(" Mana");
+            }
+
             sb.Append("  range ").Append(ability.Range);
             sb.Append("  area ").Append(ability.AreaRadius);
             sb.Append("  casts ").Append(ability.Casts);

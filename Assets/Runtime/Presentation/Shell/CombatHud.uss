@@ -628,6 +628,18 @@
     -unity-text-outline-color: #000000;
 }
 
+.ability-mana-cost {
+    position: absolute;
+    left: 3px;
+    bottom: 1px;
+    color: #8FCBFF;
+    font-size: var(--caption);
+    -unity-font-style: bold;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: #000000;
+    display: none;
+}
+
 .ability-cd {
     position: absolute;
     left: 0;

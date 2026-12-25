@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Restore a large amount of Health to an adjacent ally.
   icon: {fileID: 21300000, guid: 132212d726fc4714aba37a1cddde3646, type: 3}
   actionPoints: 3
+  manaCost: 8
   range: 1
   areaRadius: 0
   cooldown: 2
@@ -29,6 +30,7 @@ MonoBehaviour:
   - heal
   - ability
   - lay_on_hands
+  - mana
   projectiles: 1
   casts: 1
   durationBonus: 0

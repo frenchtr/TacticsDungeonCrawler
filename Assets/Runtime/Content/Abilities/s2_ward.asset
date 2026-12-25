@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Protect an ally with temporary damage reduction until their next turn.
   icon: {fileID: 21300000, guid: b93b65bbf12319c4380593832b037d55, type: 3}
   actionPoints: 2
+  manaCost: 4
   range: 3
   areaRadius: 0
   cooldown: 0
@@ -30,6 +31,7 @@ MonoBehaviour:
   - ability
   - defensive
   - s2_ward
+  - mana
   projectiles: 1
   casts: 1
   durationBonus: 0

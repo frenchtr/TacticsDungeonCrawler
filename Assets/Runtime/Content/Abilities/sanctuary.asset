@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Shelter an ally in holy light, absorbing 8 damage.
   icon: {fileID: 21300000, guid: 7ace1a010f528e64f8e09501d0adf78e, type: 3}
   actionPoints: 2
+  manaCost: 5
   range: 3
   areaRadius: 0
   cooldown: 2
@@ -30,6 +31,7 @@ MonoBehaviour:
   - ability
   - defensive
   - sanctuary
+  - mana
   projectiles: 1
   casts: 1
   durationBonus: 0

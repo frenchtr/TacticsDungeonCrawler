@@ -18,6 +18,7 @@ MonoBehaviour:
   description: 'Freeze an enemy in place: it cannot move next turn.'
   icon: {fileID: 21300000, guid: 367151813aa18944897e82d5a453656b, type: 3}
   actionPoints: 2
+  manaCost: 5
   range: 5
   areaRadius: 0
   cooldown: 0
@@ -31,6 +32,7 @@ MonoBehaviour:
   - control
   - frost
   - chill
+  - mana
   projectiles: 1
   casts: 1
   durationBonus: 0

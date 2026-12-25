@@ -37,6 +37,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public IReadOnlyList<CombatLegalItem> LegalItems { get; }
         public IReadOnlyList<ActionBarShortcut> ActionBarSlots { get; }
         public int PreviewSpend { get; }
+        public int PreviewManaSpend { get; }
         public IReadOnlyDictionary<int, CombatForecast> Forecasts { get; }
         public string InspectForecastLine { get; }
 
@@ -68,7 +69,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             int previewSpend,
             IReadOnlyDictionary<int, CombatForecast> forecasts,
             string inspectForecastLine,
-            IReadOnlyList<ActionBarShortcut> actionBarSlots = null)
+            IReadOnlyList<ActionBarShortcut> actionBarSlots = null,
+            int previewManaSpend = 0)
         {
             this.IsReady = isReady;
             this.IsOver = isOver;
@@ -96,6 +98,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.LegalItems = legalItems;
             this.ActionBarSlots = actionBarSlots ?? System.Array.Empty<ActionBarShortcut>();
             this.PreviewSpend = previewSpend;
+            this.PreviewManaSpend = previewManaSpend < 0 ? 0 : previewManaSpend;
             this.Forecasts = forecasts;
             this.InspectForecastLine = inspectForecastLine ?? string.Empty;
         }

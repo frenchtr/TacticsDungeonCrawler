@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Hurl a bolt of lightning at a distant foe.
   icon: {fileID: 21300000, guid: 916436e1d72c30341bd86818b7699f9c, type: 3}
   actionPoints: 3
+  manaCost: 6
   range: 6
   areaRadius: 0
   cooldown: 0
@@ -29,6 +30,7 @@ MonoBehaviour:
   - ability
   - ranged
   - lightning_bolt
+  - mana
   projectiles: 1
   casts: 1
   durationBonus: 0

@@ -215,7 +215,7 @@ namespace Tactics.Runtime.Presentation.Party
             {
                 IItemTemplate captured = orb;
                 var ability = orb.GrantedAbility;
-                var tile = this.CreatePoolTile(orb.Name, ability.Name + "  ·  " + ability.ActionPoints + " AP", this.AbilitySprite(ability), false, true);
+                var tile = this.CreatePoolTile(orb.Name, LoadoutInspector.DescribeAbilityPoolCost(ability), this.AbilitySprite(ability), false, true);
                 this.BindDrag(tile, new OrbDragPayload(OrbDragKind.Ability, captured, null, true), () => this.AssignAbility(captured));
                 this.abilityPool.contentContainer.Add(tile);
             }
@@ -448,6 +448,11 @@ namespace Tactics.Runtime.Presentation.Party
             this.previewName.text = ability.Name;
             this.previewDesc.text = modified.BaseTemplate.Description;
             this.AddStat("AP", ability.ActionPoints.ToString());
+            if (ability.ManaCost > 0)
+            {
+                this.AddStat("Mana", ability.ManaCost.ToString());
+            }
+
             this.AddStat("Range", ability.Range.ToString());
             this.AddStat("Area", ability.AreaRadius.ToString());
             this.AddStat("Casts", ability.Casts.ToString());

@@ -18,6 +18,7 @@ MonoBehaviour:
   description: Slip aside and gain Evading until your next turn.
   icon: {fileID: 0}
   actionPoints: 2
+  manaCost: 0
   range: 0
   areaRadius: 0
   cooldown: 1
