@@ -21,7 +21,7 @@ The factory workflow is:
 
 - **Backlog**: populate-only. The factory never pulls from here.
 - **To Do**: factory pull source.
-- **Plan**: refinement and Plan approval. Moving to Implement is approval.
+- **Plan**: refinement and Plan approval on the Jira ticket. The Plan is a Jira comment. Do not commit the Plan or open a pull request during Plan. Moving to Implement is approval.
 - **Implement**: test-first build. Automated tests are written and run here.
 - **Review**: human review, playtest, and merge.
 - **Done**: after the PR merges.
@@ -37,7 +37,7 @@ The live TAC board has `Backlog`, `To Do`, `Plan`, `Implement`, `Review`, and `D
   - Factory pull candidates: `project = TAC AND status = "To Do" AND issuetype in (Story, Bug, Task) AND (Flagged is EMPTY OR Flagged != Impediment) ORDER BY Rank ASC`
   - Flagged work: `project = TAC AND Flagged = Impediment`
   - Board: `project = TAC AND sprint in openSprints()` when the board is sprint-based; otherwise use the open-work query above.
-- **Comment on an issue**: add a Jira comment on `TAC-<number>`. Factory claims, handoffs, Plans, conflict notices, and Cloud Agent URLs belong in comments.
+- **Comment on an issue**: add a Jira comment on `TAC-<number>`. Factory claims, handoffs, Plans, conflict notices, and Cloud Agent URLs belong in comments. The Plan comment is the Plan of record.
 - **Apply / remove labels**: add or remove the TAC label strings from `Docs/agents/triage-labels.md`. Keep exactly one category label (`bug` or `enhancement`) and one state label. Columns drive the factory. Labels stay optional.
 - **Transition**: move the issue through the TAC workflow statuses that match the work. Do not invent statuses.
 - **Flag**: use Jira Flagged / Impediment for blockers. Do not move the ticket to another column. Do not retry. Wait for the Flag to be cleared.
