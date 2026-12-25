@@ -9,10 +9,11 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Presentation.ActionSlots;
 using Tactics.Runtime.Presentation.Content;
+using Tactics.Runtime.Application.Adventure.Combat;
+using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
-using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Party;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
@@ -58,6 +59,7 @@ namespace Tactics.Runtime.Presentation.Party
         private ICharacterTemplate partyMember;
         private IItemTemplate selectedAbilityOrb;
         private bool combatEncounterActive;
+        private CombatEncounterSnapshot combatEncounterSnapshot;
         private bool loadoutLockedForCombat;
         private bool syncingSortDropdowns;
         private ContainerSortKey inventorySortKey = ContainerSortKey.Kind;
@@ -127,6 +129,14 @@ namespace Tactics.Runtime.Presentation.Party
             {
                 this.Refresh();
             }
+        }
+
+        /// <summary>
+        /// Feeds the current Combat Encounter snapshot so Party overlay Health and Mana match the fight.
+        /// </summary>
+        public void SetCombatEncounterSnapshot(CombatEncounterSnapshot snapshot)
+        {
+            this.combatEncounterSnapshot = snapshot;
         }
 
         public PartyLoadoutView(VisualElement buildRoot, HudArtCatalog artCatalog, HudInteractionHost interactionHost, System.Action onUiClicked)
@@ -1706,11 +1716,13 @@ namespace Tactics.Runtime.Presentation.Party
                 this.resourceBars.Clear();
                 int maxAp = new CombatRules().maxAp;
                 int shownHealth = this.ShownHealth(build);
-                this.AddResourceBar(this.resourceBars, "Health", shownHealth, build.MaxHealth, "health", () => LoadoutInspector.DescribeStat(build, "Health"));
+                int shownMaxHealth = this.ShownMaxHealth(build);
+                this.AddResourceBar(this.resourceBars, "Health", shownHealth, shownMaxHealth, "health", () => LoadoutInspector.DescribeStat(build, "Health"));
                 if (build.MaxMana > 0)
                 {
                     int shownMana = this.ShownMana(build);
-                    this.AddResourceBar(this.resourceBars, "Mana", shownMana, build.MaxMana, "mana", () => "Mana " + shownMana + " / " + build.MaxMana);
+                    int shownMaxMana = this.ShownMaxMana(build);
+                    this.AddResourceBar(this.resourceBars, "Mana", shownMana, shownMaxMana, "mana", () => "Mana " + shownMana + " / " + shownMaxMana);
                 }
 
                 this.AddResourceBar(this.resourceBars, "Armor", build.Armor, build.Armor, "armor", () => LoadoutInspector.DescribeStat(build, "Armor"));
@@ -2080,6 +2092,12 @@ namespace Tactics.Runtime.Presentation.Party
 
         private int ShownHealth(EvaluatedLoadout build)
         {
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter();
+            if (combatCharacter != null)
+            {
+                return combatCharacter.Health;
+            }
+
             if (!this.UsesAdventureConsumable || this.partyMember == null)
             {
                 return build.MaxHealth;
@@ -2096,6 +2114,12 @@ namespace Tactics.Runtime.Presentation.Party
 
         private int ShownMana(EvaluatedLoadout build)
         {
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter();
+            if (combatCharacter != null)
+            {
+                return combatCharacter.Mana;
+            }
+
             if (!this.UsesAdventureConsumable || this.partyMember == null || this.game == null)
             {
                 return build.MaxMana;
@@ -2108,6 +2132,43 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             return carriedMana < 0 ? 0 : carriedMana;
+        }
+
+        private int ShownMaxHealth(EvaluatedLoadout build)
+        {
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter();
+            return combatCharacter != null ? combatCharacter.MaxHealth : build.MaxHealth;
+        }
+
+        private int ShownMaxMana(EvaluatedLoadout build)
+        {
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter();
+            return combatCharacter != null ? combatCharacter.MaxMana : build.MaxMana;
+        }
+
+        private CharacterSnapshot CombatSnapshotCharacter()
+        {
+            if (!this.combatEncounterActive || this.combatEncounterSnapshot == null || this.partyMember == null)
+            {
+                return null;
+            }
+
+            IReadOnlyList<CharacterSnapshot> characters = this.combatEncounterSnapshot.Characters;
+            if (characters == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < characters.Count; i++)
+            {
+                CharacterSnapshot character = characters[i];
+                if (character != null && character.Side == "party" && character.TemplateId == this.partyMember.Id)
+                {
+                    return character;
+                }
+            }
+
+            return null;
         }
 
         private bool IsStashPayload(HudIconPayload payload)
