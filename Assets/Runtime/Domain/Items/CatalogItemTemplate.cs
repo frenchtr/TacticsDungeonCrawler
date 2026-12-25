@@ -21,6 +21,7 @@ namespace Tactics.Runtime.Domain.Items
         public int Speed { get; }
         public int Armor { get; }
         public int MaxHealth { get; }
+        public int MaxMana { get; }
         public int Damage { get; }
         public int CritChance { get; }
         public int Range { get; }
@@ -64,6 +65,7 @@ namespace Tactics.Runtime.Domain.Items
         public int SupportExtraCasts { get; }
         public int SupportDuration { get; }
         public float SupportDamageMultiplier { get; }
+        public int SupportManaCost { get; }
 
         public CatalogItemTemplate(
             string id,
@@ -117,7 +119,9 @@ namespace Tactics.Runtime.Domain.Items
             int supportExtraCasts = 0,
             int supportDuration = 0,
             float supportDamageMultiplier = 1f,
-            int useActionPoints = 0)
+            int useActionPoints = 0,
+            int maxMana = 0,
+            int supportManaCost = 0)
         {
             this.Id = id ?? string.Empty;
             this.Name = name ?? string.Empty;
@@ -128,6 +132,7 @@ namespace Tactics.Runtime.Domain.Items
             this.Speed = speed;
             this.Armor = armor;
             this.MaxHealth = maxHealth;
+            this.MaxMana = maxMana;
             this.Damage = damage;
             this.CritChance = critChance;
             this.Range = range;
@@ -171,6 +176,7 @@ namespace Tactics.Runtime.Domain.Items
             this.SupportExtraCasts = supportExtraCasts;
             this.SupportDuration = supportDuration;
             this.SupportDamageMultiplier = supportDamageMultiplier <= 0f ? 1f : supportDamageMultiplier;
+            this.SupportManaCost = supportManaCost;
         }
 
         public Item Create()

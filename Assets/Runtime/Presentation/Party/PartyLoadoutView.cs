@@ -1209,8 +1209,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return false;
             }
 
-            ModifiedAbility composed = this.loadout.Compose(destinationPartyMember, target.AbilityOrb);
-            return SupportCompatibility.Evaluate(composed.Runtime, payload.Item).IsCompatible;
+            return this.loadout.PreviewLink(destinationPartyMember, target.AbilityOrb, payload.Item).IsCompatible;
         }
 
         private bool CanPlaceAbilityOrbOnCharacter(HudIconPayload payload, ICharacterTemplate destinationPartyMember)
@@ -1710,7 +1709,7 @@ namespace Tactics.Runtime.Presentation.Party
                 if (build.MaxMana > 0)
                 {
                     int shownMana = this.ShownMana(build);
-                    this.AddResourceBar(this.resourceBars, "Mana", shownMana, build.MaxMana, "mana", () => "Mana " + shownMana + " / " + build.MaxMana);
+                    this.AddResourceBar(this.resourceBars, "Mana", shownMana, build.MaxMana, "mana", () => LoadoutInspector.DescribeStat(build, "Mana"));
                 }
 
                 this.AddResourceBar(this.resourceBars, "Armor", build.Armor, build.Armor, "armor", () => LoadoutInspector.DescribeStat(build, "Armor"));

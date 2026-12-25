@@ -19,6 +19,7 @@ namespace Tactics.Runtime.Domain.Items
         int Speed { get; }
         int Armor { get; }
         int MaxHealth { get; }
+        int MaxMana { get; }
         int Damage { get; }
         int CritChance { get; }
         int Range { get; }
@@ -62,6 +63,7 @@ namespace Tactics.Runtime.Domain.Items
         int SupportExtraCasts { get; }
         int SupportDuration { get; }
         float SupportDamageMultiplier { get; }
+        int SupportManaCost { get; }
 
         Item Create();
     }

@@ -149,6 +149,32 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
+        public void GivenWellspringCharmWhoseTooltipShowsMaxMana_WhenTheQueryIsMaxMana_ThenTheItemMatches()
+        {
+            // Given
+            IItemTemplate charm = CatalogFind.Item(new GameCatalog(), "wellspring_charm");
+
+            // When
+            bool matches = ItemDisplayedSearch.Matches(charm, "Max Mana");
+
+            // Then
+            Assert.IsTrue(matches);
+        }
+
+        [Test]
+        public void GivenEfficientCastingWhoseTooltipShowsRequiresMana_WhenTheQueryIsMana_ThenTheSupportMatches()
+        {
+            // Given
+            IItemTemplate efficientCasting = CatalogFind.Item(new GameCatalog(), "support_efficient_casting");
+
+            // When
+            bool matches = ItemDisplayedSearch.Matches(efficientCasting, "mana");
+
+            // Then
+            Assert.IsTrue(matches);
+        }
+
+        [Test]
         public void GivenOakBowWhoseTooltipShowsRange_WhenTheQueryIsRange_ThenTheItemMatches()
         {
             // Given
