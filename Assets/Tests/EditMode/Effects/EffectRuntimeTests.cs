@@ -18,7 +18,7 @@ namespace Tactics.Tests.EditMode.Effects
             // Given
             var world = new CombatTestWorld("ridge_watch");
             var warrior = world.PartyMember("rowan");
-            var bruiser = world.Enemy("bruiser");
+            var bruiser = world.Enemy("skirmish_bruiser");
             world.Place(warrior, new CellCoord(4, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(warrior);
@@ -64,7 +64,7 @@ namespace Tactics.Tests.EditMode.Effects
             // Given
             var world = new CombatTestWorld("ridge_watch");
             var rogue = world.PartyMember("nyx");
-            var skirmisher = world.Enemy("skirmisher");
+            var skirmisher = world.Enemy("skirmish_skirmisher");
             world.Place(rogue, new CellCoord(4, 4));
             world.Place(skirmisher, new CellCoord(5, 4));
             world.Ready(rogue);
@@ -190,7 +190,7 @@ namespace Tactics.Tests.EditMode.Effects
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var bruiser = world.Enemy("bruiser");
+            var bruiser = world.Enemy("skirmish_bruiser");
             var warrior = world.PartyMember("rowan");
             world.Place(bruiser, new CellCoord(5, 4));
             world.Place(warrior, new CellCoord(4, 4));

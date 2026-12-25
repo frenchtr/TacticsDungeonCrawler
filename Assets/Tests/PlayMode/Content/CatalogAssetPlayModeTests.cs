@@ -28,6 +28,9 @@ namespace Tactics.Tests.PlayMode.Content
             Assert.IsTrue(CatalogFind.Character(catalog, "alden") != null);
             Assert.IsTrue(CatalogFind.Character(catalog, "bruiser") != null);
             Assert.IsTrue(CatalogFind.Character(catalog, "skirmisher") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "skirmish_bruiser") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "skirmish_skirmisher") != null);
+            Assert.IsTrue(CatalogFind.Character(catalog, "skirmish_hexer") != null);
             Assert.AreEqual("Attack", CatalogFind.Ability(catalog, "attack").Name);
             Assert.AreEqual("Defend", CatalogFind.Ability(catalog, "defend").Name);
             Assert.AreEqual("Hide", CatalogFind.Ability(catalog, "hide").Name);
@@ -67,20 +70,20 @@ namespace Tactics.Tests.PlayMode.Content
             AssertSpawn(ridgeWatch.PartyMembers, 2, "nyx", 3, 5);
             AssertSpawn(ridgeWatch.PartyMembers, 3, "alden", 3, 9);
             Assert.AreEqual(3, ridgeWatch.Enemies.Length);
-            AssertSpawn(ridgeWatch.Enemies, 0, "bruiser", 8, 8);
-            AssertSpawn(ridgeWatch.Enemies, 1, "skirmisher", 7, 4);
-            AssertSpawn(ridgeWatch.Enemies, 2, "skirmisher", 7, 11);
+            AssertSpawn(ridgeWatch.Enemies, 0, "skirmish_bruiser", 8, 8);
+            AssertSpawn(ridgeWatch.Enemies, 1, "skirmish_skirmisher", 7, 4);
+            AssertSpawn(ridgeWatch.Enemies, 2, "skirmish_skirmisher", 7, 11);
 
             Assert.AreEqual(4, stoneFord.Enemies.Length);
-            AssertSpawn(stoneFord.Enemies, 0, "skirmisher", 7, 4);
-            AssertSpawn(stoneFord.Enemies, 1, "skirmisher", 7, 8);
-            AssertSpawn(stoneFord.Enemies, 2, "skirmisher", 8, 12);
-            AssertSpawn(stoneFord.Enemies, 3, "caster", 9, 7);
+            AssertSpawn(stoneFord.Enemies, 0, "skirmish_skirmisher", 7, 4);
+            AssertSpawn(stoneFord.Enemies, 1, "skirmish_skirmisher", 7, 8);
+            AssertSpawn(stoneFord.Enemies, 2, "skirmish_skirmisher", 8, 12);
+            AssertSpawn(stoneFord.Enemies, 3, "skirmish_hexer", 9, 7);
 
             Assert.AreEqual(3, casterHollow.Enemies.Length);
-            AssertSpawn(casterHollow.Enemies, 0, "bruiser", 7, 7);
-            AssertSpawn(casterHollow.Enemies, 1, "caster", 8, 5);
-            AssertSpawn(casterHollow.Enemies, 2, "skirmisher", 7, 10);
+            AssertSpawn(casterHollow.Enemies, 0, "skirmish_bruiser", 7, 7);
+            AssertSpawn(casterHollow.Enemies, 1, "skirmish_hexer", 8, 5);
+            AssertSpawn(casterHollow.Enemies, 2, "skirmish_skirmisher", 7, 10);
 
             Assert.AreEqual(3, prototype.Enemies.Length);
             AssertSpawn(prototype.Enemies, 0, "bruiser", 16, 9);

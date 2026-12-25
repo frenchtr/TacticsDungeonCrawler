@@ -38,7 +38,7 @@ namespace Tactics.Tests.EditMode.Characters
             var world = new CombatTestWorld("ridge_watch");
 
             // When
-            Character enemy = world.Enemy("bruiser");
+            Character enemy = world.Enemy("skirmish_bruiser");
             CharacterSnapshot snapshot = world.Session.Snapshot(enemy.Uid);
 
             // Then
@@ -150,11 +150,11 @@ namespace Tactics.Tests.EditMode.Characters
         {
             // Given
             var catalog = new GameCatalog();
-            ICharacterTemplate template = CatalogFind.Character(catalog, "bruiser");
+            ICharacterTemplate template = CatalogFind.Character(catalog, "skirmish_bruiser");
             var world = new CombatTestWorld("ridge_watch", catalog, StartingPartyFixture.CreateOutfitted(catalog));
 
             // When
-            Character enemy = world.Enemy("bruiser");
+            Character enemy = world.Enemy("skirmish_bruiser");
 
             // Then
             Assert.AreEqual(8, template.MaxMana);

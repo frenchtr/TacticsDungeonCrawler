@@ -19,6 +19,12 @@ MonoBehaviour:
     texture: {fileID: 2800000, guid: f3ec92c7cd8e23a43a7fcf8c6b264fbe, type: 3}
   - defId: caster
     texture: {fileID: 2800000, guid: a07d3aa08b1c2f94ead121005b925636, type: 3}
+  - defId: skirmish_bruiser
+    texture: {fileID: 2800000, guid: 3a0831b9a560570479faf9f865d5a734, type: 3}
+  - defId: skirmish_skirmisher
+    texture: {fileID: 2800000, guid: f3ec92c7cd8e23a43a7fcf8c6b264fbe, type: 3}
+  - defId: skirmish_hexer
+    texture: {fileID: 2800000, guid: a07d3aa08b1c2f94ead121005b925636, type: 3}
   - defId: rowan
     texture: {fileID: 2800000, guid: b4ea7d9953a7e6c48aca8ad3be9bbe9d, type: 3}
   - defId: sera

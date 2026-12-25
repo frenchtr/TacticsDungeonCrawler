@@ -18,7 +18,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("ridge_watch");
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(2, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(mage);
@@ -72,7 +72,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("ridge_watch");
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(2, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(mage);
@@ -95,7 +95,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("ridge_watch");
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(2, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(mage);
@@ -119,7 +119,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("ridge_watch");
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(2, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(mage);
@@ -143,7 +143,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("ridge_watch");
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(2, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(mage);
@@ -168,7 +168,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("ridge_watch");
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(2, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(mage);
@@ -195,7 +195,7 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("ridge_watch");
             Character original = world.PartyMember("alden");
             Character mage = ReplaceWithZeroMana(world, original);
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(2, 4));
             world.Place(bruiser, new CellCoord(3, 4));
             world.Ready(mage);
@@ -221,7 +221,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("ridge_watch");
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(2, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(mage);
@@ -244,7 +244,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("ridge_watch");
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(2, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(mage);
@@ -274,7 +274,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("ridge_watch");
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(2, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(mage);
@@ -304,7 +304,7 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("ridge_watch");
             world.Session.Rules.abilityCostScale = 2f;
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(2, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(mage);

@@ -12,7 +12,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var skirmisher = world.Enemy("skirmisher");
+            var skirmisher = world.Enemy("skirmish_skirmisher");
             var warrior = world.PartyMember("rowan");
             var mage = world.PartyMember("alden");
             world.Place(skirmisher, new CellCoord(4, 4));
@@ -20,8 +20,8 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(mage, new CellCoord(3, 4));
             world.Place(world.PartyMember("sera"), new CellCoord(2, 6));
             world.Place(world.PartyMember("nyx"), new CellCoord(2, 2));
-            world.Place(world.Enemy("bruiser"), new CellCoord(7, 6));
-            world.Place(world.Enemies("skirmisher")[1], new CellCoord(7, 2));
+            world.Place(world.Enemy("skirmish_bruiser"), new CellCoord(7, 6));
+            world.Place(world.Enemies("skirmish_skirmisher")[1], new CellCoord(7, 2));
             world.Ready(skirmisher);
             warrior.SetHealth(warrior.MaxHealth);
             mage.SetHealth(4);
@@ -43,8 +43,8 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(world.PartyMember("sera"), new CellCoord(5, 4));
             world.Place(world.PartyMember("nyx"), new CellCoord(6, 3));
             world.Place(world.PartyMember("alden"), new CellCoord(1, 6));
-            world.Place(world.Enemy("bruiser"), new CellCoord(8, 1));
-            world.Place(world.Enemy("skirmisher"), new CellCoord(7, 6));
+            world.Place(world.Enemy("skirmish_bruiser"), new CellCoord(8, 1));
+            world.Place(world.Enemy("skirmish_skirmisher"), new CellCoord(7, 6));
             world.Ready(caster);
             // When
             var plan = world.Session.PlanEnemy(caster.Uid);
@@ -64,8 +64,8 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(world.PartyMember("sera"), new CellCoord(1, 14));
             world.Place(world.PartyMember("nyx"), new CellCoord(14, 1));
             world.Place(world.PartyMember("alden"), new CellCoord(14, 14));
-            world.Place(world.Enemy("bruiser"), new CellCoord(7, 8));
-            world.Place(world.Enemy("skirmisher"), new CellCoord(9, 8));
+            world.Place(world.Enemy("skirmish_bruiser"), new CellCoord(7, 8));
+            world.Place(world.Enemy("skirmish_skirmisher"), new CellCoord(9, 8));
             world.Ready(caster);
             // When
             var plan = world.Session.PlanEnemy(caster.Uid);
@@ -80,7 +80,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var bruiser = world.Enemy("bruiser");
+            var bruiser = world.Enemy("skirmish_bruiser");
             var warrior = world.PartyMember("rowan");
             var mage = world.PartyMember("alden");
             world.Place(bruiser, new CellCoord(4, 4));
@@ -88,8 +88,8 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(mage, new CellCoord(3, 4));
             world.Place(world.PartyMember("sera"), new CellCoord(2, 6));
             world.Place(world.PartyMember("nyx"), new CellCoord(2, 2));
-            world.Place(world.Enemies("skirmisher")[0], new CellCoord(7, 6));
-            world.Place(world.Enemies("skirmisher")[1], new CellCoord(7, 2));
+            world.Place(world.Enemies("skirmish_skirmisher")[0], new CellCoord(7, 6));
+            world.Place(world.Enemies("skirmish_skirmisher")[1], new CellCoord(7, 2));
             world.Ready(bruiser);
             mage.SetHealth(3);
             bruiser.AddCondition(CatalogFind.Condition(world.Session.Catalog, "taunt"), 1, 0, warrior.Uid);
@@ -113,8 +113,8 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(world.PartyMember("sera"), new CellCoord(1, 14));
             world.Place(world.PartyMember("nyx"), new CellCoord(14, 1));
             world.Place(world.PartyMember("alden"), new CellCoord(14, 14));
-            world.Place(world.Enemy("bruiser"), new CellCoord(7, 8));
-            world.Place(world.Enemy("skirmisher"), new CellCoord(9, 8));
+            world.Place(world.Enemy("skirmish_bruiser"), new CellCoord(7, 8));
+            world.Place(world.Enemy("skirmish_skirmisher"), new CellCoord(9, 8));
             world.Ready(caster);
             Assert.GreaterOrEqual(caster.Mana, 5);
 
@@ -137,8 +137,8 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(world.PartyMember("sera"), new CellCoord(1, 14));
             world.Place(world.PartyMember("nyx"), new CellCoord(14, 1));
             world.Place(world.PartyMember("alden"), new CellCoord(14, 14));
-            world.Place(world.Enemy("bruiser"), new CellCoord(7, 8));
-            world.Place(world.Enemy("skirmisher"), new CellCoord(9, 8));
+            world.Place(world.Enemy("skirmish_bruiser"), new CellCoord(7, 8));
+            world.Place(world.Enemy("skirmish_skirmisher"), new CellCoord(9, 8));
             world.Ready(caster);
             caster.SetMana(0);
 
@@ -162,8 +162,8 @@ namespace Tactics.Tests.EditMode.Combat
             world.Place(world.PartyMember("sera"), new CellCoord(1, 14));
             world.Place(world.PartyMember("nyx"), new CellCoord(14, 1));
             world.Place(world.PartyMember("alden"), new CellCoord(14, 14));
-            world.Place(world.Enemy("bruiser"), new CellCoord(7, 8));
-            world.Place(world.Enemy("skirmisher"), new CellCoord(9, 8));
+            world.Place(world.Enemy("skirmish_bruiser"), new CellCoord(7, 8));
+            world.Place(world.Enemy("skirmish_skirmisher"), new CellCoord(9, 8));
             caster.AddCondition(CatalogFind.Condition(world.Session.Catalog, "root"), 1, 0, caster.Uid);
             caster.BeginTurn(true);
             world.Ready(caster);
@@ -183,14 +183,14 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var bruiser = world.Enemy("bruiser");
+            var bruiser = world.Enemy("skirmish_bruiser");
             world.Place(bruiser, new CellCoord(8, 8));
             world.Place(world.PartyMember("rowan"), new CellCoord(1, 1));
             world.Place(world.PartyMember("sera"), new CellCoord(1, 14));
             world.Place(world.PartyMember("nyx"), new CellCoord(14, 1));
             world.Place(world.PartyMember("alden"), new CellCoord(14, 14));
-            world.Place(world.Enemy("skirmisher"), new CellCoord(9, 8));
-            world.Place(world.Enemies("skirmisher")[1], new CellCoord(7, 8));
+            world.Place(world.Enemy("skirmish_skirmisher"), new CellCoord(9, 8));
+            world.Place(world.Enemies("skirmish_skirmisher")[1], new CellCoord(7, 8));
             bruiser.AddCondition(CatalogFind.Condition(world.Session.Catalog, "root"), 1, 0, bruiser.Uid);
             bruiser.BeginTurn(true);
             world.Ready(bruiser);
@@ -208,14 +208,14 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var skirmisher = world.Enemy("skirmisher");
+            var skirmisher = world.Enemy("skirmish_skirmisher");
             world.Place(skirmisher, new CellCoord(4, 4));
             world.Place(world.PartyMember("rowan"), new CellCoord(5, 4));
             world.Place(world.PartyMember("alden"), new CellCoord(3, 4));
             world.Place(world.PartyMember("sera"), new CellCoord(2, 6));
             world.Place(world.PartyMember("nyx"), new CellCoord(2, 2));
-            world.Place(world.Enemy("bruiser"), new CellCoord(7, 6));
-            world.Place(world.Enemies("skirmisher")[1], new CellCoord(7, 2));
+            world.Place(world.Enemy("skirmish_bruiser"), new CellCoord(7, 6));
+            world.Place(world.Enemies("skirmish_skirmisher")[1], new CellCoord(7, 2));
             world.Ready(skirmisher);
             // When
             var plan = world.Session.PlanEnemy(skirmisher.Uid);
