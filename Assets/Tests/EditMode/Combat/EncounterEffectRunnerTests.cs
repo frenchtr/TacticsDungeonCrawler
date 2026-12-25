@@ -9,6 +9,7 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Combat.Turns;
@@ -157,8 +158,14 @@ namespace Tactics.Tests.EditMode.Combat
             actor.SetHealth(actor.MaxHealth - 8);
             int healthBefore = actor.Health;
             IItemTemplate potion = CatalogFind.Item(fixture.Catalog, "health_potion");
+            if (!HasConsumableShortcut(fixture.Party, actor.Template, potion))
+            {
+                Assert.IsTrue(fixture.Party.TryPlaceActionBarItem(actor.Template, potion, -1).IsCompatible);
+            }
+
+            IItemTemplate shortcut = FirstConsumableShortcut(fixture.Party, actor.Template, potion);
             int potionsBefore = fixture.Party.AvailableCount(potion);
-            CombatCommandResult used = fixture.World.Session.UseItem(actor.Uid, potion);
+            CombatCommandResult used = fixture.World.Session.UseItem(actor.Uid, shortcut);
 
             Assert.IsTrue(used.IsOk, used.Reason);
             Assert.Greater(actor.Health, healthBefore);
@@ -246,6 +253,26 @@ namespace Tactics.Tests.EditMode.Combat
 
             Assert.IsFalse(used.IsCompatible);
             Assert.AreEqual(potionsBefore, session.Party.AvailableCount(potion));
+        }
+
+        private static bool HasConsumableShortcut(PartyModel party, ICharacterTemplate partyMember, IItemTemplate item)
+        {
+            return FirstConsumableShortcut(party, partyMember, item) != null;
+        }
+
+        private static IItemTemplate FirstConsumableShortcut(PartyModel party, ICharacterTemplate partyMember, IItemTemplate item)
+        {
+            IReadOnlyList<ActionBarShortcut> slots = party.ActionBarSlots(partyMember);
+            for (int i = 0; i < slots.Count; i++)
+            {
+                ActionBarShortcut slot = slots[i];
+                if (slot != null && slot.Consumable != null && slot.Consumable.Id == item.Id)
+                {
+                    return slot.Consumable;
+                }
+            }
+
+            return null;
         }
 
         private void AssertHealConsumable(string itemId, int amount)

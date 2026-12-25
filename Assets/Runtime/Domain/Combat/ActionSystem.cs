@@ -54,7 +54,9 @@ namespace Tactics.Runtime.Domain.Combat
             this.characters = characters;
             this.catalog = catalog;
             this.random = random;
-            this.grantedConditions = grantedConditions ?? new GrantedConditionResolver();
+            this.grantedConditions = grantedConditions
+                ?? (effects != null ? effects.GrantedConditions : null)
+                ?? new GrantedConditionResolver();
             this.effects = effects ?? new EffectResolver(enc, catalog, random, this.grantedConditions, grid);
         }
 
