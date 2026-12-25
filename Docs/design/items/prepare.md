@@ -1,6 +1,6 @@
 # Prepare
 
-**Prepare** is the stage in **Town** immediately before **Embark**.
+**Prepare** is the stage in **Town** immediately before **Embark**. See [Prepare and Party](../prepare-party.md) for the screen information architecture.
 
 The **Prepare** screen shows the [Stash](stash.md), the [Inventory](inventory.md), each **Character** [Loadout](loadout.md), the [Ability Library](../combat/ability-library.md), and the [Action Bar](../combat/action-bar.md). **Stash** and **Inventory** browse controls are in [Browse Stash and Inventory](browse.md).
 

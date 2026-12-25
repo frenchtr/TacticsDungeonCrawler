@@ -11,6 +11,7 @@ Domain language lives in [GLOSSARY.md](../../GLOSSARY.md). Hard-to-reverse engin
 ## Areas
 
 - [Party](party/README.md): the four **Characters**, **Roles**, **Presets**, and **Attributes**
+- [Prepare and Party](prepare-party.md): **Prepare** in **Town**, and the **Party** overlay on an **Adventure**
 - [Items](items/README.md): **Stash**, **Inventory**, **Loadout**, **Orbs**, **Containers**, **Action Slots**, **Prepare**, and **Rewards**
 - [Combat](combat/README.md): **Turns**, **Resources**, **Abilities**, **Tags**, **Ability Library**, **Action Bar**, and carry-over between **Skirmishes**
 - [Encounters](encounters/README.md): **Skirmish**, **Victory**, **Defeat**, and **Rewards**
