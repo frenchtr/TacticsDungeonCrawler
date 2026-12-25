@@ -27,10 +27,8 @@ namespace Tactics.Tests.EditMode.Party
             // Then
             Assert.AreEqual("Search", fixture.StashSearch.textEdition.placeholder);
             Assert.AreEqual("Search", fixture.InventorySearch.textEdition.placeholder);
-            Assert.AreEqual("Kind", fixture.StashSortKeyDropdown.value);
-            Assert.AreEqual("Ascending", fixture.StashSortDirectionDropdown.value);
-            Assert.AreEqual("Kind", fixture.InventorySortKeyDropdown.value);
-            Assert.AreEqual("Ascending", fixture.InventorySortDirectionDropdown.value);
+            Assert.AreEqual("Kind, Ascending", fixture.StashSortControl.value);
+            Assert.AreEqual("Kind, Ascending", fixture.InventorySortControl.value);
         }
 
         [Test]
@@ -130,13 +128,9 @@ namespace Tactics.Tests.EditMode.Party
 
             public TextField InventorySearch => this.PartyBuild.Q<TextField>("build-inventory-search");
 
-            public BrowseSortDropdownField StashSortKeyDropdown => this.PartyBuild.Q<BrowseSortDropdownField>("build-stash-sort-key");
+            public BrowseSortDropdownField StashSortControl => this.PartyBuild.Q<BrowseSortDropdownField>("build-stash-sort");
 
-            public BrowseSortDropdownField StashSortDirectionDropdown => this.PartyBuild.Q<BrowseSortDropdownField>("build-stash-sort-direction");
-
-            public BrowseSortDropdownField InventorySortKeyDropdown => this.PartyBuild.Q<BrowseSortDropdownField>("build-inventory-sort-key");
-
-            public BrowseSortDropdownField InventorySortDirectionDropdown => this.PartyBuild.Q<BrowseSortDropdownField>("build-inventory-sort-direction");
+            public BrowseSortDropdownField InventorySortControl => this.PartyBuild.Q<BrowseSortDropdownField>("build-inventory-sort");
 
             public static CombinedFixture CreateEmptyContainers()
             {

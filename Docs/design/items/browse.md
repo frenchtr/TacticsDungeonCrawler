@@ -40,7 +40,7 @@ Clicking `All`, or clicking the active kind chip again, returns to `All`.
 
 ## Sort
 
-Each **Container** has a Name or Kind dropdown and an Ascending or Descending dropdown.
+Each **Container** has one sort control. The closed control shows the current key and direction. Opening it offers Name or Kind and Ascending or Descending.
 
 The **Container** opens on Kind, Ascending.
 

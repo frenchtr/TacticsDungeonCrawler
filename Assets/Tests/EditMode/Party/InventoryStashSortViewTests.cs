@@ -26,8 +26,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.Show(fixture.Catalog, fixture.Session.Party, fixture.Session);
 
             // Then
-            Assert.AreEqual("Kind", fixture.StashSortKeyDropdown.value);
-            Assert.AreEqual("Ascending", fixture.StashSortDirectionDropdown.value);
+            Assert.AreEqual("Kind, Ascending", fixture.StashSortControl.value);
             Assert.AreEqual(ContainerSortKey.Kind, fixture.View.StashSortKey);
             Assert.AreEqual(ContainerSortDirection.Ascending, fixture.View.StashSortDirection);
         }
@@ -42,8 +41,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.Show(fixture.Catalog, fixture.Session.Party, fixture.Session);
 
             // Then
-            Assert.AreEqual("Kind", fixture.InventorySortKeyDropdown.value);
-            Assert.AreEqual("Ascending", fixture.InventorySortDirectionDropdown.value);
+            Assert.AreEqual("Kind, Ascending", fixture.InventorySortControl.value);
             Assert.AreEqual(ContainerSortKey.Kind, fixture.View.InventorySortKey);
             Assert.AreEqual(ContainerSortDirection.Ascending, fixture.View.InventorySortDirection);
         }
@@ -85,8 +83,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.Show(fixture.Catalog, fixture.Session.Party, fixture.Session);
 
             // When
-            fixture.StashSortKeyDropdown.value = "Kind";
-            fixture.StashSortDirectionDropdown.value = "Ascending";
+            fixture.StashSortControl.value = "Kind, Ascending";
             fixture.View.ChooseStashSort(ContainerSortKey.Kind, ContainerSortDirection.Ascending);
 
             // Then
@@ -109,14 +106,13 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.Show(fixture.Catalog, fixture.Session.Party, fixture.Session);
 
             // When
-            fixture.InventorySortKeyDropdown.value = "Name";
+            fixture.InventorySortControl.value = "Name, Ascending";
             fixture.View.ChooseInventorySort(ContainerSortKey.Name, ContainerSortDirection.Ascending);
 
             // Then
             Assert.AreEqual(potion.Id, fixture.Session.Party.Inventory.TemplateAt(0).Id);
             Assert.AreEqual(sword.Id, fixture.Session.Party.Inventory.TemplateAt(1).Id);
-            Assert.AreEqual("Name", fixture.InventorySortKeyDropdown.value);
-            Assert.AreEqual("Ascending", fixture.InventorySortDirectionDropdown.value);
+            Assert.AreEqual("Name, Ascending", fixture.InventorySortControl.value);
         }
 
         [Test]
@@ -131,11 +127,11 @@ namespace Tactics.Tests.EditMode.Party
             fixture.Session.Party.TryAddItem(sword);
             fixture.Session.Party.TryAddItem(bow);
             fixture.View.Show(fixture.Catalog, fixture.Session.Party, fixture.Session);
-            fixture.InventorySortKeyDropdown.value = "Name";
+            fixture.InventorySortControl.value = "Name, Ascending";
             fixture.View.ChooseInventorySort(ContainerSortKey.Name, ContainerSortDirection.Ascending);
 
             // When
-            fixture.InventorySortDirectionDropdown.value = "Descending";
+            fixture.InventorySortControl.value = "Name, Descending";
             fixture.View.ChooseInventorySort(ContainerSortKey.Name, ContainerSortDirection.Descending);
 
             // Then
@@ -259,8 +255,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.ChooseInventorySort(ContainerSortKey.Kind, ContainerSortDirection.Ascending);
 
             // Then
-            Assert.AreEqual("Name", fixture.StashSortKeyDropdown.value);
-            Assert.AreEqual("Descending", fixture.StashSortDirectionDropdown.value);
+            Assert.AreEqual("Name, Descending", fixture.StashSortControl.value);
             Assert.AreEqual(ContainerSortKey.Name, fixture.View.StashSortKey);
             Assert.AreEqual(ContainerSortDirection.Descending, fixture.View.StashSortDirection);
         }
@@ -285,8 +280,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(taken.IsCompatible, taken.Reason);
             Assert.AreEqual(ContainerSortKey.Name, fixture.View.StashSortKey);
             Assert.AreEqual(ContainerSortDirection.Descending, fixture.View.StashSortDirection);
-            Assert.AreEqual("Name", fixture.StashSortKeyDropdown.value);
-            Assert.AreEqual("Descending", fixture.StashSortDirectionDropdown.value);
+            Assert.AreEqual("Name, Descending", fixture.StashSortControl.value);
         }
 
         [Test]
@@ -308,8 +302,7 @@ namespace Tactics.Tests.EditMode.Party
             // Then
             Assert.AreEqual(ContainerSortKey.Name, fixture.View.InventorySortKey);
             Assert.AreEqual(ContainerSortDirection.Descending, fixture.View.InventorySortDirection);
-            Assert.AreEqual("Name", fixture.InventorySortKeyDropdown.value);
-            Assert.AreEqual("Descending", fixture.InventorySortDirectionDropdown.value);
+            Assert.AreEqual("Name, Descending", fixture.InventorySortControl.value);
         }
 
         [Test]
@@ -332,10 +325,8 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.Show(fixture.Catalog, fixture.Session.Party, fixture.Session);
 
             // Then
-            Assert.AreEqual("Kind", fixture.StashSortKeyDropdown.value);
-            Assert.AreEqual("Ascending", fixture.StashSortDirectionDropdown.value);
-            Assert.AreEqual("Kind", fixture.InventorySortKeyDropdown.value);
-            Assert.AreEqual("Ascending", fixture.InventorySortDirectionDropdown.value);
+            Assert.AreEqual("Kind, Ascending", fixture.StashSortControl.value);
+            Assert.AreEqual("Kind, Ascending", fixture.InventorySortControl.value);
             Assert.AreEqual(sword.Id, fixture.Session.Town.Stash.TemplateAt(0).Id);
             Assert.AreEqual(potion.Id, fixture.Session.Town.Stash.TemplateAt(1).Id);
             Assert.AreEqual(sword.Id, fixture.Session.Party.Inventory.TemplateAt(0).Id);
@@ -352,13 +343,11 @@ namespace Tactics.Tests.EditMode.Party
             fixture.Session.Town.Stash.Add(vitality);
             fixture.Session.Town.Stash.Add(sword);
             fixture.View.Show(fixture.Catalog, fixture.Session.Party, fixture.Session);
-            Assert.AreEqual("Kind", fixture.StashSortKeyDropdown.value);
-            Assert.AreEqual("Ascending", fixture.StashSortDirectionDropdown.value);
+            Assert.AreEqual("Kind, Ascending", fixture.StashSortControl.value);
             Assert.AreEqual(vitality.Id, fixture.Session.Town.Stash.TemplateAt(0).Id);
 
             // When
-            fixture.StashSortKeyDropdown.value = "Kind";
-            fixture.StashSortDirectionDropdown.value = "Ascending";
+            fixture.StashSortControl.value = "Kind, Ascending";
 
             // Then
             Assert.AreEqual(sword.Id, fixture.Session.Town.Stash.TemplateAt(0).Id);
@@ -383,13 +372,9 @@ namespace Tactics.Tests.EditMode.Party
 
             public VisualElement PartyBuild { get; }
 
-            public BrowseSortDropdownField StashSortKeyDropdown => this.PartyBuild.Q<BrowseSortDropdownField>("build-stash-sort-key");
+            public BrowseSortDropdownField StashSortControl => this.PartyBuild.Q<BrowseSortDropdownField>("build-stash-sort");
 
-            public BrowseSortDropdownField StashSortDirectionDropdown => this.PartyBuild.Q<BrowseSortDropdownField>("build-stash-sort-direction");
-
-            public BrowseSortDropdownField InventorySortKeyDropdown => this.PartyBuild.Q<BrowseSortDropdownField>("build-inventory-sort-key");
-
-            public BrowseSortDropdownField InventorySortDirectionDropdown => this.PartyBuild.Q<BrowseSortDropdownField>("build-inventory-sort-direction");
+            public BrowseSortDropdownField InventorySortControl => this.PartyBuild.Q<BrowseSortDropdownField>("build-inventory-sort");
 
             public static SortViewFixture Create()
             {
