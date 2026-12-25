@@ -157,7 +157,9 @@ namespace Tactics.Tests.EditMode.Items
 
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
-            Assert.IsTrue(LogNamesMana(fixture.World.Session.LogLines));
+            CollectionAssert.Contains(
+                fixture.World.Session.LogLines,
+                fixture.Character.Tag + " restores 8 Mana.");
         }
 
         [Test]
@@ -171,7 +173,12 @@ namespace Tactics.Tests.EditMode.Items
 
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
-            Assert.IsFalse(LogNamesManaRestore(fixture.World.Session.LogLines));
+            CollectionAssert.DoesNotContain(
+                fixture.World.Session.LogLines,
+                fixture.Character.Tag + " restores 0 Mana.");
+            Assert.IsFalse(
+                LogNamesManaRestore(fixture.World.Session.LogLines),
+                "Combat log named a Mana restore after a full-Mana drink.");
         }
 
         [Test]
@@ -318,19 +325,6 @@ namespace Tactics.Tests.EditMode.Items
             Assert.AreEqual(EffectKind.Heal, item.UseEffects[0].Kind);
             Assert.AreEqual(amount, item.UseEffects[0].Min);
             Assert.AreEqual(amount, item.UseEffects[0].Max);
-        }
-
-        private static bool LogNamesMana(IReadOnlyList<string> logLines)
-        {
-            for (int i = 0; i < logLines.Count; i++)
-            {
-                if (logLines[i] != null && logLines[i].Contains("Mana") && logLines[i].Contains("8"))
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private static bool LogNamesManaRestore(IReadOnlyList<string> logLines)

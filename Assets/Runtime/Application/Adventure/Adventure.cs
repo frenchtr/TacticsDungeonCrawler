@@ -207,14 +207,7 @@ namespace Tactics.Runtime.Application.Adventure
             }
 
             character.SetHealth(nextHealth);
-            int carriedMana = this.CarriedManaOrFull(partyMember);
-            int nextMana = carriedMana;
-            if (nextMana > character.MaxMana)
-            {
-                nextMana = character.MaxMana;
-            }
-
-            character.SetMana(nextMana);
+            character.SetMana(this.CarriedManaOrFull(partyMember));
 
             var resolver = new EffectResolver(this.CurrentEncounter, this.catalog, this.random, new GrantedConditionResolver(), null);
             EffectContext context = EffectContext.ForCharacter(
