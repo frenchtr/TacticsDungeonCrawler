@@ -66,6 +66,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         private bool isPlayerPhaseOpen;
         private readonly CombatRandom random;
+        private GrantedConditionResolver grantedConditions;
+        private EffectResolver effects;
 
         public CombatSession(IEncounterTemplate encounter, CombatRules rules, float enemyStepDelay, GameCatalog catalog, CombatRandom random)
             : this(encounter, rules, enemyStepDelay, catalog, random, null)
@@ -95,7 +97,17 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 this.Grid.AddRock(r);
             }
 
-            this.Actions = new ActionSystem(this.Grid, this.Rules, this.Encounter, this.Characters, this.Catalog, this.random);
+            this.grantedConditions = new GrantedConditionResolver();
+            this.effects = new EffectResolver(this.Encounter, this.Catalog, this.random, this.grantedConditions, this.Grid);
+            this.Actions = new ActionSystem(
+                this.Grid,
+                this.Rules,
+                this.Encounter,
+                this.Characters,
+                this.Catalog,
+                this.random,
+                this.effects,
+                this.grantedConditions);
             this.Actions.busyCheck = () => this.IsBusy;
             this.Actions.onDefeated = this.OnDefeated;
             this.Turns = new TurnFlow(this.Encounter, this.Characters);
@@ -406,11 +418,9 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.Turns.Stop();
             this.Selected = 0;
             this.Pending = -1;
-            var grantedConditions = new GrantedConditionResolver();
-            var effects = new EffectResolver(this.Encounter, this.Catalog, this.random);
             foreach (int heroUid in this.PartyMemberUids)
             {
-                grantedConditions.OnEncounterEnd(this.Characters[heroUid], effects);
+                this.grantedConditions.OnEncounterEnd(this.Characters[heroUid], this.effects);
                 this.DrainFloats(heroUid);
             }
             if (e == 0)
@@ -555,6 +565,20 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         public CompatibilityResult TryUseConsumable(int uid, IItemTemplate item)
         {
+            return this.ApplyConsumable(uid, item, CellCoord.None, false);
+        }
+
+        /// <summary>
+        /// Test seam for a Combat Consumable Effect that needs a destination Cell.
+        /// Player-facing Combat Consumable use stays self-targeted.
+        /// </summary>
+        internal CompatibilityResult TryUseConsumable(int uid, IItemTemplate item, CellCoord destination)
+        {
+            return this.ApplyConsumable(uid, item, destination, true);
+        }
+
+        private CompatibilityResult ApplyConsumable(int uid, IItemTemplate item, CellCoord destination, bool hasDestination)
+        {
             CompatibilityResult check = this.CheckConsumable(uid, item);
             if (!check.IsCompatible)
             {
@@ -571,7 +595,6 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             int manaBefore = character.Mana;
-            var resolver = new EffectResolver(this.Encounter, this.Catalog, this.random, new GrantedConditionResolver(), this.Grid);
             EffectContext context = EffectContext.ForCharacter(
                 character,
                 character,
@@ -579,13 +602,13 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 EffectTrigger.OnItemUse,
                 1f,
                 null,
-                character.Cell,
-                false,
+                hasDestination ? destination : character.Cell,
+                hasDestination,
                 this.Grid,
                 0,
                 item.Name,
                 null);
-            resolver.ApplyEffects(item.UseEffects, context);
+            this.effects.ApplyEffects(item.UseEffects, context);
             int restoredMana = character.Mana - manaBefore;
             CompatibilityResult spent = this.Party.TryUseItem(item);
             this.DrainAllFloats();

@@ -33,7 +33,15 @@ namespace Tactics.Runtime.Domain.Combat
         public Action<int> onDefeated;
         public Action<string> log;
 
-        public ActionSystem(Tactics.Runtime.Domain.Grid.Grid grid, CombatRules rules, IEncounterTemplate enc, Dictionary<int, Character> characters, GameCatalog catalog, CombatRandom random)
+        public ActionSystem(
+            Tactics.Runtime.Domain.Grid.Grid grid,
+            CombatRules rules,
+            IEncounterTemplate enc,
+            Dictionary<int, Character> characters,
+            GameCatalog catalog,
+            CombatRandom random,
+            EffectResolver effects,
+            GrantedConditionResolver grantedConditions)
         {
             this.grid = grid;
             this.rules = rules;
@@ -41,8 +49,12 @@ namespace Tactics.Runtime.Domain.Combat
             this.characters = characters;
             this.catalog = catalog;
             this.random = random;
-            this.grantedConditions = new GrantedConditionResolver();
-            this.effects = new EffectResolver(enc, catalog, random, this.grantedConditions, grid);
+            this.effects = effects ?? throw new ArgumentNullException(nameof(effects));
+            this.grantedConditions = grantedConditions ?? throw new ArgumentNullException(nameof(grantedConditions));
+            if (this.effects.GrantedConditions != this.grantedConditions)
+            {
+                throw new ArgumentException("ActionSystem must use the Combat Encounter granted-Condition resolver.", nameof(grantedConditions));
+            }
         }
 
         private bool IsBusy => this.busyCheck != null && this.busyCheck();
