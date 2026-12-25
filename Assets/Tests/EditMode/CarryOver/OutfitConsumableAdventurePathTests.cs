@@ -113,6 +113,11 @@ namespace Tactics.Tests.EditMode.CarryOver
         public void GivenOutfitBeat_WhenHealthPotionIsUsed_ThenNoActionPointIsSpent()
         {
             // Given
+            OutfitHealthUseFixture unused = OutfitHealthUseFixture.AdventureOutfitWithShortHealth();
+            unused.StartNextSkirmish();
+            int expectedActionPoints = unused.CombatPartyMember().Ap;
+            Assert.Greater(expectedActionPoints, 0);
+
             OutfitHealthUseFixture fixture = OutfitHealthUseFixture.AdventureOutfitWithShortHealth();
             Assert.AreEqual(1, fixture.HealthPotion.UseActionPoints);
             Assert.IsFalse(fixture.Session.IsCombatEncounterInProgress);
@@ -123,9 +128,8 @@ namespace Tactics.Tests.EditMode.CarryOver
 
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
-            Assert.IsFalse(fixture.Session.IsCombatEncounterInProgress);
-            Assert.IsNull(fixture.Session.Adventure.CurrentCombat);
-            Assert.IsTrue(fixture.Session.IsAwaitingOutfit);
+            fixture.StartNextSkirmish();
+            Assert.AreEqual(expectedActionPoints, fixture.CombatPartyMember().Ap);
         }
 
         [Test]
@@ -167,6 +171,11 @@ namespace Tactics.Tests.EditMode.CarryOver
         public void GivenCampsiteAndSelectedPartyMemberBelowMaximumHealth_WhenHealthPotionIsUsed_ThenCarriedHealthRisesItemIsSpentAndNoActionPointIsSpent()
         {
             // Given
+            OutfitHealthUseFixture unused = OutfitHealthUseFixture.CampsiteWithShortHealth();
+            unused.StartNextSkirmishFromCampsite();
+            int expectedActionPoints = unused.CombatPartyMember().Ap;
+            Assert.Greater(expectedActionPoints, 0);
+
             OutfitHealthUseFixture fixture = OutfitHealthUseFixture.CampsiteWithShortHealth();
             int potionsBefore = fixture.Session.Party.AvailableCount(fixture.HealthPotion);
             int carriedBefore = fixture.Session.OutfitHealth(fixture.PartyMember);
@@ -183,9 +192,8 @@ namespace Tactics.Tests.EditMode.CarryOver
             Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.AreEqual(carriedBefore + 6, fixture.Session.OutfitHealth(fixture.PartyMember));
             Assert.AreEqual(potionsBefore - 1, fixture.Session.Party.AvailableCount(fixture.HealthPotion));
-            Assert.IsTrue(fixture.Session.IsAtCampsite);
-            Assert.IsFalse(fixture.Session.IsCombatEncounterInProgress);
-            Assert.IsNull(fixture.Session.Adventure.CurrentCombat);
+            fixture.StartNextSkirmishFromCampsite();
+            Assert.AreEqual(expectedActionPoints, fixture.CombatPartyMember().Ap);
         }
 
         [Test]
@@ -339,6 +347,13 @@ namespace Tactics.Tests.EditMode.CarryOver
             public void StartNextSkirmish()
             {
                 this.Session.ContinueAfterOutfit();
+                this.Session.ChooseDoor(FirstSkirmishDoor(this.Session));
+                Assert.IsTrue(this.Session.IsCombatEncounterInProgress);
+            }
+
+            public void StartNextSkirmishFromCampsite()
+            {
+                this.Session.ContinueAfterRest();
                 this.Session.ChooseDoor(FirstSkirmishDoor(this.Session));
                 Assert.IsTrue(this.Session.IsCombatEncounterInProgress);
             }
