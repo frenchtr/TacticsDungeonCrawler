@@ -283,7 +283,7 @@ A place to buy or sell **Items**, in **Town** or as an **Adventure** **Stop**.
 _Avoid_: Vendor, merchant, store
 
 **Rest**:
-An action the **Party** can take at a **Campsite** to recover.
+The **Campsite** action that recovers remaining **Party** members. **Rest** restores half of missing **Health**, rounded half up. A **Killed** **Character** stays **Killed**.
 _Avoid_: Heal stop, downtime, camp
 
 **Event**:

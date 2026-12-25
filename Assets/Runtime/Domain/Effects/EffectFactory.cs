@@ -26,6 +26,8 @@ namespace Tactics.Runtime.Domain.Effects
                     return new DamageEffect(definition, runtime);
                 case EffectKind.Heal:
                     return new HealEffect(definition, runtime);
+                case EffectKind.RestoreMana:
+                    return new RestoreManaEffect(definition, runtime);
                 case EffectKind.Condition:
                     return new ApplyConditionEffect(definition, runtime);
                 case EffectKind.Teleport:

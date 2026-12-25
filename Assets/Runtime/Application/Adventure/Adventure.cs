@@ -160,7 +160,7 @@ namespace Tactics.Runtime.Application.Adventure
 
         /// <summary>
         /// Uses a Consumable on the post-Victory outfit beat or at a Campsite.
-        /// The Combat effect applies to carried Health. A Killed Character stays Killed.
+        /// The Combat effect applies to carried Health and carried Mana. A Killed Character stays Killed.
         /// </summary>
         public CompatibilityResult TryUseOutfitConsumable(ICharacterTemplate partyMember, IItemTemplate item)
         {
@@ -207,6 +207,7 @@ namespace Tactics.Runtime.Application.Adventure
             }
 
             character.SetHealth(nextHealth);
+            character.SetMana(this.CarriedManaOrFull(partyMember));
 
             var resolver = new EffectResolver(this.CurrentEncounter, this.catalog, this.random, new GrantedConditionResolver(), null);
             EffectContext context = EffectContext.ForCharacter(
@@ -224,6 +225,7 @@ namespace Tactics.Runtime.Application.Adventure
                 null);
             resolver.ApplyEffects(item.UseEffects, context);
             this.Party.RecordCarriedHealth(partyMember, character.Health);
+            this.Party.RecordCarriedMana(partyMember, character.Mana);
             return this.Party.TryUseItem(item);
         }
 

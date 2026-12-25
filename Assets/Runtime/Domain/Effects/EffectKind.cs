@@ -6,6 +6,7 @@ namespace Tactics.Runtime.Domain.Effects
         Heal,
         Condition,
         Teleport,
-        GainAP
+        GainAP,
+        RestoreMana
     }
 }

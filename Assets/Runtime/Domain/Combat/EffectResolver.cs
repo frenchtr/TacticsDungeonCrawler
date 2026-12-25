@@ -201,6 +201,16 @@ namespace Tactics.Runtime.Domain.Combat
             this.ApplyHealToCharacter(definition, context);
         }
 
+        public void ApplyRestoreMana(IEffectTemplate definition, EffectContext context)
+        {
+            if (definition == null || context == null)
+            {
+                throw new ArgumentNullException("Mana restore resolution requires a definition and context.");
+            }
+
+            this.ApplyRestoreManaToCharacter(definition, context);
+        }
+
         public void ApplyCondition(IEffectTemplate definition, EffectContext context)
         {
             if (definition == null || context == null)
@@ -411,6 +421,19 @@ namespace Tactics.Runtime.Domain.Combat
             {
                 this.grantedConditions.AfterAbility(source, ability, context.Result, this);
             }
+        }
+
+        private void ApplyRestoreManaToCharacter(IEffectTemplate definition, EffectContext context)
+        {
+            Character source = context.Source;
+            Character target = context.Target;
+            if (source == null || target == null)
+            {
+                return;
+            }
+
+            int raw = this.random.Range(definition.Min, definition.Max + 1);
+            target.RestoreManaBy(raw);
         }
 
         private void ApplyConditionToCharacter(IEffectTemplate definition, EffectContext context)
