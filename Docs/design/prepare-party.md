@@ -4,8 +4,6 @@
 
 The loop is Title → **Town** → **Prepare** → **Embark** → **Adventure** → **Summary** → **Town**. **Recruit** stays in **Town**. **Prepare** does not change who is in the **Party**.
 
-Layout options for these screens live in [Figma](https://www.figma.com/design/GFxvaSsRTITaa8gbI8IuRd). This doc is the information architecture.
-
 ## Prepare
 
 **Prepare** shows the minimum needed to pack, outfit the **Party**, and **Embark**.
@@ -74,11 +72,3 @@ See [Outset](adventure/outset.md), [Campsite](adventure/campsite.md), [Carry-ove
 **Loadout** summaries on **Party** seats use the same icon slots. Hover shows the tooltip.
 
 **Stash** and **Inventory** keep search and kind chips. Sort is one control beside those, opening a menu of Name or Kind and Ascending or Descending.
-
-## Layout options
-
-Three layout options are in Figma. They share this information architecture and differ in what the player looks at first.
-
-- Option A, Character sheet: **Party** list, selected **Character** sheet, then **Stash** and **Inventory**.
-- Option B, Paperdoll: **Party** portraits across the top, a paperdoll **Loadout**, then bags.
-- Option C, Packing desk: **Stash** and **Inventory** as the main surface, with the selected **Character** in a bottom tray.
