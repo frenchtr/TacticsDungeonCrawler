@@ -594,6 +594,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 return rejected;
             }
 
+            int manaBefore = character.Mana;
             EffectContext context = EffectContext.ForCharacter(
                 character,
                 character,
@@ -608,9 +609,15 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 item.Name,
                 null);
             this.effects.ApplyEffects(item.UseEffects, context);
+            int restoredMana = character.Mana - manaBefore;
             CompatibilityResult spent = this.Party.TryUseItem(item);
             this.DrainAllFloats();
             this.Log($"{character.Tag} uses {item.Name}.");
+            if (restoredMana > 0)
+            {
+                this.Log($"{character.Tag} restores {restoredMana} Mana.");
+            }
+
             this.AfterPlayerAction(uid);
             return spent;
         }

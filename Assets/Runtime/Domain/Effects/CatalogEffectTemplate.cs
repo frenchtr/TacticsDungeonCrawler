@@ -47,6 +47,11 @@ namespace Tactics.Runtime.Domain.Effects
             return new CatalogEffectTemplate(id, EffectKind.Heal, min, max, 0, 0, stat, null);
         }
 
+        public static CatalogEffectTemplate RestoreMana(string id, int min, int max)
+        {
+            return new CatalogEffectTemplate(id, EffectKind.RestoreMana, min, max, 0, 0, StatKind.None, null);
+        }
+
         public static CatalogEffectTemplate ApplyCondition(string id, IConditionTemplate condition, int duration, int amount = 0)
         {
             return new CatalogEffectTemplate(id, EffectKind.Condition, 0, 0, duration, amount, StatKind.None, condition);

@@ -77,7 +77,7 @@ GitHub Actions runs the [CI workflow](https://github.com/frenchtr/TacticsDungeon
 - Test - PlayMode
 - Build (StandaloneWindows64)
 
-Pull requests that only change documentation or GitHub workflow files skip lint, tests, and the player build. Documentation is `Docs/`, `README.md`, `GLOSSARY.md`, `AGENTS.md`, and `.cursor/rules/`. Required checks still report success so those pull requests can merge.
+Pull requests that only change documentation or GitHub workflow files skip lint, tests, and the player build. Documentation is `Docs/`, `.scratch/`, `README.md`, `GLOSSARY.md`, `AGENTS.md`, and `.cursor/rules/`. Required checks still report success so those pull requests can merge.
 
 Unity jobs need repository secrets for a Unity license. See the comments at the top of `.github/workflows/ci.yml`.
 

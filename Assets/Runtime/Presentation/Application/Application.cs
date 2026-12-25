@@ -5,7 +5,6 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Presentation.Combat;
-using PartyModel = Tactics.Runtime.Domain.Party.Party;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;

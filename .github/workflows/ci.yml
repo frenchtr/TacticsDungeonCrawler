@@ -25,13 +25,13 @@
 # push a commit or reopen it so these required checks can run.
 #
 # Pull requests that only change documentation or .github/workflows skip lint,
-# tests, and the player build. Documentation is Docs/, README.md, GLOSSARY.md,
-# AGENTS.md, and .cursor/rules/. The workflow still starts so the required
-# checks can report success. Path filters would leave those checks pending and
-# block the merge. The Windows build is a matrix job, so it still starts and
-# reports Build (StandaloneWindows64). Skipping that job would publish the
-# unevaluated name Build (${{ matrix.target }}) and leave the required check
-# waiting.
+# tests, and the player build. Documentation is Docs/, .scratch/, README.md,
+# GLOSSARY.md, AGENTS.md, and .cursor/rules/. The workflow still starts so the
+# required checks can report success. Path filters would leave those checks
+# pending and block the merge. The Windows build is a matrix job, so it still
+# starts and reports Build (StandaloneWindows64). Skipping that job would
+# publish the unevaluated name Build (${{ matrix.target }}) and leave the
+# required check waiting.
 
 name: CI
 
@@ -79,7 +79,7 @@ jobs:
               run_ci=false
               for path in "${changed_files[@]}"; do
                 case "$path" in
-                  .github/workflows/*|Docs/*|.cursor/rules/*|README.md|GLOSSARY.md|AGENTS.md) ;;
+                  .github/workflows/*|Docs/*|.scratch/*|.cursor/rules/*|README.md|GLOSSARY.md|AGENTS.md) ;;
                   *)
                     run_ci=true
                     break

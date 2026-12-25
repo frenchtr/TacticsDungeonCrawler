@@ -582,6 +582,15 @@ namespace Tactics.Runtime.Domain.Characters
             return this.Health - before;
         }
 
+        public int RestoreManaBy(int amount)
+        {
+            int before = this.Mana;
+            this.Mana = CombatMath.Min(this.MaxMana, this.Mana + amount);
+            int restored = this.Mana - before;
+            this.Float("+" + restored + " Mana", GameCatalog.Hex("6EB6FF"));
+            return restored;
+        }
+
         private void RestoreTurnMana()
         {
             if (this.MaxMana <= 0 || this.rules == null)
