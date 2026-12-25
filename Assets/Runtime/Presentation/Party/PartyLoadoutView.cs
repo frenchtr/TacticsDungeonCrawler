@@ -48,6 +48,8 @@ namespace Tactics.Runtime.Presentation.Party
         private readonly BrowseSortDropdownField inventorySortDirectionDropdown;
         private readonly BrowseSortDropdownField stashSortKeyDropdown;
         private readonly BrowseSortDropdownField stashSortDirectionDropdown;
+        private readonly VisualElement inventoryKindChips;
+        private readonly VisualElement stashKindChips;
         private readonly Label feedback;
 
         private GameCatalog catalog;
@@ -65,6 +67,8 @@ namespace Tactics.Runtime.Presentation.Party
         private readonly Container abilityLibraryContainer = new Container("Ability Library");
         private string stashQuery = "";
         private string inventoryQuery = "";
+        private ItemKindChip stashKindChip = ItemKindChip.All;
+        private ItemKindChip inventoryKindChip = ItemKindChip.All;
         private TextField focusedSearch;
         private bool suppressSearchCallback;
 
@@ -81,6 +85,10 @@ namespace Tactics.Runtime.Presentation.Party
         public ContainerSortKey StashSortKey => this.stashSortKey;
 
         public ContainerSortDirection StashSortDirection => this.stashSortDirection;
+
+        public ItemKindChip StashKindChip => this.stashKindChip;
+
+        public ItemKindChip InventoryKindChip => this.inventoryKindChip;
 
         public void SelectPartyMember(ICharacterTemplate partyMember)
         {
@@ -150,10 +158,21 @@ namespace Tactics.Runtime.Presentation.Party
             this.inventorySortDirectionDropdown = this.root.Q<BrowseSortDropdownField>("build-inventory-sort-direction");
             this.stashSortKeyDropdown = this.root.Q<BrowseSortDropdownField>("build-stash-sort-key");
             this.stashSortDirectionDropdown = this.root.Q<BrowseSortDropdownField>("build-stash-sort-direction");
+            this.inventoryKindChips = this.EnsureKindChipRow(
+                this.inventoryColumn,
+                "build-inventory-kind-chips",
+                "build-inventory-sort");
+            this.stashKindChips = this.EnsureKindChipRow(
+                this.stashColumn,
+                "build-stash-kind-chips",
+                "build-stash-sort");
+            this.BindKindChips(this.stashKindChips, true);
+            this.BindKindChips(this.inventoryKindChips, false);
             this.feedback = this.root.Q<Label>("build-feedback");
             this.inventoryList?.RegisterCallback<GeometryChangedEvent>(_ => this.PadInventorySlots());
             this.stashList?.RegisterCallback<GeometryChangedEvent>(_ => this.PadInventorySlots());
             this.BindSortDropdowns();
+            this.SyncKindChipButtons();
         }
 
         public bool HasFocusedSearch => this.focusedSearch != null;
@@ -240,6 +259,7 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             this.SyncSearchQueriesFromFields();
+            this.SyncKindChipButtons();
             this.ApplyLoadoutCombatLock();
             bool preserveDrag = this.host != null && this.host.HasActiveDrag;
             if (preserveDrag)
@@ -331,6 +351,31 @@ namespace Tactics.Runtime.Presentation.Party
             this.stashSortKey = ContainerSortKey.Kind;
             this.stashSortDirection = ContainerSortDirection.Ascending;
             this.SyncSortDropdowns();
+        }
+
+        public void ClickStashKindChip(ItemKindChip chip)
+        {
+            this.stashKindChip = NextKindChip(this.stashKindChip, chip);
+            this.SyncKindChipButtons();
+            this.Refresh();
+        }
+
+        public void ClickInventoryKindChip(ItemKindChip chip)
+        {
+            this.inventoryKindChip = NextKindChip(this.inventoryKindChip, chip);
+            this.SyncKindChipButtons();
+            this.Refresh();
+        }
+
+        public void ResetBrowseKindChips()
+        {
+            this.stashKindChip = ItemKindChip.All;
+            this.inventoryKindChip = ItemKindChip.All;
+            this.SyncKindChipButtons();
+            if (this.catalog != null && this.loadout != null)
+            {
+                this.Refresh();
+            }
         }
 
         public string TooltipFor(HudIconPayload payload)
@@ -2225,6 +2270,7 @@ namespace Tactics.Runtime.Presentation.Party
                 this.game.Town.Stash.ItemAt,
                 this.game.Town.Stash.IsEmpty,
                 this.stashQuery,
+                this.stashKindChip,
                 this.StashIsLocked());
             this.host?.RegisterDropTarget(this.stashList, new HudDropTarget("stash", true, null, null, EquipmentSlot.Weapon, this.StashIsLocked(), ActionButtonKinds.ItemKinds));
             this.host?.RegisterDropTarget(this.stashColumn, new HudDropTarget("stash", true, null, null, EquipmentSlot.Weapon, this.StashIsLocked(), ActionButtonKinds.ItemKinds));
@@ -2450,6 +2496,7 @@ namespace Tactics.Runtime.Presentation.Party
                 this.loadout.Inventory.ItemAt,
                 this.loadout.Inventory.IsEmpty,
                 this.inventoryQuery,
+                this.inventoryKindChip,
                 this.InventoryIsLocked());
             this.host?.RegisterDropTarget(this.inventoryList, new HudDropTarget("inventory", true, null, null, EquipmentSlot.Weapon, this.InventoryIsLocked(), ActionButtonKinds.ItemKinds));
             if (this.inventoryColumn != null)
@@ -2465,7 +2512,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            if (ItemDisplayedSearch.IsEmptyQuery(this.inventoryQuery))
+            if (!this.IsBrowseFilterActive(this.inventoryQuery, this.inventoryKindChip))
             {
                 this.PadContainerSlots(
                     this.inventoryList,
@@ -2474,7 +2521,9 @@ namespace Tactics.Runtime.Presentation.Party
                     this.InventoryIsLocked());
             }
 
-            if (this.CanReachStash && this.game != null && ItemDisplayedSearch.IsEmptyQuery(this.stashQuery))
+            if (this.CanReachStash
+                && this.game != null
+                && !this.IsBrowseFilterActive(this.stashQuery, this.stashKindChip))
             {
                 this.PadContainerSlots(
                     this.stashList,
@@ -2510,10 +2559,193 @@ namespace Tactics.Runtime.Presentation.Party
             field = new TextField { name = fieldName };
             field.AddToClassList("build-container-search");
             field.textEdition.placeholder = "Search";
+            VisualElement chips = column.Q(className: "build-container-kind-chips");
+            VisualElement sort = column.Q(className: "build-container-sort");
             ScrollView list = column.Q<ScrollView>();
-            int insertIndex = list != null ? column.IndexOf(list) : column.childCount;
+            int insertIndex = column.childCount;
+            if (chips != null)
+            {
+                insertIndex = column.IndexOf(chips);
+            }
+            else if (sort != null)
+            {
+                insertIndex = column.IndexOf(sort);
+            }
+            else if (list != null)
+            {
+                insertIndex = column.IndexOf(list);
+            }
+
             column.Insert(insertIndex, field);
             return field;
+        }
+
+        private VisualElement EnsureKindChipRow(VisualElement column, string rowName, string sortName)
+        {
+            if (this.root == null)
+            {
+                return null;
+            }
+
+            VisualElement row = this.root.Q(rowName);
+            if (row != null)
+            {
+                this.EnsureKindChipButtons(row);
+                return row;
+            }
+
+            if (column == null)
+            {
+                return null;
+            }
+
+            row = new VisualElement { name = rowName };
+            row.AddToClassList("build-container-kind-chips");
+            this.EnsureKindChipButtons(row);
+            VisualElement sort = column.Q(sortName);
+            ScrollView list = column.Q<ScrollView>();
+            int insertIndex = column.childCount;
+            if (sort != null)
+            {
+                insertIndex = column.IndexOf(sort);
+            }
+            else if (list != null)
+            {
+                insertIndex = column.IndexOf(list);
+            }
+
+            column.Insert(insertIndex, row);
+            return row;
+        }
+
+        private void EnsureKindChipButtons(VisualElement row)
+        {
+            this.EnsureKindChipButton(row, "All");
+            this.EnsureKindChipButton(row, "Equipment");
+            this.EnsureKindChipButton(row, "Consumables");
+            this.EnsureKindChipButton(row, "Orbs");
+        }
+
+        private void EnsureKindChipButton(VisualElement row, string label)
+        {
+            for (int i = 0; i < row.childCount; i++)
+            {
+                Button existing = row[i] as Button;
+                if (existing != null && existing.text == label)
+                {
+                    existing.AddToClassList("build-kind-chip");
+                    return;
+                }
+            }
+
+            var chip = new Button { text = label };
+            chip.AddToClassList("build-kind-chip");
+            row.Add(chip);
+        }
+
+        private void BindKindChips(VisualElement row, bool isStash)
+        {
+            if (row == null)
+            {
+                return;
+            }
+
+            this.BindKindChip(row, "All", ItemKindChip.All, isStash);
+            this.BindKindChip(row, "Equipment", ItemKindChip.Equipment, isStash);
+            this.BindKindChip(row, "Consumables", ItemKindChip.Consumables, isStash);
+            this.BindKindChip(row, "Orbs", ItemKindChip.Orbs, isStash);
+        }
+
+        private void BindKindChip(VisualElement row, string label, ItemKindChip chip, bool isStash)
+        {
+            Button button = this.FindKindChipButton(row, label);
+            if (button == null)
+            {
+                return;
+            }
+
+            button.clicked += () =>
+            {
+                if (isStash)
+                {
+                    this.ClickStashKindChip(chip);
+                }
+                else
+                {
+                    this.ClickInventoryKindChip(chip);
+                }
+            };
+        }
+
+        private Button FindKindChipButton(VisualElement row, string label)
+        {
+            if (row == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < row.childCount; i++)
+            {
+                Button chip = row[i] as Button;
+                if (chip != null && chip.text == label)
+                {
+                    return chip;
+                }
+            }
+
+            return null;
+        }
+
+        private void SyncKindChipButtons()
+        {
+            this.SyncKindChipRow(this.stashKindChips, this.stashKindChip);
+            this.SyncKindChipRow(this.inventoryKindChips, this.inventoryKindChip);
+        }
+
+        private void SyncKindChipRow(VisualElement row, ItemKindChip selected)
+        {
+            if (row == null)
+            {
+                return;
+            }
+
+            this.SyncKindChipButton(row, "All", selected == ItemKindChip.All);
+            this.SyncKindChipButton(row, "Equipment", selected == ItemKindChip.Equipment);
+            this.SyncKindChipButton(row, "Consumables", selected == ItemKindChip.Consumables);
+            this.SyncKindChipButton(row, "Orbs", selected == ItemKindChip.Orbs);
+        }
+
+        private void SyncKindChipButton(VisualElement row, string label, bool isSelected)
+        {
+            Button button = this.FindKindChipButton(row, label);
+            if (button == null)
+            {
+                return;
+            }
+
+            if (isSelected)
+            {
+                button.AddToClassList("build-kind-chip-selected");
+            }
+            else
+            {
+                button.RemoveFromClassList("build-kind-chip-selected");
+            }
+        }
+
+        private static ItemKindChip NextKindChip(ItemKindChip current, ItemKindChip clicked)
+        {
+            if (clicked == ItemKindChip.All || clicked == current)
+            {
+                return ItemKindChip.All;
+            }
+
+            return clicked;
+        }
+
+        private bool IsBrowseFilterActive(string query, ItemKindChip chip)
+        {
+            return !ItemDisplayedSearch.IsEmptyQuery(query) || chip != ItemKindChip.All;
         }
 
         private void BindSearchField(TextField field, bool isStash)
@@ -2585,12 +2817,13 @@ namespace Tactics.Runtime.Presentation.Party
             System.Func<int, Item> itemAt,
             bool containerIsEmpty,
             string query,
+            ItemKindChip chip,
             bool isLocked)
         {
             list.Clear();
-            if (!ItemDisplayedSearch.IsEmptyQuery(query))
+            if (this.IsBrowseFilterActive(query, chip))
             {
-                this.RebuildCompactMatches(list, containerKind, slotCount, itemAt, containerIsEmpty, query, isLocked);
+                this.RebuildCompactMatches(list, containerKind, slotCount, itemAt, containerIsEmpty, query, chip, isLocked);
                 return;
             }
 
@@ -2612,6 +2845,7 @@ namespace Tactics.Runtime.Presentation.Party
             System.Func<int, Item> itemAt,
             bool containerIsEmpty,
             string query,
+            ItemKindChip chip,
             bool isLocked)
         {
             var grid = new VisualElement();
@@ -2626,6 +2860,11 @@ namespace Tactics.Runtime.Presentation.Party
                 }
 
                 if (!ItemDisplayedSearch.Matches(item.Template, query))
+                {
+                    continue;
+                }
+
+                if (!ItemKindChipMatch.Matches(item.Template, chip))
                 {
                     continue;
                 }

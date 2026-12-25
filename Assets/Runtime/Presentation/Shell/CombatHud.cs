@@ -1388,6 +1388,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.wantsParty = false;
             this.partyBuildView?.ResetBrowseSearch();
             this.partyBuildView?.ResetBrowseSort();
+            this.partyBuildView?.ResetBrowseKindChips();
             this.SetVisible(this.partyBuild, false);
             this.RefreshPartyToggle();
         }

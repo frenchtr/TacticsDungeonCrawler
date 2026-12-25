@@ -177,6 +177,12 @@
                             <ui:Label class="orb-section-title" text="Stash" picking-mode="Ignore" />
                             <ui:Label class="orb-section-hint" text="Take an Item to move it into the Inventory." picking-mode="Ignore" />
                             <ui:TextField name="build-stash-search" class="build-container-search" placeholder-text="Search" />
+                            <ui:VisualElement name="build-stash-kind-chips" class="build-container-kind-chips">
+                                <ui:Button name="build-stash-kind-all" class="build-kind-chip" text="All" />
+                                <ui:Button name="build-stash-kind-equipment" class="build-kind-chip" text="Equipment" />
+                                <ui:Button name="build-stash-kind-consumables" class="build-kind-chip" text="Consumables" />
+                                <ui:Button name="build-stash-kind-orbs" class="build-kind-chip" text="Orbs" />
+                            </ui:VisualElement>
                             <ui:VisualElement name="build-stash-sort" class="build-container-sort">
                                 <party:BrowseSortDropdownField name="build-stash-sort-key" class="build-container-sort-dropdown" label="Sort" />
                                 <party:BrowseSortDropdownField name="build-stash-sort-direction" class="build-container-sort-dropdown" label="Order" />
@@ -186,6 +192,12 @@
                         <ui:VisualElement name="build-inventory-column" class="party-build-inventory">
                             <ui:Label class="orb-section-title" text="Inventory" picking-mode="Ignore" />
                             <ui:TextField name="build-inventory-search" class="build-container-search" placeholder-text="Search" />
+                            <ui:VisualElement name="build-inventory-kind-chips" class="build-container-kind-chips">
+                                <ui:Button name="build-inventory-kind-all" class="build-kind-chip" text="All" />
+                                <ui:Button name="build-inventory-kind-equipment" class="build-kind-chip" text="Equipment" />
+                                <ui:Button name="build-inventory-kind-consumables" class="build-kind-chip" text="Consumables" />
+                                <ui:Button name="build-inventory-kind-orbs" class="build-kind-chip" text="Orbs" />
+                            </ui:VisualElement>
                             <ui:VisualElement name="build-inventory-sort" class="build-container-sort">
                                 <party:BrowseSortDropdownField name="build-inventory-sort-key" class="build-container-sort-dropdown" label="Sort" />
                                 <party:BrowseSortDropdownField name="build-inventory-sort-direction" class="build-container-sort-dropdown" label="Order" />
