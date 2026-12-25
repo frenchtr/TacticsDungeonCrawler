@@ -23,5 +23,5 @@ If you split the ticket, keep this ticket in Plan with the reduced scope. Create
 
 Propose glossary and ADR text in the Plan. Do not write GLOSSARY.md or Docs/adr/ yourself. The serialized writer puts accepted updates on this ticket's core branch.
 
-Post the Plan to the Jira ticket and commit it on the ticket branch. Then hand off to the parent agent and wait for Plan approval.
+Post the Plan to the Jira ticket. Do not commit the Plan. Do not create a ticket branch. Do not open a pull request. Then hand off to the parent agent and wait for Plan approval.
 ```
