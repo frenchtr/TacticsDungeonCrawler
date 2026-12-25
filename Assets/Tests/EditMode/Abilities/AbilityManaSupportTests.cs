@@ -8,6 +8,7 @@ using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
+using Tactics.Runtime.Presentation.Party;
 using Tactics.Tests.EditMode.Combat;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
@@ -65,6 +66,27 @@ namespace Tactics.Tests.EditMode.Abilities
             Assert.AreEqual(2, fixture.ManaCost);
             Assert.AreEqual(0, modified.Runtime.ManaCost);
             Assert.IsFalse(modified.Runtime.HasTag("mana"));
+        }
+
+        [Test]
+        public void GivenFixtureAbilityWhoseManaCostIsTwo_WhenEfficientCastingIsLinked_ThenInspectShowsThatSupportAsCompatible()
+        {
+            // Given
+            var catalog = new GameCatalog();
+            var composer = new AbilityComposer();
+            IAbilityTemplate fixture = ManaCostTwoAbility();
+            IItemTemplate efficientCasting = CatalogFind.Item(catalog, "support_efficient_casting");
+            ModifiedAbility modified = composer.Compose(fixture, new[] { efficientCasting });
+            Assert.AreEqual(0, modified.Runtime.ManaCost);
+            Assert.IsFalse(modified.Runtime.HasTag("mana"));
+
+            // When
+            string inspect = AbilityInspector.Describe(catalog, fixture, modified);
+
+            // Then
+            Assert.IsTrue(modified.Compatibility[0].IsCompatible);
+            StringAssert.Contains("Efficient Casting: compatible", inspect);
+            Assert.IsFalse(inspect.Contains("requires the mana tag"));
         }
 
         [Test]
