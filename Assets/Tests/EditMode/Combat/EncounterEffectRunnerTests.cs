@@ -21,21 +21,23 @@ namespace Tactics.Tests.EditMode.Combat
     public class EncounterEffectRunnerTests
     {
         private const string TeleportConsumableId = "test_blink_draught";
+        private const string DamageConsumableId = "test_sting_draught";
+        private const int DamageConsumableAmount = 8;
 
         [Test]
         public void GivenCombatEncounter_WhenConsumableIsUsed_ThenEffectsApplyAndTheItemIsSpent()
         {
             CombatFixture fixture = CombatFixture.Start();
-            Character actor = fixture.BeginPartyTurn();
-            actor.SetHealth(actor.MaxHealth - 8);
-            int healthBefore = actor.Health;
+            Character character = fixture.BeginPartyTurn();
+            character.SetHealth(character.MaxHealth - 8);
+            int healthBefore = character.Health;
             IItemTemplate potion = CatalogFind.Item(fixture.Catalog, "health_potion");
             int potionsBefore = fixture.Party.AvailableCount(potion);
 
-            CompatibilityResult used = fixture.World.Session.TryUseConsumable(actor.Uid, potion);
+            CompatibilityResult used = fixture.World.Session.TryUseConsumable(character.Uid, potion);
 
             Assert.IsTrue(used.IsCompatible, used.Reason);
-            Assert.Greater(actor.Health, healthBefore);
+            Assert.Greater(character.Health, healthBefore);
             Assert.AreEqual(potionsBefore - 1, fixture.Party.AvailableCount(potion));
         }
 
@@ -43,35 +45,44 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenOccupiedDestinationCell_WhenTeleportConsumableIsUsed_ThenGridOccupancyStaysUnchanged()
         {
             CombatFixture fixture = CombatFixture.StartWithTeleportConsumable();
-            Character actor = fixture.BeginPartyTurn();
+            Character character = fixture.BeginPartyTurn();
             Character enemy = fixture.World.Enemy("bruiser");
             CellCoord origin = new CellCoord(4, 4);
             CellCoord occupied = new CellCoord(5, 4);
-            fixture.World.Place(actor, origin);
+            fixture.World.Place(character, origin);
             fixture.World.Place(enemy, occupied);
-            fixture.World.Ready(actor);
+            fixture.World.Ready(character);
 
-            CompatibilityResult used = fixture.World.Session.TryUseConsumable(actor.Uid, fixture.TeleportConsumable, occupied);
+            CompatibilityResult used = fixture.World.Session.TryUseConsumable(character.Uid, fixture.TeleportConsumable, occupied);
 
             Assert.IsTrue(used.IsCompatible, used.Reason);
-            Assert.AreEqual(origin, actor.Cell);
-            Assert.AreEqual(actor.Uid, fixture.World.Grid.Occupant(origin));
+            Assert.AreEqual(origin, character.Cell);
+            Assert.AreEqual(character.Uid, fixture.World.Grid.Occupant(origin));
             Assert.AreEqual(enemy.Uid, fixture.World.Grid.Occupant(occupied));
         }
 
         [Test]
-        public void GivenRenewalPartyMember_WhenConsumableIsUsedInCombat_ThenGrantedRenewalRemainsForEncounterEnd()
+        public void GivenPartyCharacterWithGrantedCritChance_WhenDamageConsumableIsUsed_ThenGrantedConditionStateMakesTheDamageCritical()
         {
-            CombatFixture fixture = CombatFixture.Start();
-            Character actor = fixture.BeginPartyTurn();
-            actor.SetHealth(actor.MaxHealth - 10);
-            int renewalHeal = actor.RenewalHeal;
-            IItemTemplate potion = CatalogFind.Item(fixture.Catalog, "health_potion");
+            CombatFixture fixture = CombatFixture.StartWithDamageConsumable();
+            fixture.BeginPartyTurn();
+            Character character = fixture.World.PartyMember("nyx");
+            fixture.World.Ready(character);
+            Assert.Greater(character.CritChance, 0);
+            if (character.Armor > 0)
+            {
+                character.TakeDamage(character.Armor);
+            }
 
-            CompatibilityResult used = fixture.World.Session.TryUseConsumable(actor.Uid, potion);
+            Assert.AreEqual(0, character.Armor);
+            int healthBefore = character.Health;
+            int rawDamage = DamageConsumableAmount + character.DamageBonus;
+            int criticalDamage = CombatRules.RoundHalfUp(rawDamage * 1.5f);
+
+            CompatibilityResult used = fixture.World.Session.TryUseConsumable(character.Uid, fixture.DamageConsumable);
 
             Assert.IsTrue(used.IsCompatible, used.Reason);
-            Assert.AreEqual(renewalHeal, actor.RenewalHeal);
+            Assert.AreEqual(healthBefore - criticalDamage, character.Health);
         }
 
         [Test]
@@ -107,21 +118,21 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenWoundedActorWithActionPoints_WhenHealthPotionIsUsed_ThenHealthRestoresActionPointIsSpentAndInventoryDrops()
+        public void GivenWoundedCharacterWithActionPoints_WhenHealthPotionIsUsed_ThenHealthRestoresActionPointIsSpentAndInventoryDrops()
         {
             CombatFixture fixture = CombatFixture.Start();
-            Character actor = fixture.BeginPartyTurn();
-            actor.SetHealth(actor.MaxHealth - 8);
-            int healthBefore = actor.Health;
-            int actionPointsBefore = actor.Ap;
+            Character character = fixture.BeginPartyTurn();
+            character.SetHealth(character.MaxHealth - 8);
+            int healthBefore = character.Health;
+            int actionPointsBefore = character.Ap;
             IItemTemplate potion = CatalogFind.Item(fixture.Catalog, "health_potion");
             int potionsBefore = fixture.Party.AvailableCount(potion);
 
-            CompatibilityResult used = fixture.World.Session.TryUseConsumable(actor.Uid, potion);
+            CompatibilityResult used = fixture.World.Session.TryUseConsumable(character.Uid, potion);
 
             Assert.IsTrue(used.IsCompatible, used.Reason);
-            Assert.AreEqual(healthBefore + 6, actor.Health);
-            Assert.AreEqual(actionPointsBefore - 1, actor.Ap);
+            Assert.AreEqual(healthBefore + 6, character.Health);
+            Assert.AreEqual(actionPointsBefore - 1, character.Ap);
             Assert.AreEqual(potionsBefore - 1, fixture.Party.AvailableCount(potion));
         }
 
@@ -136,15 +147,15 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
-        public void GivenActorWithNoActionPoints_WhenHealthPotionIsUsed_ThenUseIsRejectedAndItemStays()
+        public void GivenCharacterWithNoActionPoints_WhenHealthPotionIsUsed_ThenUseIsRejectedAndItemStays()
         {
             CombatFixture fixture = CombatFixture.Start();
-            Character actor = fixture.BeginPartyTurn();
-            actor.SetActionPoints(0);
+            Character character = fixture.BeginPartyTurn();
+            character.SetActionPoints(0);
             IItemTemplate potion = CatalogFind.Item(fixture.Catalog, "health_potion");
             int potionsBefore = fixture.Party.AvailableCount(potion);
 
-            CompatibilityResult used = fixture.World.Session.TryUseConsumable(actor.Uid, potion);
+            CompatibilityResult used = fixture.World.Session.TryUseConsumable(character.Uid, potion);
 
             Assert.IsFalse(used.IsCompatible);
             Assert.AreEqual(potionsBefore, fixture.Party.AvailableCount(potion));
@@ -154,21 +165,21 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenHealthPotionActionBarShortcut_WhenShortcutIsUsedInCombat_ThenHealthRestoresAndConsumableIsSpent()
         {
             CombatFixture fixture = CombatFixture.Start();
-            Character actor = fixture.BeginPartyTurn();
-            actor.SetHealth(actor.MaxHealth - 8);
-            int healthBefore = actor.Health;
+            Character character = fixture.BeginPartyTurn();
+            character.SetHealth(character.MaxHealth - 8);
+            int healthBefore = character.Health;
             IItemTemplate potion = CatalogFind.Item(fixture.Catalog, "health_potion");
-            if (!HasConsumableShortcut(fixture.Party, actor.Template, potion))
+            if (!HasConsumableShortcut(fixture.Party, character.Template, potion))
             {
-                Assert.IsTrue(fixture.Party.TryPlaceActionBarItem(actor.Template, potion, -1).IsCompatible);
+                Assert.IsTrue(fixture.Party.TryPlaceActionBarItem(character.Template, potion, -1).IsCompatible);
             }
 
-            IItemTemplate shortcut = FirstConsumableShortcut(fixture.Party, actor.Template, potion);
+            IItemTemplate shortcut = FirstConsumableShortcut(fixture.Party, character.Template, potion);
             int potionsBefore = fixture.Party.AvailableCount(potion);
-            CombatCommandResult used = fixture.World.Session.UseItem(actor.Uid, shortcut);
+            CombatCommandResult used = fixture.World.Session.UseItem(character.Uid, shortcut);
 
             Assert.IsTrue(used.IsOk, used.Reason);
-            Assert.Greater(actor.Health, healthBefore);
+            Assert.Greater(character.Health, healthBefore);
             Assert.AreEqual(potionsBefore - 1, fixture.Party.AvailableCount(potion));
         }
 
@@ -278,43 +289,43 @@ namespace Tactics.Tests.EditMode.Combat
         private void AssertHealConsumable(string itemId, int amount)
         {
             CombatFixture fixture = CombatFixture.Start();
-            Character actor = fixture.BeginPartyTurn();
-            actor.SetHealth(actor.MaxHealth - amount - 2);
-            int healthBefore = actor.Health;
+            Character character = fixture.BeginPartyTurn();
+            character.SetHealth(character.MaxHealth - amount - 2);
+            int healthBefore = character.Health;
             IItemTemplate item = CatalogFind.Item(fixture.Catalog, itemId);
             Assert.IsTrue(fixture.Party.TryAddItem(item).IsCompatible);
 
-            CompatibilityResult used = fixture.World.Session.TryUseConsumable(actor.Uid, item);
+            CompatibilityResult used = fixture.World.Session.TryUseConsumable(character.Uid, item);
 
             Assert.IsTrue(used.IsCompatible, used.Reason);
-            Assert.AreEqual(healthBefore + amount, actor.Health);
+            Assert.AreEqual(healthBefore + amount, character.Health);
         }
 
         private void AssertConditionConsumable(string itemId, string conditionId)
         {
             CombatFixture fixture = CombatFixture.Start();
-            Character actor = fixture.BeginPartyTurn();
+            Character character = fixture.BeginPartyTurn();
             IItemTemplate item = CatalogFind.Item(fixture.Catalog, itemId);
             Assert.IsTrue(fixture.Party.TryAddItem(item).IsCompatible);
 
-            CompatibilityResult used = fixture.World.Session.TryUseConsumable(actor.Uid, item);
+            CompatibilityResult used = fixture.World.Session.TryUseConsumable(character.Uid, item);
 
             Assert.IsTrue(used.IsCompatible, used.Reason);
-            Assert.IsTrue(actor.HasCondition(CatalogFind.Condition(fixture.Catalog, conditionId)));
+            Assert.IsTrue(character.HasCondition(CatalogFind.Condition(fixture.Catalog, conditionId)));
         }
 
         private void AssertStaminaTonic()
         {
             CombatFixture fixture = CombatFixture.Start();
-            Character actor = fixture.BeginPartyTurn();
-            actor.SetActionPoints(3);
+            Character character = fixture.BeginPartyTurn();
+            character.SetActionPoints(3);
             IItemTemplate item = CatalogFind.Item(fixture.Catalog, "stamina_tonic");
             Assert.IsTrue(fixture.Party.TryAddItem(item).IsCompatible);
 
-            CompatibilityResult used = fixture.World.Session.TryUseConsumable(actor.Uid, item);
+            CompatibilityResult used = fixture.World.Session.TryUseConsumable(character.Uid, item);
 
             Assert.IsTrue(used.IsCompatible, used.Reason);
-            Assert.AreEqual(4, actor.Ap);
+            Assert.AreEqual(4, character.Ap);
         }
 
         private static GameSession StartOutfitBeat(GameCatalog catalog)
@@ -383,12 +394,13 @@ namespace Tactics.Tests.EditMode.Combat
 
         private sealed class CombatFixture
         {
-            private CombatFixture(GameCatalog catalog, PartyModel party, CombatTestWorld world, IItemTemplate teleportConsumable)
+            private CombatFixture(GameCatalog catalog, PartyModel party, CombatTestWorld world, IItemTemplate teleportConsumable, IItemTemplate damageConsumable = null)
             {
                 this.Catalog = catalog;
                 this.Party = party;
                 this.World = world;
                 this.TeleportConsumable = teleportConsumable;
+                this.DamageConsumable = damageConsumable;
             }
 
             public GameCatalog Catalog { get; }
@@ -398,6 +410,8 @@ namespace Tactics.Tests.EditMode.Combat
             public CombatTestWorld World { get; }
 
             public IItemTemplate TeleportConsumable { get; }
+
+            public IItemTemplate DamageConsumable { get; }
 
             public static CombatFixture Start()
             {
@@ -427,6 +441,16 @@ namespace Tactics.Tests.EditMode.Combat
                 PartyModel party = StartingPartyFixture.CreateOutfitted(catalog);
                 Assert.IsTrue(party.TryAddItem(catalogTeleport).IsCompatible);
                 return new CombatFixture(catalog, party, new CombatTestWorld("ridge_watch", catalog, party), catalogTeleport);
+            }
+
+            public static CombatFixture StartWithDamageConsumable()
+            {
+                IItemTemplate damage = CreateDamageConsumable();
+                GameCatalog catalog = CatalogWithExtraItem(damage);
+                IItemTemplate catalogDamage = CatalogFind.Item(catalog, DamageConsumableId);
+                PartyModel party = StartingPartyFixture.CreateOutfitted(catalog);
+                Assert.IsTrue(party.TryAddItem(catalogDamage).IsCompatible);
+                return new CombatFixture(catalog, party, new CombatTestWorld("ridge_watch", catalog, party), null, catalogDamage);
             }
 
             public Character BeginPartyTurn()
@@ -471,6 +495,30 @@ namespace Tactics.Tests.EditMode.Combat
                     ItemKind.Consumable,
                     ItemSlot.Consumable,
                     useEffects: new IEffectTemplate[] { CatalogEffectTemplate.Teleport(TeleportConsumableId + ":teleport") },
+                    useActionPoints: 1);
+            }
+
+            private static IItemTemplate CreateDamageConsumable()
+            {
+                return new CatalogItemTemplate(
+                    DamageConsumableId,
+                    "Sting Draught",
+                    "consumable",
+                    "Test Consumable that Damages the user.",
+                    0, 0, 0, 0, 0, 0, 0, 1,
+                    true,
+                    true,
+                    EquipmentSlot.Weapon,
+                    EquipmentPerkKind.None,
+                    0,
+                    0,
+                    1f,
+                    string.Empty,
+                    null,
+                    null,
+                    ItemKind.Consumable,
+                    ItemSlot.Consumable,
+                    useEffects: new IEffectTemplate[] { CatalogEffectTemplate.Damage(DamageConsumableId + ":damage", DamageConsumableAmount, DamageConsumableAmount, StatKind.None) },
                     useActionPoints: 1);
             }
 
