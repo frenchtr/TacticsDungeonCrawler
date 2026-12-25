@@ -34,6 +34,19 @@ namespace Tactics.Runtime.Domain.Combat
         public Action<string> log;
 
         public ActionSystem(Tactics.Runtime.Domain.Grid.Grid grid, CombatRules rules, IEncounterTemplate enc, Dictionary<int, Character> characters, GameCatalog catalog, CombatRandom random)
+            : this(grid, rules, enc, characters, catalog, random, null, null)
+        {
+        }
+
+        public ActionSystem(
+            Tactics.Runtime.Domain.Grid.Grid grid,
+            CombatRules rules,
+            IEncounterTemplate enc,
+            Dictionary<int, Character> characters,
+            GameCatalog catalog,
+            CombatRandom random,
+            EffectResolver effects,
+            GrantedConditionResolver grantedConditions)
         {
             this.grid = grid;
             this.rules = rules;
@@ -41,8 +54,8 @@ namespace Tactics.Runtime.Domain.Combat
             this.characters = characters;
             this.catalog = catalog;
             this.random = random;
-            this.grantedConditions = new GrantedConditionResolver();
-            this.effects = new EffectResolver(enc, catalog, random, this.grantedConditions, grid);
+            this.grantedConditions = grantedConditions ?? new GrantedConditionResolver();
+            this.effects = effects ?? new EffectResolver(enc, catalog, random, this.grantedConditions, grid);
         }
 
         private bool IsBusy => this.busyCheck != null && this.busyCheck();
