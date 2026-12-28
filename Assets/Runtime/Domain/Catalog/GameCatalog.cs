@@ -255,7 +255,7 @@ namespace Tactics.Runtime.Domain.Catalog
                     16,
                     new[] { V(6, 7), V(7, 8), V(9, 6) },
                     StartingPartySpawns(characters),
-                    new[] { S(characters, "bruiser", 8, 8), S(characters, "skirmisher", 7, 4), S(characters, "skirmisher", 7, 11) }),
+                    new[] { S(characters, "skirmish_bruiser", 8, 8), S(characters, "skirmish_skirmisher", 7, 4), S(characters, "skirmish_skirmisher", 7, 11) }),
                 Encounter(
                     "stone_ford",
                     "Stone Ford",
@@ -263,7 +263,7 @@ namespace Tactics.Runtime.Domain.Catalog
                     16,
                     new[] { V(5, 4), V(8, 8), V(10, 5), V(7, 11) },
                     StartingPartySpawns(characters),
-                    new[] { S(characters, "skirmisher", 7, 4), S(characters, "skirmisher", 7, 8), S(characters, "skirmisher", 8, 12), S(characters, "caster", 9, 7) }),
+                    new[] { S(characters, "skirmish_skirmisher", 7, 4), S(characters, "skirmish_skirmisher", 7, 8), S(characters, "skirmish_skirmisher", 8, 12), S(characters, "skirmish_hexer", 9, 7) }),
                 Encounter(
                     "caster_hollow",
                     "Caster Hollow",
@@ -271,7 +271,7 @@ namespace Tactics.Runtime.Domain.Catalog
                     16,
                     new[] { V(6, 5), V(6, 10), V(9, 7) },
                     StartingPartySpawns(characters),
-                    new[] { S(characters, "bruiser", 7, 7), S(characters, "caster", 8, 5), S(characters, "skirmisher", 7, 10) }),
+                    new[] { S(characters, "skirmish_bruiser", 7, 7), S(characters, "skirmish_hexer", 8, 5), S(characters, "skirmish_skirmisher", 7, 10) }),
                 Encounter(
                     "prototype",
                     "Prototype",
@@ -1209,6 +1209,9 @@ namespace Tactics.Runtime.Domain.Catalog
                 Enemy("bruiser", "Ogre Bruiser", "Ogre Bruiser", "bruiser", Hex("8E2B2B"), 1.2f, 30, 8, 2, 3, 2, 6, 5, 1, abilities, Array.Empty<string>()),
                 Enemy("skirmisher", "Goblin Skirmisher", "Goblin Skirmisher", "skirmisher", Hex("D9863A"), 0.82f, 14, 8, 0, 5, 6, 6, 2, 6, abilities, Array.Empty<string>()),
                 Enemy("caster", "Goblin Hexer", "Goblin Caster", "caster", Hex("A15CC2"), 0.85f, 16, 20, 0, 3, 4, 5, 2, 3, abilities, new[] { "s2_hexbolt", "s2_cinder" }),
+                Enemy("skirmish_bruiser", "Ogre Bruiser", "Ogre Bruiser", "bruiser", Hex("8E2B2B"), 1.2f, 48, 8, 2, 3, 2, 7, 5, 1, abilities, Array.Empty<string>(), "bruiser"),
+                Enemy("skirmish_skirmisher", "Goblin Skirmisher", "Goblin Skirmisher", "skirmisher", Hex("D9863A"), 0.82f, 24, 8, 0, 5, 6, 7, 2, 6, abilities, Array.Empty<string>(), "skirmisher"),
+                Enemy("skirmish_hexer", "Goblin Hexer", "Goblin Caster", "caster", Hex("A15CC2"), 0.85f, 22, 20, 0, 3, 4, 6, 2, 3, abilities, new[] { "s2_hexbolt", "s2_cinder" }, "caster"),
                 Enemy("ogre_captain", "Ogre Captain", "Ogre Captain", "bruiser", Hex("6B1F1F"), 1.35f, 38, 8, 3, 3, 3, 7, 6, 1, abilities, new[] { "s3_heavy_strike" }),
                 Enemy("goblin_cutthroat", "Goblin Cutthroat", "Goblin Cutthroat", "skirmisher", Hex("C46A2A"), 0.8f, 12, 8, 0, 6, 7, 6, 2, 7, abilities, new[] { "s2_hamstring" }),
                 Enemy("goblin_shaman", "Goblin Shaman", "Goblin Shaman", "caster", Hex("7A4AA8"), 0.88f, 18, 20, 0, 3, 4, 6, 2, 3, abilities, new[] { "s2_hexbolt", "chill" }),
@@ -1273,7 +1276,8 @@ namespace Tactics.Runtime.Domain.Catalog
             int toughness,
             int speed,
             Dictionary<string, IAbilityTemplate> abilities,
-            string[] abilityIds)
+            string[] abilityIds,
+            string portraitKey = null)
         {
             var loadouts = new IAbilityLoadout[abilityIds == null ? 0 : abilityIds.Length];
             for (int i = 0; i < loadouts.Length; i++)
@@ -1302,7 +1306,8 @@ namespace Tactics.Runtime.Domain.Catalog
                 Array.Empty<IItemTemplate>(),
                 Array.Empty<IConditionTemplate>(),
                 Array.Empty<IItemTemplate>(),
-                loadouts);
+                loadouts,
+                portraitKey);
         }
 
         private static EquipmentSlot ResolveSlotKind(string slot)

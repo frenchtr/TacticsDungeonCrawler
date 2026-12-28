@@ -20,13 +20,13 @@ namespace Tactics.Tests.EditMode.Characters
 
             // When
             var warrior = world.PartyMember("rowan");
-            var bruiser = world.Enemy("bruiser");
+            var bruiser = world.Enemy("skirmish_bruiser");
 
             // Then
             Assert.IsNotNull(warrior);
             Assert.IsNotNull(bruiser);
             Assert.AreEqual("rowan", warrior.TemplateId);
-            Assert.AreEqual("bruiser", bruiser.TemplateId);
+            Assert.AreEqual("skirmish_bruiser", bruiser.TemplateId);
             Assert.AreEqual(warrior.Uid, world.Session.Snapshot(warrior.Uid).Uid);
             Assert.AreEqual(bruiser.Uid, world.Session.Snapshot(bruiser.Uid).Uid);
             Assert.AreEqual("attack", warrior.Abilities[0].TemplateId);
@@ -56,7 +56,7 @@ namespace Tactics.Tests.EditMode.Characters
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var skirmisher = world.Enemy("skirmisher");
+            var skirmisher = world.Enemy("skirmish_skirmisher");
             var warrior = world.PartyMember("rowan");
             var mage = world.PartyMember("alden");
             world.Place(skirmisher, new CellCoord(4, 4));
@@ -64,8 +64,8 @@ namespace Tactics.Tests.EditMode.Characters
             world.Place(mage, new CellCoord(3, 4));
             world.Place(world.PartyMember("sera"), new CellCoord(2, 6));
             world.Place(world.PartyMember("nyx"), new CellCoord(2, 2));
-            world.Place(world.Enemies("skirmisher")[1], new CellCoord(7, 6));
-            world.Place(world.Enemy("bruiser"), new CellCoord(7, 2));
+            world.Place(world.Enemies("skirmish_skirmisher")[1], new CellCoord(7, 6));
+            world.Place(world.Enemy("skirmish_bruiser"), new CellCoord(7, 2));
             world.Ready(skirmisher);
             CellCoord liveCell = skirmisher.Cell;
             // When
@@ -106,7 +106,7 @@ namespace Tactics.Tests.EditMode.Characters
             var party = StartingPartyFixture.CreateOutfitted(catalog);
             var world = new CombatTestWorld("ridge_watch", catalog, party);
             var warrior = world.PartyMember("rowan");
-            var grunt = world.Enemies("bruiser")[0];
+            var grunt = world.Enemies("skirmish_bruiser")[0];
             var build = party.Evaluate(CatalogFind.Character(catalog, "rowan"));
             build.GrantedConditions.Add(CatalogFind.Condition(catalog, "bloodlust"));
             warrior.ApplyLoadout(build, world.Session.Rules);

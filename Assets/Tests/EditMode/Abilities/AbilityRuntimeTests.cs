@@ -177,7 +177,7 @@ namespace Tactics.Tests.EditMode.Abilities
             // Given
             var world = new CombatTestWorld("ridge_watch");
             var warrior = world.PartyMember("rowan");
-            var bruiser = world.Enemy("bruiser");
+            var bruiser = world.Enemy("skirmish_bruiser");
             world.Place(warrior, new CellCoord(0, 0));
             world.Place(bruiser, new CellCoord(1, 0));
             world.Ready(warrior);

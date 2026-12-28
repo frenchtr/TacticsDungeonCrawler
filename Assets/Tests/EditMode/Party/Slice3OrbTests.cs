@@ -318,12 +318,12 @@ namespace Tactics.Tests.EditMode.Party
             // Given
             var world = new CombatTestWorld("ridge_watch");
             var orin = world.PartyMember("alden");
-            var first = world.Enemy("bruiser");
+            var first = world.Enemy("skirmish_bruiser");
             var second = world.SpawnEnemy("bruiser", new CellCoord(6, 4));
             world.Place(orin, new CellCoord(2, 4));
             world.Place(first, new CellCoord(5, 4));
-            world.Place(world.Enemies("skirmisher")[0], new CellCoord(8, 6));
-            world.Place(world.Enemies("skirmisher")[1], new CellCoord(8, 2));
+            world.Place(world.Enemies("skirmish_skirmisher")[0], new CellCoord(8, 6));
+            world.Place(world.Enemies("skirmish_skirmisher")[1], new CellCoord(8, 2));
             world.Ready(orin);
             int firstHp = first.Health;
             int secondHp = second.Health;
@@ -348,7 +348,7 @@ namespace Tactics.Tests.EditMode.Party
             // Given
             var world = new CombatTestWorld("ridge_watch");
             var orin = world.PartyMember("alden");
-            var bruiser = world.Enemy("bruiser");
+            var bruiser = world.Enemy("skirmish_bruiser");
             world.Place(orin, new CellCoord(4, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(orin);
@@ -378,7 +378,7 @@ namespace Tactics.Tests.EditMode.Party
 
             var world = new CombatTestWorld("ridge_watch", catalog, party);
             var orin = world.PartyMember("alden");
-            var target = world.Enemy("bruiser");
+            var target = world.Enemy("skirmish_bruiser");
             world.Place(orin, new CellCoord(2, 4));
             world.Place(target, new CellCoord(5, 4));
             world.Ready(orin);
@@ -410,8 +410,8 @@ namespace Tactics.Tests.EditMode.Party
             // Given
             var world = new CombatTestWorld("ridge_watch");
             var mage = world.PartyMember("alden");
-            var onLine = world.Enemy("bruiser");
-            var offLine = world.Enemies("skirmisher")[0];
+            var onLine = world.Enemy("skirmish_bruiser");
+            var offLine = world.Enemies("skirmish_skirmisher")[0];
             world.Place(mage, new CellCoord(2, 4));
             world.Place(onLine, new CellCoord(5, 4));
             world.Place(offLine, new CellCoord(5, 5));

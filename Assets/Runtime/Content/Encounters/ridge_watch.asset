@@ -38,13 +38,13 @@ MonoBehaviour:
     x: 3
     z: 9
   enemies:
-  - character: {fileID: 11400000, guid: 79e0c3df4fe3edf6589ba85aecb27742, type: 2}
+  - character: {fileID: 11400000, guid: 4709f32bb88625a8897231c93fd1bb4d, type: 2}
     x: 8
     z: 8
-  - character: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
+  - character: {fileID: 11400000, guid: 73b42bc6acca38941ba52b5f0ff5a89e, type: 2}
     x: 7
     z: 4
-  - character: {fileID: 11400000, guid: aa5b59be8e44befb7b78734966574708, type: 2}
+  - character: {fileID: 11400000, guid: 73b42bc6acca38941ba52b5f0ff5a89e, type: 2}
     x: 7
     z: 11
   victoryEquipmentIds:
