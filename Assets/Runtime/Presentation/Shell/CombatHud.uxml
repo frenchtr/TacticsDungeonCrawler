@@ -149,30 +149,24 @@
                 <ui:VisualElement class="party-build-body">
                     <ui:VisualElement class="party-build-left">
                         <ui:VisualElement name="build-partyMember-row" class="build-partyMember-row" />
-                        <ui:VisualElement class="party-build-column party-build-sheet">
-                            <ui:VisualElement class="build-identity-row">
-                                <ui:VisualElement class="build-identity">
-                                    <ui:VisualElement name="build-portrait" class="build-portrait" picking-mode="Ignore" />
-                                    <ui:Label name="build-partyMember-name" class="build-partyMember-title" picking-mode="Ignore" />
-                                    <ui:Label name="build-partyMember-class" class="build-partyMember-class" picking-mode="Ignore" />
-                                    <ui:VisualElement name="build-partyMember-roles" class="build-partyMember-roles" picking-mode="Ignore" />
-                                    <ui:VisualElement name="build-resource-bars" class="build-stat-resources" />
-                                </ui:VisualElement>
-                                <ui:VisualElement name="build-stat-row" class="build-stat-row" />
-                            </ui:VisualElement>
-                            <ui:Label class="orb-section-title" text="Equipment" picking-mode="Ignore" />
+                        <ui:VisualElement name="build-paperdoll" class="party-build-column party-build-sheet build-paperdoll">
+                            <ui:Label name="build-partyMember-name" class="build-partyMember-title" picking-mode="Ignore" />
+                            <ui:Label name="build-partyMember-class" class="build-partyMember-class" picking-mode="Ignore" />
+                            <ui:VisualElement name="build-partyMember-roles" class="build-partyMember-roles" picking-mode="Ignore" />
+                            <ui:VisualElement name="build-portrait" class="build-portrait build-character-placeholder" picking-mode="Ignore" />
                             <ui:VisualElement name="build-equipment-slots" class="build-equipment-slots" />
-                            <ui:Label class="orb-section-title" text="Orbs" picking-mode="Ignore" />
-                            <ui:Label class="build-orb-subtitle" text="Ability" picking-mode="Ignore" />
+                            <ui:Label class="build-orb-subtitle" text="Ability Orbs" picking-mode="Ignore" />
                             <ui:VisualElement name="build-ability-orb-slots" class="build-ability-orb-slots" />
-                            <ui:Label class="build-orb-subtitle" text="Passive" picking-mode="Ignore" />
+                            <ui:Label class="build-orb-subtitle" text="Passive Orbs" picking-mode="Ignore" />
                             <ui:VisualElement name="build-passive-slots" class="build-passive-slots" />
+                            <ui:VisualElement name="build-stat-row" class="build-stat-row" />
+                            <ui:VisualElement name="build-resource-bars" class="build-stat-resources" />
+                            <ui:Label class="orb-section-title build-abilities-title" text="Abilities" picking-mode="Ignore" />
+                            <ui:VisualElement name="build-ability-slots" class="build-ability-slots" />
                             <ui:Label name="build-feedback" class="orb-feedback" picking-mode="Ignore" />
                         </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement class="party-build-column party-build-side">
-                        <ui:Label class="orb-section-title" text="Ability Library" picking-mode="Ignore" />
-                        <ui:VisualElement name="build-ability-slots" class="build-ability-slots" />
+                    <ui:VisualElement name="build-bags" class="party-build-bags">
                         <ui:VisualElement name="build-stash-column" class="party-build-stash">
                             <ui:Label class="orb-section-title" text="Stash" picking-mode="Ignore" />
                             <ui:Label class="orb-section-hint" text="Take an Item to move it into the Inventory." picking-mode="Ignore" />
@@ -183,10 +177,7 @@
                                 <ui:Button name="build-stash-kind-consumables" class="build-kind-chip" text="Consumables" />
                                 <ui:Button name="build-stash-kind-orbs" class="build-kind-chip" text="Orbs" />
                             </ui:VisualElement>
-                            <ui:VisualElement name="build-stash-sort" class="build-container-sort">
-                                <party:BrowseSortDropdownField name="build-stash-sort-key" class="build-container-sort-dropdown" label="Sort" />
-                                <party:BrowseSortDropdownField name="build-stash-sort-direction" class="build-container-sort-dropdown" label="Order" />
-                            </ui:VisualElement>
+                            <party:BrowseSortDropdownField name="build-stash-sort" class="build-container-sort build-container-sort-dropdown" label="Sort" />
                             <ui:ScrollView name="build-stash" class="build-stash-scroll" />
                         </ui:VisualElement>
                         <ui:VisualElement name="build-inventory-column" class="party-build-inventory">
@@ -198,10 +189,7 @@
                                 <ui:Button name="build-inventory-kind-consumables" class="build-kind-chip" text="Consumables" />
                                 <ui:Button name="build-inventory-kind-orbs" class="build-kind-chip" text="Orbs" />
                             </ui:VisualElement>
-                            <ui:VisualElement name="build-inventory-sort" class="build-container-sort">
-                                <party:BrowseSortDropdownField name="build-inventory-sort-key" class="build-container-sort-dropdown" label="Sort" />
-                                <party:BrowseSortDropdownField name="build-inventory-sort-direction" class="build-container-sort-dropdown" label="Order" />
-                            </ui:VisualElement>
+                            <party:BrowseSortDropdownField name="build-inventory-sort" class="build-container-sort build-container-sort-dropdown" label="Sort" />
                             <ui:ScrollView name="build-inventory" class="build-inventory-scroll" />
                         </ui:VisualElement>
                     </ui:VisualElement>

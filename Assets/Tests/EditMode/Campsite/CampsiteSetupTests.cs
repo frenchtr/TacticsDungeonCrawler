@@ -540,8 +540,11 @@ namespace Tactics.Tests.EditMode.Campsite
                 var names = new List<string>();
                 for (int i = 0; i < this.AbilitySlots.childCount; i++)
                 {
-                    Label caption = this.AbilitySlots[i].Q<Label>(className: "icon-slot-caption");
-                    names.Add(caption != null ? caption.text : string.Empty);
+                    HudIconTile tile = this.AbilitySlots[i] as HudIconTile;
+                    if (tile != null && !string.IsNullOrEmpty(tile.Caption))
+                    {
+                        names.Add(tile.Caption);
+                    }
                 }
 
                 return names;

@@ -111,7 +111,7 @@ namespace Tactics.Tests.EditMode.ActionSlots
             bool hasStash = uxml.Contains("text=\"Stash\"");
             bool hasInventory = uxml.Contains("text=\"Inventory\"");
             bool hasLoadout = uxml.Contains("name=\"build-equipment-slots\"");
-            bool hasAbilityLibrary = uxml.Contains("text=\"Ability Library\"");
+            bool hasAbilityLibrary = uxml.Contains("name=\"build-ability-slots\"") && uxml.Contains("text=\"Abilities\"");
             bool hasActionBar = uxml.Contains("name=\"action-bar\"");
 
             // Then
