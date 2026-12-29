@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: sfx_combat_hit
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: sfx_combat_hit
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 411f64956594468f49cd17cc5183d698, type: 3}
+  - {fileID: 8300000, guid: d76bdc7eb2d793d34a598ef7cd7a5af9, type: 3}
+  - {fileID: 8300000, guid: b0491551fa36773e09f8908da48402a6, type: 3}
   channel: 2
   baseVolume: 1
   randomClipPick: 1

@@ -222,8 +222,11 @@ namespace Tactics.Tests.EditMode.Audio
                 service.PlayMusic(catalog.CombatMusicCueId);
                 service.PlayAmbience(catalog.CombatAmbienceCueId);
             });
-            Assert.AreEqual(0, output.Voices.Count);
+            Assert.Greater(output.Voices.Count, 0);
             Assert.AreEqual(0, this.CountWarningsContaining("sfx_combat_miss"));
+            AudioCueDefinition miss = catalog.Find("sfx_combat_miss");
+            Assert.IsTrue(miss.IntentionallySilent);
+            Assert.AreEqual(0, miss.Clips.Length);
         }
 
         [Test]
@@ -1219,7 +1222,22 @@ namespace Tactics.Tests.EditMode.Audio
                 Assert.IsTrue(ids.Add(catalog.Cues[i].CueId));
                 string path = AssetDatabase.GetAssetPath(catalog.Cues[i]);
                 StringAssert.StartsWith("Assets/Runtime/Content/Audio/", path);
-                Assert.AreEqual(0, catalog.Cues[i].Clips.Length);
+                AudioCueDefinition cue = catalog.Cues[i];
+                if (cue.CueId == "sfx_combat_miss")
+                {
+                    Assert.AreEqual(0, cue.Clips.Length);
+                    Assert.IsTrue(cue.IntentionallySilent);
+                    continue;
+                }
+
+                Assert.Greater(cue.Clips.Length, 0, cue.CueId);
+                for (int clipIndex = 0; clipIndex < cue.Clips.Length; clipIndex++)
+                {
+                    Assert.IsNotNull(cue.Clips[clipIndex], cue.CueId);
+                    string clipPath = AssetDatabase.GetAssetPath(cue.Clips[clipIndex]);
+                    StringAssert.StartsWith("Assets/Runtime/Content/Audio/", clipPath);
+                    StringAssert.StartsWith(cue.CueId + "_", Path.GetFileNameWithoutExtension(clipPath));
+                }
             }
 
             Assert.IsTrue(ids.Contains("sfx_combat_miss"));

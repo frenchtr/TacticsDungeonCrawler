@@ -24,7 +24,6 @@ namespace Tactics.Editor.Audio
             string fileName = System.IO.Path.GetFileNameWithoutExtension(this.assetPath);
             bool music = fileName.StartsWith("mus_");
             bool ambience = fileName.StartsWith("amb_");
-            bool ui = fileName.StartsWith("ui_");
 
             if (music || ambience)
             {
@@ -59,21 +58,19 @@ namespace Tactics.Editor.Audio
             }
 
             string fileName = System.IO.Path.GetFileNameWithoutExtension(this.assetPath);
-            bool music = fileName.StartsWith("mus_");
-            bool ambience = fileName.StartsWith("amb_");
-            if (music)
+            if (fileName.StartsWith("mus_") || fileName.StartsWith("amb_"))
             {
                 return;
             }
 
-            if ((ambience || fileName.StartsWith("sfx_")) && clip.length > 2f)
+            if (fileName.StartsWith("sfx_") && clip.length > 2f)
             {
                 AudioImporter importer = (AudioImporter)this.assetImporter;
                 AudioImporterSampleSettings settings = importer.defaultSampleSettings;
                 settings.loadType = AudioClipLoadType.CompressedInMemory;
                 settings.compressionFormat = AudioCompressionFormat.Vorbis;
                 importer.defaultSampleSettings = settings;
-                importer.loadInBackground = ambience;
+                importer.loadInBackground = false;
             }
         }
     }

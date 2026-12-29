@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: ui_stash_take
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: ui_stash_take
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 514536053bddc9d76b8d05f5ddd67465, type: 3}
+  - {fileID: 8300000, guid: cf85ecc139f642789a08a6e5c772e233, type: 3}
   channel: 3
   baseVolume: 1
   randomClipPick: 1

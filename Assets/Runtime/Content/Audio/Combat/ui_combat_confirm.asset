@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: ui_combat_confirm
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: ui_combat_confirm
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: bcb0e45e8a3ac16859b1df3c4a61165a, type: 3}
+  - {fileID: 8300000, guid: 09144e037c5a683519f3e887252d7f5d, type: 3}
   channel: 3
   baseVolume: 1
   randomClipPick: 1
