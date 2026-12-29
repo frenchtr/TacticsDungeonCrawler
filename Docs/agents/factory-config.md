@@ -28,7 +28,7 @@ Each Unity game repo keeps a small factory config. The workflow in [`software-fa
 ## Porting to another repo
 
 1. Copy [`software-factory.md`](software-factory.md), this file, [`factory-setup.md`](factory-setup.md), and [`automations/`](automations/).
-2. Write a repo-specific config beside the TAC example in [`factory-config.tac.md`](factory-config.tac.md).
+2. Write a repo-specific config beside the TAC example in [`factory-config.tac.md`](factory-config.tac.md). TAC's factory is retired; that file is a historical TAC example, not a live TAC start record.
 3. Point [`issue-tracker.md`](issue-tracker.md) at that repo's Jira project.
 4. Vendor the same skills into `.agents/skills/`.
 5. Align the Jira workflow to Backlog, To Do, Plan, Implement, Review, Done.
@@ -37,7 +37,7 @@ Each Unity game repo keeps a small factory config. The workflow in [`software-fa
 
 Current target projects:
 
-- TAC: Tactics Dungeon Crawler
+- TAC: Tactics Dungeon Crawler (factory retired under TAC-110)
 - APR: Action Platformer Roguelite
 - AR: ActionRoguelite
 - RB: RogueliteBattler

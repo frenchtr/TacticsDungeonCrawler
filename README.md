@@ -90,6 +90,6 @@ Unity jobs need repository secrets for a Unity license. See the comments at the 
 | [Docs/rules/](Docs/rules/README.md) | Engineering, player experience, and developer experience rules |
 | [Docs/adr/](Docs/adr/README.md) | Architecture decision records |
 | [AGENTS.md](AGENTS.md) | Agent rules and pointers to issue tracking and domain docs |
-| [Docs/agents/software-factory.md](Docs/agents/software-factory.md) | Software factory workflow. The factory is on. |
+| [Docs/agents/issue-tracker.md](Docs/agents/issue-tracker.md) | Jira TAC tracker. The TAC software factory is retired. |
 
-Issues live in Jira project `TAC` on [frenchtr.atlassian.net](https://frenchtr.atlassian.net/jira/software/projects/TAC/boards/73).
+Issues live in Jira project `TAC` on [frenchtr.atlassian.net](https://frenchtr.atlassian.net/jira/software/projects/TAC/boards/73). The TAC software factory is retired and superseded by the TAC bot studio. Work now flows through the studio's agents. Travis's Review is the only human gate before merge to `main`.
