@@ -694,7 +694,15 @@ namespace Tactics.Runtime.Presentation.Party
 
             if (this.IsStashPayload(payload))
             {
-                this.ApplyStashDrop(payload, target);
+                this.ApplyStashLoadoutDrop(payload, target);
+                return;
+            }
+
+            if (this.IsInventoryPayload(payload)
+                && this.IsLoadoutDropTarget(target)
+                && this.game != null)
+            {
+                this.ApplyInventoryLoadoutDrop(payload, target);
                 return;
             }
 
@@ -2724,69 +2732,111 @@ namespace Tactics.Runtime.Presentation.Party
 
         private CompatibilityResult UnequipPayload(HudIconPayload payload)
         {
+            return this.UnequipPayload(payload, -1);
+        }
+
+        private CompatibilityResult UnequipPayload(HudIconPayload payload, int inventorySlotIndex)
+        {
             ICharacterTemplate sourcePartyMember = payload.PartyMember ?? this.partyMember;
             if (payload.Kind == HudIconKind.Equipment)
             {
-                return this.loadout.TryUnequip(sourcePartyMember, this.SlotFromLocation(payload.Location));
+                return this.loadout.TryUnequip(
+                    sourcePartyMember,
+                    this.SlotFromLocation(payload.Location),
+                    inventorySlotIndex);
             }
 
             if (payload.Kind == HudIconKind.Passive)
             {
-                return this.loadout.TryUnequipPassiveOrb(sourcePartyMember, payload.Item);
+                return this.loadout.TryUnequipPassiveOrb(sourcePartyMember, payload.Item, inventorySlotIndex);
             }
 
             if (payload.Kind == HudIconKind.AbilityOrb)
             {
-                return this.loadout.TryUnequipAbilityOrb(sourcePartyMember, payload.Item);
+                return this.loadout.TryUnequipAbilityOrb(sourcePartyMember, payload.Item, inventorySlotIndex);
             }
 
             if (payload.Kind == HudIconKind.SupportOrb)
             {
-                return this.loadout.TryUnlinkSupport(sourcePartyMember, payload.SourceItem, payload.Item);
+                return this.loadout.TryUnlinkSupport(
+                    sourcePartyMember,
+                    payload.SourceItem,
+                    payload.Item,
+                    inventorySlotIndex);
             }
 
             return CompatibilityResult.Compatible();
         }
 
-        private void ApplyStashDrop(HudIconPayload payload, HudDropTarget target)
+        private void ApplyStashLoadoutDrop(HudIconPayload payload, HudDropTarget target)
         {
-            int availableBeforeTake = this.AvailableInventoryCount(payload.Item);
-            CompatibilityResult taken = this.TakeStashPayload(payload);
-            if (!taken.IsCompatible)
+            if (this.game == null)
             {
-                this.SetFeedback(taken);
+                this.SetFeedback("The Stash is unreachable until Town.");
                 this.Refresh();
                 return;
             }
 
-            if (target.Kind == "inventory")
+            CompatibilityResult dropped = this.game.TryDropStashItemOntoLoadout(
+                this.ResolveSourceSlot(payload),
+                this.ToLoadoutDropTarget(target));
+            this.SetFeedback(dropped, payload.Caption + " moved.");
+            if (dropped.IsCompatible && payload.Kind == HudIconKind.AbilityOrb)
             {
-                this.SetFeedback(taken, "Took " + payload.Caption + ".");
-                this.Refresh();
-                return;
+                this.selectedAbilityOrb = payload.Item;
             }
 
-            HudIconPayload takenPayload = new HudIconPayload(payload.Kind, "inventory", true, payload.Sprite, payload.Caption, payload.Item);
-            this.ApplyDrop(takenPayload, target);
-            this.ReturnFailedLoadoutDropToStash(payload.Item, target, availableBeforeTake);
-        }
-
-        private void ReturnFailedLoadoutDropToStash(IItemTemplate item, HudDropTarget target, int availableBeforeTake)
-        {
-            if (!this.IsLoadoutDropTarget(target) || this.AvailableInventoryCount(item) <= availableBeforeTake)
+            if (dropped.IsCompatible && target.Kind == "support-orb")
             {
-                return;
-            }
-
-            CompatibilityResult returned = this.game != null
-                ? this.game.TryReturnToStash(item)
-                : CompatibilityResult.Incompatible("The Stash is unreachable until Town.");
-            if (!returned.IsCompatible)
-            {
-                this.SetFeedback(returned);
+                this.selectedAbilityOrb = target.AbilityOrb;
             }
 
             this.Refresh();
+        }
+
+        private void ApplyInventoryLoadoutDrop(HudIconPayload payload, HudDropTarget target)
+        {
+            CompatibilityResult dropped = this.game.TryDropInventoryItemOntoLoadout(
+                this.ResolveSourceSlot(payload),
+                this.ToLoadoutDropTarget(target));
+            this.SetFeedback(dropped, payload.Caption + " moved.");
+            if (dropped.IsCompatible && payload.Kind == HudIconKind.AbilityOrb)
+            {
+                this.selectedAbilityOrb = payload.Item;
+            }
+
+            if (dropped.IsCompatible && target.Kind == "support-orb")
+            {
+                this.selectedAbilityOrb = target.AbilityOrb;
+            }
+
+            this.Refresh();
+        }
+
+        private LoadoutDropTarget ToLoadoutDropTarget(HudDropTarget target)
+        {
+            ICharacterTemplate partyMember = target.PartyMember ?? this.partyMember;
+            if (target.Kind == "equipment")
+            {
+                return LoadoutDropTarget.Equipment(partyMember, target.Slot);
+            }
+
+            if (target.Kind == "passive")
+            {
+                return LoadoutDropTarget.PassiveOrb(partyMember, target.SlotIndex);
+            }
+
+            if (target.Kind == "ability-orb")
+            {
+                return LoadoutDropTarget.ForAbilityOrb(partyMember, target.SlotIndex);
+            }
+
+            if (target.Kind == "support-orb")
+            {
+                return LoadoutDropTarget.SupportOrb(partyMember, target.AbilityOrb, target.SlotIndex);
+            }
+
+            return LoadoutDropTarget.Party(partyMember);
         }
 
         private bool IsLoadoutDropTarget(HudDropTarget target)
@@ -2801,43 +2851,6 @@ namespace Tactics.Runtime.Presentation.Party
                 || target.Kind == "ability-orb"
                 || target.Kind == "support-orb"
                 || target.Kind == "party";
-        }
-
-        private int AvailableInventoryCount(IItemTemplate item)
-        {
-            if (this.loadout == null || item == null)
-            {
-                return 0;
-            }
-
-            if (item.Kind == ItemKind.PassiveOrb)
-            {
-                return this.loadout.AvailablePassiveCount(item);
-            }
-
-            if (item.Kind == ItemKind.AbilityOrb || item.Kind == ItemKind.SupportOrb)
-            {
-                return this.CountAvailableOrbs(item);
-            }
-
-            return this.loadout.AvailableCount(item);
-        }
-
-        private int CountAvailableOrbs(IItemTemplate item)
-        {
-            IReadOnlyList<IItemTemplate> pool = item.Kind == ItemKind.AbilityOrb
-                ? this.loadout.AbilityOrbPool
-                : this.loadout.SupportOrbPool;
-            int count = 0;
-            for (int i = 0; i < pool.Count; i++)
-            {
-                if (TemplateIdentity<IItemTemplate>.Same(pool[i], item))
-                {
-                    count++;
-                }
-            }
-
-            return count;
         }
 
         private HudIconKind KindForItem(IItemTemplate item)
@@ -3576,6 +3589,12 @@ namespace Tactics.Runtime.Presentation.Party
 
         private void MovePayloadIntoContainer(HudIconPayload payload, HudDropTarget target)
         {
+            if (this.IsLoadoutPayload(payload))
+            {
+                this.UnequipPayloadIntoContainer(payload, target);
+                return;
+            }
+
             Item moving;
             CompatibilityResult taken = this.TakePayloadItem(payload, out moving);
             if (!taken.IsCompatible || moving == null)
@@ -3649,60 +3668,26 @@ namespace Tactics.Runtime.Presentation.Party
                     : CompatibilityResult.Incompatible("That Inventory Action Slot is empty.");
             }
 
-            var occupiedBefore = this.OccupiedInventorySlots();
-            CompatibilityResult unequipped = this.UnequipPayload(payload);
+            return this.UnequipPayload(payload);
+        }
+
+        private void UnequipPayloadIntoContainer(HudIconPayload payload, HudDropTarget target)
+        {
+            CompatibilityResult unequipped = this.UnequipPayload(payload, target.SlotIndex);
             if (!unequipped.IsCompatible)
             {
-                return unequipped;
+                this.SetFeedback(unequipped);
+                this.Refresh();
+                return;
             }
 
-            int landedSlot = this.FindNewlyOccupiedInventorySlot(occupiedBefore, payload.Item);
-            item = this.loadout.TakeInventoryItemAt(landedSlot);
-            return item != null
-                ? CompatibilityResult.Compatible()
-                : CompatibilityResult.Incompatible("That Item cannot be moved.");
+            this.SetFeedback(unequipped, payload.Caption + " moved.");
+            this.Refresh();
         }
 
-        private bool[] OccupiedInventorySlots()
+        private bool IsLoadoutPayload(HudIconPayload payload)
         {
-            int slotCount = this.loadout != null ? this.loadout.Inventory.SlotCount : 0;
-            var occupied = new bool[slotCount];
-            for (int i = 0; i < slotCount; i++)
-            {
-                occupied[i] = this.loadout.Inventory.ItemAt(i) != null;
-            }
-
-            return occupied;
-        }
-
-        private int FindNewlyOccupiedInventorySlot(bool[] occupiedBefore, IItemTemplate item)
-        {
-            int slotCount = this.loadout.Inventory.SlotCount;
-            for (int i = 0; i < slotCount; i++)
-            {
-                bool wasOccupied = occupiedBefore != null && i < occupiedBefore.Length && occupiedBefore[i];
-                Item occupant = this.loadout.Inventory.ItemAt(i);
-                if (!wasOccupied
-                    && occupant != null
-                    && TemplateIdentity<IItemTemplate>.Same(occupant.Template, item))
-                {
-                    return i;
-                }
-            }
-
-            return this.loadout.Inventory.FirstMatchingSlot(item);
-        }
-
-        private CompatibilityResult TakeStashPayload(HudIconPayload payload)
-        {
-            Item item;
-            CompatibilityResult taken = this.TakePayloadItem(payload, out item);
-            if (!taken.IsCompatible)
-            {
-                return taken;
-            }
-
-            return this.loadout.TryAddItemInstance(item);
+            return payload != null && !payload.FromPool && !this.IsStashPayload(payload) && !this.IsInventoryPayload(payload);
         }
 
         private CompatibilityResult ReturnTakenItem(HudIconPayload payload, Item item)
