@@ -27,7 +27,7 @@ Use this template for writing the PR body:
 
 <optional: description>
 
-**Blast Radius:** <one-word description>
+**Blast Radius:** <combat rules | save data | core loop | multiple systems | narrow>
 
 <optional: potential ramifications of merge>
 ```
@@ -167,4 +167,9 @@ Execution-based evidence is A-tier. Test results, console output. Show the exact
 
 Describe whether it's a one-way or two-way door. You can walk back through two-way doors, but not one-way doors. A PR that is cheap to roll back is lower risk. Changes that involve destructive actions or hard-to-reverse decisions are one-way doors.
 
-The blast radius is the potential impact or scope of the changes introduced by this PR. Consider all possibilities. Examples are layout shift, breakages for consumers, mobile responsiveness, etc.
+The blast radius is the potential impact or scope of the changes introduced by this PR. Choose from this fixed list based on the diff:
+
+- Wide: `combat rules`, `save data`, `core loop`, `multiple systems`. List every value that applies.
+- Narrow: `narrow`, only when none of the wide values applies.
+
+Use the optional description for other ramifications, and mention whether the diff touches Trunk. See [Testing Standards](../../../Docs/rules/testing-standards.md#qa-gate).
