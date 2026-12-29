@@ -234,6 +234,12 @@ namespace Tactics.Tests.EditMode.Party
             Button embark = fixture.HudRoot.Q<Button>("town-embark");
             bool shortParty = partySize > 0 && partySize < PartyModel.MaxPartyMembers;
             Assert.AreEqual(shortParty, fixture.IsShown(warning));
+            if (shortParty)
+            {
+                Assert.AreEqual("Short Party", warning.Q<Label>("prepare-short-party-heading").text);
+                Assert.AreEqual("Embark is still allowed.", warning.Q<Label>("prepare-short-party-copy").text);
+            }
+
             Assert.AreEqual(partySize > 0, embark.enabledSelf);
             if (partySize == 0)
             {

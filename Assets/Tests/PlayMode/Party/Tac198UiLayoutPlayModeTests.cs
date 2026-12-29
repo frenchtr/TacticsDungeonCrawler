@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using Tactics.Runtime.Application.Session;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Presentation;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
@@ -242,6 +243,13 @@ namespace Tactics.Tests.PlayMode.Party
             Rect viewport = scroll.contentViewport.worldBound;
             Assert.GreaterOrEqual(seat.yMin, viewport.yMin - 1f);
             Assert.LessOrEqual(seat.yMax, viewport.yMax + 1f);
+            Assert.GreaterOrEqual(seat.xMin, viewport.xMin - 1f);
+            Assert.LessOrEqual(seat.xMax, viewport.xMax + 1f);
+            Label lastMana = lastSeat.Q<Label>("prepare-seat-mana");
+            Assert.IsNotNull(lastMana);
+            yield return WaitForLayout(lastMana);
+            Assert.GreaterOrEqual(lastMana.worldBound.yMin, viewport.yMin - 1f);
+            Assert.LessOrEqual(lastMana.worldBound.yMax, viewport.yMax + 1f);
 
             Vector2 townPoint = hud.Root.Q<Button>("town-party").worldBound.center;
             VisualElement picked = hud.Root.panel.Pick(townPoint);
@@ -252,8 +260,17 @@ namespace Tactics.Tests.PlayMode.Party
             Click(hud, "town-embark");
             yield return WaitFrames(6);
             Assert.IsTrue(hud.Root.Q("outset-screen").ClassListContains("visible"));
-            VisualElement door = FindSkirmishDoor(hud);
-            Assert.IsNotNull(door);
+            VisualElement door = null;
+            for (int i = 0; i < 60 && door == null; i++)
+            {
+                door = FindSkirmishDoor(hud);
+                if (door == null)
+                {
+                    yield return null;
+                }
+            }
+
+            Assert.IsNotNull(door, "Outset did not show a Skirmish door.");
             using (ClickEvent click = ClickEvent.GetPooled())
             {
                 click.target = door;
@@ -270,7 +287,10 @@ namespace Tactics.Tests.PlayMode.Party
                 yield return null;
             }
 
-            Assert.AreNotEqual(DisplayStyle.None, hud.Root.Q("action-bar").resolvedStyle.display);
+            Assert.AreNotEqual(
+                DisplayStyle.None,
+                hud.Root.Q("action-bar").resolvedStyle.display,
+                "Combat action bar stayed hidden after the Skirmish door click.");
             for (int i = 0; i < 60 && hud.Root.Q("party").childCount == 0; i++)
             {
                 yield return null;
@@ -282,6 +302,56 @@ namespace Tactics.Tests.PlayMode.Party
             yield return WaitForLayout(lastCard);
             yield return WaitForLayout(hud.Root.Q("action-bar"));
             AssertLastPartyCardClearOfActionBar(hud);
+            Click(hud, "hud-party");
+            yield return WaitFrames(6);
+            Assert.IsTrue(hud.IsPartyOpen);
+            VisualElement remaining = hud.Root.Q("build-partyMember-row");
+            Assert.IsNotNull(remaining);
+            Assert.Greater(remaining.childCount, 0);
+            Label inspectName = hud.Root.Q<Label>("inspect-name");
+            VisualElement selectedPick = FindRemainingPick(remaining, inspectName != null ? inspectName.text : null);
+            Assert.IsNotNull(selectedPick);
+            yield return WaitForLayout(selectedPick);
+            AssertCombatPartyCardReadoutVisible(selectedPick);
+            Label remainingNameWait = selectedPick.Q<Label>(className: "build-partyMember-name");
+            Assert.IsNotNull(remainingNameWait);
+            Assert.IsNotNull(hud.PartyLoadout);
+            ICharacterTemplate selectedMember = FindPartyMemberNamed(remainingNameWait.text);
+            Assert.IsNotNull(selectedMember);
+            hud.PartyLoadout.SelectPartyMember(selectedMember);
+            hud.Refresh();
+            yield return WaitFrames(3);
+            Label paperdollName = hud.Root.Q<Label>("build-partyMember-name");
+            Assert.IsNotNull(paperdollName);
+            Assert.AreEqual(remainingNameWait.text, paperdollName.text);
+            ScrollView combatPaperdoll = hud.Root.Q<ScrollView>("build-paperdoll-scroll");
+            VisualElement combatResources = hud.Root.Q("build-resource-bars");
+            Assert.IsNotNull(combatPaperdoll);
+            Assert.IsNotNull(combatResources);
+            combatPaperdoll.ScrollTo(combatResources);
+            yield return WaitFrames(4);
+            yield return WaitForLayout(combatResources);
+            Label inspectBody = hud.Root.Q<Label>("inspect-body");
+            Label remainingHealth = selectedPick.Q<Label>("build-partyMember-health");
+            Label detailHealth = combatResources[0].Q<Label>(className: "build-resource-value");
+            Assert.IsNotNull(inspectBody);
+            Assert.IsNotNull(remainingHealth);
+            Assert.IsNotNull(detailHealth);
+            string compactHealth = remainingHealth.text.Replace(" ", "");
+            string compactDetail = detailHealth.text.Replace(" ", "");
+            string compactInspect = inspectBody.text.Replace(" ", "");
+            Label remainingName = selectedPick.Q<Label>(className: "build-partyMember-name");
+            Label detailName = hud.Root.Q<Label>("build-partyMember-name");
+            string detail = "inspect=" + (inspectName != null ? inspectName.text : "missing")
+                + " remaining=" + (remainingName != null ? remainingName.text : "missing")
+                + " paperdoll=" + (detailName != null ? detailName.text : "missing")
+                + " remainingHealth=" + remainingHealth.text
+                + " detailHealth=" + detailHealth.text
+                + " inspectBody=" + inspectBody.text;
+            StringAssert.Contains(compactHealth, compactInspect, detail);
+            Assert.AreEqual(compactHealth, compactDetail, detail);
+            Click(hud, "build-close");
+            yield return WaitFrames(3);
             AssertReadable(hud.Root.Q<Label>("character-name"), minimumFont);
             AssertReadable(hud.Root.Q<Label>("character-hp"), minimumFont);
             AssertReadable(hud.Root.Q<Label>("combat-quest"), minimumFont);
@@ -301,6 +371,68 @@ namespace Tactics.Tests.PlayMode.Party
                 actionBar.worldBound.yMin + 1f,
                 "last party card " + last.worldBound + " overlaps action bar " + actionBar.worldBound);
             Assert.IsFalse(Overlaps(last.worldBound, actionBar.worldBound));
+            VisualElement character = hud.Root.Q("character");
+            Assert.IsNotNull(character);
+            Assert.IsTrue(HasLayout(character), "character panel layout " + character.worldBound);
+            Assert.IsFalse(
+                Overlaps(last.worldBound, character.worldBound),
+                "last party card " + last.worldBound + " overlaps character panel " + character.worldBound);
+        }
+
+        private static ICharacterTemplate FindPartyMemberNamed(string displayName)
+        {
+            GameSession game = SceneGame();
+            for (int i = 0; i < game.Party.PartyMembers.Count; i++)
+            {
+                if (game.Party.PartyMembers[i].DisplayName == displayName)
+                {
+                    return game.Party.PartyMembers[i];
+                }
+            }
+
+            return null;
+        }
+
+        private static VisualElement FindRemainingPick(VisualElement remaining, string displayName)
+        {
+            if (remaining == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < remaining.childCount; i++)
+            {
+                Label name = remaining[i].Q<Label>(className: "build-partyMember-name");
+                if (name != null && (string.IsNullOrEmpty(displayName) || name.text == displayName))
+                {
+                    return remaining[i];
+                }
+            }
+
+            return remaining.childCount > 0 ? remaining[0] : null;
+        }
+
+        private static void AssertCombatPartyCardReadoutVisible(VisualElement pick)
+        {
+            Label name = pick.Q<Label>(className: "build-partyMember-name");
+            Label health = pick.Q<Label>("build-partyMember-health");
+            Label mana = pick.Q<Label>("build-partyMember-mana");
+            Assert.IsNotNull(name);
+            Assert.IsNotNull(health);
+            Assert.IsTrue(HasLayout(pick), "combat party card layout");
+            Assert.IsTrue(HasLayout(name), "combat party card name layout");
+            Assert.IsTrue(HasLayout(health), "combat party card health layout");
+            Assert.GreaterOrEqual(name.worldBound.yMin, pick.worldBound.yMin - 1f);
+            Assert.LessOrEqual(name.worldBound.yMax, pick.worldBound.yMax + 1f);
+            Assert.GreaterOrEqual(health.worldBound.yMin, pick.worldBound.yMin - 1f);
+            Assert.LessOrEqual(health.worldBound.yMax, pick.worldBound.yMax + 1f);
+            Assert.GreaterOrEqual(name.worldBound.xMin, pick.worldBound.xMin - 1f);
+            Assert.LessOrEqual(name.worldBound.xMax, pick.worldBound.xMax + 1f);
+            if (mana != null && mana.resolvedStyle.display != DisplayStyle.None)
+            {
+                Assert.IsTrue(HasLayout(mana), "combat party card mana layout");
+                Assert.LessOrEqual(mana.worldBound.yMax, pick.worldBound.yMax + 1f);
+            }
         }
 
         private static VisualElement FindSkirmishDoor(CombatHud hud)
@@ -314,7 +446,7 @@ namespace Tactics.Tests.PlayMode.Party
                 }
             }
 
-            return hud.Root.Q("outset-door-0");
+            return null;
         }
 
         private static PanelSettings FindHudPanelSettings()

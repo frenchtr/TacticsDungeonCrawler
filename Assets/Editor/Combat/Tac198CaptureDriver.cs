@@ -1,5 +1,8 @@
 using System.Collections;
 using System.IO;
+using Tactics.Runtime.Application.Session;
+using Tactics.Runtime.Domain.Characters;
+using Tactics.Runtime.Presentation;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEditor;
@@ -34,6 +37,7 @@ namespace Tactics.Editor.Combat
                 yield return this.CaptureCombat(sizes[i][0], sizes[i][1]);
             }
 
+            Time.timeScale = 1f;
             EditorApplication.Exit(0);
         }
 
@@ -123,7 +127,16 @@ namespace Tactics.Editor.Combat
                 yield return this.WaitFrames(12);
             }
 
-            VisualElement door = this.FindSkirmishDoor(hud);
+            VisualElement door = null;
+            for (int i = 0; i < 60 && door == null; i++)
+            {
+                door = this.FindSkirmishDoor(hud);
+                if (door == null)
+                {
+                    yield return null;
+                }
+            }
+
             if (door != null)
             {
                 using (ClickEvent click = ClickEvent.GetPooled())
@@ -134,6 +147,7 @@ namespace Tactics.Editor.Combat
             }
 
             yield return this.WaitFrames(24);
+            Time.timeScale = 0f;
         }
 
         private IEnumerator CaptureCombat(int width, int height)
@@ -141,6 +155,23 @@ namespace Tactics.Editor.Combat
             Tac93RejectedMarkCapture.SetGameViewSize(width, height);
             yield return this.WaitFrames(8);
             CombatHud hud = this.FindHud();
+            this.CollapseCombatLog(hud);
+            for (int i = 0; i < 60; i++)
+            {
+                Label inspectNameReady = hud.Root.Q<Label>("inspect-name");
+                Label characterNameReady = hud.Root.Q<Label>("character-name");
+                if (inspectNameReady != null
+                    && characterNameReady != null
+                    && !string.IsNullOrEmpty(inspectNameReady.text)
+                    && !string.IsNullOrEmpty(characterNameReady.text)
+                    && hud.Root.Q("action-bar").resolvedStyle.display != DisplayStyle.None)
+                {
+                    break;
+                }
+
+                yield return null;
+            }
+
             Label selectedName = hud.Root.Q<Label>("character-name");
             VisualElement card = this.FindPartyCardNamed(hud, selectedName != null ? selectedName.text : null);
             if (card == null)
@@ -167,36 +198,72 @@ namespace Tactics.Editor.Combat
             hud.Refresh();
             yield return this.WaitFrames(4);
             Label inspectName = hud.Root.Q<Label>("inspect-name");
-            this.SelectPartySeatNamed(hud, inspectName != null ? inspectName.text : null);
+            this.SelectRemainingPartyNamed(hud, inspectName != null ? inspectName.text : null);
+            hud.Refresh();
             yield return this.WaitFrames(4);
+            ScrollView paperdoll = hud.Root.Q<ScrollView>("build-paperdoll-scroll");
+            VisualElement resources = hud.Root.Q("build-resource-bars");
+            if (paperdoll != null && resources != null)
+            {
+                paperdoll.ScrollTo(resources);
+                yield return this.WaitFrames(4);
+            }
+
             this.DumpPartyReadout(hud, width, height);
             yield return this.Capture("combat-party", width, height);
             this.Click(hud, "build-close");
             yield return this.WaitFrames(4);
         }
 
-        private void SelectPartySeatNamed(CombatHud hud, string displayName)
+        private void CollapseCombatLog(CombatHud hud)
         {
-            if (string.IsNullOrEmpty(displayName))
+            VisualElement combatLog = hud.Root.Q("combat-log");
+            if (combatLog != null && !combatLog.ClassListContains("collapsed"))
+            {
+                this.Click(hud, "log-toggle");
+            }
+        }
+
+        private void SelectRemainingPartyNamed(CombatHud hud, string displayName)
+        {
+            if (string.IsNullOrEmpty(displayName) || hud.PartyLoadout == null)
             {
                 return;
             }
 
-            for (int i = 0; i < 4; i++)
+            ICharacterTemplate member = this.FindPartyMemberNamed(displayName);
+            if (member != null)
             {
-                Label name = hud.Root.Q<Label>("prepare-seat-" + i + "-name");
-                VisualElement seat = hud.Root.Q("prepare-seat-" + i);
-                if (name != null && seat != null && name.text == displayName)
-                {
-                    using (ClickEvent click = ClickEvent.GetPooled())
-                    {
-                        click.target = seat;
-                        seat.SendEvent(click);
-                    }
+                hud.PartyLoadout.SelectPartyMember(member);
+            }
+        }
 
-                    return;
+        private ICharacterTemplate FindPartyMemberNamed(string displayName)
+        {
+            Tactics.Runtime.Presentation.Application app = Object.FindAnyObjectByType<Tactics.Runtime.Presentation.Application>();
+            if (app == null)
+            {
+                return null;
+            }
+
+            System.Reflection.FieldInfo field = typeof(Tactics.Runtime.Presentation.Application).GetField(
+                "game",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            GameSession game = field != null ? field.GetValue(app) as GameSession : null;
+            if (game == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < game.Party.PartyMembers.Count; i++)
+            {
+                if (game.Party.PartyMembers[i].DisplayName == displayName)
+                {
+                    return game.Party.PartyMembers[i];
                 }
             }
+
+            return null;
         }
 
         private IEnumerator Capture(string screen, int width, int height)
@@ -216,6 +283,24 @@ namespace Tactics.Editor.Combat
                 ? hud.Root.Q("prepare-seat-0").Q<Label>("prepare-seat-health")
                 : null;
             lines.Append("seat0=").Append(seatHealth != null ? seatHealth.text : "missing").Append('\n');
+            VisualElement remaining = hud.Root.Q("build-partyMember-row");
+            if (remaining != null && remaining.resolvedStyle.display != DisplayStyle.None)
+            {
+                for (int i = 0; i < remaining.childCount; i++)
+                {
+                    Label remainingName = remaining[i].Q<Label>(className: "build-partyMember-name");
+                    Label remainingHealth = remaining[i].Q<Label>("build-partyMember-health");
+                    Label remainingMana = remaining[i].Q<Label>("build-partyMember-mana");
+                    lines.Append("remaining").Append(i).Append('=')
+                        .Append(remainingName != null ? remainingName.text : "missing")
+                        .Append(' ')
+                        .Append(remainingHealth != null ? remainingHealth.text : "missing")
+                        .Append(' ')
+                        .Append(remainingMana != null ? remainingMana.text : "missing")
+                        .Append('\n');
+                }
+            }
+
             VisualElement bars = hud.Root.Q("build-resource-bars");
             if (bars != null)
             {
@@ -246,7 +331,7 @@ namespace Tactics.Editor.Combat
                 }
             }
 
-            return hud.Root.Q("outset-door-0");
+            return null;
         }
 
         private VisualElement FindPartyCardNamed(CombatHud hud, string displayName)

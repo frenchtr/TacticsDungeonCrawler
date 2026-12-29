@@ -55,15 +55,18 @@ namespace Tactics.Tests.EditMode.Party
         public void GivenANewGame_WhenThePlayerGoesToTownAndEmbarks_ThenTheOpenSkyPrepareScreenIsNeverShown()
         {
             PartyOverlayRoutingFixture fixture = PartyOverlayRoutingFixture.TownPrepareClosed();
-            fixture.Hud.ShowPrepare(fixture.Catalog, fixture.Session.Party, fixture.Session, false);
-            fixture.Hud.Refresh();
             Assert.IsTrue(fixture.ScreenVisible("town-screen"));
             Assert.IsFalse(fixture.ScreenVisible("prepare-screen"));
 
             bool embarkRequested = false;
-            fixture.Hud.TownEmbarkRequested += () => embarkRequested = true;
+            fixture.Hud.TownEmbarkRequested += () =>
+            {
+                embarkRequested = true;
+                fixture.Session.Embark();
+            };
             fixture.ClickOnce("town-embark");
             Assert.IsTrue(embarkRequested);
+            Assert.IsTrue(fixture.Session.Adventure.IsStarted);
             Assert.IsFalse(fixture.ScreenVisible("prepare-screen"));
         }
 
@@ -270,9 +273,11 @@ namespace Tactics.Tests.EditMode.Party
             combat.Hud.Refresh();
             combat.View.SelectPartyMember(combatMember);
             combat.View.Refresh();
+            LayoutAt(combat, 1920f, 1080f);
             Assert.AreEqual(combatExpected.Health + " / " + combatExpected.MaxHealth, PaperdollResource(combat, "Health"));
             Assert.AreEqual(combatExpected.Mana + " / " + combatExpected.MaxMana, PaperdollResource(combat, "Mana"));
             Assert.AreEqual(combatExpected.ActionPoints + " / " + combatExpected.MaxActionPoints, PaperdollResource(combat, "Action Points"));
+            AssertCombatPartyCardReadoutVisible(combat, snapshot.DisplayName, combatExpected);
 
             combat.Hud.ClosePartyBuild();
             combat.Hud.Refresh();
@@ -311,6 +316,11 @@ namespace Tactics.Tests.EditMode.Party
             Assert.LessOrEqual(seat.yMax, viewport.yMax + 1f, "last seat bottom");
             Assert.GreaterOrEqual(seat.xMin, viewport.xMin - 1f, "last seat left");
             Assert.LessOrEqual(seat.xMax, viewport.xMax + 1f, "last seat right");
+            Label lastMana = lastSeat.Q<Label>("prepare-seat-mana");
+            Assert.IsNotNull(lastMana);
+            Assert.IsTrue(HasLayout(lastMana), "last seat mana layout");
+            Assert.GreaterOrEqual(lastMana.worldBound.yMin, viewport.yMin - 1f, "last seat mana top");
+            Assert.LessOrEqual(lastMana.worldBound.yMax, viewport.yMax + 1f, "last seat mana bottom");
 
             Label supportHeading = fixture.PartyBuild.Q<Label>(className: "build-support-heading");
             Assert.IsNotNull(supportHeading);
@@ -553,6 +563,52 @@ namespace Tactics.Tests.EditMode.Party
             }
 
             return -1;
+        }
+
+        private static void AssertCombatPartyCardReadoutVisible(
+            PartyOverlayRoutingFixture combat,
+            string displayName,
+            PartyCharacterResources expected)
+        {
+            VisualElement row = combat.PartyBuild.Q("build-partyMember-row");
+            Assert.IsNotNull(row);
+            Assert.AreEqual(DisplayStyle.Flex, row.resolvedStyle.display);
+            VisualElement pick = null;
+            for (int i = 0; i < row.childCount; i++)
+            {
+                Label name = row[i].Q<Label>(className: "build-partyMember-name");
+                if (name != null && name.text == displayName)
+                {
+                    pick = row[i];
+                    break;
+                }
+            }
+
+            Assert.IsNotNull(pick, "Combat Party card for " + displayName);
+            Label cardName = pick.Q<Label>(className: "build-partyMember-name");
+            Label cardHealth = pick.Q<Label>("build-partyMember-health");
+            Label cardMana = pick.Q<Label>("build-partyMember-mana");
+            Assert.AreEqual(expected.Health + " / " + expected.MaxHealth, cardHealth.text);
+            if (expected.MaxMana > 0)
+            {
+                Assert.IsNotNull(cardMana);
+                Assert.AreEqual(expected.Mana + " / " + expected.MaxMana, cardMana.text);
+            }
+
+            Assert.IsTrue(HasLayout(pick), "combat party card layout");
+            Assert.IsTrue(HasLayout(cardName), "combat party card name layout");
+            Assert.IsTrue(HasLayout(cardHealth), "combat party card health layout");
+            Assert.GreaterOrEqual(cardName.worldBound.xMin, pick.worldBound.xMin - 1f, "combat party name left");
+            Assert.LessOrEqual(cardName.worldBound.xMax, pick.worldBound.xMax + 1f, "combat party name right");
+            Assert.GreaterOrEqual(cardName.worldBound.yMin, pick.worldBound.yMin - 1f, "combat party name top");
+            Assert.LessOrEqual(cardName.worldBound.yMax, pick.worldBound.yMax + 1f, "combat party name bottom");
+            Assert.GreaterOrEqual(cardHealth.worldBound.yMin, pick.worldBound.yMin - 1f, "combat party health top");
+            Assert.LessOrEqual(cardHealth.worldBound.yMax, pick.worldBound.yMax + 1f, "combat party health bottom");
+            if (cardMana != null)
+            {
+                Assert.IsTrue(HasLayout(cardMana), "combat party card mana layout");
+                Assert.LessOrEqual(cardMana.worldBound.yMax, pick.worldBound.yMax + 1f, "combat party mana bottom");
+            }
         }
 
         private static void AssertNoOverlapAmong(List<VisualElement> elements)
