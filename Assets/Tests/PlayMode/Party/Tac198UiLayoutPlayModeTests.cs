@@ -300,6 +300,7 @@ namespace Tactics.Tests.PlayMode.Party
                 ? hud.Root.Q("party")[hud.Root.Q("party").childCount - 1]
                 : null;
             yield return WaitForWorldLayout(lastCard);
+            Time.timeScale = 0f;
             ForceLayout(hud.Root);
             yield return WaitForWorldLayout(hud.Root.Q("action-bar"));
             yield return WaitForWorldLayout(hud.Root.Q("character"));
@@ -354,6 +355,7 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.AreEqual(compactHealth, compactDetail, detail);
             Click(hud, "build-close");
             yield return WaitFrames(3);
+            Time.timeScale = 1f;
             AssertReadable(hud.Root.Q<Label>("character-name"), minimumFont);
             AssertReadable(hud.Root.Q<Label>("character-hp"), minimumFont);
             AssertReadable(hud.Root.Q<Label>("combat-quest"), minimumFont);
@@ -367,15 +369,11 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.Greater(party.childCount, 0);
             VisualElement last = party[party.childCount - 1];
             Assert.IsTrue(HasWorldLayout(last), "last party card layout " + last.worldBound);
-            Assert.IsTrue(
-                HasWorldLayout(actionBar),
-                "action bar layout " + actionBar.worldBound
-                    + " layout=" + actionBar.layout
-                    + " resolved=" + actionBar.resolvedStyle.width + "x" + actionBar.resolvedStyle.height
-                    + " display=" + actionBar.resolvedStyle.display
-                    + " parent=" + (actionBar.parent != null ? actionBar.parent.worldBound.ToString() : "none")
-                    + " root=" + hud.Root.worldBound
-                    + " panel=" + (actionBar.panel != null));
+            Assert.AreNotEqual(
+                DisplayStyle.None,
+                actionBar.resolvedStyle.display,
+                "Combat action bar hid before the last Party card overlap check.");
+            Assert.IsTrue(HasWorldLayout(actionBar), "action bar layout " + actionBar.worldBound);
             Assert.LessOrEqual(
                 last.worldBound.yMax,
                 actionBar.worldBound.yMin + 1f,
