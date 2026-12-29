@@ -167,7 +167,21 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             CombatTestWorld world = OpenReadyPartyTurn();
-            EndEveryReadyPartyMember(world);
+            Character last = world.SelectedCharacter();
+            EndOtherReadyPartyMembers(world, last.Uid);
+            world.Session.Select(last.Uid);
+            MoveResult moved = world.Session.TryMove(last.Uid, FirstReachableCell(world, last.Uid));
+            Assert.IsTrue(moved.isOk, moved.fail);
+            Assert.IsTrue(world.Session.IsBusy);
+            world.Session.FinishWalk();
+            Assert.IsFalse(world.Session.IsBusy);
+            if (world.Session.CanAct(last.Uid))
+            {
+                world.Session.Select(last.Uid);
+                CombatCommandResult ended = world.Session.Submit(CombatCommand.EndTurn());
+                Assert.IsTrue(ended.IsOk, ended.Reason);
+            }
+
             Assert.AreEqual(0, world.Session.EncounterSnapshot().ReadyUids.Count);
 
             TurnEntry enemyEntry = AdvanceUntilSide(world, "enemy");
@@ -388,12 +402,11 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenEnemyMoveSucceeds_WhenWalkHasNotSettled_ThenEnemyTurnStaysWaiting()
         {
             // Given
-            CombatTestWorld world = OpenEnemyTurnNearParty();
+            CombatTestWorld world = OpenEnemyTurnFarFromParty();
             Character enemy = world.Session.Characters[world.Session.ActingUid];
             List<IEnumerator> turn = StartEnemyTurn(world, enemy.Uid);
-            PumpUntilBusy(world, turn);
-            Assert.IsTrue(world.Session.IsBusy, "The enemy Turn should start a walk or resolve.");
-            bool wasWalking = world.Session.isWalking;
+            PumpUntilWalkBusy(world, turn);
+            Assert.IsTrue(world.Session.isWalking);
             CellCoord cellWhileBusy = world.Session.Snapshot(enemy.Uid).Cell;
             int apWhileBusy = world.Session.Snapshot(enemy.Uid).Ap;
 
@@ -404,7 +417,7 @@ namespace Tactics.Tests.EditMode.Combat
             }
 
             // Then
-            Assert.IsTrue(wasWalking || world.Session.isResolving || world.Session.IsBusy);
+            Assert.IsTrue(world.Session.isWalking);
             Assert.IsTrue(world.Session.IsBusy);
             Assert.AreEqual(cellWhileBusy, world.Session.Snapshot(enemy.Uid).Cell);
             Assert.AreEqual(apWhileBusy, world.Session.Snapshot(enemy.Uid).Ap);
@@ -445,6 +458,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(world.Session.IsBusy);
             int apWhileBusy = world.Session.Snapshot(enemy.Uid).Ap;
             CellCoord cellWhileBusy = world.Session.Snapshot(enemy.Uid).Cell;
+            int partyHealthWhileBusy = PartyHealth(world);
 
             // When
             SettleBusy(world);
@@ -453,7 +467,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             CharacterSnapshot after = world.Session.Snapshot(enemy.Uid);
             Assert.IsTrue(
-                after.Ap < apWhileBusy || after.Cell != cellWhileBusy || !world.Session.IsBusy,
+                after.Ap < apWhileBusy || after.Cell != cellWhileBusy || PartyHealth(world) < partyHealthWhileBusy,
                 "The enemy Turn should continue after settle.");
         }
 
@@ -623,18 +637,28 @@ namespace Tactics.Tests.EditMode.Combat
 
         private static CombatTestWorld OpenEnemyTurnNearParty()
         {
+            return OpenEnemyTurnAt(new CellCoord(6, 8), new CellCoord(7, 8));
+        }
+
+        private static CombatTestWorld OpenEnemyTurnFarFromParty()
+        {
+            return OpenEnemyTurnAt(new CellCoord(2, 2), new CellCoord(13, 13));
+        }
+
+        private static CombatTestWorld OpenEnemyTurnAt(CellCoord partyCell, CellCoord enemyCell)
+        {
             CombatTestWorld world = OpenReadyPartyTurn();
             EndEveryReadyPartyMember(world);
             TurnEntry enemyEntry = AdvanceUntilSide(world, "enemy");
             IReadOnlyList<int> enemies = world.AliveIn(enemyEntry);
             Character party = world.PartyMember("rowan");
-            world.Place(party, new CellCoord(6, 8));
+            world.Place(party, partyCell);
             for (int i = 0; i < enemies.Count; i++)
             {
                 world.BeginTurnOf(enemies[i]);
                 Character enemy = world.Session.Characters[enemies[i]];
                 world.Ready(enemy);
-                world.Place(enemy, new CellCoord(7, 8 + i));
+                world.Place(enemy, new CellCoord(enemyCell.x, enemyCell.z + i));
             }
 
             world.Session.OnEnemyTurnStarted(enemies.Count);
@@ -656,6 +680,21 @@ namespace Tactics.Tests.EditMode.Combat
                     return;
                 }
 
+                world.Session.EndTurn();
+            }
+        }
+
+        private static void EndOtherReadyPartyMembers(CombatTestWorld world, int keepUid)
+        {
+            for (int step = 0; step < 8; step++)
+            {
+                Character other = OtherReadyPartyMember(world, keepUid);
+                if (other == null)
+                {
+                    return;
+                }
+
+                world.Session.Select(other.Uid);
                 world.Session.EndTurn();
             }
         }
@@ -798,6 +837,30 @@ namespace Tactics.Tests.EditMode.Combat
             }
 
             Assert.Fail("The enemy Turn did not become busy.");
+        }
+
+        private static void PumpUntilWalkBusy(CombatTestWorld world, List<IEnumerator> turn)
+        {
+            for (int step = 0; step < 64; step++)
+            {
+                if (world.Session.isWalking)
+                {
+                    ParkEnemyTurnOnBusyWait(world, turn);
+                    return;
+                }
+
+                if (world.Session.isResolving)
+                {
+                    Assert.Fail("The enemy Turn started a resolve before a walk.");
+                }
+
+                if (!StepEnemyTurn(turn))
+                {
+                    break;
+                }
+            }
+
+            Assert.Fail("The enemy Turn did not start a walk.");
         }
 
         private static void PumpUntilResolveBusy(CombatTestWorld world, List<IEnumerator> turn)
