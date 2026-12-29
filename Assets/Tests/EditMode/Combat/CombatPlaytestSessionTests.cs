@@ -191,6 +191,7 @@ namespace Tactics.Tests.EditMode.Combat
             CharacterSnapshot selectedBefore = before.Character(before.Selected);
             Assert.Less(selectedBefore.Health, selectedBefore.MaxHealth);
             int potionsBefore = HealthPotionCount(before);
+            Assert.Greater(potionsBefore, 0);
 
             // When
             CombatCommandResult result = session.UseItem("health_potion");
@@ -199,16 +200,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.IsTrue(result.IsOk, result.Reason);
             Assert.Greater(after.Character(selectedBefore.Uid).Health, selectedBefore.Health);
-            if (potionsBefore > 0)
-            {
-                Assert.AreEqual(potionsBefore - 1, HealthPotionCount(after));
-            }
-            else
-            {
-                CombatCommandResult exhausted = session.UseItem("health_potion");
-                exhausted = exhausted.IsOk ? session.UseItem("health_potion") : exhausted;
-                Assert.IsFalse(exhausted.IsOk);
-            }
+            Assert.AreEqual(potionsBefore - 1, HealthPotionCount(after));
         }
 
         [Test]
@@ -436,6 +428,29 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         [Test]
+        public void GivenABusyMove_WhenALaterBusyCommandIsSettled_ThenTheConfirmEntryKeepsTheSnapshotAfterSettle()
+        {
+            // Given
+            CombatPlaytestSession session = StartSession();
+            session.Hover(FirstReachableCell(session));
+            CombatCommandResult moved = session.Confirm();
+            Assert.IsTrue(moved.IsOk, moved.Reason);
+            Assert.IsTrue(session.Snapshot().IsBusy);
+            CombatPlaytestTranscriptEntry confirmEntry = LastEntry(session);
+            session.Hover(session.Snapshot().Character(session.Snapshot().Selected).Cell);
+            session.Confirm();
+
+            // When
+            session.Settle();
+
+            // Then
+            Assert.AreEqual(CombatCommandKind.Confirm, confirmEntry.Kind);
+            Assert.IsTrue(confirmEntry.DidSettle);
+            Assert.IsNotNull(confirmEntry.Snapshot);
+            Assert.IsFalse(confirmEntry.Snapshot.IsBusy);
+        }
+
+        [Test]
         public void GivenARejectedConfirm_WhenTheTranscriptIsRead_ThenThatEntryNamesTheCommandTheRejectionReasonAndTheUnchangedPlayableSnapshot()
         {
             // Given
@@ -531,7 +546,9 @@ namespace Tactics.Tests.EditMode.Combat
 
                     session.Select(character.Uid);
                     CombatEncounterSnapshot selected = session.Snapshot();
-                    if (selected.CanActSelected && selected.Character(selected.Selected).Health < selected.Character(selected.Selected).MaxHealth)
+                    if (selected.CanActSelected
+                        && selected.Character(selected.Selected).Health < selected.Character(selected.Selected).MaxHealth
+                        && HealthPotionCount(selected) > 0)
                     {
                         return selected.Character(selected.Selected);
                     }

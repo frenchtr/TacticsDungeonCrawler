@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
+using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Town;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
@@ -32,49 +35,80 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
                 for (int copy = 0; copy < entry.Count; copy++)
                 {
-                    party.TryAddItem(entry.Item);
+                    RequireCompatible(party.TryAddItem(entry.Item), "add starting Stash Item " + entry.Item.Id);
                 }
             }
         }
 
         private static void Outfit(PartyModel party, GameCatalog catalog)
         {
-            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
-            ICharacterTemplate sera = CatalogFind.Character(catalog, "sera");
-            ICharacterTemplate nyx = CatalogFind.Character(catalog, "nyx");
-            ICharacterTemplate alden = CatalogFind.Character(catalog, "alden");
+            ICharacterTemplate rowan = RequireCharacter(catalog, "rowan");
+            ICharacterTemplate sera = RequireCharacter(catalog, "sera");
+            ICharacterTemplate nyx = RequireCharacter(catalog, "nyx");
+            ICharacterTemplate alden = RequireCharacter(catalog, "alden");
 
-            party.TryEquipAbilityOrb(rowan, CatalogFind.Item(catalog, "orb_shield_wall"));
-            party.TryEquipAbilityOrb(rowan, CatalogFind.Item(catalog, "orb_challenge"));
-            party.TryLinkSupport(rowan, CatalogFind.Item(catalog, "orb_shield_wall"), CatalogFind.Item(catalog, "support_reduced_cost"));
-            party.TryEquipAbilityOrb(sera, CatalogFind.Item(catalog, "orb_healing_light"));
-            party.TryEquipAbilityOrb(sera, CatalogFind.Item(catalog, "orb_ward"));
-            party.TryLinkSupport(sera, CatalogFind.Item(catalog, "orb_healing_light"), CatalogFind.Item(catalog, "support_extended_range"));
-            party.TryEquipAbilityOrb(nyx, CatalogFind.Item(catalog, "orb_shadowstep"));
-            party.TryEquipAbilityOrb(nyx, CatalogFind.Item(catalog, "orb_hamstring"));
-            party.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_fireball"));
-            party.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_frost_nova"));
-            party.TryLinkSupport(alden, CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_increased_area"));
-            party.TryLinkSupport(alden, CatalogFind.Item(catalog, "orb_fireball"), CatalogFind.Item(catalog, "support_burning"));
+            RequireCompatible(party.TryEquipAbilityOrb(rowan, RequireItem(catalog, "orb_shield_wall")), "equip orb_shield_wall");
+            RequireCompatible(party.TryEquipAbilityOrb(rowan, RequireItem(catalog, "orb_challenge")), "equip orb_challenge");
+            RequireCompatible(party.TryLinkSupport(rowan, RequireItem(catalog, "orb_shield_wall"), RequireItem(catalog, "support_reduced_cost")), "link support_reduced_cost");
+            RequireCompatible(party.TryEquipAbilityOrb(sera, RequireItem(catalog, "orb_healing_light")), "equip orb_healing_light");
+            RequireCompatible(party.TryEquipAbilityOrb(sera, RequireItem(catalog, "orb_ward")), "equip orb_ward");
+            RequireCompatible(party.TryLinkSupport(sera, RequireItem(catalog, "orb_healing_light"), RequireItem(catalog, "support_extended_range")), "link support_extended_range");
+            RequireCompatible(party.TryEquipAbilityOrb(nyx, RequireItem(catalog, "orb_shadowstep")), "equip orb_shadowstep");
+            RequireCompatible(party.TryEquipAbilityOrb(nyx, RequireItem(catalog, "orb_hamstring")), "equip orb_hamstring");
+            RequireCompatible(party.TryEquipAbilityOrb(alden, RequireItem(catalog, "orb_fireball")), "equip orb_fireball");
+            RequireCompatible(party.TryEquipAbilityOrb(alden, RequireItem(catalog, "orb_frost_nova")), "equip orb_frost_nova");
+            RequireCompatible(party.TryLinkSupport(alden, RequireItem(catalog, "orb_fireball"), RequireItem(catalog, "support_increased_area")), "link support_increased_area");
+            RequireCompatible(party.TryLinkSupport(alden, RequireItem(catalog, "orb_fireball"), RequireItem(catalog, "support_burning")), "link support_burning");
 
-            party.TryEquip(rowan, CatalogFind.Item(catalog, "war_hammer"));
-            party.TryEquip(rowan, CatalogFind.Item(catalog, "chain_vest"));
-            party.TryEquip(rowan, CatalogFind.Item(catalog, "iron_ring"));
-            party.TryEquipPassiveOrb(rowan, CatalogFind.Item(catalog, "passive_vitality"));
-            party.TryEquipPassiveOrb(rowan, CatalogFind.Item(catalog, "passive_bulwark"));
-            party.TryEquip(sera, CatalogFind.Item(catalog, "blessed_mace"));
-            party.TryEquip(sera, CatalogFind.Item(catalog, "silk_robe"));
-            party.TryEquip(sera, CatalogFind.Item(catalog, "pendant_mercy"));
-            party.TryEquipPassiveOrb(sera, CatalogFind.Item(catalog, "passive_renewal"));
-            party.TryEquip(nyx, CatalogFind.Item(catalog, "viper_fang"));
-            party.TryEquip(nyx, CatalogFind.Item(catalog, "leather_coat"));
-            party.TryEquip(nyx, CatalogFind.Item(catalog, "luck_charm"));
-            party.TryEquipPassiveOrb(nyx, CatalogFind.Item(catalog, "passive_precision"));
-            party.TryEquip(alden, CatalogFind.Item(catalog, "emberwood_staff"));
-            party.TryEquip(alden, CatalogFind.Item(catalog, "silk_robe"));
-            party.TryEquip(alden, CatalogFind.Item(catalog, "focus_band"));
-            party.TryEquipPassiveOrb(alden, CatalogFind.Item(catalog, "passive_focus"));
-            party.TryPlaceActionBarItem(rowan, CatalogFind.Item(catalog, "health_potion"), -1);
+            RequireCompatible(party.TryEquip(rowan, RequireItem(catalog, "war_hammer")), "equip war_hammer");
+            RequireCompatible(party.TryEquip(rowan, RequireItem(catalog, "chain_vest")), "equip chain_vest");
+            RequireCompatible(party.TryEquip(rowan, RequireItem(catalog, "iron_ring")), "equip iron_ring");
+            RequireCompatible(party.TryEquipPassiveOrb(rowan, RequireItem(catalog, "passive_vitality")), "equip passive_vitality");
+            RequireCompatible(party.TryEquipPassiveOrb(rowan, RequireItem(catalog, "passive_bulwark")), "equip passive_bulwark");
+            RequireCompatible(party.TryEquip(sera, RequireItem(catalog, "blessed_mace")), "equip blessed_mace");
+            RequireCompatible(party.TryEquip(sera, RequireItem(catalog, "silk_robe")), "equip silk_robe");
+            RequireCompatible(party.TryEquip(sera, RequireItem(catalog, "pendant_mercy")), "equip pendant_mercy");
+            RequireCompatible(party.TryEquipPassiveOrb(sera, RequireItem(catalog, "passive_renewal")), "equip passive_renewal");
+            RequireCompatible(party.TryEquip(nyx, RequireItem(catalog, "viper_fang")), "equip viper_fang");
+            RequireCompatible(party.TryEquip(nyx, RequireItem(catalog, "leather_coat")), "equip leather_coat");
+            RequireCompatible(party.TryEquip(nyx, RequireItem(catalog, "luck_charm")), "equip luck_charm");
+            RequireCompatible(party.TryEquipPassiveOrb(nyx, RequireItem(catalog, "passive_precision")), "equip passive_precision");
+            RequireCompatible(party.TryEquip(alden, RequireItem(catalog, "emberwood_staff")), "equip emberwood_staff");
+            RequireCompatible(party.TryEquip(alden, RequireItem(catalog, "silk_robe")), "equip silk_robe");
+            RequireCompatible(party.TryEquip(alden, RequireItem(catalog, "focus_band")), "equip focus_band");
+            RequireCompatible(party.TryEquipPassiveOrb(alden, RequireItem(catalog, "passive_focus")), "equip passive_focus");
+            RequireCompatible(party.TryPlaceActionBarItem(rowan, RequireItem(catalog, "health_potion"), -1), "place health_potion");
+        }
+
+        private static ICharacterTemplate RequireCharacter(GameCatalog catalog, string id)
+        {
+            ICharacterTemplate character = CatalogFind.Character(catalog, id);
+            if (character == null)
+            {
+                throw new InvalidOperationException("Combat playtest could not find Character " + id + ".");
+            }
+
+            return character;
+        }
+
+        private static IItemTemplate RequireItem(GameCatalog catalog, string id)
+        {
+            IItemTemplate item = CatalogFind.Item(catalog, id);
+            if (item == null)
+            {
+                throw new InvalidOperationException("Combat playtest could not find Item " + id + ".");
+            }
+
+            return item;
+        }
+
+        private static void RequireCompatible(CompatibilityResult result, string action)
+        {
+            if (result == null || !result.IsCompatible)
+            {
+                string reason = result != null ? result.Reason : "no result";
+                throw new InvalidOperationException("Combat playtest could not " + action + ": " + reason);
+            }
         }
     }
 }
