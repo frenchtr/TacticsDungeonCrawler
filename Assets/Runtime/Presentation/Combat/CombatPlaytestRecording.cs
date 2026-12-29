@@ -172,9 +172,11 @@ namespace Tactics.Runtime.Presentation.Combat
                 yield break;
             }
 
-            this.availability.IsPlayModeLive = UnityEngine.Application.isPlaying;
-            this.availability.IsNographics = CombatPlaytestCapture.IsNographics();
-            this.availability.IsBatchMode = UnityEngine.Application.isBatchMode;
+            if (!this.availability.BypassGraphicsAndBatchMode)
+            {
+                this.availability.IsNographics = CombatPlaytestCapture.IsNographics();
+                this.availability.IsBatchMode = UnityEngine.Application.isBatchMode;
+            }
 
             int proofGuard = 0;
             while (!this.availability.FramesProven && proofGuard < 300)
