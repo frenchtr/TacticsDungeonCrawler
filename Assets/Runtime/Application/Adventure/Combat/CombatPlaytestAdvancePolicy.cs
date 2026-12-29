@@ -46,7 +46,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         private static int ChooseActorUid(CombatEncounterSnapshot snapshot)
         {
             int woundedReady = FirstReadyUidBelowHalfHealth(snapshot);
-            if (woundedReady > 0 && HasLegalHealthPotion(snapshot))
+            if (woundedReady > 0)
             {
                 return woundedReady;
             }
@@ -178,7 +178,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                     continue;
                 }
 
-                int distance = selected == null ? 0 : Distance(selected.Cell, character.Cell);
+                int distance = selected == null ? 0 : Square.Distance(selected.Cell, character.Cell);
                 if (nearest == null || distance < bestDistance)
                 {
                     nearest = character;
@@ -200,7 +200,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 return CellCoord.None;
             }
 
-            int currentDistance = Distance(selected.Cell, target);
+            int currentDistance = Square.Distance(selected.Cell, target);
             int maxRadius = selected.Ap > 0 ? selected.Ap : GridSize;
             if (maxRadius > GridSize)
             {
@@ -216,12 +216,12 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                     for (int z = 0; z < GridSize; z++)
                     {
                         CellCoord cell = new CellCoord(x, z);
-                        if (Distance(selected.Cell, cell) != radius)
+                        if (Square.Distance(selected.Cell, cell) != radius)
                         {
                             continue;
                         }
 
-                        int distance = Distance(cell, target);
+                        int distance = Square.Distance(cell, target);
                         if (distance >= currentDistance)
                         {
                             continue;
@@ -273,23 +273,6 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         private static bool IsBelowHalfHealth(CharacterSnapshot character)
         {
             return character.MaxHealth > 0 && character.Health * 2 < character.MaxHealth;
-        }
-
-        private static int Distance(CellCoord from, CellCoord to)
-        {
-            int dx = from.x - to.x;
-            if (dx < 0)
-            {
-                dx = -dx;
-            }
-
-            int dz = from.z - to.z;
-            if (dz < 0)
-            {
-                dz = -dz;
-            }
-
-            return dx > dz ? dx : dz;
         }
     }
 }

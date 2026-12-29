@@ -9,8 +9,11 @@ namespace Tactics.Runtime.Application.Adventure.Combat
     {
         public void SubmitNextAction(CombatPlaytestSession session)
         {
-            session.Hover(CellCoord.None);
-            session.Confirm();
+            for (int i = 0; i < 8; i++)
+            {
+                session.Hover(CellCoord.None);
+                session.Confirm();
+            }
         }
     }
 }

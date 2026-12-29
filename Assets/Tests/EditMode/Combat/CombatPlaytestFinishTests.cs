@@ -53,11 +53,12 @@ namespace Tactics.Tests.EditMode.Combat
 
             // When
             session.Play(new CombatPlaytestAdvancePolicy());
-            CombatEncounterSnapshot snapshot = session.Snapshot();
+            CombatEncounterSnapshot afterEnemyTurns = SnapshotAfterFirstEnemyTurns(session.Transcript);
 
             // Then
+            Assert.IsNotNull(afterEnemyTurns, "A finished Advance play should End Turn and continue into enemy Turns.");
             Assert.IsTrue(
-                EnemyCellsChanged(enemyCellsBefore, snapshot) || PartyHealth(snapshot) < partyHealthBefore || snapshot.Round > opening.Round,
+                EnemyCellsChanged(enemyCellsBefore, afterEnemyTurns) || PartyHealth(afterEnemyTurns) < partyHealthBefore || afterEnemyTurns.Round > opening.Round,
                 "Enemy Turns should run through the Encounter during a finished play.");
         }
 
@@ -76,8 +77,13 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.Greater(result.Party.Count, 0);
             Assert.IsNotNull(result.Outcome);
             Assert.IsTrue(result.Outcome.IsOver);
+            Assert.IsFalse(string.IsNullOrEmpty(result.Outcome.Title));
+            Assert.IsTrue(transcript.HasFinish);
+            Assert.AreEqual(result.StopReason, transcript.StopReason);
+            Assert.AreEqual(result.Outcome.Title, transcript.Outcome.Title);
             AssertPartyFacts(result, last);
             AssertTranscriptHasPartyFacts(transcript);
+            AssertTranscriptRecordsKilled(transcript);
         }
 
         [Test]
@@ -113,6 +119,9 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsFalse(session.Snapshot().IsOver);
             Assert.AreEqual("Timeout", result.StopDetail);
             Assert.GreaterOrEqual(session.Transcript.Entries.Count, 1);
+            Assert.IsTrue(session.Transcript.HasFinish);
+            Assert.AreEqual(CombatPlaytestStopReason.Timeout, session.Transcript.StopReason);
+            Assert.AreEqual("Timeout", session.Transcript.StopDetail);
         }
 
         [Test]
@@ -155,6 +164,8 @@ namespace Tactics.Tests.EditMode.Combat
 
             AssertPartyFacts(playedResult, played.Snapshot());
             AssertPartyFacts(replayed.LastFinish, replayed.Snapshot());
+            AssertPartyRecordsMatch(playedResult, replayed.LastFinish);
+            Assert.AreEqual(played.Transcript.StopReason, replayed.Transcript.StopReason);
         }
 
         [Test]
@@ -172,6 +183,12 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(firstResult.StopReason, secondResult.StopReason);
             Assert.AreEqual(first.Transcript.Entries.Count, second.Transcript.Entries.Count);
             AssertCommandLogsMatch(first.CommandLog(), second.CommandLog());
+            AssertSnapshotsMatch(first.Transcript.OpeningSnapshot, second.Transcript.OpeningSnapshot);
+            for (int i = 0; i < first.Transcript.Entries.Count; i++)
+            {
+                AssertSnapshotsMatch(first.Transcript.Entries[i].Snapshot, second.Transcript.Entries[i].Snapshot);
+            }
+
             AssertSnapshotsMatch(first.Snapshot(), second.Snapshot());
         }
 
@@ -241,6 +258,51 @@ namespace Tactics.Tests.EditMode.Combat
             }
         }
 
+        private static void AssertTranscriptRecordsKilled(CombatPlaytestTranscript transcript)
+        {
+            AssertPartyKilledFacts(transcript.OpeningSnapshot);
+            for (int i = 0; i < transcript.Entries.Count; i++)
+            {
+                AssertPartyKilledFacts(transcript.Entries[i].Snapshot);
+            }
+        }
+
+        private static void AssertPartyKilledFacts(CombatEncounterSnapshot snapshot)
+        {
+            for (int i = 0; i < snapshot.PartyMemberUids.Count; i++)
+            {
+                CharacterSnapshot character = snapshot.Character(snapshot.PartyMemberUids[i]);
+                Assert.IsNotNull(character);
+                Assert.AreEqual(!character.IsAlive, character.IsKilled);
+            }
+        }
+
+        private static void AssertPartyRecordsMatch(CombatPlaytestFinishResult first, CombatPlaytestFinishResult second)
+        {
+            Assert.AreEqual(first.Party.Count, second.Party.Count);
+            for (int i = 0; i < first.Party.Count; i++)
+            {
+                Assert.AreEqual(first.Party[i].Uid, second.Party[i].Uid);
+                Assert.AreEqual(first.Party[i].Health, second.Party[i].Health);
+                Assert.AreEqual(first.Party[i].Mana, second.Party[i].Mana);
+                Assert.AreEqual(first.Party[i].IsKilled, second.Party[i].IsKilled);
+            }
+        }
+
+        private static CombatEncounterSnapshot SnapshotAfterFirstEnemyTurns(CombatPlaytestTranscript transcript)
+        {
+            for (int i = 0; i < transcript.Entries.Count; i++)
+            {
+                CombatPlaytestTranscriptEntry entry = transcript.Entries[i];
+                if (entry.Kind == CombatCommandKind.EndTurn && entry.IsOk && entry.Snapshot != null)
+                {
+                    return entry.Snapshot;
+                }
+            }
+
+            return null;
+        }
+
         private static void AssertSnapshotsMatch(CombatEncounterSnapshot first, CombatEncounterSnapshot second)
         {
             Assert.AreEqual(first.Round, second.Round);
@@ -279,11 +341,6 @@ namespace Tactics.Tests.EditMode.Combat
             CombatEncounterSnapshot opening,
             CombatPlaytestTranscript transcript)
         {
-            if (SnapshotShowsManaChangeOrKill(opening, opening))
-            {
-                return true;
-            }
-
             for (int i = 0; i < transcript.Entries.Count; i++)
             {
                 if (SnapshotShowsManaChangeOrKill(opening, transcript.Entries[i].Snapshot))
@@ -303,7 +360,7 @@ namespace Tactics.Tests.EditMode.Combat
             {
                 CharacterSnapshot current = snapshot.Characters[i];
                 CharacterSnapshot start = opening.Character(current.Uid);
-                if (current.IsKilled)
+                if (current.IsKilled && (start == null || !start.IsKilled))
                 {
                     return true;
                 }

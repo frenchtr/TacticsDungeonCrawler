@@ -161,9 +161,11 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                     if (stopped != null)
                     {
                         this.LastFinish = stopped;
+                        this.Transcript.RecordFinish(stopped);
                         return stopped;
                     }
 
+                    this.unchangedProgress = 0;
                     policy.SubmitNextAction(this);
                     this.SettleIfBusy();
                 }
@@ -190,6 +192,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             CombatPlaytestSession session = new CombatPlaytestSession();
             session.Start(seed);
             session.LastFinish = session.ReplayCommands(commandLog, caps ?? CombatPlaytestCaps.Default());
+            session.Transcript.RecordFinish(session.LastFinish);
             return session;
         }
 
@@ -207,7 +210,12 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 return this.BuildFinishResult(CombatPlaytestStopReason.Stuck, ContinuationStuckDetail);
             }
 
-            return this.BuildFinishResult(CombatPlaytestStopReason.Timeout, "Timeout");
+            if (this.LastFinish != null)
+            {
+                return this.LastFinish;
+            }
+
+            return this.BuildFinishResult(CombatPlaytestStopReason.Stuck, "The Command log ended before the Encounter finished.");
         }
 
         public CombatPlaytestCommandLog CommandLog()
