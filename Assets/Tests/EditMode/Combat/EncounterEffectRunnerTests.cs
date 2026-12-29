@@ -46,7 +46,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             CombatFixture fixture = CombatFixture.StartWithTeleportConsumable();
             Character character = fixture.BeginPartyTurn();
-            Character enemy = fixture.World.Enemy("bruiser");
+            Character enemy = fixture.World.Enemy("skirmish_bruiser");
             CellCoord origin = new CellCoord(4, 4);
             CellCoord occupied = new CellCoord(5, 4);
             fixture.World.Place(character, origin);

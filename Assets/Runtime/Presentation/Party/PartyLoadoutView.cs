@@ -9,10 +9,11 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Presentation.ActionSlots;
 using Tactics.Runtime.Presentation.Content;
+using Tactics.Runtime.Application.Adventure.Combat;
+using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
-using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Party;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
@@ -23,6 +24,7 @@ namespace Tactics.Runtime.Presentation.Party
     /// </summary>
     public sealed class PartyLoadoutView : IHudIconSurface
     {
+        private const int MinimumAbilityRowSlots = 5;
         private readonly VisualElement root;
         private readonly HudArtCatalog art;
         private readonly HudInteractionHost host;
@@ -44,10 +46,8 @@ namespace Tactics.Runtime.Presentation.Party
         private readonly VisualElement stashColumn;
         private readonly TextField inventorySearch;
         private readonly TextField stashSearch;
-        private readonly BrowseSortDropdownField inventorySortKeyDropdown;
-        private readonly BrowseSortDropdownField inventorySortDirectionDropdown;
-        private readonly BrowseSortDropdownField stashSortKeyDropdown;
-        private readonly BrowseSortDropdownField stashSortDirectionDropdown;
+        private readonly BrowseSortDropdownField inventorySortDropdown;
+        private readonly BrowseSortDropdownField stashSortDropdown;
         private readonly VisualElement inventoryKindChips;
         private readonly VisualElement stashKindChips;
         private readonly Label feedback;
@@ -58,6 +58,7 @@ namespace Tactics.Runtime.Presentation.Party
         private ICharacterTemplate partyMember;
         private IItemTemplate selectedAbilityOrb;
         private bool combatEncounterActive;
+        private CombatEncounterSnapshot combatEncounterSnapshot;
         private bool loadoutLockedForCombat;
         private bool syncingSortDropdowns;
         private ContainerSortKey inventorySortKey = ContainerSortKey.Kind;
@@ -129,6 +130,14 @@ namespace Tactics.Runtime.Presentation.Party
             }
         }
 
+        /// <summary>
+        /// Feeds the current Combat Encounter snapshot so Party overlay Health and Mana match the fight.
+        /// </summary>
+        public void SetCombatEncounterSnapshot(CombatEncounterSnapshot snapshot)
+        {
+            this.combatEncounterSnapshot = snapshot;
+        }
+
         public PartyLoadoutView(VisualElement buildRoot, HudArtCatalog artCatalog, HudInteractionHost interactionHost, System.Action onUiClicked)
         {
             this.root = buildRoot;
@@ -154,10 +163,8 @@ namespace Tactics.Runtime.Presentation.Party
             this.stashSearch = this.EnsureSearchField(this.stashColumn, "build-stash-search");
             this.BindSearchField(this.stashSearch, true);
             this.BindSearchField(this.inventorySearch, false);
-            this.inventorySortKeyDropdown = this.root.Q<BrowseSortDropdownField>("build-inventory-sort-key");
-            this.inventorySortDirectionDropdown = this.root.Q<BrowseSortDropdownField>("build-inventory-sort-direction");
-            this.stashSortKeyDropdown = this.root.Q<BrowseSortDropdownField>("build-stash-sort-key");
-            this.stashSortDirectionDropdown = this.root.Q<BrowseSortDropdownField>("build-stash-sort-direction");
+            this.inventorySortDropdown = this.root.Q<BrowseSortDropdownField>("build-inventory-sort");
+            this.stashSortDropdown = this.root.Q<BrowseSortDropdownField>("build-stash-sort");
             this.inventoryKindChips = this.EnsureKindChipRow(
                 this.inventoryColumn,
                 "build-inventory-kind-chips",
@@ -1705,11 +1712,13 @@ namespace Tactics.Runtime.Presentation.Party
                 this.resourceBars.Clear();
                 int maxAp = new CombatRules().maxAp;
                 int shownHealth = this.ShownHealth(build);
-                this.AddResourceBar(this.resourceBars, "Health", shownHealth, build.MaxHealth, "health", () => LoadoutInspector.DescribeStat(build, "Health"));
+                int shownMaxHealth = this.ShownMaxHealth(build);
+                this.AddResourceBar(this.resourceBars, "Health", shownHealth, shownMaxHealth, "health", () => LoadoutInspector.DescribeStat(build, "Health"));
                 if (build.MaxMana > 0)
                 {
                     int shownMana = this.ShownMana(build);
-                    this.AddResourceBar(this.resourceBars, "Mana", shownMana, build.MaxMana, "mana", () => LoadoutInspector.DescribeStat(build, "Mana"));
+                    int shownMaxMana = this.ShownMaxMana(build);
+                    this.AddResourceBar(this.resourceBars, "Mana", shownMana, shownMaxMana, "mana", () => LoadoutInspector.DescribeStat(build, "Mana"));
                 }
 
                 this.AddResourceBar(this.resourceBars, "Armor", build.Armor, build.Armor, "armor", () => LoadoutInspector.DescribeStat(build, "Armor"));
@@ -1812,8 +1821,15 @@ namespace Tactics.Runtime.Presentation.Party
                 sprite = this.ItemSprite(item);
             }
 
-            var tile = new HudIconTile(caption, sprite, 0, false, empty, true);
-            this.equipmentSlots.Add(tile);
+            var frame = new VisualElement();
+            frame.AddToClassList("build-equipment-frame");
+            var frameName = new Label(slotName);
+            frameName.AddToClassList("build-equipment-frame-name");
+            frameName.pickingMode = PickingMode.Ignore;
+            frame.Add(frameName);
+            var tile = new HudIconTile(caption, sprite, 0, false, empty, false);
+            frame.Add(tile);
+            this.equipmentSlots.Add(frame);
             ActionSlot actionSlot = this.loadout.EnsureCharacter(this.partyMember).EquipmentActionSlot(slot);
             this.host?.RegisterDropTarget(tile, new HudDropTarget("equipment", empty, this.partyMember, null, slot, false, ActionButtonKinds.EquipmentOnly, -1, actionSlot));
             if (!empty)
@@ -1940,11 +1956,18 @@ namespace Tactics.Runtime.Presentation.Party
             {
                 var ability = modified.Runtime;
                 var sprite = this.AbilitySprite(ability.Template);
-                var tile = new HudIconTile(ability.Name, sprite, 0, false, false, true);
+                var tile = new HudIconTile(ability.Name, sprite, 0, false, false, false);
                 this.abilitySlots.Add(tile);
                 this.host?.RegisterDropTarget(tile, new HudDropTarget("ability-library", false, this.partyMember, null, EquipmentSlot.Weapon, this.abilityLibraryContainer.IsLocked, ActionButtonKinds.AbilityOnly));
                 var payload = new HudIconPayload(HudIconKind.Ability, "ability-library", false, sprite, ability.Name, null, ability.Template, null, this.partyMember, null, this.abilityLibraryContainer.IsLocked);
                 this.host?.BindIcon(tile, payload, true);
+            }
+
+            while (this.abilitySlots.childCount < MinimumAbilityRowSlots)
+            {
+                var empty = new HudIconTile("", null, 0, false, true, false);
+                empty.pickingMode = PickingMode.Ignore;
+                this.abilitySlots.Add(empty);
             }
         }
 
@@ -2079,6 +2102,12 @@ namespace Tactics.Runtime.Presentation.Party
 
         private int ShownHealth(EvaluatedLoadout build)
         {
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter();
+            if (combatCharacter != null)
+            {
+                return combatCharacter.Health;
+            }
+
             if (!this.UsesAdventureConsumable || this.partyMember == null)
             {
                 return build.MaxHealth;
@@ -2095,6 +2124,12 @@ namespace Tactics.Runtime.Presentation.Party
 
         private int ShownMana(EvaluatedLoadout build)
         {
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter();
+            if (combatCharacter != null)
+            {
+                return combatCharacter.Mana;
+            }
+
             if (!this.UsesAdventureConsumable || this.partyMember == null || this.game == null)
             {
                 return build.MaxMana;
@@ -2109,6 +2144,43 @@ namespace Tactics.Runtime.Presentation.Party
             return carriedMana < 0 ? 0 : carriedMana;
         }
 
+        private int ShownMaxHealth(EvaluatedLoadout build)
+        {
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter();
+            return combatCharacter != null ? combatCharacter.MaxHealth : build.MaxHealth;
+        }
+
+        private int ShownMaxMana(EvaluatedLoadout build)
+        {
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter();
+            return combatCharacter != null ? combatCharacter.MaxMana : build.MaxMana;
+        }
+
+        private CharacterSnapshot CombatSnapshotCharacter()
+        {
+            if (!this.combatEncounterActive || this.combatEncounterSnapshot == null || this.partyMember == null)
+            {
+                return null;
+            }
+
+            IReadOnlyList<CharacterSnapshot> characters = this.combatEncounterSnapshot.Characters;
+            if (characters == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < characters.Count; i++)
+            {
+                CharacterSnapshot character = characters[i];
+                if (character != null && character.Side == "party" && character.TemplateId == this.partyMember.Id)
+                {
+                    return character;
+                }
+            }
+
+            return null;
+        }
+
         private bool IsStashPayload(HudIconPayload payload)
         {
             return payload != null && string.Equals(payload.Location, "stash", System.StringComparison.Ordinal);
@@ -2116,55 +2188,42 @@ namespace Tactics.Runtime.Presentation.Party
 
         private void BindSortDropdowns()
         {
-            this.PrepareSortDropdown(this.inventorySortKeyDropdown, this.inventorySortDirectionDropdown);
-            this.PrepareSortDropdown(this.stashSortKeyDropdown, this.stashSortDirectionDropdown);
-            this.inventorySortKeyDropdown?.RegisterValueChangedCallback(_ => this.OnInventorySortDropdownChanged());
-            this.inventorySortDirectionDropdown?.RegisterValueChangedCallback(_ => this.OnInventorySortDropdownChanged());
-            this.stashSortKeyDropdown?.RegisterValueChangedCallback(_ => this.OnStashSortDropdownChanged());
-            this.stashSortDirectionDropdown?.RegisterValueChangedCallback(_ => this.OnStashSortDropdownChanged());
-            if (this.inventorySortKeyDropdown != null)
+            this.PrepareSortDropdown(this.inventorySortDropdown);
+            this.PrepareSortDropdown(this.stashSortDropdown);
+            this.inventorySortDropdown?.RegisterValueChangedCallback(_ => this.OnInventorySortDropdownChanged());
+            this.stashSortDropdown?.RegisterValueChangedCallback(_ => this.OnStashSortDropdownChanged());
+            if (this.inventorySortDropdown != null)
             {
-                this.inventorySortKeyDropdown.Chosen += this.OnInventorySortDropdownChosen;
+                this.inventorySortDropdown.Chosen += this.OnInventorySortDropdownChosen;
             }
 
-            if (this.inventorySortDirectionDropdown != null)
+            if (this.stashSortDropdown != null)
             {
-                this.inventorySortDirectionDropdown.Chosen += this.OnInventorySortDropdownChosen;
-            }
-
-            if (this.stashSortKeyDropdown != null)
-            {
-                this.stashSortKeyDropdown.Chosen += this.OnStashSortDropdownChosen;
-            }
-
-            if (this.stashSortDirectionDropdown != null)
-            {
-                this.stashSortDirectionDropdown.Chosen += this.OnStashSortDropdownChosen;
+                this.stashSortDropdown.Chosen += this.OnStashSortDropdownChosen;
             }
 
             this.SyncSortDropdowns();
         }
 
-        private void PrepareSortDropdown(DropdownField keyDropdown, DropdownField directionDropdown)
+        private void PrepareSortDropdown(DropdownField sortDropdown)
         {
-            if (keyDropdown != null)
+            if (sortDropdown != null)
             {
-                keyDropdown.choices = new System.Collections.Generic.List<string> { "Kind", "Name" };
-            }
-
-            if (directionDropdown != null)
-            {
-                directionDropdown.choices = new System.Collections.Generic.List<string> { "Ascending", "Descending" };
+                sortDropdown.choices = new System.Collections.Generic.List<string>
+                {
+                    "Kind, Ascending",
+                    "Kind, Descending",
+                    "Name, Ascending",
+                    "Name, Descending"
+                };
             }
         }
 
         private void SyncSortDropdowns()
         {
             this.syncingSortDropdowns = true;
-            this.SetDropdownValue(this.inventorySortKeyDropdown, SortKeyLabel(this.inventorySortKey));
-            this.SetDropdownValue(this.inventorySortDirectionDropdown, SortDirectionLabel(this.inventorySortDirection));
-            this.SetDropdownValue(this.stashSortKeyDropdown, SortKeyLabel(this.stashSortKey));
-            this.SetDropdownValue(this.stashSortDirectionDropdown, SortDirectionLabel(this.stashSortDirection));
+            this.SetDropdownValue(this.inventorySortDropdown, SortControlLabel(this.inventorySortKey, this.inventorySortDirection));
+            this.SetDropdownValue(this.stashSortDropdown, SortControlLabel(this.stashSortKey, this.stashSortDirection));
             this.syncingSortDropdowns = false;
         }
 
@@ -2184,8 +2243,8 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             this.ChooseInventorySort(
-                ParseSortKey(this.inventorySortKeyDropdown),
-                ParseSortDirection(this.inventorySortDirectionDropdown));
+                ParseSortKey(this.inventorySortDropdown),
+                ParseSortDirection(this.inventorySortDropdown));
         }
 
         private void OnStashSortDropdownChanged()
@@ -2196,8 +2255,8 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             this.ChooseStashSort(
-                ParseSortKey(this.stashSortKeyDropdown),
-                ParseSortDirection(this.stashSortDirectionDropdown));
+                ParseSortKey(this.stashSortDropdown),
+                ParseSortDirection(this.stashSortDropdown));
         }
 
         private void OnInventorySortDropdownChosen()
@@ -2222,7 +2281,9 @@ namespace Tactics.Runtime.Presentation.Party
 
         private static ContainerSortKey ParseSortKey(DropdownField dropdown)
         {
-            if (dropdown != null && string.Equals(dropdown.value, "Name", System.StringComparison.Ordinal))
+            string value = dropdown != null ? dropdown.value : null;
+            if (value == SortControlLabel(ContainerSortKey.Name, ContainerSortDirection.Ascending)
+                || value == SortControlLabel(ContainerSortKey.Name, ContainerSortDirection.Descending))
             {
                 return ContainerSortKey.Name;
             }
@@ -2232,7 +2293,9 @@ namespace Tactics.Runtime.Presentation.Party
 
         private static ContainerSortDirection ParseSortDirection(DropdownField dropdown)
         {
-            if (dropdown != null && string.Equals(dropdown.value, "Descending", System.StringComparison.Ordinal))
+            string value = dropdown != null ? dropdown.value : null;
+            if (value == SortControlLabel(ContainerSortKey.Kind, ContainerSortDirection.Descending)
+                || value == SortControlLabel(ContainerSortKey.Name, ContainerSortDirection.Descending))
             {
                 return ContainerSortDirection.Descending;
             }
@@ -2240,14 +2303,11 @@ namespace Tactics.Runtime.Presentation.Party
             return ContainerSortDirection.Ascending;
         }
 
-        private static string SortKeyLabel(ContainerSortKey key)
+        private static string SortControlLabel(ContainerSortKey key, ContainerSortDirection direction)
         {
-            return key == ContainerSortKey.Name ? "Name" : "Kind";
-        }
-
-        private static string SortDirectionLabel(ContainerSortDirection direction)
-        {
-            return direction == ContainerSortDirection.Descending ? "Descending" : "Ascending";
+            string keyLabel = key == ContainerSortKey.Name ? "Name" : "Kind";
+            string directionLabel = direction == ContainerSortDirection.Descending ? "Descending" : "Ascending";
+            return keyLabel + ", " + directionLabel;
         }
 
         private void RebuildStash()

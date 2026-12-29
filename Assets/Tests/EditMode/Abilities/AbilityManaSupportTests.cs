@@ -349,7 +349,7 @@ namespace Tactics.Tests.EditMode.Abilities
             Assert.IsTrue(party.TryLinkSupport(aldenTemplate, fireballOrb, efficientCasting).IsCompatible);
             var world = new CombatTestWorld("ridge_watch", catalog, party);
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             world.Place(mage, new CellCoord(2, 4));
             world.Place(bruiser, new CellCoord(5, 4));
             world.Ready(mage);

@@ -29,8 +29,8 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual("sera", world.PartyMember("sera").TemplateId);
             Assert.AreEqual("nyx", world.PartyMember("nyx").TemplateId);
             Assert.AreEqual("alden", world.PartyMember("alden").TemplateId);
-            Assert.AreEqual("bruiser", world.Enemy("bruiser").TemplateId);
-            Assert.AreEqual(2, world.Enemies("skirmisher").Count);
+            Assert.AreEqual("skirmish_bruiser", world.Enemy("skirmish_bruiser").TemplateId);
+            Assert.AreEqual(2, world.Enemies("skirmish_skirmisher").Count);
 
             var occupied = new HashSet<CellCoord>();
             IReadOnlyList<int> present = world.Session.PresentUids;
@@ -281,7 +281,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("ridge_watch");
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             this.ClearCastFrom(world, mage, bruiser);
             world.Place(mage, new CellCoord(4, 4));
             world.Place(bruiser, new CellCoord(6, 4));
@@ -306,7 +306,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("ridge_watch");
             Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("bruiser");
+            Character bruiser = world.Enemy("skirmish_bruiser");
             Character blocker = world.PartyMember("rowan");
             this.ClearCastFrom(world, mage, bruiser, blocker);
             world.Place(mage, new CellCoord(4, 4));
