@@ -11,6 +11,6 @@ They apply to new and changed work. The project has been aligned to these rules.
 | [Coding Style](coding-style.md) | C# formatting, naming, and API conventions |
 | [Architectural Patterns](architectural-patterns.md) | Unity composition, dependencies, and layering |
 | [Project Structure & Naming](project-structure-and-naming.md) | Folders, files, namespaces, and assemblies |
-| [Testing Standards](testing-standards.md) | Testing conventions (Given–When–Then), including when tests are written |
+| [Testing Standards](testing-standards.md) | Testing conventions (Given–When–Then), when tests are written, the QA gate, tracks, verdicts, playtest smoke runs, and CI checks |
 
 Cursor project rules in `.cursor/rules/` mirror the active documents so agents apply them automatically.

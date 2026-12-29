@@ -48,6 +48,36 @@ namespace Tactics.Runtime.Presentation.Combat
 
         public CombatHud Hud => this.hud;
 
+        public void SetPlaytestOwnsCommands(bool ownsCommands)
+        {
+            if (this.fight == null)
+            {
+                throw new System.InvalidOperationException("Combat Encounter must begin before playtest command ownership can change.");
+            }
+
+            this.fight.SetPlaytestOwnsCommands(ownsCommands);
+        }
+
+        public void ObservePlaytestFrames()
+        {
+            this.RequireFight();
+            this.fight.ObservePlaytestFrames();
+        }
+
+        public bool FramesAreAdvancing(float staleSeconds)
+        {
+            this.RequireFight();
+            return this.fight.FramesAreAdvancing(staleSeconds);
+        }
+
+        private void RequireFight()
+        {
+            if (this.fight == null)
+            {
+                throw new System.InvalidOperationException("Combat Encounter must begin before playtest frames can be observed.");
+            }
+        }
+
         private void Awake()
         {
             this.ValidateDependencies();
@@ -105,6 +135,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 return;
             }
 
+            this.fight.ObservePlaytestFrames();
             this.fight.Tick();
             if (!this.outcomeReported && this.fight.IsOver)
             {

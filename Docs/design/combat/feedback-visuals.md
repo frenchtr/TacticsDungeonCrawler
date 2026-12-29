@@ -1,6 +1,6 @@
 # Combat feedback visuals
 
-Status: draft for [TAC-93](https://frenchtr.atlassian.net/browse/TAC-93), [TAC-99](https://frenchtr.atlassian.net/browse/TAC-99), [TAC-78](https://frenchtr.atlassian.net/browse/TAC-78), [TAC-81](https://frenchtr.atlassian.net/browse/TAC-81), and [TAC-155](https://frenchtr.atlassian.net/browse/TAC-155). Based on `main` 744f327e. Revised with the approved design decisions. Timing and layout values not fixed by those decisions remain proposed defaults.
+Status: approved for [TAC-93](https://frenchtr.atlassian.net/browse/TAC-93), [TAC-99](https://frenchtr.atlassian.net/browse/TAC-99), [TAC-78](https://frenchtr.atlassian.net/browse/TAC-78), [TAC-81](https://frenchtr.atlassian.net/browse/TAC-81), and [TAC-155](https://frenchtr.atlassian.net/browse/TAC-155). Based on `main` 744f327e. Approved with the design decisions recorded below. Timing and layout values not fixed by those decisions remain proposed defaults.
 
 This spec is for the player in **Combat**: show what happened, why it happened, and what the player can do next, following [Experience and Craft](../../rules/experience-and-craft.md). Hidden outcomes, overlapping nameplates, and feedback that holds the next **Turn** would make this change feel broken. Use the smallest set of marks that makes each result readable. Terms follow [GLOSSARY.md](../../../GLOSSARY.md). Paint from the **Encounter snapshot** ([ADR 0011](../../adr/0011-combat-hud-paints-from-encounter-snapshot.md)).
 
@@ -78,7 +78,7 @@ No floating feedback or new mark intercepts pointer input.
 
 Use these exact player-facing words: **Hit**, **Miss**, **Killed**. Show the same outcome for either **Side**. Preserve existing damage colors to keep the current distinction between Party damage, enemy damage, and true damage. Preserve existing zero-value healing and **Mana** floats as **+0** and **+0 Mana**; show the actual applied amount. Party and enemy identity continues to come from the existing **Character** rings and nameplates.
 
-**Miss dependency.** Miss is a confirmed **Combat** result. [TAC-154](https://frenchtr.atlassian.net/browse/TAC-154), Hit chance: attacks can miss based on Speed, blocks TAC-99 and supplies the miss result and its combat log entry. Keep the **Miss** plaque. TAC-99 cannot complete its Miss criterion until that Feature lands. Do not infer **Hit** from every entry in the existing `AbilityResult.hits` list, which also contains **Characters** affected by other **Abilities**, and do not infer **Miss** from zero damage or from an Area that affects no **Character**.
+**Miss dependency.** Miss is a confirmed **Combat** result. [TAC-154](https://frenchtr.atlassian.net/browse/TAC-154), Hit chance: attacks can miss based on **Accuracy** and **Evasion**, blocks TAC-99 and supplies the miss result and its combat log entry. Hit % = clamp(85 + 2 × (attacker **Accuracy** − target **Evasion**), 60, 95). Keep the **Miss** plaque. TAC-99 cannot complete its Miss criterion until that Feature lands. Do not infer **Hit** from every entry in the existing `AbilityResult.hits` list, which also contains **Characters** affected by other **Abilities**, and do not infer **Miss** from zero damage or from an Area that affects no **Character**.
 
 ### Rejected actions
 
