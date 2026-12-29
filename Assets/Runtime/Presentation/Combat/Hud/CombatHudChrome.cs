@@ -392,6 +392,9 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
         {
             var card = new VisualElement { name = "party-card-" + index };
             card.AddToClassList("party-card");
+            card.style.height = 118f;
+            card.style.maxHeight = 118f;
+            card.style.overflow = Overflow.Hidden;
             card.Add(MakePortraitFrame("party-portrait", "party-portrait-icon", "party-initial", false));
             var copy = new VisualElement();
             copy.AddToClassList("party-copy");

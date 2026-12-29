@@ -158,6 +158,8 @@ namespace Tactics.Editor.Combat
             yield return this.Capture("combat-inspect", width, height);
             this.Click(hud, "hud-party");
             yield return this.WaitFrames(6);
+            hud.Refresh();
+            yield return this.WaitFrames(4);
             Label inspectName = hud.Root.Q<Label>("inspect-name");
             this.SelectPartySeatNamed(hud, inspectName != null ? inspectName.text : null);
             yield return this.WaitFrames(4);
