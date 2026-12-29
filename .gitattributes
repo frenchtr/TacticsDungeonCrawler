@@ -177,3 +177,8 @@ LightingData.asset     binary
 /prepare-after-close-after.png !lfs
 /party-open-on-prepare-1920x1080.png !lfs
 /prepare-after-close-2560x1080.png !lfs
+/c36-after-close-button.png !lfs
+/c36-after-hud-toggle.png !lfs
+/c36-after-escape.png !lfs
+/c36-after-prepare-reentry.png !lfs
+/c36-outset.png !lfs

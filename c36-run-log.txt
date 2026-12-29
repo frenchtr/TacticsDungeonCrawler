@@ -1,0 +1,44 @@
+TAC-83 C36 scripted end-to-end
+source SHA: 7bcd33470f98875deeec92912cb99ec6c059e37d
+scene: SampleScene
+resolution: 1920x1080
+input: Unity Input System pointer and keyboard events
+
+PASS | screen is 1920x1080 | 1920x1080
+PASS | SampleScene HUD present | hud
+PASS | Title New Game opens Town | town
+PASS | Town entry shows Prepare | partyOpen=False heading=Prepare opaque=True packing=True bgA=1.00
+PASS | Party opens from Prepare | heading=Party
+PASS | Health Potion is in Stash | stash potion
+PASS | Inventory shows packed Health Potion | feedback=Took Health Potion. visible=True
+PASS | paperdoll Loadout changed | before=Ritual Dagger;Silk Robe;Assassin Signet; after=Weapon;Silk Robe;Assassin Signet; moved=Ritual Dagger member=Ryn
+PASS | Party Close button shows Prepare | partyOpen=False heading=Prepare opaque=True packing=True bgA=1.00
+PASS | Party Close button packed item persists | sessionInventoryHasPotion=True inventoryShowsPotion=True
+PASS | Party Close button loadout change persists | member=Ryn weaponRemoved=True weaponInInventory=True inventoryShowsWeapon=True
+STILL | /tmp/tac83-c36/c36-after-close-button.png | 1920x1080
+PASS | Party reopens before HUD toggle close | partyOpen=True
+PASS | Party reopen before HUD toggle still shows packed Inventory | potion=True weapon=True
+PASS | HUD Party toggle shows Prepare | partyOpen=False heading=Prepare opaque=True packing=True bgA=1.00
+PASS | HUD Party toggle packed item persists | sessionInventoryHasPotion=True inventoryShowsPotion=True
+PASS | HUD Party toggle loadout change persists | member=Ryn weaponRemoved=True weaponInInventory=True inventoryShowsWeapon=True
+STILL | /tmp/tac83-c36/c36-after-hud-toggle.png | 1920x1080
+PASS | Party reopens before Escape close | partyOpen=True
+PASS | Party reopen before Escape still shows packed Inventory | potion=True weapon=True
+PASS | Escape shows Prepare | partyOpen=False heading=Prepare opaque=True packing=True bgA=1.00
+PASS | Escape packed item persists | sessionInventoryHasPotion=True inventoryShowsPotion=True
+PASS | Escape loadout change persists | member=Ryn weaponRemoved=True weaponInInventory=True inventoryShowsWeapon=True
+STILL | /tmp/tac83-c36/c36-after-escape.png | 1920x1080
+PASS | Return to Town shows Town | town
+PASS | Prepare re-entry shows Prepare | partyOpen=False heading=Prepare opaque=True packing=True bgA=1.00
+PASS | Prepare re-entry packed item persists | sessionInventoryHasPotion=True inventoryShowsPotion=True
+PASS | Prepare re-entry loadout change persists | member=Ryn weaponRemoved=True weaponInInventory=True inventoryShowsWeapon=True
+PASS | Prepare re-entry Inventory still shows packed Health Potion | visible=True
+STILL | /tmp/tac83-c36/c36-after-prepare-reentry.png | 1920x1080
+PASS | Embark carries loadout change | member=Ryn unequipped=Ritual Dagger equipmentAfter=Weapon;Silk Robe;Assassin Signet;
+PASS | Embark starts Outset | outset=True started=True
+PASS | Embark carries packed Health Potion | carried=True
+PASS | Embark happened once | startedBefore=False
+PASS | Outset remains after one Embark | outset
+STILL | /tmp/tac83-c36/c36-outset.png | 1920x1080
+RESULT PASS
+failures=0
