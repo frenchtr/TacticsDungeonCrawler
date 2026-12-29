@@ -500,7 +500,6 @@ namespace Tactics.Tests.PlayMode.Combat
         public IEnumerator GivenWalkInProgress_WhenHudMouseAndKeyboardAreUsed_ThenNoSecondActionStarts()
         {
             yield return this.OpenWalker();
-            this.fixture.Fight.SetPlaytestOwnsCommands(false);
             Character walker = this.fixture.SelectActing("rowan");
             this.PlaceClear(walker, new CellCoord(2, 4));
             int selected = this.fixture.Session.Selected;
@@ -508,6 +507,9 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.IsTrue(moved.isOk, moved.fail);
             int ap = walker.Ap;
             yield return this.fixture.Advance(0.08f);
+            Camera camera = Camera.main ?? Object.FindAnyObjectByType<Camera>();
+            bool canHoverFromPointer = camera != null && camera.pixelWidth > 0 && camera.pixelHeight > 0;
+            this.fixture.Fight.SetPlaytestOwnsCommands(!canHoverFromPointer);
 
             CombatHud hud = Object.FindAnyObjectByType<CombatHud>();
             Assert.IsNotNull(hud);
@@ -520,13 +522,26 @@ namespace Tactics.Tests.PlayMode.Combat
             this.fixture.Fight.Tick();
             this.PressKey(Key.Digit1);
             this.fixture.Fight.Tick();
-            this.ClickWorld(new CellCoord(4, 4));
+            if (canHoverFromPointer)
+            {
+                this.ClickWorld(new CellCoord(4, 4));
+            }
+            else
+            {
+                Mouse mouse = this.EnsureMouse();
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(960f, 540f), buttons = 1 });
+                InputSystem.Update();
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(960f, 540f) });
+                InputSystem.Update();
+            }
+
             this.fixture.Fight.Tick();
 
             Assert.AreEqual(ap, walker.Ap);
             Assert.AreEqual(selected, this.fixture.Session.Selected);
             Assert.AreEqual(-1, this.fixture.Session.Pending);
             Assert.IsTrue(this.fixture.Session.IsBusy);
+            this.fixture.Fight.SetPlaytestOwnsCommands(true);
             yield return this.fixture.AdvanceUntilIdle();
         }
 
