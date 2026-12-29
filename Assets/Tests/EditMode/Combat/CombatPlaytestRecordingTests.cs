@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -9,6 +10,7 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Presentation.Combat;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Tactics.Tests.EditMode.Combat
 {
@@ -570,6 +572,20 @@ namespace Tactics.Tests.EditMode.Combat
             {
                 CollectionAssert.AreEqual(pair.Value, actual[pair.Key]);
             }
+        }
+
+        [Test]
+        public void GivenAMissingRecorderMember_WhenTheFrameCountLookupFails_ThenAnErrorNamesTheMemberAndTheReadFails()
+        {
+            LogAssert.Expect(LogType.Error, "Unity Recorder member 'm_RecordingSessions' was not found.");
+            InvalidOperationException missingSessions = Assert.Throws<InvalidOperationException>(
+                () => RecorderGameViewVideoRecorder.RequireRecorderMember(null, "m_RecordingSessions"));
+            StringAssert.Contains("m_RecordingSessions", missingSessions.Message);
+
+            LogAssert.Expect(LogType.Error, "Unity Recorder member 'RecordedFramesCount' was not found.");
+            InvalidOperationException missingFrames = Assert.Throws<InvalidOperationException>(
+                () => RecorderGameViewVideoRecorder.RequireRecorderMember(null, "RecordedFramesCount"));
+            StringAssert.Contains("RecordedFramesCount", missingFrames.Message);
         }
 
         private static string FixturePath()

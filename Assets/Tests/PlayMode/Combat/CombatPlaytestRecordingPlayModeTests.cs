@@ -108,10 +108,11 @@ namespace Tactics.Tests.PlayMode.Combat
             yield return this.OpenPresented();
             this.stub.DelayStart(2);
             CoroutineHost.Ensure().StartCoroutine(this.recording.RecordAttack());
-            yield return WaitUntil(() => this.stub.IsRecording && this.stub.CapturedFrameCount > 0, 10f);
-            Assert.IsTrue(this.stub.IsRecording);
+            yield return WaitUntil(() => this.stub.StartCount > 0, 10f);
             CombatEncounterSnapshot liveBeforeConfirm = this.capture.Session.Snapshot();
             int confirmsBefore = CountConfirms(this.capture.Session, CombatCommandKind.Confirm);
+            yield return WaitUntil(() => this.stub.IsRecording && this.stub.CapturedFrameCount > 0, 10f);
+            Assert.IsTrue(this.stub.IsRecording);
             yield return WaitUntil(() => this.recording.LastResult != null, 15f);
             Assert.IsTrue(this.recording.LastResult.IsComplete, this.recording.LastResult.Reason);
             Assert.AreEqual(confirmsBefore + 1, CountConfirms(this.capture.Session, CombatCommandKind.Confirm));
@@ -149,19 +150,52 @@ namespace Tactics.Tests.PlayMode.Combat
         {
             yield return this.OpenPresented();
             int busyFrames = 0;
+            int framesAtSettle = -1;
+            bool sawBusy = false;
             CoroutineHost.Ensure().StartCoroutine(this.recording.RecordRequestedAction(action));
-            yield return WaitUntil(() => this.stub.IsRecording, 10f);
+            int confirmsAtRecorderStart = -1;
             while (this.recording.LastResult == null)
             {
-                if (this.capture.Session.Snapshot().IsBusy)
+                if (this.stub.StartCount > 0 && confirmsAtRecorderStart < 0)
                 {
+                    confirmsAtRecorderStart = CountConfirms(this.capture.Session, CombatCommandKind.Confirm);
+                    CombatPlaytestTranscript transcript = this.capture.Session.Transcript;
+                    if (transcript != null && transcript.Entries.Count > 0
+                        && transcript.Entries[transcript.Entries.Count - 1].Kind == CombatCommandKind.Confirm)
+                    {
+                        this.stub.NoteConfirmSubmitted();
+                    }
+                }
+
+                if (confirmsAtRecorderStart >= 0
+                    && this.stub.CapturedFrameCountAtConfirm < 0
+                    && CountConfirms(this.capture.Session, CombatCommandKind.Confirm) > confirmsAtRecorderStart)
+                {
+                    this.stub.NoteConfirmSubmitted();
+                }
+
+                if (this.stub.CapturedFrameCountAtConfirm >= 0 && this.capture.Session.Snapshot().IsBusy)
+                {
+                    sawBusy = true;
                     busyFrames++;
+                }
+                else if (sawBusy && framesAtSettle < 0)
+                {
+                    framesAtSettle = this.stub.CapturedFrameCount;
                 }
 
                 yield return null;
             }
 
+            if (sawBusy && framesAtSettle < 0 && !this.capture.Session.Snapshot().IsBusy)
+            {
+                framesAtSettle = this.stub.CapturedFrameCountAtStop;
+            }
+
             Assert.IsTrue(this.recording.LastResult.IsComplete, this.recording.LastResult.Reason);
+            Assert.GreaterOrEqual(this.stub.CapturedFrameCountAtConfirm, 1);
+            Assert.GreaterOrEqual(framesAtSettle, 0);
+            Assert.Greater(this.stub.CapturedFrameCountAtStop, framesAtSettle);
             Assert.Greater(busyFrames, 0);
             string bundleJson = File.ReadAllText(Path.Combine(this.recording.LastResult.BundlePath, this.recording.LastResult.BeatName + ".bundle.json"));
             StringAssert.Contains("\"observedFrames\":", bundleJson);
@@ -419,6 +453,8 @@ namespace Tactics.Tests.PlayMode.Combat
             this.recording.HoldSettleForTests(true);
             CoroutineHost.Ensure().StartCoroutine(this.recording.RecordAttack());
             yield return WaitUntil(() => this.stub.StartCount > 0, 10f);
+            int confirmsBefore = CountConfirms(this.capture.Session, CombatCommandKind.Confirm);
+            yield return WaitUntil(() => CountConfirms(this.capture.Session, CombatCommandKind.Confirm) > confirmsBefore, 10f);
             clock.Advance(14.99f, 1);
             this.recording.Availability.MarkFramesProven(clock);
             yield return null;

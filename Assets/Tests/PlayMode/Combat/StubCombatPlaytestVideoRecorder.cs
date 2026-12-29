@@ -57,7 +57,20 @@ namespace Tactics.Tests.PlayMode.Combat
 
         public int LastEncodedFrames { get; private set; }
 
-        public int CapturedFrameCount { get; private set; }
+        public int CapturedFrameCount
+        {
+            get
+            {
+                this.RefreshCapturedFrames();
+                return this.capturedFrameCount;
+            }
+        }
+
+        public int CapturedFrameCountAtConfirm { get; private set; } = -1;
+
+        public int CapturedFrameCountAtStop { get; private set; } = -1;
+
+        private int capturedFrameCount;
 
         public void DelayStart(int frames)
         {
@@ -99,7 +112,14 @@ namespace Tactics.Tests.PlayMode.Combat
             }
 
             this.recording = this.framesUntilActive <= 0;
-            this.CapturedFrameCount = 0;
+            this.capturedFrameCount = 0;
+            this.CapturedFrameCountAtConfirm = -1;
+            this.CapturedFrameCountAtStop = -1;
+        }
+
+        public void NoteConfirmSubmitted()
+        {
+            this.CapturedFrameCountAtConfirm = this.CapturedFrameCount;
         }
 
         public void Tick()
@@ -119,9 +139,20 @@ namespace Tactics.Tests.PlayMode.Combat
                 }
             }
 
-            if (this.recording)
+            this.RefreshCapturedFrames();
+        }
+
+        private void RefreshCapturedFrames()
+        {
+            if (!this.recording)
             {
-                this.CapturedFrameCount++;
+                return;
+            }
+
+            int elapsedFrames = UnityEngine.Time.frameCount - this.startedFrame;
+            if (elapsedFrames > this.capturedFrameCount)
+            {
+                this.capturedFrameCount = elapsedFrames;
             }
         }
 
@@ -137,6 +168,8 @@ namespace Tactics.Tests.PlayMode.Combat
         public void Stop()
         {
             this.StopCount++;
+            this.RefreshCapturedFrames();
+            this.CapturedFrameCountAtStop = this.capturedFrameCount;
             this.recording = false;
             if (this.HoldFinalization)
             {
