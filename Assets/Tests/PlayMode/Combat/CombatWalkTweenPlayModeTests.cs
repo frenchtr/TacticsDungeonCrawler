@@ -273,23 +273,23 @@ namespace Tactics.Tests.PlayMode.Combat
             this.ClearOthers(enemy, victim);
             this.OpenEnemyTurn(enemy);
             List<IEnumerator> turn = new List<IEnumerator> { this.fixture.Session.Ai.TakeTurn(enemy.Uid) };
+            MoveResult enemyMove = null;
+            this.fixture.Session.Moved += result => enemyMove = result;
             this.PumpUntilWalk(turn);
             Assert.IsTrue(this.fixture.Session.isWalking);
+            Assert.IsNotNull(enemyMove);
+            Assert.GreaterOrEqual(enemyMove.path.Count, 2);
             CharacterView view = this.fixture.CharacterViewFor(enemy.Uid);
             CellCoord start = GridWorld.FromWorld(view.transform.position);
-            List<CellCoord> path = this.LastEnemyPath(enemy, start);
+            List<CellCoord> path = enemyMove.path;
             int health = victim.Health;
             bool sawBetween = false;
             for (int i = 0; i < 80 && this.fixture.Session.isWalking; i++)
             {
                 yield return this.fixture.Advance(CombatResolvePlayModeFixture.Step);
-                if (path.Count > 0)
-                {
-                    AssertOnPath(view.transform.position, start, path);
-                }
-
+                AssertOnPath(view.transform.position, start, path);
                 if (!Near(view.transform.position, GridWorld.ToWorld(start))
-                    && (path.Count == 0 || !Near(view.transform.position, GridWorld.ToWorld(path[path.Count - 1]))))
+                    && !Near(view.transform.position, GridWorld.ToWorld(path[path.Count - 1])))
                 {
                     sawBetween = true;
                 }
@@ -299,7 +299,7 @@ namespace Tactics.Tests.PlayMode.Combat
 
             yield return this.fixture.AdvanceUntilIdle();
             Assert.IsFalse(this.fixture.Session.isWalking);
-            Assert.IsTrue(sawBetween || path.Count <= 1);
+            Assert.IsTrue(sawBetween);
         }
 
         [UnityTest]
@@ -590,17 +590,24 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenWalkInProgress_WhenCombatIsPaused_ThenPositionAndStepEventsStayFrozenUntilResume()
         {
-            yield return this.OpenWalker();
+            this.fixture = CombatResolvePlayModeFixture.CreateProductionClock();
+            yield return this.fixture.WaitUntilReady();
+            Time.captureDeltaTime = 0.02f;
             Character walker = this.fixture.SelectActing("rowan");
             this.PlaceClear(walker, new CellCoord(2, 4));
             List<CharacterWalkStep> steps = this.Listen(walker.Uid);
             MoveResult moved = this.fixture.Session.TryMove(walker.Uid, this.DestinationWithPathLength(walker, 3));
             Assert.IsTrue(moved.isOk, moved.fail);
-            yield return this.fixture.Advance(0.05f);
+            for (int i = 0; i < 3; i++)
+            {
+                yield return null;
+            }
+
             Vector3 pausedAt = this.fixture.CharacterViewFor(walker.Uid).transform.position;
             int pausedSteps = steps.Count;
             this.fixture.Fight.Pause();
-            for (int i = 0; i < 6; i++)
+            Assert.AreEqual(0f, Time.timeScale);
+            for (int i = 0; i < 8; i++)
             {
                 yield return null;
             }
@@ -609,7 +616,12 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.AreEqual(pausedSteps, steps.Count);
             Assert.IsTrue(this.fixture.Session.IsBusy);
             this.fixture.Fight.Resume();
-            yield return this.fixture.AdvanceUntilIdle();
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (this.fixture.Session.IsBusy && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
             Assert.IsFalse(this.fixture.Session.IsBusy);
             Assert.Greater(steps.Count, pausedSteps);
         }
