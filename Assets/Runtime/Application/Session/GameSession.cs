@@ -48,6 +48,8 @@ namespace Tactics.Runtime.Application.Session
 
         public bool IsAtCampsite => this.Adventure != null && this.Adventure.CurrentCampsite != null;
 
+        public bool IsAtOutset => this.Adventure != null && this.Adventure.IsAtOutset;
+
         public bool IsCombatEncounterInProgress => this.Adventure != null && this.Adventure.CurrentCombat != null;
 
         public int OutfitHealth(ICharacterTemplate partyMember)

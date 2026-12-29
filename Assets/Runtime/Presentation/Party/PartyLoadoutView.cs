@@ -30,6 +30,7 @@ namespace Tactics.Runtime.Presentation.Party
         private readonly HudInteractionHost host;
         private readonly System.Action uiClicked;
         private readonly VisualElement heroRow;
+        private readonly Label loadoutLocked;
         private readonly VisualElement prepareSeats;
         private readonly VisualElement portrait;
         private readonly Label heroName;
@@ -61,7 +62,8 @@ namespace Tactics.Runtime.Presentation.Party
         private IItemTemplate selectedAbilityOrb;
         private bool combatEncounterActive;
         private CombatEncounterSnapshot combatEncounterSnapshot;
-        private bool loadoutLockedForCombat;
+        private bool loadoutLockedBySituation;
+        private bool inventoryLockedForOutsetReview;
         private bool syncingSortDropdowns;
         private ContainerSortKey inventorySortKey = ContainerSortKey.Kind;
         private ContainerSortDirection inventorySortDirection = ContainerSortDirection.Ascending;
@@ -125,7 +127,7 @@ namespace Tactics.Runtime.Presentation.Party
         public void SetCombatEncounterActive(bool active)
         {
             this.combatEncounterActive = active;
-            this.ApplyLoadoutCombatLock();
+            this.ApplyLoadoutLock();
             if (this.catalog != null && this.loadout != null && this.root != null)
             {
                 this.Refresh();
@@ -147,6 +149,7 @@ namespace Tactics.Runtime.Presentation.Party
             this.host = interactionHost;
             this.uiClicked = onUiClicked;
             this.heroRow = this.root.Q("build-partyMember-row");
+            this.loadoutLocked = this.root.Q<Label>("build-loadout-locked");
             this.prepareSeats = this.root.Q("prepare-seats");
             this.portrait = this.root.Q("build-portrait");
             this.heroName = this.root.Q<Label>("build-partyMember-name");
@@ -271,7 +274,8 @@ namespace Tactics.Runtime.Presentation.Party
 
             this.SyncSearchQueriesFromFields();
             this.SyncKindChipButtons();
-            this.ApplyLoadoutCombatLock();
+            this.ApplyLoadoutLock();
+            this.RefreshLoadoutLockedLabel();
             bool preserveDrag = this.host != null && this.host.HasActiveDrag;
             if (preserveDrag)
             {
@@ -480,6 +484,13 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
+            if (this.LoadoutMoveIsLocked(payload))
+            {
+                this.SetFeedback("That Action Slot is locked.");
+                this.Refresh();
+                return;
+            }
+
             if (this.IsStashPayload(payload))
             {
                 this.PerformStashDefault(payload);
@@ -539,7 +550,10 @@ namespace Tactics.Runtime.Presentation.Party
                 else
                 {
                     actions.Add(new HudMenuAction("Use", () => this.PerformDefault(payload)));
-                    actions.Add(new HudMenuAction("Drop", () => this.DropPayload(payload)));
+                    if (!this.InventoryIsLocked())
+                    {
+                        actions.Add(new HudMenuAction("Drop", () => this.DropPayload(payload)));
+                    }
                 }
 
                 return actions;
@@ -579,6 +593,11 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             if (this.LoadoutDropIsLocked(payload, target))
+            {
+                return false;
+            }
+
+            if (this.InventoryDropIsLocked(payload, target))
             {
                 return false;
             }
@@ -1459,6 +1478,12 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
+            if (this.IsOutsetReviewOnly)
+            {
+                this.SetFeedback("Party is review only here.", true);
+                return;
+            }
+
             if (this.CanReachStash)
             {
                 this.SetFeedback("Consumables are used during the Adventure.", true);
@@ -1662,6 +1687,7 @@ namespace Tactics.Runtime.Presentation.Party
                 name.AddToClassList("build-partyMember-name");
                 name.pickingMode = PickingMode.Ignore;
                 copy.Add(name);
+                this.AddRemainingCharacterReadout(copy, capturedPartyMember);
                 pick.Add(face);
                 pick.Add(copy);
                 pick.RegisterCallback<ClickEvent>(_ =>
@@ -2211,22 +2237,37 @@ namespace Tactics.Runtime.Presentation.Party
 
         private bool CanReachStash => this.game != null && this.game.CanReachStash;
 
-
         private bool UsesAdventureConsumable => this.game != null && (this.game.IsAwaitingOutfit || this.game.IsAtCampsite);
 
-        private void ApplyLoadoutCombatLock()
+        private bool UsesCarriedAdventureResources => this.game != null
+            && (this.game.IsAwaitingOutfit || this.game.IsAtCampsite || this.game.IsAtOutset);
+
+        private bool IsOutsetReviewOnly => this.game != null && this.game.IsAtOutset && !this.combatEncounterActive;
+
+        private void ApplyLoadoutLock()
         {
             if (this.ShouldLockLoadout())
             {
                 this.loadout?.LockLoadouts();
-                this.loadoutLockedForCombat = true;
+                this.loadoutLockedBySituation = true;
+            }
+            else if (this.loadoutLockedBySituation)
+            {
+                this.loadout?.UnlockLoadouts();
+                this.loadoutLockedBySituation = false;
+            }
+
+            if (this.ShouldLockInventoryForOutsetReview())
+            {
+                this.loadout?.LockInventory();
+                this.inventoryLockedForOutsetReview = true;
                 return;
             }
 
-            if (this.loadoutLockedForCombat)
+            if (this.inventoryLockedForOutsetReview)
             {
-                this.loadout?.UnlockLoadouts();
-                this.loadoutLockedForCombat = false;
+                this.loadout?.UnlockInventory();
+                this.inventoryLockedForOutsetReview = false;
             }
         }
 
@@ -2237,7 +2278,27 @@ namespace Tactics.Runtime.Presentation.Party
                 return true;
             }
 
-            return this.game != null && this.game.IsCombatEncounterInProgress;
+            if (this.game == null)
+            {
+                return false;
+            }
+
+            return this.game.IsCombatEncounterInProgress || this.game.IsAtOutset;
+        }
+
+        private bool ShouldLockInventoryForOutsetReview()
+        {
+            return this.IsOutsetReviewOnly;
+        }
+
+        private void RefreshLoadoutLockedLabel()
+        {
+            if (this.loadoutLocked == null)
+            {
+                return;
+            }
+
+            this.loadoutLocked.style.display = this.ShouldLockLoadout() ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private bool LoadoutMoveIsLocked(HudIconPayload payload)
@@ -2253,6 +2314,17 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             return this.IsLoadoutItemAction(payload) || this.IsLoadoutTarget(target);
+        }
+
+        private bool InventoryDropIsLocked(HudIconPayload payload, HudDropTarget target)
+        {
+            if (!this.InventoryIsLocked())
+            {
+                return false;
+            }
+
+            return this.IsInventoryPayload(payload)
+                || (target != null && string.Equals(target.Kind, "inventory", System.StringComparison.Ordinal));
         }
 
         private bool LoadoutIsLocked()
@@ -2340,18 +2412,23 @@ namespace Tactics.Runtime.Presentation.Party
 
         private int ShownHealth(EvaluatedLoadout build)
         {
-            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter();
+            return this.ShownHealth(this.partyMember, build);
+        }
+
+        private int ShownHealth(ICharacterTemplate partyMember, EvaluatedLoadout build)
+        {
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter(partyMember);
             if (combatCharacter != null)
             {
                 return combatCharacter.Health;
             }
 
-            if (!this.UsesAdventureConsumable || this.partyMember == null)
+            if (!this.UsesCarriedAdventureResources || partyMember == null)
             {
                 return build.MaxHealth;
             }
 
-            int carriedHealth = this.game.OutfitHealth(this.partyMember);
+            int carriedHealth = this.game.OutfitHealth(partyMember);
             if (carriedHealth > build.MaxHealth)
             {
                 return build.MaxHealth;
@@ -2362,18 +2439,23 @@ namespace Tactics.Runtime.Presentation.Party
 
         private int ShownMana(EvaluatedLoadout build)
         {
-            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter();
+            return this.ShownMana(this.partyMember, build);
+        }
+
+        private int ShownMana(ICharacterTemplate partyMember, EvaluatedLoadout build)
+        {
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter(partyMember);
             if (combatCharacter != null)
             {
                 return combatCharacter.Mana;
             }
 
-            if (!this.UsesAdventureConsumable || this.partyMember == null || this.game == null)
+            if (!this.UsesCarriedAdventureResources || partyMember == null || this.game == null)
             {
                 return build.MaxMana;
             }
 
-            int carriedMana = this.game.OutfitMana(this.partyMember);
+            int carriedMana = this.game.OutfitMana(partyMember);
             if (carriedMana > build.MaxMana)
             {
                 return build.MaxMana;
@@ -2384,19 +2466,53 @@ namespace Tactics.Runtime.Presentation.Party
 
         private int ShownMaxHealth(EvaluatedLoadout build)
         {
-            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter();
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter(this.partyMember);
             return combatCharacter != null ? combatCharacter.MaxHealth : build.MaxHealth;
         }
 
         private int ShownMaxMana(EvaluatedLoadout build)
         {
-            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter();
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter(this.partyMember);
             return combatCharacter != null ? combatCharacter.MaxMana : build.MaxMana;
+        }
+
+        private void AddRemainingCharacterReadout(VisualElement copy, ICharacterTemplate partyMember)
+        {
+            var readout = new VisualElement();
+            readout.AddToClassList("build-partyMember-readout");
+            readout.pickingMode = PickingMode.Ignore;
+            EvaluatedLoadout build = this.loadout.Evaluate(partyMember);
+            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter(partyMember);
+            int shownHealth = this.ShownHealth(partyMember, build);
+            int shownMaxHealth = combatCharacter != null ? combatCharacter.MaxHealth : build.MaxHealth;
+            var health = new Label(shownHealth + " / " + shownMaxHealth);
+            health.name = "build-partyMember-health";
+            health.AddToClassList("build-partyMember-health");
+            health.pickingMode = PickingMode.Ignore;
+            readout.Add(health);
+
+            int maxMana = combatCharacter != null ? combatCharacter.MaxMana : build.MaxMana;
+            if (maxMana > 0)
+            {
+                int shownMana = this.ShownMana(partyMember, build);
+                var mana = new Label(shownMana + " / " + maxMana);
+                mana.name = "build-partyMember-mana";
+                mana.AddToClassList("build-partyMember-mana");
+                mana.pickingMode = PickingMode.Ignore;
+                readout.Add(mana);
+            }
+
+            copy.Add(readout);
         }
 
         private CharacterSnapshot CombatSnapshotCharacter()
         {
-            if (!this.combatEncounterActive || this.combatEncounterSnapshot == null || this.partyMember == null)
+            return this.CombatSnapshotCharacter(this.partyMember);
+        }
+
+        private CharacterSnapshot CombatSnapshotCharacter(ICharacterTemplate partyMember)
+        {
+            if (!this.combatEncounterActive || this.combatEncounterSnapshot == null || partyMember == null)
             {
                 return null;
             }
@@ -2410,7 +2526,7 @@ namespace Tactics.Runtime.Presentation.Party
             for (int i = 0; i < characters.Count; i++)
             {
                 CharacterSnapshot character = characters[i];
-                if (character != null && character.Side == "party" && character.TemplateId == this.partyMember.Id)
+                if (character != null && character.Side == "party" && character.TemplateId == partyMember.Id)
                 {
                     return character;
                 }
@@ -3248,6 +3364,12 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             this.uiClicked?.Invoke();
+            if (this.InventoryIsLocked() && this.IsInventoryPayload(payload))
+            {
+                this.SetFeedback("Party is review only here.", true);
+                return;
+            }
+
             if (this.LoadoutMoveIsLocked(payload))
             {
                 this.SetFeedback("That Action Slot is locked.");

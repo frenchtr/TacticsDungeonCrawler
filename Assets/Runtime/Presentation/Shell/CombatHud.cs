@@ -70,6 +70,20 @@ namespace Tactics.Runtime.Presentation.Shell
         public VisualElement Root { get; private set; }
 
         /// <summary>
+        /// Binds a cloned Combat HUD tree so Adventure chrome can be driven without a live panel.
+        /// </summary>
+        public void AttachHudRoot(VisualElement root)
+        {
+            if (root == null)
+            {
+                throw new ArgumentNullException(nameof(root));
+            }
+
+            this.Root = root;
+            this.BindTree();
+        }
+
+        /// <summary>
         /// PartyLoadoutView bound to the current HUD tree. EditMode tests read seats through this view.
         /// </summary>
         public PartyLoadoutView PartyLoadout => this.partyBuildView;
@@ -384,7 +398,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (this.wantsPause)
             {
-                this.ShowPause();
+                this.ApplyPauseOverlay();
             }
 
             if (this.wantsRewards)
@@ -1084,10 +1098,22 @@ namespace Tactics.Runtime.Presentation.Shell
             this.wantsOutset = true;
             this.wantsCampsite = false;
             this.ShowShellRoot();
-            this.SetVisible(this.outsetScreen, true);
+            this.SetVisible(this.outsetScreen, !this.wantsParty);
             this.SetVisible(this.campsiteScreen, false);
-            this.SetCombatChromeVisible(false);
-            this.SetPartyToggleVisible(false);
+            this.SetVisible(this.partyBuild, this.wantsParty);
+            if (this.wantsParty)
+            {
+                this.SetPrepareChromeVisible();
+                this.partyBuildView?.SetCombatEncounterActive(false);
+                this.partyBuildView?.Show(this.partyCatalog, this.partyLoadout, this.partyGame);
+                this.RefreshPrepareActionBar();
+            }
+            else
+            {
+                this.SetCombatChromeVisible(false);
+            }
+
+            this.RefreshPartyToggle();
             this.ApplyAdventureQuestProgress();
             ApplyDoor(this.outsetDoor0, "outset-door-0", doors, 0);
             ApplyDoor(this.outsetDoor1, "outset-door-1", doors, 1);
@@ -1178,12 +1204,16 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private bool PassesGameSessionToParty()
         {
-            return this.wantsPrepare || this.wantsOutfit || this.wantsCampsite;
+            return this.wantsPrepare
+                || this.wantsOutfit
+                || this.wantsCampsite
+                || this.wantsOutset
+                || this.IsCombatEncounterActive;
         }
 
         private bool IsOutOfCombatSetup()
         {
-            return this.wantsPrepare || this.wantsCampsite;
+            return this.wantsPrepare || this.wantsCampsite || this.wantsOutset;
         }
 
         private void SetCampsiteContinueVisible(bool visible)
@@ -1364,16 +1394,23 @@ namespace Tactics.Runtime.Presentation.Shell
 
         public void SetRunParty(GameCatalog catalog, PartyModel loadout)
         {
+            this.SetAdventureParty(catalog, loadout, this.partyGame);
+        }
+
+        public void SetAdventureParty(GameCatalog catalog, PartyModel loadout, GameSession game)
+        {
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
-            this.partyGame = null;
+            this.partyGame = game;
         }
 
         public bool IsPartyOpen => this.wantsParty;
 
         public bool HasFocusedPartySearch => this.partyBuildView != null && this.partyBuildView.HasFocusedSearch;
 
-        private bool IsCombatEncounterActive => this.session != null && this.session.isReady;
+        private bool IsCombatEncounterActive => this.session != null
+            && !this.session.isOver
+            && (this.session.isReady || this.wantsPause);
 
         public void TogglePartyBuild()
         {
@@ -1418,6 +1455,17 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.SetVisible(this.campsiteScreen, false);
                 this.SetPrepareChromeVisible();
                 this.SetCampsiteContinueVisible(true);
+            }
+
+            if (this.wantsOutset)
+            {
+                this.SetVisible(this.outsetScreen, false);
+                this.SetPrepareChromeVisible();
+            }
+
+            if (this.wantsPause)
+            {
+                this.ApplyPauseOverlay();
             }
 
             this.builtPreparePartyMember = null;
@@ -1491,6 +1539,19 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
+            if (this.wantsOutset)
+            {
+                this.SetVisible(this.outsetScreen, true);
+                this.SetCombatChromeVisible(false);
+                this.RefreshPartyToggle();
+                return;
+            }
+
+            if (this.wantsPause)
+            {
+                this.ApplyPauseOverlay();
+            }
+
             this.chrome?.InvalidateActionBar();
         }
 
@@ -1498,19 +1559,29 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.wantsPause = true;
             this.ShowShellRoot();
-            if (this.pauseOverlay != null)
-            {
-                this.pauseOverlay.AddToClassList("visible");
-            }
+            this.ApplyPauseOverlay();
         }
 
         public void HidePause()
         {
             this.wantsPause = false;
-            if (this.pauseOverlay != null)
+            this.ApplyPauseOverlay();
+        }
+
+        private void ApplyPauseOverlay()
+        {
+            if (this.pauseOverlay == null)
             {
-                this.pauseOverlay.RemoveFromClassList("visible");
+                return;
             }
+
+            if (this.wantsPause && !this.wantsParty)
+            {
+                this.pauseOverlay.AddToClassList("visible");
+                return;
+            }
+
+            this.pauseOverlay.RemoveFromClassList("visible");
         }
 
         public void ShowRewards(string body)
@@ -1721,7 +1792,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetDisplay(this.party, DisplayStyle.None);
             this.SetDisplay(this.Root.Q("action-bar"), DisplayStyle.Flex);
             this.SetDisplay(this.combatLog, DisplayStyle.None);
-            this.SetDisplay(this.Root.Q("context-panel"), DisplayStyle.None);
+            this.SetDisplay(this.Root.Q("context-panel"), DisplayStyle.Flex);
             this.RefreshPartyToggle();
         }
 
@@ -1774,8 +1845,11 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void RefreshPartyToggle()
         {
-            bool inRun = this.wantsPrepare || this.wantsCampsite || (this.session != null && this.session.isReady && !this.session.isOver);
-            bool blocked = this.wantsTitle || this.wantsTown || this.wantsRecruit || this.wantsSummary || this.wantsOutset || this.wantsPause || this.wantsRewards;
+            bool inRun = this.wantsPrepare
+                || this.wantsCampsite
+                || this.wantsOutset
+                || (this.session != null && !this.session.isOver && (this.session.isReady || this.wantsPause));
+            bool blocked = this.wantsTitle || this.wantsTown || this.wantsRecruit || this.wantsSummary || this.wantsRewards;
             this.SetPartyToggleVisible(inRun && !blocked);
             if (this.hudParty != null)
             {
@@ -1895,9 +1969,25 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.wantsOutset)
             {
                 this.ShowShellRoot();
-                this.SetVisible(this.outsetScreen, true);
-                this.SetCombatChromeVisible(false);
-                this.SetPartyToggleVisible(false);
+                this.SetVisible(this.outsetScreen, !this.wantsParty);
+                this.SetVisible(this.partyBuild, this.wantsParty);
+                if (this.wantsParty)
+                {
+                    this.SetPrepareChromeVisible();
+                    this.partyBuildView?.SetCombatEncounterActive(false);
+                    this.FeedCombatPartySnapshot();
+                    this.partyBuildView?.Show(
+                        this.partyCatalog,
+                        this.partyLoadout,
+                        this.PassesGameSessionToParty() ? this.partyGame : null);
+                    this.RefreshPrepareActionBar();
+                }
+                else
+                {
+                    this.SetCombatChromeVisible(false);
+                }
+
+                this.RefreshPartyToggle();
                 return;
             }
 
@@ -1923,7 +2013,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
-            if (this.session == null || !this.session.isReady)
+            if (this.session == null || (!this.session.isReady && !this.wantsPause))
             {
                 bool selecting = this.encounterSelect != null && this.encounterSelect.ClassListContains("visible");
                 bool workshop = this.orbWorkshop != null && this.orbWorkshop.ClassListContains("visible");
@@ -1954,7 +2044,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (this.wantsPause)
             {
-                this.ShowPause();
+                this.ApplyPauseOverlay();
             }
 
             this.SetCombatChromeVisible(true);
@@ -2381,6 +2471,12 @@ namespace Tactics.Runtime.Presentation.Shell
             {
                 this.inspectBody.text = this.TooltipFor(payload);
             }
+
+            VisualElement inspect = this.Root != null ? this.Root.Q("inspect") : null;
+            if (inspect != null)
+            {
+                inspect.style.display = DisplayStyle.Flex;
+            }
         }
 
         public IReadOnlyList<HudMenuAction> MenuFor(HudIconPayload payload)
@@ -2397,7 +2493,10 @@ namespace Tactics.Runtime.Presentation.Shell
                     actions.Add(new HudMenuAction("Use", () => this.PerformDefault(payload)));
                 }
 
-                actions.Add(new HudMenuAction("Clear", () => this.ClearActionBarShortcut(payload)));
+                if (!this.wantsOutset)
+                {
+                    actions.Add(new HudMenuAction("Clear", () => this.ClearActionBarShortcut(payload)));
+                }
             }
 
             return actions;
@@ -2406,6 +2505,11 @@ namespace Tactics.Runtime.Presentation.Shell
         public bool CanDrop(HudIconPayload payload, HudDropTarget target)
         {
             if (payload == null || target == null || target.Kind != "action-bar")
+            {
+                return false;
+            }
+
+            if (this.wantsOutset)
             {
                 return false;
             }
@@ -2536,6 +2640,11 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void ClearActionBarShortcut(HudIconPayload payload)
         {
+            if (this.wantsOutset)
+            {
+                return;
+            }
+
             PartyModel actionBarParty = this.partyLoadout ?? (this.session != null ? this.session.Party : null);
             if (actionBarParty == null || payload == null)
             {
