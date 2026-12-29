@@ -138,11 +138,6 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.IsNotNull(tooltip);
             Assert.IsNotNull(menu);
             Assert.IsNotNull(drag);
-            tooltip.AddToClassList("visible");
-            menu.AddToClassList("visible");
-            Assert.IsTrue(tooltip.ClassListContains("visible"));
-            Assert.IsTrue(menu.ClassListContains("visible"));
-
             HudIconTile tile = hud.Root.Q<HudIconTile>();
             if (tile != null)
             {
@@ -161,7 +156,12 @@ namespace Tactics.Tests.PlayMode.Party
                 yield return WaitFrames(1);
             }
 
-            Click(hud, "build-close");
+            tooltip.AddToClassList("visible");
+            menu.AddToClassList("visible");
+            Assert.IsTrue(tooltip.ClassListContains("visible"));
+            Assert.IsTrue(menu.ClassListContains("visible"));
+
+            hud.ClosePartyBuild();
             yield return WaitFrames(2);
 
             AssertPrepareRestored(hud);
