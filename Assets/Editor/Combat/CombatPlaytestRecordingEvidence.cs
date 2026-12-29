@@ -113,6 +113,13 @@ namespace Tactics.Editor.Combat
 
             yield return this.RecordProductMove();
             yield return this.DrivePointerTowardEnemy();
+            CombatPlaytestSession session = CombatPlaytestCaptureMenu.CurrentSession;
+            if (session != null)
+            {
+                session.EndTurn();
+            }
+
+            yield return this.WaitUntilPartyCanAct();
             yield return this.RecordProductAttack();
             this.CopyProductBundles();
             this.WriteLog("evidence capture finished");
