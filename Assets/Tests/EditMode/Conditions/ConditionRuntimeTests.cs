@@ -352,10 +352,15 @@ namespace Tactics.Tests.EditMode.Conditions
 
         private static void BindEncounterEffects(Character character, GameCatalog catalog, IEncounterTemplate encounter)
         {
+            CombatRules rules = new CombatRules();
+            var grid = new Grid(encounter.Width, encounter.Height, rules);
+            grid.Register(character);
             character.BindEncounterEffects(new EffectResolver(
                 encounter,
                 catalog,
-                new CombatRandom((min, max) => min)));
+                new CombatRandom((min, max) => min),
+                new GrantedConditionResolver(),
+                grid));
         }
 
         private static Condition FindCondition(Character character, string templateId)

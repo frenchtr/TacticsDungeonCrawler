@@ -62,7 +62,7 @@ namespace Tactics.Runtime.Domain.Conditions
                 throw new ArgumentNullException(nameof(source));
             }
 
-            return new EffectContext(
+            return EffectContext.ForCharacter(
                 resolvedSource,
                 target,
                 host,

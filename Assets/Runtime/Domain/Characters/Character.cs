@@ -161,6 +161,7 @@ namespace Tactics.Runtime.Domain.Characters
 
         /// <summary>
         /// Binds the Combat Encounter Effect runner used for turn-start heals and Condition ticks.
+        /// Bind this runner before <see cref="BeginTurn"/> when those Effects apply.
         /// </summary>
         public void BindEncounterEffects(EffectResolver effects)
         {

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using Tactics.Runtime.Application.Session;
@@ -72,14 +73,42 @@ namespace Tactics.Tests.EditMode.Combat
             CombatTestWorld world = StartWorld();
             Character character = world.PartyMember("nyx");
             Assert.Greater(character.CritChance, 0);
-            GrantedConditionTickEffect tickEffect = new GrantedConditionTickEffect();
+            if (character.Armor > 0)
+            {
+                character.TakeDamage(character.Armor);
+            }
+
+            Assert.AreEqual(0, character.Armor);
+            GrantedConditionTickEffect tickEffect = new GrantedConditionTickEffect(world.Session.Effects);
             Condition condition = CatalogFind.Condition(world.Session.Catalog, "burn").Create(2, 0, 1);
             condition.BindTickEffects(new IEffect[] { tickEffect });
             character.AddCondition(condition);
+            int healthBefore = character.Health;
+            int rawDamage = GrantedConditionTickEffect.DamageAmount + character.DamageBonus;
+            int criticalDamage = CombatRules.RoundHalfUp(rawDamage * 1.5f);
 
             character.BeginTurn(true);
 
             Assert.AreEqual(character.CritChance, tickEffect.ObservedCritChance);
+            Assert.AreEqual(healthBefore - criticalDamage, character.Health);
+        }
+
+        [Test]
+        public void GivenCharacterWithoutEncounterRunner_WhenTurnStarts_ThenTurnStartFailsClearly()
+        {
+            GameCatalog catalog = new GameCatalog();
+            Character character = CatalogFind.Character(catalog, "bruiser").Create(new CharacterSpawn(
+                11,
+                "enemy",
+                new CellCoord(0, 0),
+                new CombatRules(),
+                CatalogFind.Encounter(catalog, "ridge_watch"),
+                new CombatRandom((min, max) => min),
+                catalog));
+
+            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => character.BeginTurn(true));
+
+            Assert.AreEqual("Character turn start requires the Combat Encounter Effect runner.", error.Message);
         }
 
         [Test]
@@ -190,7 +219,7 @@ namespace Tactics.Tests.EditMode.Combat
             character.AddCondition(CatalogFind.Condition(world.Session.Catalog, "burn"), 2, 0, 1);
             int healthBefore = character.Health;
 
-            bool began = character.BeginTurn(true);
+            bool began = world.Session.Turns.BeginTurnOf(character.Uid);
 
             Assert.IsTrue(began);
             Assert.AreEqual(healthBefore - 3, character.Health);
@@ -428,6 +457,15 @@ namespace Tactics.Tests.EditMode.Combat
 
         private sealed class GrantedConditionTickEffect : IEffect
         {
+            public const int DamageAmount = 8;
+
+            private readonly EffectResolver effects;
+
+            public GrantedConditionTickEffect(EffectResolver effects)
+            {
+                this.effects = effects ?? throw new ArgumentNullException(nameof(effects));
+            }
+
             public int ObservedCritChance { get; private set; }
 
             public void Apply(EffectContext context)
@@ -436,6 +474,22 @@ namespace Tactics.Tests.EditMode.Combat
                 {
                     this.ObservedCritChance = context.Target.CritChance;
                 }
+
+                IEffectTemplate damage = CatalogEffectTemplate.Damage("test_tick_granted_crit", DamageAmount, DamageAmount, StatKind.None);
+                EffectContext damageContext = EffectContext.ForCharacter(
+                    context.Source,
+                    context.Target,
+                    context.Host,
+                    EffectTrigger.OnAbilityHit,
+                    1f,
+                    null,
+                    CellCoord.None,
+                    false,
+                    context.Grid,
+                    0,
+                    "tick",
+                    null);
+                this.effects.ApplyDamage(damage, damageContext);
             }
         }
     }
