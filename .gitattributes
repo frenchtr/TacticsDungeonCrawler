@@ -169,3 +169,7 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# PR evidence stills are regular blobs so SHA-pinned raw URLs serve the PNG.
+/c*-before.png -filter -diff -merge -text
+/c*-after.png -filter -diff -merge -text
