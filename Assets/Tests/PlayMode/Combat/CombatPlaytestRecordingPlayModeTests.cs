@@ -33,6 +33,16 @@ namespace Tactics.Tests.PlayMode.Combat
             LogAssert.ignoreFailingMessages = true;
         }
 
+        [OneTimeSetUp]
+        public void ClearRetainedDecodeBundles()
+        {
+            string retain = CombatPlaytestRecording.RetainDirectory();
+            if (Directory.Exists(retain))
+            {
+                Directory.Delete(retain, true);
+            }
+        }
+
         [UnitySetUp]
         public IEnumerator SetUp()
         {
@@ -68,13 +78,6 @@ namespace Tactics.Tests.PlayMode.Combat
             if (Directory.Exists(this.outputRoot))
             {
                 Directory.Delete(this.outputRoot, true);
-            }
-
-            string captures = CombatPlaytestCapture.CaptureDirectory();
-            string retain = CombatPlaytestRecording.RetainDirectory();
-            if (Directory.Exists(retain))
-            {
-                Directory.Delete(retain, true);
             }
 
             LogAssert.ignoreFailingMessages = true;
