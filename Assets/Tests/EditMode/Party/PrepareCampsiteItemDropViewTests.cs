@@ -73,6 +73,33 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WarHammer));
         }
 
+        [Test]
+        public void GivenPrepareInventoryPassiveOrbAndOccupiedMatchingLoadoutActionSlot_WhenThePlayerDropsTheInventoryPassiveOrbThere_ThenTheViewDropSucceedsAndTheItemsSwap()
+        {
+            // Given
+            PrepareViewFixture fixture = PrepareViewFixture.Create();
+            Assert.IsTrue(fixture.Session.TryTakeFromStash(fixture.Focus).IsCompatible);
+            Assert.IsTrue(fixture.Session.TryTakeFromStash(fixture.Vitality).IsCompatible);
+            int focusSlot = fixture.Party.Inventory.FirstMatchingSlot(fixture.Focus);
+            Assert.GreaterOrEqual(focusSlot, 0);
+            fixture.View.ApplyDrop(
+                fixture.InventoryPassivePayload(fixture.Focus, focusSlot),
+                fixture.EmptyPassiveTarget(0));
+            Assert.AreEqual(fixture.Focus.Id, fixture.Party.EnsureCharacter(fixture.Member).PassiveOrbAt(0).Template.Id);
+            int vitalitySlot = fixture.Party.Inventory.FirstMatchingSlot(fixture.Vitality);
+            Assert.GreaterOrEqual(vitalitySlot, 0);
+
+            // When
+            fixture.View.ApplyDrop(
+                fixture.InventoryPassivePayload(fixture.Vitality, vitalitySlot),
+                fixture.OccupiedPassiveTarget(0));
+
+            // Then
+            Assert.AreEqual(fixture.Vitality.Id, fixture.Party.EnsureCharacter(fixture.Member).PassiveOrbAt(0).Template.Id);
+            Assert.IsTrue(fixture.Party.ContainsInInventory(fixture.Focus));
+            Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.Vitality));
+        }
+
         private sealed class PrepareViewFixture
         {
             private PrepareViewFixture(GameCatalog catalog, GameSession session, PartyLoadoutView view)
@@ -81,6 +108,8 @@ namespace Tactics.Tests.EditMode.Party
                 this.View = view;
                 this.Member = GameSessionPartyFixture.MemberAt(session.Party, 0);
                 this.WarHammer = CatalogFind.Item(catalog, "war_hammer");
+                this.Focus = CatalogFind.Item(catalog, "passive_focus");
+                this.Vitality = CatalogFind.Item(catalog, "passive_vitality");
             }
 
             public GameSession Session { get; }
@@ -92,6 +121,10 @@ namespace Tactics.Tests.EditMode.Party
             public ICharacterTemplate Member { get; }
 
             public IItemTemplate WarHammer { get; }
+
+            public IItemTemplate Focus { get; }
+
+            public IItemTemplate Vitality { get; }
 
             public static PrepareViewFixture Create()
             {
@@ -157,6 +190,49 @@ namespace Tactics.Tests.EditMode.Party
                     this.Member,
                     null,
                     EquipmentSlot.Weapon);
+            }
+
+            public HudIconPayload InventoryPassivePayload(IItemTemplate item, int slotIndex)
+            {
+                return new HudIconPayload(
+                    HudIconKind.Passive,
+                    "inventory",
+                    true,
+                    null,
+                    item.Name,
+                    item,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false,
+                    slotIndex);
+            }
+
+            public HudDropTarget EmptyPassiveTarget(int slotIndex)
+            {
+                return new HudDropTarget(
+                    "passive",
+                    true,
+                    this.Member,
+                    null,
+                    EquipmentSlot.Weapon,
+                    false,
+                    null,
+                    slotIndex);
+            }
+
+            public HudDropTarget OccupiedPassiveTarget(int slotIndex)
+            {
+                return new HudDropTarget(
+                    "passive",
+                    false,
+                    this.Member,
+                    null,
+                    EquipmentSlot.Weapon,
+                    false,
+                    null,
+                    slotIndex);
             }
 
             public HudDropTarget EmptyInventoryTarget(int slotIndex)

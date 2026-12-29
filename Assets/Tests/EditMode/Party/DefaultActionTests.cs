@@ -374,6 +374,26 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
+        public void GivenPrepareAndAStashItemWhoseDefaultActionCannotKeepIt_WhenThatDefaultActionFails_ThenTheItemReturnsToTheStash()
+        {
+            // Given
+            DefaultActionFixture fixture = DefaultActionFixture.CreatePrepare();
+            fixture.Party.LockLoadouts();
+            int stashBefore = fixture.Session.Town.Stash.Count(fixture.WarHammer);
+            Assert.Greater(stashBefore, 0);
+            Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
+
+            // When
+            CompatibilityResult result = fixture.Session.TryPerformStashDefaultAction(fixture.Rowan, fixture.WarHammer);
+
+            // Then
+            Assert.IsFalse(result.IsCompatible);
+            Assert.AreEqual(stashBefore, fixture.Session.Town.Stash.Count(fixture.WarHammer));
+            Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WarHammer));
+            Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
+        }
+
+        [Test]
         public void GivenStashEquipmentInPrepare_WhenPlayerChoosesTake_ThenTheEquipmentEntersTheInventoryWithoutEquipping()
         {
             // Given
