@@ -16,7 +16,7 @@ Inventory taken from `main` at commit `744f327e` (Dec 28, 2026, 7:03 PM PT). Pub
 
 | Pack | Repo path | Files | Used by | License | Credit required | Credit shown in game |
 | --- | --- | --- | --- | --- | --- | --- |
-| 5000 Fantasy Icons | `Assets/ThirdParty/5000FantasyIcons/` | 6,292 PNG + 1 demo scene | HUD icons for Abilities, Items, Support Orbs, Passive Orbs, End Turn | Standard Unity Asset Store EULA (likely, unconfirmed) | None found in the EULA | No (none required, as far as found) |
+| 5000 Fantasy Icons | `Assets/ThirdParty/5000FantasyIcons/` | 6,292 PNG + 1 demo scene | HUD icons for Abilities, Items, Support Orbs, Passive Orbs, End Turn | Standard Unity Asset Store EULA (purchase and license confirmed by Travis, Dec 28, 2026) | None found in the EULA | No (none required, as far as found) |
 | Corax Digital Art realistic human heroes | `Assets/ThirdParty/_coraxdigitalart-realistic-human-heroes/` | 501 PNG + 1 JPG + 1 readme | Character portraits | Custom terms in the pack readme (confirmed by repo) | Yes: "Corax Digital Art" and https://linktr.ee/coraxdigitalart | **No** |
 | Shell SVG icons | `Assets/Runtime/Presentation/Shell/Icons/` | 19 SVG | `scroll.svg` on the Combat log toggle; the other 18 are not referenced | Unknown | Unknown | No |
 
@@ -31,14 +31,14 @@ No font files (TTF, OTF, or font assets) are in the repo. The HUD uses Unity's d
 | Repo path | `Assets/ThirdParty/5000FantasyIcons/` (subfolders `ArmorIcons/`, `MedievalIcons/`, `ProfessionIcons/`, `SkillsIcons/`, `WeaponIcons/`, plus `Demo.unity`) |
 | File count | 6,292 PNG and 1 demo scene (`Demo.unity`). All PNG files are stored in Git LFS. |
 | Used for | HUD icons. 220 distinct icons from this pack are referenced, all from `Assets/Runtime/Content/`. `HudArtCatalog.asset` maps 368 icon entries to this pack: 67 ability icons, 93 support icons, 191 item icons, 17 passive icons, and the End Turn icon. Ability assets (38) and Item assets (191) also reference icons from this pack directly. `Demo.unity` is not referenced by the game. |
-| Source / vendor | Unity Asset Store, publisher PONETI (likely, unconfirmed). The `.meta` files record `packageName: 5000 Fantasy Icons` and `productId: 163280` (confirmed by repo). The listing with that product ID is https://assetstore.unity.com/packages/2d/gui/icons/5000-fantasy-icons-163280 |
+| Source / vendor | Unity Asset Store, publisher PONETI (purchase confirmed by Travis, Dec 28, 2026). The `.meta` files record `packageName: 5000 Fantasy Icons` and `productId: 163280` (confirmed by repo). The listing with that product ID is https://assetstore.unity.com/packages/2d/gui/icons/5000-fantasy-icons-163280 |
 | Version | 2.0.0 (confirmed by repo: `packageVersion: 2.0.0` in the `.meta` files). The listing also shows 2.0.0 as its latest version. |
-| License name | Standard Unity Asset Store EULA, Single Entity license (likely, unconfirmed: stated on the listing; no license file is in the repo). EULA text: https://unity.com/legal/as-terms (Appendix 1, last updated Dec 4, 2024). |
+| License name | Standard Unity Asset Store EULA (purchase and license confirmed by Travis, Dec 28, 2026; no license file is in the repo). The listing states a Single Entity license. EULA text: https://unity.com/legal/as-terms (Appendix 1, last updated Dec 4, 2024). |
 | Key terms | From the EULA: the asset may be embedded in an electronic application or digital media that has substantial original content beyond the assets, and distributed as part of that product. It may be modified for that use. It may not be distributed, sold, or sublicensed except as the EULA permits. It may not be used to train AI or machine learning models without consent. A Single Entity license covers one individual or entity. |
 | Credit / attribution | No attribution requirement found in the EULA text. Not shown in game. |
-| Redistribution limits | Under the EULA, the assets may be distributed only as embedded parts of a licensed product. The repo is public on GitHub and contains the source PNG files. Whether that counts as redistribution is an open question (see below). |
+| Redistribution limits | Under the EULA, the assets may be distributed only as embedded parts of a licensed product. The repo is public on GitHub and contains the source PNG files. Travis accepted this redistribution risk on record (Dec 28, 2026). |
 | AI-generated | The listing says "hand-painted" and "Not AI Generated!" (likely, unconfirmed). The repo does not say. |
-| Unknown | Purchase or download record and the license holder; whether the license is Single Entity as the listing says; whether any provider-specific license applies; whether storing the source files in a public repo is allowed. |
+| Unknown | Whether any provider-specific license applies. |
 
 ## 2. Corax Digital Art realistic human heroes
 
@@ -52,9 +52,9 @@ No font files (TTF, OTF, or font assets) are in the repo. The HUD uses Unity's d
 | License name | Custom terms from the creator, in `_readme.txt` (confirmed by repo). No standard license name is given. |
 | Key terms | Quoted from `_readme.txt`: "All assets can be used personally and commercially. You can modify the asset. You CANNOT re-distribute the files, even the versions you modified. You CANNOT use these assets to sell as any form of NFT or art print." The pack is free to download. |
 | Credit / attribution | Required. Quoted from `_readme.txt`: "Please credit me: include 'Corax Digital Art' and provide this link: https://linktr.ee/coraxdigitalart". **Not currently met**: no credit text was found in the game UI, scenes, or repo docs. |
-| Redistribution limits | Redistribution of the files is forbidden, including modified versions. The repo is public on GitHub and contains the source files. Whether that counts as redistribution is an open question (see below). Travis decided not to change repo visibility. |
+| Redistribution limits | Redistribution of the files is forbidden, including modified versions. The repo is public on GitHub and contains the source files. Travis decided not to change repo visibility and accepted this redistribution risk on record (Dec 28, 2026). |
 | AI-generated | Yes. Quoted from `_readme.txt`: "All assets have been generated using Midjourney." The itch.io page lists "AI Disclosure: AI Assisted, Graphics". |
-| Unknown | Download date and version; where and how the credit should appear (for example, a credits screen or the store page); whether storing the files in a public repo is allowed under the no-redistribution term. |
+| Unknown | Download date and version; where and how the credit should appear (deferred by Travis, Dec 28, 2026; still open). |
 
 ## 3. Shell SVG icons (origin not recorded)
 
@@ -75,10 +75,14 @@ No font files (TTF, OTF, or font assets) are in the repo. The HUD uses Unity's d
 
 ---
 
+## Decisions (Dec 28, 2026, Travis)
+
+- **Public repo and redistribution:** risk accepted on record for the Corax and 5000 Fantasy Icons source files. Repo visibility stays as is; no art is swapped or removed.
+- **5000 Fantasy Icons:** purchase and license confirmed.
+- **Shell SVG icons:** source unknown. [TAC-136](https://frenchtr.atlassian.net/browse/TAC-136) tracks replacing `scroll.svg` with a known-source asset and removing the 18 unused SVGs.
+
 ## Open questions
 
-1. **Corax credit.** The readme requires the credit "Corax Digital Art" with https://linktr.ee/coraxdigitalart, and it is not shown in game. Where should it go (for example, a credits screen, the Title screen, or a store page)?
-2. **Public repo and redistribution.** The repo is public and contains the Corax source files, whose terms forbid redistribution, and the 5000 Fantasy Icons source files, which the Asset Store EULA allows only as embedded parts of a product. Travis decided not to change repo visibility. Does Travis want to confirm with each creator or license that keeping the files in a public repo is acceptable, or record the risk as accepted?
-3. **5000 Fantasy Icons license.** Can the purchase or download record confirm the Asset Store EULA and the Single Entity license type?
-4. **Shell SVG icons.** Who made them, or which library did they come from? Until that is known, their license, credit, and redistribution terms stay Unknown.
-5. **Unused files.** 18 of the 19 SVGs, the Corax JPG and `_coraxdigitalart.png`, and `Demo.unity` are not referenced by the game. This is recorded for completeness only; no removal is proposed.
+1. **Corax credit (deferred).** The readme requires the credit "Corax Digital Art" with https://linktr.ee/coraxdigitalart, and it is not shown in game. Where it goes (for example, a credits screen, the Title screen, or a store page) is deferred.
+2. **Shell SVG icons.** Source unknown; their license, credit, and redistribution terms stay Unknown until they are replaced.
+3. **Unused files.** The Corax JPG and `_coraxdigitalart.png`, and `Demo.unity`, are not referenced by the game. This is recorded for completeness only; no removal is proposed. The 18 unused SVGs are covered by TAC-136.
