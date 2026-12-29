@@ -131,7 +131,12 @@ namespace Tactics.Runtime.Presentation.Combat
 
                 if (!this.TrySelectReadyPartyMemberWhoCanAttack())
                 {
-                    CellCoord stepCell = this.ReachableCellToward(snapshot, enemy.Cell);
+                    if (this.session.Snapshot().Pending >= 0)
+                    {
+                        this.session.Cancel();
+                    }
+
+                    CellCoord stepCell = this.ReachableCellToward(this.session.Snapshot(), enemy.Cell);
                     if (stepCell == CellCoord.None)
                     {
                         break;
