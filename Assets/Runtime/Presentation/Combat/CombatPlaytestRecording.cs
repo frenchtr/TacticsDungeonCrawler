@@ -172,6 +172,18 @@ namespace Tactics.Runtime.Presentation.Combat
                 yield break;
             }
 
+            this.availability.IsPlayModeLive = UnityEngine.Application.isPlaying;
+            this.availability.IsNographics = CombatPlaytestCapture.IsNographics();
+            this.availability.IsBatchMode = UnityEngine.Application.isBatchMode;
+
+            int proofGuard = 0;
+            while (!this.availability.FramesProven && proofGuard < 300)
+            {
+                this.availability.Observe(this.clock);
+                proofGuard++;
+                yield return null;
+            }
+
             this.generation = nextGeneration;
             nextGeneration++;
             active = this;

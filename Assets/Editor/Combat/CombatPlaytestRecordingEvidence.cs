@@ -102,7 +102,14 @@ namespace Tactics.Editor.Combat
             CombatPlaytestCaptureMenu.OpenPresentedRidgeWatch();
             this.encounter.SetPlaytestOwnsCommands(false);
             yield return this.WaitUntilPartyCanAct();
-            this.WriteLog("presented ridge_watch ready");
+            int startFrame = Time.frameCount;
+            float frameDeadline = Time.realtimeSinceStartup + 5f;
+            while (Time.frameCount == startFrame && Time.realtimeSinceStartup < frameDeadline)
+            {
+                yield return null;
+            }
+
+            this.WriteLog("presented ridge_watch ready frames=" + Time.frameCount);
 
             yield return this.RecordProductMove();
             yield return this.ApproachUntilAttackIsLegal();
