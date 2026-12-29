@@ -77,12 +77,12 @@ namespace Tactics.Runtime.Presentation.Combat
             this.enemyStepDelay = enemyStepDelay;
             this.catalog = catalog;
             this.tacticsInput = tacticsInput;
-            this.clock = clock ?? UnityCombatPresentationClock.Shared;
+            this.clock = clock ?? new UnityCombatPresentationClock();
         }
 
         public CombatSession Session => this.session;
 
-        public CharacterView View(int uid)
+        public CharacterView CharacterViewFor(int uid)
         {
             if (this.views.TryGetValue(uid, out CharacterView view) && view != null)
             {
@@ -142,13 +142,7 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             this.UpdateHover();
-            foreach (CharacterView view in this.views.Values)
-            {
-                if (view != null)
-                {
-                    view.SyncFromState();
-                }
-            }
+            this.SyncAllViews();
 
             if (this.session.IsPlayerLocked || !this.session.CanAct(this.session.Selected))
             {
@@ -400,9 +394,9 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             this.SyncAllViews();
-            if (this.HasHitOrDeathMotionPlaying())
+            if (this.HasHitOrKillMotionPlaying())
             {
-                while (this.HasHitOrDeathMotionPlaying())
+                while (this.HasHitOrKillMotionPlaying())
                 {
                     yield return this.clock.WaitForStep();
                     this.SyncAllViews();
@@ -430,11 +424,11 @@ namespace Tactics.Runtime.Presentation.Combat
             }
         }
 
-        private bool HasHitOrDeathMotionPlaying()
+        private bool HasHitOrKillMotionPlaying()
         {
             foreach (CharacterView view in this.views.Values)
             {
-                if (view != null && view.IsHitOrDeathMotionPlaying)
+                if (view != null && view.IsHitOrKillMotionPlaying)
                 {
                     return true;
                 }

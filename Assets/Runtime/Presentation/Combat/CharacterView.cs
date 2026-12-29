@@ -16,9 +16,9 @@ namespace Tactics.Runtime.Presentation.Combat
         [SerializeField] private Renderer headRenderer;
         public int CharacterId { get; private set; }
         public CharacterSnapshot Snapshot => this.readSnapshot != null ? this.readSnapshot() : null;
-        public bool IsHitOrDeathMotionPlaying => this.isPunching || (this.isDying && this.gameObject.activeSelf);
+        public bool IsHitOrKillMotionPlaying => this.isPunching || (this.isDying && this.gameObject.activeSelf);
         private Func<CharacterSnapshot> readSnapshot;
-        private ICombatPresentationClock clock = UnityCombatPresentationClock.Shared;
+        private ICombatPresentationClock clock;
         private float bodyScale = 1f;
         private Vector3 baseScale = Vector3.one;
         private int lastHp;
@@ -48,7 +48,25 @@ namespace Tactics.Runtime.Presentation.Combat
 
         public void SetClock(ICombatPresentationClock presentationClock)
         {
-            this.clock = presentationClock ?? UnityCombatPresentationClock.Shared;
+            if (presentationClock == null)
+            {
+                throw new ArgumentNullException(nameof(presentationClock));
+            }
+
+            this.clock = presentationClock;
+        }
+
+        private ICombatPresentationClock Clock
+        {
+            get
+            {
+                if (this.clock == null)
+                {
+                    throw new InvalidOperationException("CharacterView requires a presentation clock.");
+                }
+
+                return this.clock;
+            }
         }
 
         private void ApplyColors()
@@ -104,10 +122,10 @@ namespace Tactics.Runtime.Presentation.Combat
             {
                 Vector3 a = this.transform.position;
                 Vector3 b = GridWorld.ToWorld(p);
-                for (float t = 0; t < 0.12f; t += this.clock.DeltaTime)
+                for (float t = 0; t < 0.12f; t += this.Clock.DeltaTime)
                 {
                     this.transform.position = Vector3.Lerp(a, b, t / 0.12f);
-                    yield return this.clock.WaitForStep();
+                    yield return this.Clock.WaitForStep();
                 }
 
                 this.transform.position = b;
@@ -126,13 +144,13 @@ namespace Tactics.Runtime.Presentation.Combat
         private IEnumerator Shrink()
         {
             var s0 = this.transform.localScale;
-            for (float t = 0; t < 0.35f; t += this.clock.DeltaTime)
+            for (float t = 0; t < 0.35f; t += this.Clock.DeltaTime)
             {
                 this.transform.localScale = Vector3.Lerp(s0, Vector3.one * 0.01f, t / 0.35f);
-                yield return this.clock.WaitForStep();
+                yield return this.Clock.WaitForStep();
             }
 
-            yield return this.clock.WaitForSeconds(0.05f);
+            yield return this.Clock.WaitForSeconds(0.05f);
             this.gameObject.SetActive(false);
         }
 
@@ -141,7 +159,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.isPunching = true;
             try
             {
-                for (float t = 0; t < 0.2f; t += this.clock.DeltaTime)
+                for (float t = 0; t < 0.2f; t += this.Clock.DeltaTime)
                 {
                     CharacterSnapshot snapshot = this.Snapshot;
                     if (snapshot != null && snapshot.IsAlive)
@@ -149,7 +167,7 @@ namespace Tactics.Runtime.Presentation.Combat
                         this.transform.localScale = this.baseScale * (1f + 0.18f * Mathf.Sin(t / 0.2f * Mathf.PI));
                     }
 
-                    yield return this.clock.WaitForStep();
+                    yield return this.Clock.WaitForStep();
                 }
 
                 CharacterSnapshot live = this.Snapshot;

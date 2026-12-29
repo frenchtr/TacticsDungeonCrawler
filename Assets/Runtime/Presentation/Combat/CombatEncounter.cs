@@ -76,7 +76,8 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.rules,
                 this.enemyStepDelay,
                 this.catalog,
-                this.tacticsInput);
+                this.tacticsInput,
+                new UnityCombatPresentationClock());
             this.fight.Start(combat, party);
         }
 

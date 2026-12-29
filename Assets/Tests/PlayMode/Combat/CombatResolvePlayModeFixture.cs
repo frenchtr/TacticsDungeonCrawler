@@ -185,7 +185,7 @@ namespace Tactics.Tests.PlayMode.Combat
             grid.Remove(character.Uid);
             character.SetCell(cell);
             grid.Register(character);
-            CharacterView view = this.fight.View(character.Uid);
+            CharacterView view = this.fight.CharacterViewFor(character.Uid);
             if (view != null)
             {
                 view.SnapToCell();
@@ -252,16 +252,16 @@ namespace Tactics.Tests.PlayMode.Combat
             return result;
         }
 
-        public CharacterView View(int uid)
+        public CharacterView CharacterViewFor(int uid)
         {
-            return this.fight.View(uid);
+            return this.fight.CharacterViewFor(uid);
         }
 
         public FakeCombatPresentationClock HoldView(int uid)
         {
             var clock = new FakeCombatPresentationClock();
             clock.Hold();
-            CharacterView view = this.View(uid);
+            CharacterView view = this.CharacterViewFor(uid);
             Assert.IsNotNull(view);
             view.SetClock(clock);
             this.viewClocks[uid] = clock;
@@ -278,7 +278,7 @@ namespace Tactics.Tests.PlayMode.Combat
 
         public void DestroyView(int uid)
         {
-            CharacterView view = this.View(uid);
+            CharacterView view = this.CharacterViewFor(uid);
             if (view != null)
             {
                 Object.Destroy(view.gameObject);
@@ -389,6 +389,8 @@ namespace Tactics.Tests.PlayMode.Combat
             party.TryEquipAbilityOrb(nyx, CatalogFind.Item(catalog, "orb_shadowstep"));
             party.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_fireball"));
             party.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_blink"));
+            party.TryEquipAbilityOrb(rowan, CatalogFind.Item(catalog, "orb_charge"));
+            party.TryEquipAbilityOrb(alden, CatalogFind.Item(catalog, "orb_ice_block"));
             party.TryEquip(rowan, CatalogFind.Item(catalog, "war_hammer"));
             party.TryEquip(sera, CatalogFind.Item(catalog, "blessed_mace"));
             party.TryEquip(nyx, CatalogFind.Item(catalog, "viper_fang"));

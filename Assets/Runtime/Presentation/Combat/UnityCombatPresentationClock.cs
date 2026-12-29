@@ -8,8 +8,6 @@ namespace Tactics.Runtime.Presentation.Combat
     /// </summary>
     public sealed class UnityCombatPresentationClock : ICombatPresentationClock
     {
-        public static readonly UnityCombatPresentationClock Shared = new UnityCombatPresentationClock();
-
         public float DeltaTime => Time.deltaTime;
 
         public object WaitForSeconds(float seconds)
