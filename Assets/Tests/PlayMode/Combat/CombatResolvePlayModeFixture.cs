@@ -48,6 +48,8 @@ namespace Tactics.Tests.PlayMode.Combat
 
         public CombatFight Fight => this.fight;
 
+        public CombatHud Hud { get; private set; }
+
         public FakeCombatPresentationClock Clock { get; private set; }
 
         public PartyModel Party { get; private set; }
@@ -75,6 +77,7 @@ namespace Tactics.Tests.PlayMode.Combat
             fixture.hostObject.AddComponent<CombatResolvePlayModeHost>();
             Camera camera = fixture.CreateObject("combat-resolve-camera").AddComponent<Camera>();
             CombatHud hud = fixture.CreateHud();
+            fixture.Hud = hud;
             InputActionAsset inputActions = LoadAsset<InputActionAsset>(InputActionsPath);
             fixture.tacticsInput = new TacticsInput(inputActions);
             fixture.tacticsInput.Enable();

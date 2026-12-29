@@ -578,7 +578,7 @@ namespace Tactics.Tests.PlayMode.Combat
             int busyRejected = 0;
             this.fixture.Session.BusyRejected += () => busyRejected++;
 
-            CombatHud hud = Object.FindAnyObjectByType<CombatHud>();
+            CombatHud hud = this.fixture.Hud;
             Assert.IsNotNull(hud);
             yield return this.WaitForHudPanel(hud);
             Button endTurn = hud.Root.Q<Button>("end-turn");
