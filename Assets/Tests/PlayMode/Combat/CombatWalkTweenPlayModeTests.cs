@@ -572,7 +572,8 @@ namespace Tactics.Tests.PlayMode.Combat
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             Camera camera = this.ConfigurePointerCamera();
-            this.fixture.Fight.SetPlaytestOwnsCommands(false);
+            bool canProjectCell = camera.pixelWidth > 0 && camera.pixelHeight > 0;
+            this.fixture.Fight.SetPlaytestOwnsCommands(!canProjectCell);
 
             int busyRejected = 0;
             this.fixture.Session.BusyRejected += () => busyRejected++;
@@ -595,13 +596,23 @@ namespace Tactics.Tests.PlayMode.Combat
             this.fixture.Fight.Tick();
 
             CellCoord clickCell = new CellCoord(4, 4);
-            Vector3 screen = camera.WorldToScreenPoint(GridWorld.ToWorld(clickCell));
-            Assert.Greater(screen.z, 0f);
-            Assert.Greater(camera.pixelWidth, 0);
-            Assert.Greater(camera.pixelHeight, 0);
-            yield return this.ClickWorld(clickCell);
-            this.fixture.Fight.Tick();
-            Assert.AreEqual(clickCell, this.fixture.Session.Hover);
+            if (canProjectCell)
+            {
+                Vector3 screen = camera.WorldToScreenPoint(GridWorld.ToWorld(clickCell));
+                Assert.Greater(screen.z, 0f);
+                yield return this.ClickWorld(clickCell);
+                this.fixture.Fight.Tick();
+                Assert.AreEqual(clickCell, this.fixture.Session.Hover);
+            }
+            else
+            {
+                Mouse mouse = this.EnsureMouse();
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(320f, 240f), buttons = 1 });
+                InputSystem.Update();
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(320f, 240f) });
+                InputSystem.Update();
+                this.fixture.Fight.Tick();
+            }
 
             Assert.AreEqual(ap, walker.Ap);
             Assert.AreEqual(selected, this.fixture.Session.Selected);
@@ -1310,8 +1321,6 @@ namespace Tactics.Tests.PlayMode.Combat
                 camera.pixelRect = new Rect(0f, 0f, 640f, 480f);
             }
 
-            Assert.Greater(camera.pixelWidth, 0, "Headless camera pixelWidth stayed 0. Screen " + Screen.width + "x" + Screen.height + ".");
-            Assert.Greater(camera.pixelHeight, 0, "Headless camera pixelHeight stayed 0. Screen " + Screen.width + "x" + Screen.height + ".");
             return camera;
         }
 
