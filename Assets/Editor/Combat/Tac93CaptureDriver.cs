@@ -110,15 +110,37 @@ namespace Tactics.Editor.Combat
                 yield return null;
             }
 
-            if (name == "c54-2.5s" || name == "c54-10s")
+            if (name == "c54-2.5s" || name == "c54-10s" || name == "c54-hover" || name == "c54-camera" || name == "c54-cancel")
             {
-                float until = name == "c54-2.5s" ? session.FlashUntil + 0.5f : session.FlashUntil + 8f;
+                float until = name == "c54-10s" ? session.FlashUntil + 8f : session.FlashUntil + 0.5f;
                 while (Time.time < until)
                 {
                     yield return null;
                 }
 
                 encounter.Hud.Refresh();
+                yield return null;
+            }
+
+            if (name == "c58-teardown" && this.Phase == "after")
+            {
+                encounter.Hud.Refresh();
+                yield return null;
+                Texture2D marked = ScreenCapture.CaptureScreenshotAsTexture();
+                if (marked == null)
+                {
+                    throw new System.InvalidOperationException("Game View capture returned no marked teardown still.");
+                }
+
+                File.WriteAllBytes(Path.Combine(this.Output, "c58-teardown-before.png"), marked.EncodeToPNG());
+                Object.DestroyImmediate(marked);
+                if (RejectedMarkView.CountDrawnMarks() != 1)
+                {
+                    throw new System.InvalidOperationException("c58-teardown before image is missing the Cell mark.");
+                }
+
+                encounter.TearDownFight();
+                this.DestroyLeftovers();
                 yield return null;
             }
 
@@ -279,7 +301,10 @@ namespace Tactics.Editor.Combat
             }
             else if (name == "c58-teardown")
             {
-                encounter.TearDownFight();
+                if (this.Phase != "after")
+                {
+                    encounter.TearDownFight();
+                }
             }
             else if (name == "c59")
             {

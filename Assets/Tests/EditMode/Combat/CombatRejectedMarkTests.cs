@@ -780,7 +780,10 @@ namespace Tactics.Tests.EditMode.Combat
 
         public CombatHudChrome CreateChrome()
         {
-            this.LastChromeRoot = MakeRoot();
+            VisualTreeAsset hudAsset = UnityEditor.AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                "Assets/Runtime/Presentation/Shell/CombatHud.uxml");
+            Assert.IsNotNull(hudAsset);
+            this.LastChromeRoot = hudAsset.CloneTree();
             this.LastChrome = new CombatHudChrome();
             this.LastChrome.Bind(this.LastChromeRoot, new HudInteractionHost(this.LastChromeRoot), new SilentHost(), null);
             return this.LastChrome;
@@ -996,47 +999,6 @@ namespace Tactics.Tests.EditMode.Combat
                 this.World.SetHealth(uid, 0);
                 this.Session.OnDefeated(uid);
             }
-        }
-
-        private static VisualElement MakeRoot()
-        {
-            var root = new VisualElement { name = "hud-root" };
-            var flashToast = new VisualElement { name = "flash-toast" };
-            flashToast.Add(new Label { name = "flash-text" });
-            root.Add(flashToast);
-            root.Add(new VisualElement { name = "party" });
-            root.Add(new VisualElement { name = "initiative" });
-            root.Add(new VisualElement { name = "plates" });
-            root.Add(new VisualElement { name = "log-lines" });
-            var inspect = new VisualElement { name = "inspect" };
-            inspect.Add(new Label { name = "inspect-name" });
-            inspect.Add(new Label { name = "inspect-body" });
-            root.Add(inspect);
-            var actionBar = new VisualElement { name = "action-bar" };
-            actionBar.Add(new VisualElement { name = "character-portrait-icon" });
-            actionBar.Add(new Label { name = "character-name" });
-            actionBar.Add(new Label { name = "character-initial" });
-            var healthRow = new VisualElement { name = "character-health-row" };
-            healthRow.Add(new VisualElement { name = "character-hp-fill" });
-            healthRow.Add(new Label { name = "character-hp" });
-            actionBar.Add(healthRow);
-            var manaRow = new VisualElement { name = "character-mana-row" };
-            manaRow.Add(new VisualElement { name = "character-mana-fill" });
-            manaRow.Add(new Label { name = "character-mana" });
-            actionBar.Add(manaRow);
-            actionBar.Add(new Label { name = "character-ap-text" });
-            actionBar.Add(new VisualElement { name = "character-ap" });
-            actionBar.Add(new VisualElement { name = "abilities" });
-            root.Add(actionBar);
-            var tooltip = new VisualElement { name = "tooltip" };
-            tooltip.Add(new Label { name = "tooltip-body" });
-            root.Add(tooltip);
-            var result = new VisualElement { name = "result" };
-            result.Add(new Label { name = "result-title" });
-            result.Add(new Label { name = "result-body" });
-            result.Add(new Button { name = "collect-rewards" });
-            root.Add(result);
-            return root;
         }
 
         private sealed class SilentHost : ICombatHudChromeHost
