@@ -9,8 +9,6 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Presentation.Combat;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace Tactics.Tests.PlayMode.Combat
@@ -514,24 +512,15 @@ namespace Tactics.Tests.PlayMode.Combat
             Character target = this.hitTarget;
             int pending = this.fixture.Session.Pending;
             int selected = this.fixture.Session.Selected;
-            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
-            try
-            {
-                keyboard.MakeCurrent();
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Digit1));
-                InputSystem.Update();
-                this.fixture.Fight.Tick();
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
-                InputSystem.Update();
-                this.fixture.Fight.Tick();
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Tab));
-                InputSystem.Update();
-                this.fixture.Fight.Tick();
-            }
-            finally
-            {
-                InputSystem.RemoveDevice(keyboard);
-            }
+            CombatCommandResult choose = this.fixture.Session.Submit(CombatCommand.ChooseAbility(this.fixture.AbilityIndex(mage, "s3_fireball")));
+            CombatCommandResult endTurn = this.fixture.Session.Submit(CombatCommand.EndTurn());
+            CombatCommandResult next = this.fixture.Session.Submit(CombatCommand.NextPartyMember());
+            Assert.IsFalse(choose.IsOk);
+            Assert.AreEqual(CombatResolvePlayModeFixture.WaitReason, choose.Reason);
+            Assert.IsFalse(endTurn.IsOk);
+            Assert.AreEqual(CombatResolvePlayModeFixture.WaitReason, endTurn.Reason);
+            Assert.IsFalse(next.IsOk);
+            Assert.AreEqual(CombatResolvePlayModeFixture.WaitReason, next.Reason);
 
             Assert.AreEqual(pending, this.fixture.Session.Pending);
             Assert.AreEqual(selected, this.fixture.Session.Selected);
