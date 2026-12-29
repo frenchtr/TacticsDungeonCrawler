@@ -331,3 +331,12 @@ _Avoid_: hang, time limit fail, unfinished Victory
 **Stuck**:
 The playtest stop when the **Combat Encounter** is not over and no legal progress remains. A stuck session records that no legal progress remained.
 _Avoid_: softlock, deadlock, hung session
+
+**Game View still**:
+A captured composited Game View image of one named **Combat** beat, including the **Combat** HUD. A Game View still is paired with the **Encounter snapshot** from that same beat.
+_Avoid_: screenshot dump, camera grab, pixel capture
+
+**Named Combat beat**:
+One playtest capture point in **Combat**: **Combat** start, targeting after Choose Ability and Hover, or the result after one Attack settles.
+_Avoid_: frame grab, checkpoint, screenshot event
+

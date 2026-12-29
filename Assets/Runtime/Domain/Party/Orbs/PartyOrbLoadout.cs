@@ -470,6 +470,23 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             ICharacterTemplate sourcePartyMember,
             bool incomingFromInventory)
         {
+            return this.TrySwapOccupiedAbilityOrb(
+                destinationPartyMember,
+                occupant,
+                incoming,
+                sourcePartyMember,
+                incomingFromInventory,
+                -1);
+        }
+
+        internal CompatibilityResult TrySwapOccupiedAbilityOrb(
+            ICharacterTemplate destinationPartyMember,
+            IItemTemplate occupant,
+            IItemTemplate incoming,
+            ICharacterTemplate sourcePartyMember,
+            bool incomingFromInventory,
+            int inventorySlotIndex)
+        {
             CompatibilityResult canSwap = this.CanSwapOccupiedAbilityOrb(
                 destinationPartyMember,
                 occupant,
@@ -483,7 +500,11 @@ namespace Tactics.Runtime.Domain.Party.Orbs
 
             if (incomingFromInventory)
             {
-                return this.SwapInventoryAbilityOrbIntoOccupiedSlot(destinationPartyMember, occupant, incoming);
+                return this.SwapInventoryAbilityOrbIntoOccupiedSlot(
+                    destinationPartyMember,
+                    occupant,
+                    incoming,
+                    inventorySlotIndex);
             }
 
             return this.SwapEquippedAbilityOrbs(sourcePartyMember, destinationPartyMember, occupant, incoming);
@@ -820,6 +841,27 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             IItemTemplate sourceAbilityOrb,
             bool incomingFromInventory)
         {
+            return this.TrySwapOccupiedSupportOrb(
+                destinationPartyMember,
+                destinationAbilityOrb,
+                occupant,
+                incoming,
+                sourcePartyMember,
+                sourceAbilityOrb,
+                incomingFromInventory,
+                -1);
+        }
+
+        internal CompatibilityResult TrySwapOccupiedSupportOrb(
+            ICharacterTemplate destinationPartyMember,
+            IItemTemplate destinationAbilityOrb,
+            IItemTemplate occupant,
+            IItemTemplate incoming,
+            ICharacterTemplate sourcePartyMember,
+            IItemTemplate sourceAbilityOrb,
+            bool incomingFromInventory,
+            int inventorySlotIndex)
+        {
             CompatibilityResult canSwap = this.CanSwapOccupiedSupportOrb(
                 destinationPartyMember,
                 destinationAbilityOrb,
@@ -839,7 +881,8 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                     destinationPartyMember,
                     destinationAbilityOrb,
                     occupant,
-                    incoming);
+                    incoming,
+                    inventorySlotIndex);
             }
 
             return this.SwapEquippedSupportOrbs(
@@ -1219,7 +1262,8 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             ICharacterTemplate partyMember,
             IItemTemplate abilityOrb,
             IItemTemplate occupant,
-            IItemTemplate incoming)
+            IItemTemplate incoming,
+            int inventorySlotIndex)
         {
             CharacterLoadout character = this.EnsureCharacter(partyMember);
             EquippedAbilityOrb equipped = character.FindAbility(abilityOrb);
@@ -1234,13 +1278,24 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 return CompatibilityResult.Incompatible("That Support Orb is not linked to this ability.");
             }
 
+            Item incomingItem = incoming.Create();
+            if (inventorySlotIndex >= 0 && this.inventory != null)
+            {
+                incomingItem = this.inventory.ItemAt(inventorySlotIndex);
+                if (incomingItem == null
+                    || !TemplateIdentity<IItemTemplate>.Same(incomingItem.Template, incoming))
+                {
+                    return CompatibilityResult.Incompatible(incoming.Name + " is not available in the Inventory.");
+                }
+            }
+
             CompatibilityResult unlinked = equipped.AbilityItem.TryUnlinkSupport(occupant, out Item occupantItem);
             if (!unlinked.IsCompatible)
             {
                 return unlinked;
             }
 
-            CompatibilityResult linked = equipped.AbilityItem.TryLinkSupport(incoming.Create());
+            CompatibilityResult linked = equipped.AbilityItem.TryLinkSupport(incomingItem);
             if (!linked.IsCompatible)
             {
                 equipped.AbilityItem.TryLinkSupport(occupantItem);
@@ -1374,7 +1429,8 @@ namespace Tactics.Runtime.Domain.Party.Orbs
         private CompatibilityResult SwapInventoryAbilityOrbIntoOccupiedSlot(
             ICharacterTemplate partyMember,
             IItemTemplate occupant,
-            IItemTemplate incoming)
+            IItemTemplate incoming,
+            int inventorySlotIndex)
         {
             CharacterLoadout character = this.EnsureCharacter(partyMember);
             int occupantIndex = character.IndexOfAbility(occupant);
@@ -1384,9 +1440,23 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 return CompatibilityResult.Incompatible("That Ability Orb is not equipped on this Character.");
             }
 
-            Item incomingItem = this.inventory != null
-                ? this.FindUnequippedAbilityOrb(incoming)
-                : this.TakeMatchingAbilityOrb(this.unequippedAbilityOrbs, incoming);
+            Item incomingItem;
+            if (inventorySlotIndex >= 0 && this.inventory != null)
+            {
+                incomingItem = this.inventory.ItemAt(inventorySlotIndex);
+                if (incomingItem == null
+                    || !TemplateIdentity<IItemTemplate>.Same(incomingItem.Template, incoming))
+                {
+                    return CompatibilityResult.Incompatible(incoming.Name + " is not available in the Inventory.");
+                }
+            }
+            else
+            {
+                incomingItem = this.inventory != null
+                    ? this.FindUnequippedAbilityOrb(incoming)
+                    : this.TakeMatchingAbilityOrb(this.unequippedAbilityOrbs, incoming);
+            }
+
             if (incomingItem == null)
             {
                 return CompatibilityResult.Incompatible(incoming.Name + " is already equipped.");
