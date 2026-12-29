@@ -111,16 +111,10 @@ namespace Tactics.Editor.Combat
 
             this.WriteLog("presented ridge_watch ready frames=" + Time.frameCount);
 
-            yield return this.RecordProductMove();
             yield return this.DrivePointerTowardEnemy();
-            CombatPlaytestSession session = CombatPlaytestCaptureMenu.CurrentSession;
-            if (session != null)
-            {
-                session.EndTurn();
-            }
-
-            yield return this.WaitUntilPartyCanAct();
             yield return this.RecordProductAttack();
+            yield return this.WaitUntilPartyCanAct();
+            yield return this.RecordProductMove();
             this.CopyProductBundles();
             this.WriteLog("evidence capture finished");
             EditorApplication.isPlaying = false;
