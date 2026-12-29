@@ -514,13 +514,14 @@ namespace Tactics.Tests.PlayMode.Combat
             int selected = this.fixture.Session.Selected;
             CombatCommandResult choose = this.fixture.Session.Submit(CombatCommand.ChooseAbility(this.fixture.AbilityIndex(mage, "s3_fireball")));
             CombatCommandResult endTurn = this.fixture.Session.Submit(CombatCommand.EndTurn());
-            CombatCommandResult next = this.fixture.Session.Submit(CombatCommand.NextPartyMember());
+            CombatCommandResult confirm = this.fixture.Session.Submit(CombatCommand.Confirm());
+            this.fixture.Session.Submit(CombatCommand.NextPartyMember());
             Assert.IsFalse(choose.IsOk);
             Assert.AreEqual(CombatResolvePlayModeFixture.WaitReason, choose.Reason);
             Assert.IsFalse(endTurn.IsOk);
             Assert.AreEqual(CombatResolvePlayModeFixture.WaitReason, endTurn.Reason);
-            Assert.IsFalse(next.IsOk);
-            Assert.AreEqual(CombatResolvePlayModeFixture.WaitReason, next.Reason);
+            Assert.IsFalse(confirm.IsOk);
+            Assert.AreEqual(CombatResolvePlayModeFixture.WaitReason, confirm.Reason);
 
             Assert.AreEqual(pending, this.fixture.Session.Pending);
             Assert.AreEqual(selected, this.fixture.Session.Selected);
