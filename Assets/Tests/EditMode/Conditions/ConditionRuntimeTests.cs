@@ -322,7 +322,7 @@ namespace Tactics.Tests.EditMode.Conditions
 
         private static Character CreateEnemy(GameCatalog catalog, IEncounterTemplate encounter)
         {
-            return CatalogFind.Character(catalog, "bruiser").Create(new CharacterSpawn(
+            Character character = CatalogFind.Character(catalog, "bruiser").Create(new CharacterSpawn(
                 11,
                 "enemy",
                 new CellCoord(0, 0),
@@ -330,6 +330,8 @@ namespace Tactics.Tests.EditMode.Conditions
                 encounter,
                 new CombatRandom((min, max) => min),
                 catalog));
+            BindEncounterEffects(character, catalog, encounter);
+            return character;
         }
 
         private static Character CreateCharacter(GameCatalog catalog, int uid)
@@ -343,7 +345,17 @@ namespace Tactics.Tests.EditMode.Conditions
                 CatalogFind.Encounter(catalog, "ridge_watch"),
                 new CombatRandom((min, max) => min),
                 catalog);
-            return template.Create(spawn);
+            Character character = template.Create(spawn);
+            BindEncounterEffects(character, catalog, CatalogFind.Encounter(catalog, "ridge_watch"));
+            return character;
+        }
+
+        private static void BindEncounterEffects(Character character, GameCatalog catalog, IEncounterTemplate encounter)
+        {
+            character.BindEncounterEffects(new EffectResolver(
+                encounter,
+                catalog,
+                new CombatRandom((min, max) => min)));
         }
 
         private static Condition FindCondition(Character character, string templateId)

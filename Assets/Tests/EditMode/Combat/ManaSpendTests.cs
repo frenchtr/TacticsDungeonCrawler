@@ -373,6 +373,7 @@ namespace Tactics.Tests.EditMode.Combat
                 world.Session.Encounter,
                 new CombatRandom((minInclusive, maxExclusive) => minInclusive),
                 world.Session.Catalog));
+            replacement.BindEncounterEffects(world.Session.Effects);
             world.Session.Characters[original.Uid] = replacement;
             world.Session.Grid.Remove(original.Uid);
             world.Session.Grid.Register(replacement);

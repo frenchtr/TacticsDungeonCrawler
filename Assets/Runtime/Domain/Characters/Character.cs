@@ -88,6 +88,7 @@ namespace Tactics.Runtime.Domain.Characters
         private CombatRules rules;
         private CombatRandom random;
         private IEncounterTemplate encounter;
+        private EffectResolver encounterEffects;
         private float damageScale = 1f;
         private float armorScale = 1f;
         private bool isFirstTurn = true;
@@ -156,6 +157,14 @@ namespace Tactics.Runtime.Domain.Characters
             }
 
             return new Character(definition, spawn);
+        }
+
+        /// <summary>
+        /// Binds the Combat Encounter Effect runner used for turn-start heals and Condition ticks.
+        /// </summary>
+        public void BindEncounterEffects(EffectResolver effects)
+        {
+            this.encounterEffects = effects ?? throw new ArgumentNullException(nameof(effects));
         }
 
         public void SetHealth(int hp)
@@ -431,7 +440,7 @@ namespace Tactics.Runtime.Domain.Characters
             this.TauntSourceUid = 0;
             if (useConditions)
             {
-                EffectResolver resolver = this.CreateConditionEffectResolver();
+                EffectResolver resolver = this.RequireEncounterEffects();
                 this.conditionRuntime.BindTickDamage(this.conditions, resolver);
                 ConditionTickResult tick = this.conditionRuntime.Tick(
                     this.conditions,
@@ -1025,25 +1034,19 @@ namespace Tactics.Runtime.Domain.Characters
             this.Health = 0;
         }
 
-        private EffectResolver CreateConditionEffectResolver()
+        private EffectResolver RequireEncounterEffects()
         {
-            if (this.catalog == null || this.encounter == null || this.random == null)
+            if (this.encounterEffects == null)
             {
-                return null;
+                throw new InvalidOperationException("Character turn start requires the Combat Encounter Effect runner.");
             }
 
-            return new EffectResolver(this.encounter, this.catalog, this.random);
+            return this.encounterEffects;
         }
 
         private void ApplyHostHeal(int amount, EffectTrigger trigger, string hostName)
         {
-            EffectResolver resolver = this.CreateConditionEffectResolver();
-            if (resolver == null)
-            {
-                this.HealBy(amount);
-                return;
-            }
-
+            EffectResolver resolver = this.RequireEncounterEffects();
             var heal = new CatalogEffectTemplate(hostName + ":heal", EffectKind.Heal, amount, amount, 0, 0, StatKind.None, null);
             EffectContext context = EffectContext.ForCharacter(
                 this,
@@ -1054,7 +1057,7 @@ namespace Tactics.Runtime.Domain.Characters
                 null,
                 CellCoord.None,
                 false,
-                null,
+                resolver.Grid,
                 0,
                 hostName,
                 null);
