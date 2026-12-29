@@ -243,6 +243,26 @@ namespace Tactics.Editor.Combat
             return hud.Root.Q("outset-door-0");
         }
 
+        private VisualElement FindPartyCardNamed(CombatHud hud, string displayName)
+        {
+            VisualElement party = hud.Root.Q("party");
+            if (party == null || string.IsNullOrEmpty(displayName))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < party.childCount; i++)
+            {
+                Label name = party[i].Q<Label>("party-name");
+                if (name != null && name.text == displayName)
+                {
+                    return party[i];
+                }
+            }
+
+            return null;
+        }
+
         private VisualElement FindLivingPartyCard(CombatHud hud)
         {
             VisualElement party = hud.Root.Q("party");
@@ -265,8 +285,12 @@ namespace Tactics.Editor.Combat
 
         private void DumpCombatReadout(CombatHud hud, int width, int height)
         {
-            VisualElement card = this.FindLivingPartyCard(hud);
             Label inspectName = hud.Root.Q<Label>("inspect-name");
+            VisualElement card = this.FindPartyCardNamed(hud, inspectName != null ? inspectName.text : null);
+            if (card == null)
+            {
+                card = this.FindLivingPartyCard(hud);
+            }
             Label inspectBody = hud.Root.Q<Label>("inspect-body");
             Label cardHealth = card != null ? card.Q<Label>("party-hp") : null;
             Label cardMana = card != null ? card.Q<Label>("party-mana") : null;
