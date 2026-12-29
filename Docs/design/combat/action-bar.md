@@ -12,4 +12,8 @@ Each **Character** keeps their own **Action Bar** arrangement in memory for the 
 
 The **Action Bar** stays unlocked, including during a **Combat Encounter**. Using an **Ability** or **Consumable** from the bar during **Combat** still works. Left-click uses the **Ability** during **Combat**. Outside **Combat**, left-click inspects.
 
+Packed **Consumables** appear on each remaining **Character**'s **Combat** **Action Bar** by default, after Attack, Defend, and equipped **Abilities**.
+
+**Action Point** pips and **Action Point** text stay in **Combat**. **Prepare**, **Party**, and outfit keep **Action Bar** shortcuts and hide that **Action Point** chrome.
+
 An **Action Bar** **Ability** button shows the **Action Point** cost. When that **Ability** has a **Mana** cost above 0, the button also shows the **Mana** cost. See [Mana](mana.md).

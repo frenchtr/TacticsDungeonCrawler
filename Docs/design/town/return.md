@@ -10,4 +10,4 @@ A successful **Adventure** returns remaining [Inventory](../items/inventory.md) 
 
 Each return to **Town** after an **Adventure** ages offered **Recruits** and adds 1 or 2 new **Recruits**. See [Recruit](recruit.md).
 
-The next [Prepare](../items/prepare.md) starts from the **Stash** again. A **Killed** **Character** does not appear on that **Prepare**. An empty or short **Party** is refilled at [Recruit](recruit.md).
+After **Summary**, **Town** shows remaining **Party** seats and who was **Killed**. The next [Prepare](../items/prepare.md) starts from the **Stash** again. A **Killed** **Character** does not appear on that **Prepare**. An empty or short **Party** is refilled at [Recruit](recruit.md).

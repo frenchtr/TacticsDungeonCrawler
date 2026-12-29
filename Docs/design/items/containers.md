@@ -6,7 +6,7 @@ The **Stash** and **Inventory** can be searched, filtered, and sorted. See [Brow
 
 An **Action Slot** holds one **Action Button**. In the **Stash**, **Inventory**, and **Loadout**, that button is bound to the **Item**, or stack of identical **Items**, that lives in that **Action Slot**. "Item slot" means an **Action Slot** that holds an **Item**.
 
-An **Action Button** exposes a Default Action, a context menu, and optional drag. The same rules apply to **Item Action Slots**, [Ability Library](../combat/ability-library.md) buttons, and [Action Bar](../combat/action-bar.md) shortcuts.
+An **Action Button** exposes a Default Action, a context menu, and optional drag. The same rules apply to **Item Action Slots**, [Ability Library](../combat/ability-library.md) buttons, and [Action Bar](../combat/action-bar.md) shortcuts. Hovering an **Item Action Slot** shows that **Item**'s name.
 
 ## Input
 
