@@ -593,9 +593,12 @@ namespace Tactics.Tests.PlayMode.Combat
 
             CombatHud hud = Object.FindAnyObjectByType<CombatHud>();
             Assert.IsNotNull(hud);
+            yield return this.WaitForHudPanel(hud);
             Button endTurn = hud.Root.Q<Button>("end-turn");
             Assert.IsNotNull(endTurn);
+            Assert.IsNotNull(endTurn.panel);
             this.ClickHud(endTurn);
+            yield return null;
             Assert.Greater(busyRejected, 0, "HUD End Turn click did not reject while the walk was busy.");
             Assert.AreEqual(ap, walker.Ap);
             Assert.IsTrue(this.fixture.Session.IsBusy);
@@ -1351,8 +1354,33 @@ namespace Tactics.Tests.PlayMode.Combat
             yield return null;
         }
 
+        private IEnumerator WaitForHudPanel(CombatHud hud)
+        {
+            float deadline = Time.realtimeSinceStartup + 2f;
+            while ((hud.Root == null || hud.Root.panel == null) && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.IsNotNull(hud.Root);
+            Assert.IsNotNull(hud.Root.panel);
+        }
+
         private void ClickHud(Button button)
         {
+            Vector2 center = button.worldBound.center;
+            using (PointerDownEvent down = PointerDownEvent.GetPooled())
+            {
+                down.target = button;
+                button.SendEvent(down);
+            }
+
+            using (PointerUpEvent up = PointerUpEvent.GetPooled())
+            {
+                up.target = button;
+                button.SendEvent(up);
+            }
+
             using (ClickEvent click = ClickEvent.GetPooled())
             {
                 click.target = button;
@@ -1364,6 +1392,8 @@ namespace Tactics.Tests.PlayMode.Combat
                 submit.target = button;
                 button.SendEvent(submit);
             }
+
+            Assert.IsFalse(float.IsNaN(center.x));
         }
 
         private static bool StepEnemyTurn(List<IEnumerator> stack)
