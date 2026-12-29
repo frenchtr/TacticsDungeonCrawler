@@ -1,6 +1,8 @@
 # Factory automation prompts
 
-These prompts are the factory's automation briefs. Copy them into Cursor Automations and Jira Automation. The factory is on. Follow [`../factory-config.tac.md`](../factory-config.tac.md). Do not wait for Travis to repeat the start command in the current session.
+> **Retired for TAC (TAC-110, 2026-12-28).** TAC's software factory is off. Do not run these prompts for TAC. Do not claim TAC tickets or post `Factory claim:` comments. Live Jira and Cursor factory automations were disabled outside this repo. These copies remain for other game repos.
+
+These prompts are the factory's automation briefs. Copy them into Cursor Automations and Jira Automation for a repo whose factory config is `on`. Follow that repo's factory config. Do not wait for the owner to repeat the start command in the current session.
 
 | Prompt | Use |
 | --- | --- |
@@ -12,4 +14,4 @@ These prompts are the factory's automation briefs. Copy them into Cursor Automat
 | [`done.md`](done.md) | Pull-request-merged transition to Done |
 | [`poll.md`](poll.md) | 15-minute backup poll |
 
-Read [`../software-factory.md`](../software-factory.md) and [`../factory-config.tac.md`](../factory-config.tac.md) with every prompt.
+Read [`../software-factory.md`](../software-factory.md) and that repo's factory config with every prompt. TAC's config in [`../factory-config.tac.md`](../factory-config.tac.md) is retired.

@@ -1,5 +1,7 @@
 # Done automation
 
+> **Retired for TAC (TAC-110, 2026-12-28).** TAC's software factory is off. Do not run this prompt for TAC.
+
 Trigger this Cursor Automation on GitHub pull request merged.
 
 ```text
