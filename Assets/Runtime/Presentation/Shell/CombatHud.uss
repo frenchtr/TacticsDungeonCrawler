@@ -521,6 +521,16 @@
     border-top-color: var(--iron-dim);
 }
 
+.rejected-slot-mark,
+.rejected-bar-mark {
+    position: absolute;
+}
+
+.rejected-octagon {
+    width: 24px;
+    height: 24px;
+}
+
 .character {
     flex-direction: row;
     align-items: center;

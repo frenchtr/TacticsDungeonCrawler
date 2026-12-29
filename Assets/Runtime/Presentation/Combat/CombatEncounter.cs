@@ -31,6 +31,7 @@ namespace Tactics.Runtime.Presentation.Combat
         [SerializeField] private GameObject floatingTextPrefab;
         [SerializeField] private Light sun;
         [SerializeField] private GameCatalogAsset catalogAsset;
+        [SerializeField] private CombatFeedbackVisuals feedbackVisuals;
 
         [Header("Encounter")]
         [SerializeField] private CombatRules rules = new CombatRules();
@@ -76,7 +77,8 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.rules,
                 this.enemyStepDelay,
                 this.catalog,
-                this.tacticsInput);
+                this.tacticsInput,
+                this.feedbackVisuals);
             this.fight.Start(combat, party);
         }
 

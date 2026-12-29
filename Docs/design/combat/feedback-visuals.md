@@ -89,7 +89,7 @@ Use these exact player-facing words: **Hit**, **Miss**, **Killed**. Show the sam
 - A rejection Flash that identifies neither a **Cell** nor an **Action Slot**, such as waiting while busy, keeps only its existing Flash.
 - Clear the mark on the first frame of the next accepted player move, **Ability**, or **Consumable** use, an accepted End Turn, a change of Selected **Character** (Tab, the Party strip, or clicking another **Party** **Character**), or the end of the **Combat Encounter** in **Victory** or **Defeat**. Teardown also clears it.
 - Selecting the already Selected **Character** does not change the Selected **Character** and does not clear the mark. An enemy action does not clear it unless the **Combat Encounter** ends or the Selected **Character** changes.
-- As specified in TAC-93, successfully choosing an **Ability** also clears only the whole-**Action Bar** mark caused by choosing no **Ability**. Choosing an **Ability** does not clear a rejected **Cell** or **Action Slot** mark.
+- Successfully choosing an **Ability** clears every whole-**Action Bar** mark. Choosing an **Ability** does not clear a rejected **Cell** or **Action Slot** mark.
 - Hovering, moving the camera, and canceling targeting do not clear the mark. Another rejected attempt replaces it with the latest mark.
 - A rejection spends no **Resources** and leaves the player able to choose another action. TAC-93 adds one combat log entry for each rejection, with the rejection reason; current `main` does not log rejections.
 
