@@ -200,6 +200,7 @@ namespace Tactics.Runtime.Presentation
         {
             this.combatEncounter.TearDownFight();
             this.hud.HideAllShellScreens();
+            this.hud.SetAdventureParty(this.catalog, this.game.Party, this.game);
             this.hud.ShowOutset(this.game.Adventure.Doors, this.game.Adventure.Quest);
         }
 
@@ -240,6 +241,7 @@ namespace Tactics.Runtime.Presentation
         {
             this.hud.HideAllShellScreens();
             this.hud.ShowAdventureQuest(this.game.Adventure.Quest);
+            this.hud.SetAdventureParty(this.catalog, this.game.Party, this.game);
             this.combatEncounter.Begin(this.catalog, this.game.Party, combat);
         }
 
