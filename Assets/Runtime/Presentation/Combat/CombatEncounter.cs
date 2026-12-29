@@ -113,6 +113,11 @@ namespace Tactics.Runtime.Presentation.Combat
             this.fight.Start(combat, party);
         }
 
+        public void Pause()
+        {
+            this.fight?.Pause();
+        }
+
         public void Resume()
         {
             this.fight?.Resume();

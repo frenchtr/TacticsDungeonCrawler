@@ -315,21 +315,23 @@ namespace Tactics.Runtime.Presentation.Combat
         private bool TrySelectReadyPartyMemberWhoCanAttack()
         {
             CombatEncounterSnapshot snapshot = this.session.Snapshot();
+            int previous = snapshot.Selected;
             for (int i = 0; i < snapshot.ReadyUids.Count; i++)
             {
                 int uid = snapshot.ReadyUids[i];
-                if (uid == snapshot.Selected)
+                if (uid == previous)
                 {
                     continue;
                 }
 
                 this.session.Select(uid);
-                if (FindLegalAttack(this.session.Snapshot()) != null)
+                if (this.FindLegalAttackTarget(this.session.Snapshot()) != null)
                 {
                     return true;
                 }
             }
 
+            this.session.Select(previous);
             return false;
         }
 

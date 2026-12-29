@@ -77,6 +77,14 @@ namespace Tactics.Editor.Combat
             return await RecordActionAsync(CombatPlaytestRecordingBundle.MoveAction);
         }
 
+        public static CombatPlaytestSession CurrentSession
+        {
+            get
+            {
+                return capture == null ? null : capture.Session;
+            }
+        }
+
         public static string RefuseRecordingOutsidePlayMode()
         {
             return CombatPlaytestRecordingReasons.PlayModeNotLive;

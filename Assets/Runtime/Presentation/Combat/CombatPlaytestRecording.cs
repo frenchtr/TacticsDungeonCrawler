@@ -537,6 +537,11 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.Session.Cancel();
             }
 
+            if (this.Session.Snapshot().Pending >= 0)
+            {
+                throw new InvalidOperationException("A pending Ability must be cancelled before a Move can be recorded.");
+            }
+
             CellCoord destination = FindLegalMoveCell(this.Session);
             if (destination == CellCoord.None)
             {

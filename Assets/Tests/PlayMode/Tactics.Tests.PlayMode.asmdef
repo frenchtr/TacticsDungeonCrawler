@@ -5,6 +5,7 @@
         "Tactics.Domain",
         "Tactics.Application",
         "Tactics.Presentation",
+        "Tactics.Editor",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
