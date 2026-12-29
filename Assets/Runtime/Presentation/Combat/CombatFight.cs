@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using Tactics.Runtime.Application.Adventure.Combat;
+using Tactics.Runtime.Application.Audio;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
@@ -39,7 +40,11 @@ namespace Tactics.Runtime.Presentation.Combat
         private readonly TacticsInput tacticsInput;
         private readonly ICombatPresentationClock clock;
         private readonly CombatFeedbackVisuals feedbackVisuals;
+        private readonly IAudioService audioService;
         private readonly Dictionary<int, CharacterView> views = new Dictionary<int, CharacterView>();
+        private readonly Dictionary<int, ViewAudioBinding> viewAudio = new Dictionary<int, ViewAudioBinding>();
+        private int audioGeneration;
+        private int turnSequence;
 
         private CombatSession session;
         private GridView gridView;
@@ -68,7 +73,8 @@ namespace Tactics.Runtime.Presentation.Combat
             GameCatalog catalog,
             TacticsInput tacticsInput,
             ICombatPresentationClock clock = null,
-            CombatFeedbackVisuals feedbackVisuals = null)
+            CombatFeedbackVisuals feedbackVisuals = null,
+            IAudioService audioService = null)
         {
             this.host = host;
             this.cam = cam;
@@ -84,6 +90,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.tacticsInput = tacticsInput;
             this.clock = clock ?? new UnityCombatPresentationClock();
             this.feedbackVisuals = feedbackVisuals;
+            this.audioService = audioService;
         }
 
         public CombatSession Session => this.session;
@@ -110,6 +117,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.session.AbilityUsed += this.OnAbilityUsed;
             this.session.Floated += this.OnFloated;
             this.session.CharacterDefeated += this.OnCharacterDefeated;
+            this.BindAudio();
 
             this.hud.SetCatalog(this.catalog);
             this.hud.Bind(this.session, this.tacticsInput);
@@ -140,6 +148,11 @@ namespace Tactics.Runtime.Presentation.Combat
                 {
                     this.Pause();
                 }
+            }
+
+            if (this.audioService != null && this.session != null)
+            {
+                this.audioService.SetCombatBusy(this.session.IsBusy);
             }
 
             if (this.isPaused || this.session == null || !this.session.isReady || this.session.isOver)
@@ -277,6 +290,11 @@ namespace Tactics.Runtime.Presentation.Combat
             this.isPaused = true;
             Time.timeScale = 0f;
             this.hud.ShowPause();
+            if (this.audioService != null)
+            {
+                this.audioService.PauseCombat();
+                this.audioService.Play("ui_combat_pause");
+            }
         }
 
         public void Resume()
@@ -284,13 +302,24 @@ namespace Tactics.Runtime.Presentation.Combat
             this.isPaused = false;
             Time.timeScale = 1f;
             this.hud.HidePause();
+            if (this.audioService != null)
+            {
+                this.audioService.ResumeCombat();
+                this.audioService.Play("ui_combat_pause");
+            }
         }
 
         public void TearDown()
         {
             Time.timeScale = 1f;
             this.isPaused = false;
+            if (this.audioService != null && this.audioGeneration != 0)
+            {
+                this.audioService.EndCombat(this.audioGeneration);
+            }
+
             this.host.StopAllCoroutines();
+            this.UnbindAudio();
             if (this.session != null)
             {
                 this.session.Moved -= this.OnMoved;
@@ -349,6 +378,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 int characterId = snapshot.Uid;
                 view.Bind(characterId, snapshot.BodyScale, () => this.session.Snapshot(characterId));
                 view.SetClock(this.clock);
+                this.BindViewAudio(view);
                 this.views[snapshot.Uid] = view;
             }
         }
@@ -543,6 +573,152 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             this.session.Submit(CombatCommand.Hover(hover));
+        }
+
+        public int AudioGeneration => this.audioGeneration;
+
+        private void BindAudio()
+        {
+            if (this.audioService == null || this.session == null)
+            {
+                return;
+            }
+
+            this.audioGeneration = this.audioService.BeginCombat();
+            this.turnSequence = 0;
+            this.session.PlayerTurnStarted += this.OnPlayerTurnStarted;
+            this.session.EnemyTurnStarted += this.OnEnemyTurnStarted;
+            this.session.BusyRejected += this.OnBusyRejected;
+            this.session.PresentationSettled += this.OnPresentationSettled;
+            this.audioService.PlayMusic("mus_combat_loop");
+            this.audioService.PlayAmbience("amb_combat_loop");
+        }
+
+        private void UnbindAudio()
+        {
+            if (this.session == null)
+            {
+                return;
+            }
+
+            this.session.PlayerTurnStarted -= this.OnPlayerTurnStarted;
+            this.session.EnemyTurnStarted -= this.OnEnemyTurnStarted;
+            this.session.BusyRejected -= this.OnBusyRejected;
+            this.session.PresentationSettled -= this.OnPresentationSettled;
+            foreach (ViewAudioBinding binding in this.viewAudio.Values)
+            {
+                binding.Unbind();
+            }
+
+            this.viewAudio.Clear();
+        }
+
+        private void BindViewAudio(CharacterView view)
+        {
+            if (view == null)
+            {
+                return;
+            }
+
+            ViewAudioBinding binding = new ViewAudioBinding(this, view);
+            binding.Bind();
+            this.viewAudio[view.CharacterId] = binding;
+        }
+
+        private void PlayOwnedCue(string cueId, CharacterView view)
+        {
+            if (this.audioService == null || view == null)
+            {
+                return;
+            }
+
+            this.audioService.Play(cueId, view.CharacterId);
+        }
+
+        private void OnPlayerTurnStarted()
+        {
+            this.QueueTurnCue("sfx_combat_turn_party");
+        }
+
+        private void OnEnemyTurnStarted()
+        {
+            this.QueueTurnCue("sfx_combat_turn_enemy");
+        }
+
+        private void QueueTurnCue(string cueId)
+        {
+            if (this.audioService == null)
+            {
+                return;
+            }
+
+            this.turnSequence++;
+            this.audioService.SetCombatBusy(this.session != null && this.session.IsBusy);
+            this.audioService.PlayAfterSettle(cueId, this.audioGeneration, "turn:" + this.audioGeneration + ":" + this.turnSequence);
+        }
+
+        private void OnBusyRejected()
+        {
+            if (this.audioService != null)
+            {
+                this.audioService.Play("sfx_combat_rejected");
+            }
+        }
+
+        private void OnPresentationSettled()
+        {
+            if (this.audioService != null)
+            {
+                this.audioService.NotifyPresentationSettled();
+            }
+        }
+
+        private sealed class ViewAudioBinding
+        {
+            private readonly CombatFight fight;
+            private readonly CharacterView view;
+
+            public ViewAudioBinding(CombatFight fight, CharacterView view)
+            {
+                this.fight = fight;
+                this.view = view;
+            }
+
+            public void Bind()
+            {
+                this.view.WalkStepStarted += this.OnWalkStepStarted;
+                this.view.PunchStarted += this.OnPunchStarted;
+                this.view.ShrinkStarted += this.OnShrinkStarted;
+                this.view.TeleportArrived += this.OnTeleportArrived;
+            }
+
+            public void Unbind()
+            {
+                this.view.WalkStepStarted -= this.OnWalkStepStarted;
+                this.view.PunchStarted -= this.OnPunchStarted;
+                this.view.ShrinkStarted -= this.OnShrinkStarted;
+                this.view.TeleportArrived -= this.OnTeleportArrived;
+            }
+
+            private void OnWalkStepStarted()
+            {
+                this.fight.PlayOwnedCue("sfx_combat_footstep", this.view);
+            }
+
+            private void OnPunchStarted()
+            {
+                this.fight.PlayOwnedCue("sfx_combat_hit", this.view);
+            }
+
+            private void OnShrinkStarted()
+            {
+                this.fight.PlayOwnedCue("sfx_combat_killed", this.view);
+            }
+
+            private void OnTeleportArrived()
+            {
+                this.fight.PlayOwnedCue("sfx_combat_teleport_arrive", this.view);
+            }
         }
     }
 }

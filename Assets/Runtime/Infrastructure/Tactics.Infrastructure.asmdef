@@ -1,7 +1,9 @@
 {
     "name": "Tactics.Infrastructure",
     "rootNamespace": "Tactics.Runtime.Infrastructure",
-    "references": [],
+    "references": [
+        "Tactics.Application"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
@@ -10,5 +12,9 @@
     "autoReferenced": true,
     "defineConstraints": [],
     "versionDefines": [],
-    "noEngineReferences": false
+    "noEngineReferences": false,
+    "internalsVisibleTo": [
+        "Tactics.Tests.EditMode",
+        "Tactics.Tests.PlayMode"
+    ]
 }

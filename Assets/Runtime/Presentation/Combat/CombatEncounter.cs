@@ -1,4 +1,5 @@
 using Tactics.Runtime.Application.Adventure.Combat;
+using Tactics.Runtime.Application.Audio;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Party.Loadouts;
@@ -41,12 +42,21 @@ namespace Tactics.Runtime.Presentation.Combat
         private TacticsInput tacticsInput;
         private CombatFight fight;
         private bool outcomeReported;
+        private IAudioService audioService;
+        private int lastAudioGeneration;
 
         public event System.Action<bool> CombatEnded;
 
         public GameCatalogAsset CatalogAsset => this.catalogAsset;
 
         public CombatHud Hud => this.hud;
+
+        public int LastAudioGeneration => this.lastAudioGeneration;
+
+        public void InitializeAudio(IAudioService audio)
+        {
+            this.audioService = audio;
+        }
 
         public void SetPlaytestOwnsCommands(bool ownsCommands)
         {
@@ -109,8 +119,10 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.catalog,
                 this.tacticsInput,
                 new UnityCombatPresentationClock(),
-                this.feedbackVisuals);
+                this.feedbackVisuals,
+                this.audioService);
             this.fight.Start(combat, party);
+            this.lastAudioGeneration = this.fight.AudioGeneration;
         }
 
         public void Resume()
@@ -126,7 +138,12 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             this.fight.TearDown();
+            this.lastAudioGeneration = this.fight.AudioGeneration;
             this.fight = null;
+            if (this.audioService != null && this.lastAudioGeneration != 0)
+            {
+                this.audioService.NotifyCombatEnded(this.lastAudioGeneration);
+            }
         }
 
         private void Update()
