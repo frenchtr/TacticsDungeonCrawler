@@ -455,7 +455,7 @@ namespace Tactics.Tests.EditMode.Party
             PartyOverlayRoutingFixture fixture = OpenPackedPrepare();
             fixture.ClosePartyWithCloseButton();
             int embarkCount = 0;
-            fixture.Hud.PartyFightRequested += () =>
+            fixture.Hud.TownEmbarkRequested += () =>
             {
                 embarkCount++;
                 fixture.Session.Embark();

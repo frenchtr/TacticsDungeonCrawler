@@ -1973,7 +1973,7 @@ namespace Tactics.Runtime.Presentation.Party
 
                 this.AddResourceBar(this.resourceBars, "Armor", build.Armor, build.Armor, "armor", () => LoadoutInspector.DescribeStat(build, "Armor"));
                 int shownAp = resources.ActionPoints;
-                this.AddResourceBar(this.resourceBars, "AP", shownAp, resources.MaxActionPoints, "ap", () => "AP " + shownAp + "\nAction points available each turn.");
+                this.AddResourceBar(this.resourceBars, "Action Points", shownAp, resources.MaxActionPoints, "ap", () => "Action Points " + shownAp + "\nAction points available each turn.");
             }
 
             if (this.statRow == null)
@@ -2121,6 +2121,11 @@ namespace Tactics.Runtime.Presentation.Party
                     this.host?.BindIcon(tile, payload, true);
                     tile.RegisterCallback<ClickEvent>(_ => this.selectedAbilityOrb = equipped.AbilityOrb);
 
+                    var supportHeading = new Label("Support");
+                    supportHeading.AddToClassList("build-support-heading");
+                    supportHeading.pickingMode = PickingMode.Ignore;
+                    row.Add(supportHeading);
+
                     var supportGroup = new VisualElement();
                     supportGroup.AddToClassList("build-support-links");
                     int supportSlots = System.Math.Min(PartyOrbLoadout.MaxSupportOrbsPerAbility, orb.MaxLinkedSupportOrbs);
@@ -2140,7 +2145,7 @@ namespace Tactics.Runtime.Presentation.Party
                         }
                         else
                         {
-                            var emptySupport = new HudIconTile("Support", null, 0, false, true, true);
+                            var emptySupport = new HudIconTile("Support", null, 0, false, true, false);
                             emptySupport.AddToClassList("build-support-link");
                             supportGroup.Add(emptySupport);
                             this.host?.RegisterDropTarget(emptySupport, new HudDropTarget("support-orb", true, this.partyMember, equipped.AbilityOrb, EquipmentSlot.Weapon, false, ActionButtonKinds.SupportOrbOnly, supportIndex, equipped.SupportActionSlot(supportIndex)));

@@ -150,7 +150,6 @@
                     <ui:Label name="party-build-title" class="orb-workshop-title" text="Party" picking-mode="Ignore" />
                     <ui:Label name="build-loadout-locked" class="build-loadout-locked" text="Loadout locked" picking-mode="Ignore" style="display: none;" />
                     <ui:Button name="build-campsite-continue" class="orb-back" text="Continue" style="display: none;" />
-                    <ui:Button name="build-close" class="orb-back" text="Close" />
                 </ui:VisualElement>
                 <ui:VisualElement class="party-build-body">
                     <ui:VisualElement class="party-build-left">
@@ -164,6 +163,7 @@
                             <ui:VisualElement name="build-partyMember-row" class="build-partyMember-row" />
                         </ui:ScrollView>
                         <ui:VisualElement name="build-paperdoll" class="party-build-column party-build-sheet build-paperdoll">
+                            <ui:ScrollView name="build-paperdoll-scroll" class="build-paperdoll-scroll">
                             <ui:Label name="build-partyMember-name" class="build-partyMember-title" picking-mode="Ignore" />
                             <ui:Label name="build-partyMember-class" class="build-partyMember-class" picking-mode="Ignore" />
                             <ui:VisualElement name="build-partyMember-roles" class="build-partyMember-roles" picking-mode="Ignore" />
@@ -178,6 +178,7 @@
                             <ui:Label class="orb-section-title build-abilities-title" text="Abilities" picking-mode="Ignore" />
                             <ui:VisualElement name="build-ability-slots" class="build-ability-slots" />
                             <ui:Label name="build-feedback" class="orb-feedback" picking-mode="Ignore" />
+                            </ui:ScrollView>
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement name="build-bags" class="party-build-bags">
@@ -207,6 +208,9 @@
                             <ui:ScrollView name="build-inventory" class="build-inventory-scroll" />
                         </ui:VisualElement>
                     </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="party-build-footer" class="party-build-footer">
+                    <ui:Button name="build-close" class="orb-back" text="Close" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>

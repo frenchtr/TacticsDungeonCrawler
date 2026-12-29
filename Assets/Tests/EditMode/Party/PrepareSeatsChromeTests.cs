@@ -277,7 +277,7 @@ namespace Tactics.Tests.EditMode.Party
             PrepareFixture fixture = PrepareFixture.TownPrepareWithPartySize(0);
             fixture.ShowTownPrepare();
             bool embarkRequested = false;
-            fixture.Hud.PartyFightRequested += () => embarkRequested = true;
+            fixture.Hud.TownEmbarkRequested += () => embarkRequested = true;
 
             // When
             fixture.Hud.ClosePartyBuild();

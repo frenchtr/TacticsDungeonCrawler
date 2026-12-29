@@ -718,7 +718,6 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.TownEmbarkRequested?.Invoke();
-            this.PartyFightRequested?.Invoke();
         }
 
         private void OnRecruitTown()
@@ -1384,23 +1383,19 @@ namespace Tactics.Runtime.Presentation.Shell
             this.partyCatalog = catalog;
             this.partyLoadout = loadout;
             this.partyGame = game;
-            this.wantsPrepare = true;
-            this.wantsParty = openParty;
-            if (game != null && game.Adventure != null)
+            this.wantsPrepare = false;
+            this.SetVisible(this.prepareScreen, false);
+            if (game != null && game.Adventure != null && game.Adventure.IsStarted)
             {
-                this.shownQuest = game.Adventure.Quest;
+                this.ShowParty(catalog, loadout);
+                return;
             }
 
-            this.ShowShellRoot();
-            this.SetVisible(this.prepareScreen, true);
-            this.SetPrepareChromeVisible();
-            this.ApplyTownPrepareLayout();
-            this.ShowTownPreparePackingIfNeeded(openParty);
-            this.builtPreparePartyMember = null;
-            this.RefreshPrepareActionBar();
-            this.ApplyTownPrepareChrome();
-            this.ApplyTownPreparePartySurface();
-            this.ApplyAdventureQuestProgress();
+            this.ShowTown();
+            if (openParty)
+            {
+                this.ShowParty(catalog, loadout);
+            }
         }
 
         public void HidePrepare()

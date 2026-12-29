@@ -24,11 +24,14 @@ namespace Tactics.Editor.Combat
             int[][] sizes = { new[] { 1280, 720 }, new[] { 1920, 1080 } };
             for (int i = 0; i < sizes.Length; i++)
             {
-                int width = sizes[i][0];
-                int height = sizes[i][1];
-                yield return this.CaptureTown(width, height);
-                yield return this.CaptureParty(width, height);
-                yield return this.CaptureCombat(width, height);
+                yield return this.CaptureTown(sizes[i][0], sizes[i][1]);
+                yield return this.CaptureParty(sizes[i][0], sizes[i][1]);
+            }
+
+            yield return this.EnterCombat();
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                yield return this.CaptureCombat(sizes[i][0], sizes[i][1]);
             }
 
             EditorApplication.Exit(0);
@@ -65,30 +68,50 @@ namespace Tactics.Editor.Combat
         {
             Tac93RejectedMarkCapture.SetGameViewSize(width, height);
             CombatHud hud = this.FindHud();
-            if (!hud.Root.Q("town-screen").ClassListContains("visible"))
+            if (!hud.Root.Q("town-screen").ClassListContains("visible") && !hud.IsPartyOpen)
             {
                 this.Click(hud, "title-start");
                 yield return this.WaitFrames(6);
             }
 
-            this.Click(hud, "town-party");
-            yield return this.WaitFrames(8);
+            if (!hud.IsPartyOpen)
+            {
+                this.Click(hud, "town-party");
+                yield return this.WaitFrames(8);
+            }
+
             this.DumpPartyReadout(hud, width, height);
             yield return this.Capture("party", width, height);
+            ScrollView paperdoll = hud.Root.Q<ScrollView>("build-paperdoll-scroll");
+            VisualElement resources = hud.Root.Q("build-resource-bars");
+            if (paperdoll != null && resources != null)
+            {
+                paperdoll.ScrollTo(resources);
+                yield return this.WaitFrames(2);
+                yield return this.Capture("party-stats", width, height);
+                paperdoll.scrollOffset = Vector2.zero;
+                yield return this.WaitFrames(2);
+            }
             this.Click(hud, "build-close");
             yield return this.WaitFrames(4);
         }
 
-        private IEnumerator CaptureCombat(int width, int height)
+        private IEnumerator EnterCombat()
         {
-            Tac93RejectedMarkCapture.SetGameViewSize(width, height);
             CombatHud hud = this.FindHud();
+            if (hud.IsPartyOpen)
+            {
+                this.Click(hud, "build-close");
+                yield return this.WaitFrames(4);
+            }
+
             if (hud.Root.Q("town-screen").ClassListContains("visible"))
             {
                 this.Click(hud, "town-embark");
-                yield return this.WaitFrames(8);
+                yield return this.WaitFrames(12);
             }
-            VisualElement door = hud.Root.Q("outset-door-0");
+
+            VisualElement door = this.FindSkirmishDoor(hud);
             if (door != null)
             {
                 using (ClickEvent click = ClickEvent.GetPooled())
@@ -98,7 +121,13 @@ namespace Tactics.Editor.Combat
                 }
             }
 
-            yield return this.WaitFrames(20);
+            yield return this.WaitFrames(24);
+        }
+
+        private IEnumerator CaptureCombat(int width, int height)
+        {
+            Tac93RejectedMarkCapture.SetGameViewSize(width, height);
+            yield return this.WaitFrames(8);
             yield return this.Capture("combat", width, height);
         }
 
@@ -106,8 +135,10 @@ namespace Tactics.Editor.Combat
         {
             yield return this.WaitFrames(4);
             string path = Path.Combine(this.Output, this.Phase + "-" + screen + "-" + width + "x" + height + ".png");
-            ScreenCapture.CaptureScreenshot(path);
-            yield return this.WaitFrames(4);
+            Texture2D still = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(path, still.EncodeToPNG());
+            Object.DestroyImmediate(still);
+            yield return this.WaitFrames(2);
         }
 
         private void DumpPartyReadout(CombatHud hud, int width, int height)
@@ -136,6 +167,20 @@ namespace Tactics.Editor.Combat
                 lines.ToString());
         }
 
+        private VisualElement FindSkirmishDoor(CombatHud hud)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                Label type = hud.Root.Q<Label>("outset-door-" + i + "-type");
+                if (type != null && type.text == "Skirmish")
+                {
+                    return hud.Root.Q("outset-door-" + i);
+                }
+            }
+
+            return hud.Root.Q("outset-door-0");
+        }
+
         private CombatHud FindHud()
         {
             CombatHud hud = Object.FindAnyObjectByType<CombatHud>();
@@ -155,10 +200,10 @@ namespace Tactics.Editor.Combat
                 throw new System.InvalidOperationException("Missing button " + buttonName);
             }
 
-            using (ClickEvent click = ClickEvent.GetPooled())
+            using (NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled())
             {
-                click.target = button;
-                button.SendEvent(click);
+                submit.target = button;
+                button.SendEvent(submit);
             }
         }
 

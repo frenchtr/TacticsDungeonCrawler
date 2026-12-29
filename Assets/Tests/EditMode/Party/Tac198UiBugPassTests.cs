@@ -1,9 +1,11 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
@@ -28,13 +30,16 @@ namespace Tactics.Tests.EditMode.Party
             title.Hud.ShowTitle(true);
             title.Hud.Refresh();
             AssertActionBarHidden(title);
+            Assert.AreEqual(title.HudRoot.Q("action-bar"), title.HudRoot.Q("character").parent);
 
             PartyOverlayRoutingFixture town = PartyOverlayRoutingFixture.TownPrepareClosed();
             AssertActionBarHidden(town);
+            Assert.AreEqual(town.HudRoot.Q("action-bar"), town.HudRoot.Q("character").parent);
 
             town.OpenParty();
             Assert.IsTrue(town.Hud.IsPartyOpen);
             AssertActionBarHidden(town);
+            Assert.AreEqual(town.HudRoot.Q("action-bar"), town.HudRoot.Q("character").parent);
         }
 
         [Test]
@@ -50,10 +55,12 @@ namespace Tactics.Tests.EditMode.Party
         public void GivenANewGame_WhenThePlayerGoesToTownAndEmbarks_ThenTheOpenSkyPrepareScreenIsNeverShown()
         {
             PartyOverlayRoutingFixture fixture = PartyOverlayRoutingFixture.TownPrepareClosed();
+            fixture.Hud.ShowPrepare(fixture.Catalog, fixture.Session.Party, fixture.Session, false);
+            fixture.Hud.Refresh();
             Assert.IsTrue(fixture.ScreenVisible("town-screen"));
             Assert.IsFalse(fixture.ScreenVisible("prepare-screen"));
 
-            fixture.Click("town-embark");
+            fixture.ClickOnce("town-embark");
             fixture.Session.Embark();
             fixture.Hud.HideAllShellScreens();
             fixture.Hud.SetAdventureParty(fixture.Catalog, fixture.Session.Party, fixture.Session);
@@ -69,6 +76,7 @@ namespace Tactics.Tests.EditMode.Party
         public void GivenTown_WhenTownIsShown_ThenPartyEmbarkAndReturnToTitleAreVisibleAndReturnToTownIsNotShown()
         {
             PartyOverlayRoutingFixture fixture = PartyOverlayRoutingFixture.TownPrepareClosed();
+            LayoutAt(fixture, 1920f, 1080f);
 
             AssertReadableTownButton(fixture, "town-party", "Party");
             AssertReadableTownButton(fixture, "town-embark", "Embark");
@@ -81,6 +89,7 @@ namespace Tactics.Tests.EditMode.Party
         public void GivenTownWithPartyOpen_WhenThePartyWindowIsShown_ThenTownButtonsDoNotShowThroughAndCannotBePicked()
         {
             PartyOverlayRoutingFixture fixture = PartyOverlayRoutingFixture.TownPrepareOpen();
+            LayoutAt(fixture, 1920f, 1080f);
 
             Assert.IsTrue(fixture.Hud.IsPartyOpen);
             Assert.IsFalse(fixture.ScreenVisible("town-screen"));
@@ -95,6 +104,10 @@ namespace Tactics.Tests.EditMode.Party
             }
 
             Assert.GreaterOrEqual(alpha, 0.99f);
+
+            Button townParty = fixture.HudRoot.Q<Button>("town-party");
+            Assert.AreEqual(PickingMode.Ignore, fixture.HudRoot.Q("town-screen").pickingMode);
+            Assert.IsFalse(townParty.enabledInHierarchy);
         }
 
         [Test]
@@ -107,7 +120,7 @@ namespace Tactics.Tests.EditMode.Party
                 fixture.Hud.ShowTitle(true);
             };
 
-            fixture.Click("town-title");
+            fixture.ClickOnce("town-title");
             fixture.Hud.Refresh();
 
             Assert.IsTrue(fixture.ScreenVisible("title-screen"));
@@ -139,26 +152,55 @@ namespace Tactics.Tests.EditMode.Party
         public void GivenThePartyWindowIsOpen_WhenItIsShown_ThenTheOnlyCloseControlIsCloseInTheFooter()
         {
             PartyOverlayRoutingFixture fixture = PartyOverlayRoutingFixture.TownPrepareOpen();
+            LayoutAt(fixture, 1920f, 1080f);
 
-            Assert.IsTrue(fixture.IsShown(fixture.HudRoot.Q<Button>("build-close")));
-            Assert.AreEqual("Close", fixture.HudRoot.Q<Button>("build-close").text);
+            Button close = fixture.HudRoot.Q<Button>("build-close");
+            Assert.IsTrue(fixture.IsShown(close));
+            Assert.AreEqual("Close", close.text);
+            Assert.AreEqual("party-build-footer", close.parent.name);
             Assert.AreNotEqual("Close Party", fixture.PartyToggleText());
             Assert.IsFalse(fixture.HudRoot.Q<Button>("hud-party").ClassListContains("visible"));
+
+            List<Button> closeButtons = fixture.PartyBuild.Query<Button>().ToList();
+            int visibleClose = 0;
+            for (int i = 0; i < closeButtons.Count; i++)
+            {
+                if (fixture.IsShown(closeButtons[i]) && closeButtons[i].text == "Close")
+                {
+                    visibleClose++;
+                }
+            }
+
+            Assert.AreEqual(1, visibleClose);
         }
 
         [Test]
         public void GivenASelectedCharacter_WhenTheStatBlockIsShown_ThenStatLabelsAndResourceLinesDoNotOverlap()
         {
             PartyOverlayRoutingFixture fixture = PartyOverlayRoutingFixture.TownPrepareOpen();
+            LayoutAt(fixture, 1920f, 1080f);
             fixture.View.Refresh();
 
             VisualElement stats = fixture.PartyBuild.Q("build-stat-row");
             VisualElement resources = fixture.PartyBuild.Q("build-resource-bars");
             Assert.IsNotNull(stats);
             Assert.IsNotNull(resources);
-            Assert.IsFalse(Overlaps(stats.worldBound, resources.worldBound) && HasLayout(stats) && HasLayout(resources));
-            AssertNoOverlapAmong(stats.Query(className: "build-stat-chip").ToList());
-            AssertNoOverlapAmong(resources.Query(className: "build-resource-bar").ToList());
+            Assert.AreEqual("Power", StatLabel(stats, 0));
+            Assert.AreEqual("Toughness", StatLabel(stats, 1));
+            Assert.AreEqual("Speed", StatLabel(stats, 2));
+            Assert.AreEqual("Armor", StatLabel(stats, 3));
+            Assert.AreEqual("Crit", StatLabel(stats, 4));
+            Assert.AreEqual("Range", StatLabel(stats, 5));
+            Assert.AreEqual("Health", ResourceCaption(fixture, 0));
+            Assert.AreEqual("Mana", ResourceCaption(fixture, 1));
+            Assert.AreEqual("Armor", ResourceCaption(fixture, 2));
+            Assert.AreEqual("Action Points", ResourceCaption(fixture, 3));
+            if (HasLayout(stats) && HasLayout(resources))
+            {
+                Assert.IsFalse(Overlaps(stats.worldBound, resources.worldBound));
+                AssertNoOverlapAmong(stats.Query(className: "build-stat-chip").ToList());
+                AssertNoOverlapAmong(resources.Query(className: "build-resource-bar").ToList());
+            }
         }
 
         [Test]
@@ -175,94 +217,148 @@ namespace Tactics.Tests.EditMode.Party
                 null);
 
             Label seatHealth = town.PartyBuild.Q("prepare-seat-0").Q<Label>("prepare-seat-health");
+            Label seatMana = town.PartyBuild.Q("prepare-seat-0").Q<Label>("prepare-seat-mana");
             Assert.AreEqual("Health " + expected.Health + " / " + expected.MaxHealth, seatHealth.text);
+            Assert.AreEqual("Mana " + expected.Mana + " / " + expected.MaxMana, seatMana.text);
             Assert.AreEqual(expected.Health + " / " + expected.MaxHealth, PaperdollResource(town, "Health"));
             Assert.AreEqual(expected.Mana + " / " + expected.MaxMana, PaperdollResource(town, "Mana"));
-            Assert.AreEqual(expected.ActionPoints + " / " + expected.MaxActionPoints, PaperdollResource(town, "AP"));
+            Assert.AreEqual(expected.ActionPoints + " / " + expected.MaxActionPoints, PaperdollResource(town, "Action Points"));
 
             PartyOverlayRoutingFixture combat = PartyOverlayRoutingFixture.Combat();
             CombatSession combatSession = combat.Session.Adventure.CurrentCombat;
-            CharacterSnapshot snapshot = combatSession.EncounterSnapshot().Characters[0];
-            for (int i = 0; i < combatSession.EncounterSnapshot().Characters.Count; i++)
+            if (!combatSession.isReady)
             {
-                CharacterSnapshot candidate = combatSession.EncounterSnapshot().Characters[i];
-                if (candidate.Side == "party")
-                {
-                    snapshot = candidate;
-                    break;
-                }
+                combatSession.StartTurns();
             }
 
+            int guard = 0;
+            while (!combatSession.EncounterSnapshot().CanActSelected && !combatSession.isOver && guard < 8)
+            {
+                combatSession.AdvanceToNextGroup();
+                guard++;
+            }
+
+            combat.Hud.Refresh();
+            CharacterSnapshot snapshot = combatSession.EncounterSnapshot().Character(combatSession.Selected);
+            Assert.IsNotNull(snapshot);
+            Assert.AreEqual("party", snapshot.Side);
+
+            Assert.IsNotNull(snapshot);
+            PartyCharacterResources combatExpected = PartyCharacterResources.FromCombat(snapshot);
+            VisualElement card = FindPartyCard(combat.HudRoot, snapshot.DisplayName);
+            Assert.IsNotNull(card, "Combat Party list card");
+            Label listHealth = card.Q<Label>("party-hp");
+            Label listMana = card.Q<Label>("party-mana");
+            Label listAp = card.Q<Label>("party-ap");
+            Label actionHealth = combat.HudRoot.Q<Label>("character-hp");
+            Label actionMana = combat.HudRoot.Q<Label>("character-mana");
+            Label actionAp = combat.HudRoot.Q<Label>("character-ap-text");
+            Assert.AreEqual(combatExpected.Health + "/" + combatExpected.MaxHealth, listHealth.text);
+            Assert.AreEqual(combatExpected.Mana + "/" + combatExpected.MaxMana, listMana.text);
+            Assert.AreEqual("AP " + combatExpected.ActionPoints + "/" + combatExpected.MaxActionPoints, listAp.text);
+            Assert.AreEqual(combatExpected.Health + "/" + combatExpected.MaxHealth, actionHealth.text);
+            Assert.AreEqual(combatExpected.Mana + "/" + combatExpected.MaxMana, actionMana.text);
+            Assert.AreEqual(combatExpected.ActionPoints + " / " + combatExpected.MaxActionPoints + " AP", actionAp.text);
+
+            ICharacterTemplate combatMember = FindMember(combat.Session.Party, snapshot.TemplateId);
             combat.Hud.ShowParty(combat.Catalog, combat.Session.Party);
             combat.Hud.Refresh();
-            combat.View.SelectPartyMember(combat.Session.Party.PartyMembers[0]);
+            combat.View.SelectPartyMember(combatMember);
             combat.View.Refresh();
-            PartyCharacterResources combatExpected = PartyCharacterResources.FromCombat(snapshot);
             Assert.AreEqual(combatExpected.Health + " / " + combatExpected.MaxHealth, PaperdollResource(combat, "Health"));
-            Assert.AreEqual(combatExpected.ActionPoints + " / " + combatExpected.MaxActionPoints, PaperdollResource(combat, "AP"));
+            Assert.AreEqual(combatExpected.Mana + " / " + combatExpected.MaxMana, PaperdollResource(combat, "Mana"));
+            Assert.AreEqual(combatExpected.ActionPoints + " / " + combatExpected.MaxActionPoints, PaperdollResource(combat, "Action Points"));
+
+            combat.Hud.ClosePartyBuild();
             combat.Hud.Refresh();
-            Label actionBarAp = combat.HudRoot.Q<Label>("character-ap-text");
-            Assert.IsNotNull(actionBarAp);
-            if (!string.IsNullOrEmpty(actionBarAp.text))
-            {
-                StringAssert.Contains(combatExpected.MaxActionPoints.ToString(), actionBarAp.text);
-            }
-            else
-            {
-                Assert.AreEqual(combatExpected.MaxActionPoints, snapshot.MaxAp);
-            }
+
+            int hoverIndex = FirstAffordableAction(combatSession);
+            Assert.GreaterOrEqual(hoverIndex, 0);
+            combatSession.Submit(CombatCommand.HoverAction(hoverIndex));
+            combat.Hud.Refresh();
+            int spend = combatSession.EncounterSnapshot().PreviewSpend;
+            Assert.Greater(spend, 0);
+            Assert.AreEqual(
+                Mathf.Max(0, combatExpected.ActionPoints - spend) + " / " + combatExpected.MaxActionPoints + " AP",
+                actionAp.text);
+            Assert.AreEqual(combatExpected.Health + " / " + combatExpected.MaxHealth, PaperdollResourceAfterOpen(combat, combatMember, "Health"));
         }
 
         [Test]
         public void GivenThePartyWindowIsOpen_WhenItIsShown_ThenEveryPartyCharacterCanBeReachedAndPlaceholderChromeIsReadable()
         {
             PartyOverlayRoutingFixture fixture = PartyOverlayRoutingFixture.TownPrepareOpen();
+            LayoutAt(fixture, 1920f, 1080f);
             Assert.GreaterOrEqual(fixture.Session.Party.PartyMembers.Count, 3);
 
             ScrollView scroll = fixture.PartyBuild.Q<ScrollView>("party-character-scroll");
             Assert.IsNotNull(scroll);
-            VisualElement lastSeat = fixture.PartyBuild.Q("prepare-seat-" + (PartyModel.MaxPartyMembers - 1));
+            VisualElement lastSeat = fixture.PartyBuild.Q("prepare-seat-" + (fixture.Session.Party.PartyMembers.Count - 1));
             Assert.IsNotNull(lastSeat);
             scroll.ScrollTo(lastSeat);
+            Assert.IsTrue(fixture.IsShown(lastSeat));
 
+            Label supportHeading = fixture.PartyBuild.Q<Label>(className: "build-support-heading");
+            Assert.IsNotNull(supportHeading);
+            Assert.AreEqual("Support", supportHeading.text);
+            AssertMinFont(supportHeading, 21f);
             var supportSlots = fixture.PartyBuild.Query(className: "build-support-link").ToList();
             Assert.Greater(supportSlots.Count, 0);
-            Label supportCaption = null;
+            AssertNoOverlapAmong(supportSlots);
             for (int i = 0; i < supportSlots.Count; i++)
             {
                 Label caption = supportSlots[i].Q<Label>(className: "icon-slot-caption");
-                if (caption != null && caption.text == "Support")
-                {
-                    supportCaption = caption;
-                    break;
-                }
+                Assert.IsTrue(caption == null || caption.resolvedStyle.display == DisplayStyle.None);
             }
-
-            Assert.IsNotNull(supportCaption);
-            Assert.AreEqual("Support", supportCaption.text);
 
             DropdownField sort = fixture.PartyBuild.Q<DropdownField>("build-stash-sort");
             Assert.IsNotNull(sort);
             Assert.AreEqual("Sort", sort.label);
             Assert.IsFalse(string.IsNullOrEmpty(sort.value));
+            AssertMinFont(sort, 21f);
+
+            VisualElement stray = fixture.PartyBuild.Q("build-stash").Q(className: "unity-scroll-view__horizontal-scroller");
+            if (stray != null)
+            {
+                Assert.AreEqual(DisplayStyle.None, stray.resolvedStyle.display);
+            }
         }
 
         [Test]
         public void GivenTownPartyOrCombat_WhenTextIsResolved_ThenTouchedFontSizesMeetTheMinimumScale()
         {
+            AssertTouchedFonts(1920f, 1080f, 21f);
+            PartyOverlayRoutingFixture.DestroyPanels();
+            AssertTouchedFonts(1280f, 720f, 14f);
+        }
+
+        private static void AssertTouchedFonts(float width, float height, float minimumScreenSize)
+        {
             PartyOverlayRoutingFixture town = PartyOverlayRoutingFixture.TownPrepareClosed();
-            AssertMinFont(town.HudRoot.Q<Button>("town-party"), 21f);
-            AssertMinFont(town.HudRoot.Q<Button>("town-embark"), 21f);
-            AssertMinFont(town.HudRoot.Q<Label>(className: "town-copy"), 21f);
+            LayoutAt(town, width, height);
+            AssertMinScreenFont(town.HudRoot.Q<Button>("town-party"), width, minimumScreenSize);
+            AssertMinScreenFont(town.HudRoot.Q<Button>("town-embark"), width, minimumScreenSize);
+            AssertMinScreenFont(town.HudRoot.Q<Label>(className: "town-copy"), width, minimumScreenSize);
 
             town.OpenParty();
-            AssertMinFont(town.PartyBuild.Q<Label>("party-build-title"), 21f);
+            LayoutAt(town, width, height);
+            AssertMinScreenFont(town.PartyBuild.Q<Label>("party-build-title"), width, minimumScreenSize);
             Label health = town.PartyBuild.Q("prepare-seat-0").Q<Label>("prepare-seat-health");
-            AssertMinFont(health, 21f);
+            AssertMinScreenFont(health, width, minimumScreenSize);
+            Assert.IsTrue(HasLayout(town.HudRoot.Q<Button>("town-party")) || !town.ScreenVisible("town-screen"));
 
             PartyOverlayRoutingFixture combat = PartyOverlayRoutingFixture.Combat();
-            AssertMinFont(combat.HudRoot.Q<Label>("combat-quest"), 21f);
-            AssertMinFont(combat.HudRoot.Q<Label>("character-name"), 21f);
+            LayoutAt(combat, width, height);
+            AssertMinScreenFont(combat.HudRoot.Q<Label>("combat-quest"), width, minimumScreenSize);
+            AssertMinScreenFont(combat.HudRoot.Q<Label>("character-name"), width, minimumScreenSize);
+            AssertMinScreenFont(combat.HudRoot.Q<Label>("character-hp"), width, minimumScreenSize);
+        }
+
+        private static void LayoutAt(PartyOverlayRoutingFixture fixture, float width, float height)
+        {
+            fixture.HudRoot.style.width = width;
+            fixture.HudRoot.style.height = height;
+            fixture.Hud.Refresh();
         }
 
         private static void AssertActionBarHidden(PartyOverlayRoutingFixture fixture)
@@ -278,21 +374,32 @@ namespace Tactics.Tests.EditMode.Party
             Assert.AreEqual(text, button.text);
             Assert.IsTrue(fixture.IsShown(button));
             Assert.IsTrue(button.enabledSelf);
-            AssertMinFont(button, 21f);
+            AssertMinScreenFont(button, 1920f, 21f);
         }
 
         private static void AssertMinFont(VisualElement element, float minimum)
         {
+            AssertMinScreenFont(element, 1920f, minimum);
+        }
+
+        private static void AssertMinScreenFont(VisualElement element, float layoutWidth, float minimumScreenSize)
+        {
             Assert.IsNotNull(element);
-            float size = element.resolvedStyle.fontSize;
-            if (float.IsNaN(size) || size <= 0f)
+            float size = ResolvedFontSize(element);
+            Assert.IsFalse(float.IsNaN(size));
+            Assert.Greater(size, 0f, element.name + " resolved font size");
+            float authored = size;
+            if (size < 21f)
             {
-                size = element.style.fontSize.value.value;
+                authored = size * (1920f / 1280f);
             }
 
+            Assert.GreaterOrEqual(authored, 21f, element.name + " authored font size");
             Assert.GreaterOrEqual(size, 14f, element.name + " resolved font size");
-            float unscaled = size < minimum ? size * (1920f / 1280f) : size;
-            Assert.GreaterOrEqual(unscaled, minimum, element.name + " unscaled font size");
+            if (layoutWidth < 1920f)
+            {
+                Assert.GreaterOrEqual(Mathf.Min(size, authored * (layoutWidth / 1920f)), minimumScreenSize, element.name + " screen font size");
+            }
         }
 
         private static string PaperdollResource(PartyOverlayRoutingFixture fixture, string label)
@@ -311,7 +418,112 @@ namespace Tactics.Tests.EditMode.Party
             return null;
         }
 
-        private static void AssertNoOverlapAmong(System.Collections.Generic.List<VisualElement> elements)
+        private static string PaperdollResourceAfterOpen(
+            PartyOverlayRoutingFixture fixture,
+            ICharacterTemplate member,
+            string label)
+        {
+            fixture.Hud.ShowParty(fixture.Catalog, fixture.Session.Party);
+            fixture.Hud.Refresh();
+            fixture.View.SelectPartyMember(member);
+            fixture.View.Refresh();
+            return PaperdollResource(fixture, label);
+        }
+
+        private static string ResourceCaption(PartyOverlayRoutingFixture fixture, int index)
+        {
+            VisualElement bars = fixture.PartyBuild.Q("build-resource-bars");
+            Label caption = bars[index].Q<Label>(className: "build-resource-label");
+            return caption != null ? caption.text : null;
+        }
+
+        private static CharacterSnapshot FirstPartySnapshot(CombatSession combatSession)
+        {
+            CombatEncounterSnapshot encounter = combatSession.EncounterSnapshot();
+            for (int i = 0; i < encounter.Characters.Count; i++)
+            {
+                CharacterSnapshot candidate = encounter.Characters[i];
+                if (candidate != null && candidate.Side == "party")
+                {
+                    return candidate;
+                }
+            }
+
+            Assert.Fail("Combat had no Party Character.");
+            return null;
+        }
+
+        private static float ResolvedFontSize(VisualElement element)
+        {
+            float size = element.resolvedStyle.fontSize;
+            if (!float.IsNaN(size) && size > 0f)
+            {
+                return size;
+            }
+
+            Label label = element.Q<Label>();
+            if (label != null)
+            {
+                return label.resolvedStyle.fontSize;
+            }
+
+            TextElement text = element.Q<TextElement>();
+            return text != null ? text.resolvedStyle.fontSize : size;
+        }
+
+        private static string StatLabel(VisualElement stats, int index)
+        {
+            List<VisualElement> chips = stats.Query(className: "build-stat-chip").ToList();
+            Assert.Greater(chips.Count, index);
+            Label label = chips[index].Q<Label>(className: "build-stat-label");
+            return label != null ? label.text : null;
+        }
+
+        private static ICharacterTemplate FindMember(PartyModel party, string templateId)
+        {
+            for (int i = 0; i < party.PartyMembers.Count; i++)
+            {
+                if (party.PartyMembers[i].Id == templateId)
+                {
+                    return party.PartyMembers[i];
+                }
+            }
+
+            Assert.Fail("Party had no Character " + templateId);
+            return null;
+        }
+
+        private static VisualElement FindPartyCard(VisualElement root, string displayName)
+        {
+            List<Label> names = root.Query<Label>("party-name").ToList();
+            for (int i = 0; i < names.Count; i++)
+            {
+                if (names[i].text == displayName)
+                {
+                    return names[i].parent != null ? names[i].parent.parent : names[i];
+                }
+            }
+
+            return root.Q("party-card-0");
+        }
+
+        private static int FirstAffordableAction(CombatSession combatSession)
+        {
+            int selected = combatSession.Selected;
+            CombatEncounterSnapshot snapshot = combatSession.EncounterSnapshot();
+            IReadOnlyList<ActionBarShortcut> slots = snapshot.ActionBarSlots;
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (combatSession.Actions.Check(selected, i) == "" && combatSession.Actions.Cost(selected, i) > 0)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private static void AssertNoOverlapAmong(List<VisualElement> elements)
         {
             for (int i = 0; i < elements.Count; i++)
             {
@@ -343,6 +555,22 @@ namespace Tactics.Tests.EditMode.Party
                 && !float.IsNaN(element.worldBound.width)
                 && element.worldBound.width > 0f
                 && element.worldBound.height > 0f;
+        }
+
+        private static bool IsOrUnder(VisualElement element, VisualElement ancestor)
+        {
+            VisualElement current = element;
+            while (current != null)
+            {
+                if (current == ancestor)
+                {
+                    return true;
+                }
+
+                current = current.parent;
+            }
+
+            return false;
         }
 
         private static int FirstSkirmishDoor(GameSession session)

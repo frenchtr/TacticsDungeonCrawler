@@ -289,7 +289,7 @@
 .hp-text {
     color: var(--muted);
     font-size: var(--caption);
-    min-width: 46px;
+    min-width: 72px;
 }
 
 .mana-fill {
@@ -535,7 +535,7 @@
 .character {
     flex-direction: row;
     align-items: center;
-    width: 250px;
+    width: 280px;
 }
 
 .character-name {
@@ -832,7 +832,7 @@
 
 .party-effects {
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--caption);
     white-space: normal;
     margin-top: 2px;
 }
@@ -2041,6 +2041,7 @@
 .unity-button.title-action {
     background-image: none;
     color: var(--text);
+    font-size: var(--body);
 }
 
 .hud-nav-button {
@@ -2107,6 +2108,14 @@
     align-items: center;
     justify-content: space-between;
     margin-bottom: 8px;
+    flex-shrink: 0;
+}
+
+.party-build-footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 8px;
     flex-shrink: 0;
 }
 
@@ -2239,9 +2248,10 @@
 
 .build-container-sort-dropdown {
     flex-grow: 1;
-    flex-shrink: 1;
+    flex-shrink: 0;
     min-width: 0;
-    margin-bottom: 6px;
+    min-height: 36px;
+    margin-bottom: 8px;
 }
 
 .party-build-inventory-column {
@@ -2326,6 +2336,21 @@
     min-width: 280px;
     min-height: 0;
     overflow: scroll;
+}
+
+.build-paperdoll-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.build-paperdoll-scroll .unity-scroll-view__content-container > * {
+    flex-shrink: 0;
+}
+
+.build-paperdoll-scroll .unity-scroll-view__horizontal-scroller {
+    display: none;
+    height: 0;
 }
 
 .build-equipment-frame {
@@ -2417,8 +2442,9 @@
 }
 
 .build-resource-bar {
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     flex-shrink: 0;
+    min-height: 42px;
 }
 
 .build-stat-resources {
@@ -2430,6 +2456,8 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 3px;
+    min-height: 24px;
+    flex-shrink: 0;
 }
 
 .build-resource-label {
@@ -2536,15 +2564,22 @@
     margin-bottom: 4px;
 }
 
+.build-support-heading {
+    color: var(--text);
+    font-size: var(--caption);
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
 .icon-slot.build-support-link,
 .unity-button.icon-slot.build-support-link {
-    width: 88px;
-    height: 88px;
+    width: 48px;
+    height: 48px;
     margin-right: 6px;
     margin-bottom: 4px;
     padding: 4px;
     border-radius: 8px;
-    overflow: visible;
+    overflow: hidden;
     background-color: #14110E;
     border-color: #4A3E30;
 }
@@ -2563,12 +2598,7 @@
 
 .icon-slot.build-support-link .icon-slot-caption,
 .unity-button.icon-slot.build-support-link .icon-slot-caption {
-    display: flex;
-    font-size: var(--caption);
-    color: var(--text);
-    width: 84px;
-    white-space: nowrap;
-    -unity-text-align: middle-center;
+    display: none;
 }
 
 .build-container-sort-dropdown,
@@ -2585,8 +2615,13 @@
 
 .build-stash-scroll .unity-scroll-view__horizontal-scroller,
 .build-inventory-scroll .unity-scroll-view__horizontal-scroller,
-.party-character-scroll .unity-scroll-view__horizontal-scroller {
+.party-character-scroll .unity-scroll-view__horizontal-scroller,
+.build-stash-scroll .unity-scroller--horizontal,
+.build-inventory-scroll .unity-scroller--horizontal {
     display: none;
+    height: 0;
+    min-height: 0;
+    visibility: hidden;
 }
 
 .quest-progress.combat-quest {
@@ -2681,7 +2716,7 @@
 .icon-slot-caption {
     display: none;
     color: var(--muted);
-    font-size: 10px;
+    font-size: var(--caption);
     margin-top: 2px;
     width: 68px;
     -unity-text-align: middle-center;
@@ -2697,7 +2732,7 @@
     right: 3px;
     bottom: 2px;
     color: var(--accent);
-    font-size: 11px;
+    font-size: var(--caption);
     -unity-font-style: bold;
 }
 
