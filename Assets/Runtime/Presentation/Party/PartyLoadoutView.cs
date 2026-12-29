@@ -1694,6 +1694,7 @@ namespace Tactics.Runtime.Presentation.Party
                 var name = new Label(capturedPartyMember.DisplayName);
                 name.AddToClassList("build-partyMember-name");
                 name.pickingMode = PickingMode.Ignore;
+                name.style.fontSize = 21f;
                 copy.Add(name);
                 this.AddRemainingCharacterReadout(copy, capturedPartyMember);
                 pick.Add(face);
@@ -2419,6 +2420,7 @@ namespace Tactics.Runtime.Presentation.Party
             health.name = "build-partyMember-health";
             health.AddToClassList("build-partyMember-health");
             health.pickingMode = PickingMode.Ignore;
+            health.style.fontSize = 21f;
             readout.Add(health);
 
             int maxMana = resources.MaxMana;
@@ -2429,6 +2431,7 @@ namespace Tactics.Runtime.Presentation.Party
                 mana.name = "build-partyMember-mana";
                 mana.AddToClassList("build-partyMember-mana");
                 mana.pickingMode = PickingMode.Ignore;
+                mana.style.fontSize = 21f;
                 readout.Add(mana);
             }
 
