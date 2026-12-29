@@ -66,6 +66,10 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public event Action<AbilityResult> AbilityUsed;
         public event Action<FloatCue> Floated;
         public event Action<int> CharacterDefeated;
+        public event Action PlayerTurnStarted;
+        public event Action EnemyTurnStarted;
+        public event Action BusyRejected;
+        public event Action PresentationSettled;
 
         private bool isPlayerPhaseOpen;
         private readonly CombatRandom random;
@@ -677,6 +681,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             this.Select(this.Turns.CanAct(this.Selected) ? this.Selected : list[0]);
+            this.PlayerTurnStarted?.Invoke();
         }
 
         public void OnEnemyTurnStarted(int n)
@@ -684,6 +689,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.Selected = 0;
             this.Pending = -1;
             this.SetBanner("<color=#E57A6A>Enemy Initiative Group</color>" + (n > 1 ? $"  -  {n} Characters act in Initiative order" : ""));
+            this.EnemyTurnStarted?.Invoke();
         }
 
         public void FinishWalk()
@@ -694,6 +700,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             this.isWalking = false;
+            this.RaiseSettledIfIdle();
             this.ContinueAfterPresentationSettle();
         }
 
@@ -705,7 +712,16 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             this.isResolving = false;
+            this.RaiseSettledIfIdle();
             this.ContinueAfterPresentationSettle();
+        }
+
+        private void RaiseSettledIfIdle()
+        {
+            if (!this.IsBusy)
+            {
+                this.PresentationSettled?.Invoke();
+            }
         }
 
         private void ContinueAfterPresentationSettle()
@@ -1129,6 +1145,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                     if (this.IsPlayerLocked)
                     {
                         this.Flash(WaitForCurrentAction);
+                        this.BusyRejected?.Invoke();
                         return CombatCommandResult.Rejected(WaitForCurrentAction);
                     }
 
@@ -1146,6 +1163,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                     if (this.IsPlayerLocked)
                     {
                         this.EndTurn();
+                        this.BusyRejected?.Invoke();
                         return CombatCommandResult.Rejected(WaitForCurrentAction);
                     }
 
@@ -1155,6 +1173,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                     if (this.IsPlayerLocked)
                     {
                         this.ChooseAbility(command.Index);
+                        this.BusyRejected?.Invoke();
                         return CombatCommandResult.Rejected(WaitForCurrentAction);
                     }
 

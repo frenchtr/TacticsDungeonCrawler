@@ -16,6 +16,10 @@ namespace Tactics.Runtime.Presentation.Combat
         [SerializeField] private Renderer headRenderer;
         public int CharacterId { get; private set; }
         public CharacterSnapshot Snapshot => this.readSnapshot != null ? this.readSnapshot() : null;
+        public event Action WalkStepStarted;
+        public event Action PunchStarted;
+        public event Action ShrinkStarted;
+        public event Action TeleportArrived;
         private Func<CharacterSnapshot> readSnapshot;
         private float bodyScale = 1f;
         private Vector3 baseScale = Vector3.one;
@@ -77,7 +81,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 return;
             }
 
-            if (!this.isDying && snapshot.Health < this.lastHp)
+            if (!this.isDying && snapshot.Health < this.lastHp && snapshot.IsAlive)
             {
                 this.StartCoroutine(this.Punch());
             }
@@ -94,6 +98,7 @@ namespace Tactics.Runtime.Presentation.Combat
         {
             foreach (var p in path)
             {
+                this.WalkStepStarted?.Invoke();
                 Vector3 a = this.transform.position;
                 Vector3 b = GridWorld.ToWorld(p);
                 for (float t = 0; t < 0.12f; t += Time.deltaTime)
@@ -113,10 +118,13 @@ namespace Tactics.Runtime.Presentation.Combat
             {
                 this.transform.position = GridWorld.ToWorld(snapshot.Cell);
             }
+
+            this.TeleportArrived?.Invoke();
         }
 
         private IEnumerator Shrink()
         {
+            this.ShrinkStarted?.Invoke();
             var s0 = this.transform.localScale;
             for (float t = 0; t < 0.35f; t += Time.deltaTime)
             {
@@ -130,6 +138,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
         private IEnumerator Punch()
         {
+            this.PunchStarted?.Invoke();
             for (float t = 0; t < 0.2f; t += Time.deltaTime)
             {
                 CharacterSnapshot snapshot = this.Snapshot;

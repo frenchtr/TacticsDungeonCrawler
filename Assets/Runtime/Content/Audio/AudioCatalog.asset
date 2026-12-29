@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e527d5d307b42f99df72e72e49e1a11, type: 3}
+  m_Name: AudioCatalog
+  m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCatalog
+  cues:
+  - {fileID: 11400000, guid: 7e5508c8892d419895f414dd274d14a2, type: 2}
+  - {fileID: 11400000, guid: 65e1ae50994e48cc96e8e588eca06ebe, type: 2}
+  - {fileID: 11400000, guid: 6651aaf59c1341a2a9758016c059c7d8, type: 2}
+  - {fileID: 11400000, guid: a75d9c771c154202b881e54ae7a5177a, type: 2}
+  - {fileID: 11400000, guid: b3e51704dadf481e86564c755cfe827b, type: 2}
+  - {fileID: 11400000, guid: be2c006af0fa41e59e3829eb9e3aa63a, type: 2}
+  - {fileID: 11400000, guid: d98b6aa19742477aa42d95001e154294, type: 2}
+  - {fileID: 11400000, guid: 8b120b96f3a043d88f2febd917581221, type: 2}
+  - {fileID: 11400000, guid: ca0a2c288fbc4046baa76858ca236cea, type: 2}
+  - {fileID: 11400000, guid: 008935822b8e4d3a9b22b5cf2e2c15e9, type: 2}
+  - {fileID: 11400000, guid: 854b7a216bdf4a9d8b79bc6585d14695, type: 2}
+  - {fileID: 11400000, guid: ca167a8f94ec42338198040c17bbc2ed, type: 2}
+  - {fileID: 11400000, guid: cabb14537ade470f994a160f6fbb0a12, type: 2}
+  - {fileID: 11400000, guid: 4316596735df483bb1587fa9abcc39d0, type: 2}
+  - {fileID: 11400000, guid: 6c6f5e6716a9441980a2eddbd24a1114, type: 2}
+  - {fileID: 11400000, guid: 3e216e00f8fa4491a9cb58ce8adf8fee, type: 2}
+  - {fileID: 11400000, guid: e9b25038a27e4ef5af453721c31fe9c0, type: 2}
+  - {fileID: 11400000, guid: 671725229b5e49aba5da226aa8665d5b, type: 2}
+  - {fileID: 11400000, guid: f009b4c48ecf4ef093caa52756f2bf9a, type: 2}
+  - {fileID: 11400000, guid: e579a67049e04119b190271b43d84d89, type: 2}
+  - {fileID: 11400000, guid: a168a9e83cce42468fc91aa40ac9e023, type: 2}
+  - {fileID: 11400000, guid: 1ff3b5e226de4cb3a63714edd563d8c2, type: 2}
+  - {fileID: 11400000, guid: 45e84379741242cfac8b37e4e17441f0, type: 2}
+  - {fileID: 11400000, guid: 7f486e14b4ce4c478b1143a7800fd8d9, type: 2}
+  - {fileID: 11400000, guid: 0b5596df87bc4eef9d8bd7e06ea62eb2, type: 2}
+  - {fileID: 11400000, guid: f6ad1b7c5b084dcc88c17a1eba08eb0e, type: 2}
+  - {fileID: 11400000, guid: 321fe6de9c844db0bb8f54c6fdeb17e0, type: 2}
+  - {fileID: 11400000, guid: 2832292a1da448f0ac39c2f93058e542, type: 2}
+  - {fileID: 11400000, guid: 41c6c20232cd4a6aa6a64a56d3be56f0, type: 2}
+  - {fileID: 11400000, guid: 1c27023afffb403d8673f23b909c3070, type: 2}
+  - {fileID: 11400000, guid: 33f792ae345142789befabccc2264827, type: 2}
+  - {fileID: 11400000, guid: c56f9732c3144694985fd2a6cd314099, type: 2}
+  - {fileID: 11400000, guid: 15b49b18a1e940a0a09c07fd4acacd09, type: 2}
+  - {fileID: 11400000, guid: 87f30516826f4e3ea53fa57fd9447593, type: 2}
+  - {fileID: 11400000, guid: 6906ae05862940eea4361c3f414eab96, type: 2}
+  - {fileID: 11400000, guid: bcb0ad6a49eb4d799e4e3f9a8b8ce959, type: 2}
+  - {fileID: 11400000, guid: 6220a958a2464d579b1a3f2a34c46936, type: 2}
+  townMusicCueId: mus_town_loop
+  townAmbienceCueId: amb_town_loop
+  adventureMusicCueId: mus_adventure_loop
+  adventureAmbienceCueId: amb_adventure_doors
+  campsiteMusicCueId: mus_campsite_loop
+  campsiteAmbienceCueId: amb_campsite_loop
+  combatMusicCueId: mus_combat_loop
+  combatAmbienceCueId: amb_combat_loop

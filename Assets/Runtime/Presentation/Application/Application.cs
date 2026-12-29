@@ -1,9 +1,11 @@
 using Tactics.Runtime.Application.Adventure;
 using Tactics.Runtime.Application.Adventure.Combat;
+using Tactics.Runtime.Application.Audio;
 using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Infrastructure.Audio;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Party;
@@ -22,12 +24,19 @@ namespace Tactics.Runtime.Presentation
         [SerializeField] private CombatHud hud;
         [SerializeField] private CombatEncounter combatEncounter;
         [SerializeField] private GameCatalogAsset catalogAsset;
+        [SerializeField] private AudioCatalog audioCatalog;
+        [SerializeField] private AudioMixDefinition audioMix;
+        [SerializeField] private AudioServiceHost audioServicePrefab;
 
         private GameCatalog catalog;
         private ApplicationSession session;
         private GameSession game;
         private PresentationTown townScreen;
         private Adventure boundAdventure;
+        private AudioServiceHost audioHost;
+        private IAudioService audioService;
+        private bool lastCombatVictory;
+        private bool lastCombatEnded;
 
         private void Start()
         {
@@ -35,6 +44,8 @@ namespace Tactics.Runtime.Presentation
             this.catalog = this.catalogAsset.Create();
             this.hud.SetCatalog(this.catalog);
             this.BindHud();
+            this.CreateAudioService();
+            this.combatEncounter.InitializeAudio(this.audioService);
             this.combatEncounter.CombatEnded += this.OnCombatEnded;
 
             this.session = new ApplicationSession(this.catalog, new CombatRandom(UnityEngine.Random.Range));
@@ -52,6 +63,16 @@ namespace Tactics.Runtime.Presentation
             }
 
             this.UnbindGame();
+            if (this.audioService != null)
+            {
+                this.audioService.FlushVolumes();
+            }
+
+            if (this.audioHost != null)
+            {
+                Destroy(this.audioHost.gameObject);
+                this.audioHost = null;
+            }
         }
 
         private void BindHud()
@@ -177,6 +198,7 @@ namespace Tactics.Runtime.Presentation
             this.combatEncounter.TearDownFight();
             this.hud.HideAllShellScreens();
             this.hud.ShowTitle(true);
+            this.ClearOutcomeAudio();
         }
 
         private void ShowTown()
@@ -185,17 +207,20 @@ namespace Tactics.Runtime.Presentation
             if (this.townScreen != null)
             {
                 this.townScreen.Show();
+                this.PlayTownBeds();
                 return;
             }
 
             this.hud.HideAllShellScreens();
             this.hud.ShowTown();
+            this.PlayTownBeds();
         }
 
         private void ShowPrepare()
         {
             this.hud.HideAllShellScreens();
             this.hud.ShowPrepare(this.catalog, this.game.Party, this.game, true);
+            this.PlayTownBeds();
         }
 
         private void ShowOutset()
@@ -204,6 +229,7 @@ namespace Tactics.Runtime.Presentation
             this.hud.HideAllShellScreens();
             this.hud.SetAdventureParty(this.catalog, this.game.Party, this.game);
             this.hud.ShowOutset(this.game.Adventure.Doors, this.game.Adventure.Quest);
+            this.PlayAdventureBeds();
         }
 
         private void ShowOutfit()
@@ -216,6 +242,8 @@ namespace Tactics.Runtime.Presentation
                 this.catalog,
                 this.game,
                 this.game.Party);
+            this.PlayAdventureBeds();
+            this.PlayVictoryOutcome();
         }
 
         private void ShowCampsite()
@@ -232,6 +260,7 @@ namespace Tactics.Runtime.Presentation
                 this.catalog,
                 this.game.Party,
                 this.game);
+            this.PlayCampsiteBeds();
         }
 
         private string BuildCampsiteRestBody()
@@ -245,6 +274,8 @@ namespace Tactics.Runtime.Presentation
             this.hud.ShowAdventureQuest(this.game.Adventure.Quest);
             this.hud.SetAdventureParty(this.catalog, this.game.Party, this.game);
             this.combatEncounter.Begin(this.catalog, this.game.Party, combat);
+            this.lastCombatEnded = false;
+            this.PlayCombatBeds();
         }
 
         private void ShowSummary(Summary summary)
@@ -252,6 +283,7 @@ namespace Tactics.Runtime.Presentation
             this.combatEncounter.TearDownFight();
             this.hud.HideAllShellScreens();
             this.hud.ShowSummary(summary, this.catalog);
+            this.PlayDefeatOutcome();
         }
 
         private void OnNewGame()
@@ -337,6 +369,8 @@ namespace Tactics.Runtime.Presentation
 
         private void OnCombatEnded(bool victory)
         {
+            this.lastCombatVictory = victory;
+            this.lastCombatEnded = true;
             this.game.CompleteCombatEncounter(victory);
         }
 
@@ -353,8 +387,125 @@ namespace Tactics.Runtime.Presentation
         private void OnReturnToTitle()
         {
             this.combatEncounter.TearDownFight();
+            this.ClearOutcomeAudio();
             this.UnbindGame();
             this.session.ReturnToTitle();
+        }
+
+        private void CreateAudioService()
+        {
+            if (this.audioServicePrefab == null)
+            {
+                Debug.LogWarning("Application has no AudioService prefab. The game runs silently.");
+                return;
+            }
+
+            this.audioHost = Instantiate(this.audioServicePrefab);
+            this.audioHost.name = "AudioService";
+            UnityAudioOutput output = this.audioHost.GetComponent<UnityAudioOutput>();
+            if (output == null)
+            {
+                Debug.LogWarning("AudioService prefab is missing UnityAudioOutput. The game runs silently.");
+                return;
+            }
+
+            AudioService service = new AudioService(
+                this.audioCatalog,
+                this.audioMix,
+                output,
+                new PlayerPrefsVolumeStore(),
+                new UnityAudioClock(),
+                new System.Random());
+            this.audioHost.Bind(service);
+            this.audioService = service;
+        }
+
+        private void PlayTownBeds()
+        {
+            this.PlayBeds(
+                this.audioCatalog != null ? this.audioCatalog.TownMusicCueId : null,
+                this.audioCatalog != null ? this.audioCatalog.TownAmbienceCueId : null);
+        }
+
+        private void PlayAdventureBeds()
+        {
+            this.PlayBeds(
+                this.audioCatalog != null ? this.audioCatalog.AdventureMusicCueId : null,
+                this.audioCatalog != null ? this.audioCatalog.AdventureAmbienceCueId : null);
+        }
+
+        private void PlayCampsiteBeds()
+        {
+            this.PlayBeds(
+                this.audioCatalog != null ? this.audioCatalog.CampsiteMusicCueId : null,
+                this.audioCatalog != null ? this.audioCatalog.CampsiteAmbienceCueId : null);
+        }
+
+        private void PlayCombatBeds()
+        {
+            this.PlayBeds(
+                this.audioCatalog != null ? this.audioCatalog.CombatMusicCueId : null,
+                this.audioCatalog != null ? this.audioCatalog.CombatAmbienceCueId : null);
+        }
+
+        private void PlayBeds(string musicCueId, string ambienceCueId)
+        {
+            if (this.audioService == null)
+            {
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(musicCueId))
+            {
+                this.audioService.PlayMusic(musicCueId);
+            }
+
+            if (!string.IsNullOrEmpty(ambienceCueId))
+            {
+                this.audioService.PlayAmbience(ambienceCueId);
+            }
+        }
+
+        private void PlayVictoryOutcome()
+        {
+            if (this.audioService == null || !this.lastCombatEnded || !this.lastCombatVictory)
+            {
+                return;
+            }
+
+            int generation = this.combatEncounter.LastAudioGeneration;
+            this.audioService.NotifyDestinationScreenEntered(generation);
+            // TODO(TAC-74): remove interim outcome-cue fallback once TAC-74 merges
+            this.audioService.PlayAfterSettle(
+                "sfx_combat_victory",
+                generation,
+                "outcome:victory:" + generation,
+                "sfx_reward_show");
+        }
+
+        private void PlayDefeatOutcome()
+        {
+            if (this.audioService == null || !this.lastCombatEnded || this.lastCombatVictory)
+            {
+                return;
+            }
+
+            int generation = this.combatEncounter.LastAudioGeneration;
+            this.audioService.NotifyDestinationScreenEntered(generation);
+            // TODO(TAC-74): remove interim outcome-cue fallback once TAC-74 merges
+            this.audioService.PlayAfterSettle(
+                "sfx_combat_defeat",
+                generation,
+                "outcome:defeat:" + generation);
+        }
+
+        private void ClearOutcomeAudio()
+        {
+            this.lastCombatEnded = false;
+            if (this.audioService != null)
+            {
+                this.audioService.ClearDestinationScreen();
+            }
         }
 
         private void ValidateDependencies()
