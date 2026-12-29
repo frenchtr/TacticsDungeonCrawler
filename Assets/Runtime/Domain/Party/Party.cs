@@ -911,6 +911,14 @@ namespace Tactics.Runtime.Domain.Party
             return this.orbs.PreviewLink(abilityOrb, supportOrb);
         }
 
+        public CompatibilityResult PreviewLink(
+            ICharacterTemplate partyMember,
+            IItemTemplate abilityOrb,
+            IItemTemplate supportOrb)
+        {
+            return this.orbs.PreviewLink(partyMember, abilityOrb, supportOrb);
+        }
+
         public ModifiedAbility Compose(ICharacterTemplate partyMember, IItemTemplate abilityOrb)
         {
             return this.orbs.Compose(partyMember, abilityOrb);

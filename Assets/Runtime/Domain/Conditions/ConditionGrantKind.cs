@@ -13,6 +13,7 @@ namespace Tactics.Runtime.Domain.Conditions
         Momentum,
         DamageReductionAboveThreshold,
         BonusVsControlled,
-        RestoreHealth
+        RestoreHealth,
+        MaxMana
     }
 }

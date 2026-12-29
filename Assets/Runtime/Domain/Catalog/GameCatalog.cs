@@ -333,7 +333,9 @@ namespace Tactics.Runtime.Domain.Catalog
                 StashItem(items, "support_increased_area", 1),
                 StashItem(items, "support_burning", 1),
                 StashItem(items, "support_reduced_cost", 1),
+                StashItem(items, "support_efficient_casting", 1),
                 StashItem(items, "passive_vitality", 1),
+                StashItem(items, "passive_wellspring", 1),
                 StashItem(items, "passive_bulwark", 1),
                 StashItem(items, "passive_renewal", 1),
                 StashItem(items, "passive_precision", 1),
@@ -356,6 +358,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 StashItem(items, "warden_torc", 1),
                 StashItem(items, "assassin_signet", 1),
                 StashItem(items, "sage_circlet", 1),
+                StashItem(items, "wellspring_charm", 1),
                 StashItem(items, "traveler_boots", 1),
                 StashItem(items, "holy_symbol", 1),
                 StashItem(items, "greater_health_potion", 1),
@@ -559,6 +562,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 Granted("passive_deadeye", "Deadeye", "Increases critical hit chance by 8%.", ConditionGrantTrigger.Always, ConditionGrantKind.CritChance, 8, 1f, 0f, 0, 0, 0),
                 Granted("passive_guardian", "Guardian", "Takes 20% less damage while above 50% Health.", ConditionGrantTrigger.DamageReceived, ConditionGrantKind.DamageReductionAboveThreshold, 0, 0.8f, 0.5f, 0, 0, 0),
                 Granted("passive_second_wind", "Second Wind", "Restores 4 Health after an Encounter.", ConditionGrantTrigger.EncounterEnd, ConditionGrantKind.RestoreHealth, 4, 1f, 0f, 0, 0, 0),
+                Granted("passive_wellspring", "Wellspring", "Increases maximum Mana by 6.", ConditionGrantTrigger.Always, ConditionGrantKind.MaxMana, 6, 1f, 0f, 0, 0, 0),
             };
         }
 
@@ -712,6 +716,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 Equipment("warden_torc", "Warden Torc", "accessory", "+1 Toughness, +2 max Health.", 0, 1, 0, 0, 2, 0, 0, 1),
                 Equipment("assassin_signet", "Assassin Signet", "accessory", "+8% crit chance.", 0, 0, 0, 0, 0, 0, 8, 1),
                 Equipment("sage_circlet", "Sage Circlet", "accessory", "+2 Power.", 2, 0, 0, 0, 0, 0, 0, 1),
+                Equipment("wellspring_charm", "Wellspring Charm", "accessory", "+6 maximum Mana.", 0, 0, 0, 0, 0, 0, 0, 1, 6),
                 Equipment("traveler_boots", "Traveler Boots", "accessory", "+2 Speed.", 0, 0, 2, 0, 0, 0, 0, 1),
                 Equipment("holy_symbol", "Holy Symbol", "accessory", "+1 Power, +1 Toughness.", 1, 1, 0, 0, 0, 0, 0, 1),
                 Consumable("health_potion", "Health Potion", "Drink to restore health. Spends 1 Action Point in Combat.", effects),
@@ -797,6 +802,7 @@ namespace Tactics.Runtime.Domain.Catalog
             items.Add(SupportOrb("support_burning", "Burning", "Hits apply Burn for 2 turns.", false, true, false, false, false, true, 0, 0, 0, 0, 0, 1f, null, ConditionEffect(effects, conditions, "support_burning:orb", "burn", 2)));
             items.Add(SupportOrb("support_extended_range", "Extended Range", "Increases targeting range by 2.", false, false, false, true, false, false, 0, 2, 0, 0, 0, 1f, null, null));
             items.Add(SupportOrb("support_reduced_cost", "Reduced Cost", "Reduces AP cost by 1, to a minimum of 1.", false, false, false, false, false, false, -1, 0, 0, 0, 0, 1f, null, null));
+            items.Add(SupportOrb("support_efficient_casting", "Efficient Casting", "Reduces Mana cost by 2.", false, false, false, false, false, false, 0, 0, 0, 0, 0, 1f, null, null, T("mana"), -2));
             items.Add(SupportOrb("support_hemorrhage", "Hemorrhage", "Hits apply Bleed for 3 turns.", false, true, false, false, false, true, 0, 0, 0, 0, 0, 1f, null, ConditionEffect(effects, conditions, "support_hemorrhage:orb", "bleed", 3)));
             items.Add(SupportOrb("support_enfeebling", "Enfeebling", "Hits apply Weakened for 2 turns.", false, false, false, false, false, true, 0, 0, 0, 0, 0, 1f, T("attack", "ability"), ConditionEffect(effects, conditions, "support_enfeebling:orb", "weaken", 2)));
             items.Add(SupportOrb("support_lingering_magic", "Lingering", "Conditions last 1 turn longer.", false, false, false, false, false, false, 0, 0, 0, 0, 1, 1f, T("control", "buff", "defensive"), null));
@@ -896,14 +902,15 @@ namespace Tactics.Runtime.Domain.Catalog
             items.Add(PassiveOrb("passive_deadeye", "Deadeye", "Increases critical hit chance by 8%.", conditions["passive_deadeye"]));
             items.Add(PassiveOrb("passive_guardian", "Guardian", "Takes 20% less damage while above 50% Health.", conditions["passive_guardian"]));
             items.Add(PassiveOrb("passive_second_wind", "Second Wind", "Restores 4 Health after an Encounter.", conditions["passive_second_wind"]));
+            items.Add(PassiveOrb("passive_wellspring", "Wellspring", "Increases maximum Mana by 6.", conditions["passive_wellspring"]));
         }
 
-        private static CatalogItemTemplate Equipment(string id, string name, string slot, string description, int power, int toughness, int speed, int armor, int maxHealth, int damage, int critChance, int range)
+        private static CatalogItemTemplate Equipment(string id, string name, string slot, string description, int power, int toughness, int speed, int armor, int maxHealth, int damage, int critChance, int range, int maxMana = 0)
         {
-            return EquipmentPerk(id, name, slot, description, power, toughness, speed, armor, maxHealth, damage, critChance, range, EquipmentPerkKind.None, 0, 0, 1f, string.Empty, null, 0, 0, 0, 0, 0, 1f, null);
+            return EquipmentPerk(id, name, slot, description, power, toughness, speed, armor, maxHealth, damage, critChance, range, EquipmentPerkKind.None, 0, 0, 1f, string.Empty, null, 0, 0, 0, 0, 0, 1f, null, maxMana);
         }
 
-        private static CatalogItemTemplate EquipmentPerk(string id, string name, string slot, string description, int power, int toughness, int speed, int armor, int maxHealth, int damage, int critChance, int range, EquipmentPerkKind perkKind, int perkAmount, int perkActionPoints, float perkMultiplier, string perkName, string[] perkRequires, int perkAbilityActionPoints, int perkRange, int perkAreaRadius, int perkProjectiles, int perkDuration, float perkDamageMultiplier, IEffectTemplate perkEffect)
+        private static CatalogItemTemplate EquipmentPerk(string id, string name, string slot, string description, int power, int toughness, int speed, int armor, int maxHealth, int damage, int critChance, int range, EquipmentPerkKind perkKind, int perkAmount, int perkActionPoints, float perkMultiplier, string perkName, string[] perkRequires, int perkAbilityActionPoints, int perkRange, int perkAreaRadius, int perkProjectiles, int perkDuration, float perkDamageMultiplier, IEffectTemplate perkEffect, int maxMana = 0)
         {
             EquipmentSlot slotKind = ResolveSlotKind(slot);
             ItemSlot itemSlot = ResolveItemSlot(slotKind, false);
@@ -939,7 +946,8 @@ namespace Tactics.Runtime.Domain.Catalog
                 perkProjectiles,
                 perkDuration,
                 perkDamageMultiplier,
-                perkEffect == null ? null : new IEffectTemplate[] { perkEffect });
+                perkEffect == null ? null : new IEffectTemplate[] { perkEffect },
+                maxMana: maxMana);
         }
 
         private static CatalogItemTemplate AfterHeal(string id, string name, string slot, string description, int power, int toughness, int speed, int armor, int maxHealth, int damage, int critChance, int range, int perkAmount, int perkActionPoints, List<IEffectTemplate> effects)
@@ -1105,7 +1113,9 @@ namespace Tactics.Runtime.Domain.Catalog
             int duration,
             float damageMultiplier,
             string[] requiresAnyTags,
-            IEffectTemplate addedEffect)
+            IEffectTemplate addedEffect,
+            string[] requiresAllTags = null,
+            int manaCost = 0)
         {
             return new CatalogItemTemplate(
                 id,
@@ -1138,7 +1148,7 @@ namespace Tactics.Runtime.Domain.Catalog
                 0,
                 null,
                 requiresAnyTags,
-                null,
+                requiresAllTags,
                 null,
                 requiresArea,
                 requiresDamage,
@@ -1151,7 +1161,8 @@ namespace Tactics.Runtime.Domain.Catalog
                 areaRadius,
                 extraCasts,
                 duration,
-                damageMultiplier);
+                damageMultiplier,
+                supportManaCost: manaCost);
         }
 
         private static CatalogItemTemplate PassiveOrb(string id, string name, string description, IConditionTemplate grantedCondition)
