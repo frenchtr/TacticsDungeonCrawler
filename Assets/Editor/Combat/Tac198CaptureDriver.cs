@@ -52,8 +52,12 @@ namespace Tactics.Editor.Combat
         {
             Tac93RejectedMarkCapture.SetGameViewSize(width, height);
             CombatHud hud = this.FindHud();
-            this.Click(hud, "title-start");
-            yield return this.WaitFrames(8);
+            if (hud.Root.Q("title-screen").ClassListContains("visible"))
+            {
+                this.Click(hud, "title-start");
+                yield return this.WaitFrames(8);
+            }
+
             yield return this.Capture("town", width, height);
         }
 
@@ -69,6 +73,7 @@ namespace Tactics.Editor.Combat
 
             this.Click(hud, "town-party");
             yield return this.WaitFrames(8);
+            this.DumpPartyReadout(hud, width, height);
             yield return this.Capture("party", width, height);
             this.Click(hud, "build-close");
             yield return this.WaitFrames(4);
@@ -78,8 +83,11 @@ namespace Tactics.Editor.Combat
         {
             Tac93RejectedMarkCapture.SetGameViewSize(width, height);
             CombatHud hud = this.FindHud();
-            this.Click(hud, "town-embark");
-            yield return this.WaitFrames(8);
+            if (hud.Root.Q("town-screen").ClassListContains("visible"))
+            {
+                this.Click(hud, "town-embark");
+                yield return this.WaitFrames(8);
+            }
             VisualElement door = hud.Root.Q("outset-door-0");
             if (door != null)
             {
@@ -102,6 +110,32 @@ namespace Tactics.Editor.Combat
             yield return this.WaitFrames(4);
         }
 
+        private void DumpPartyReadout(CombatHud hud, int width, int height)
+        {
+            var lines = new System.Text.StringBuilder();
+            Label seatHealth = hud.Root.Q("prepare-seat-0") != null
+                ? hud.Root.Q("prepare-seat-0").Q<Label>("prepare-seat-health")
+                : null;
+            lines.Append("seat0=").Append(seatHealth != null ? seatHealth.text : "missing").Append('\n');
+            VisualElement bars = hud.Root.Q("build-resource-bars");
+            if (bars != null)
+            {
+                for (int i = 0; i < bars.childCount; i++)
+                {
+                    Label caption = bars[i].Q<Label>(className: "build-resource-label");
+                    Label value = bars[i].Q<Label>(className: "build-resource-value");
+                    if (caption != null && value != null)
+                    {
+                        lines.Append(caption.text).Append('=').Append(value.text).Append('\n');
+                    }
+                }
+            }
+
+            File.WriteAllText(
+                Path.Combine(this.Output, this.Phase + "-party-readout-" + width + "x" + height + ".txt"),
+                lines.ToString());
+        }
+
         private CombatHud FindHud()
         {
             CombatHud hud = Object.FindAnyObjectByType<CombatHud>();
@@ -121,10 +155,10 @@ namespace Tactics.Editor.Combat
                 throw new System.InvalidOperationException("Missing button " + buttonName);
             }
 
-            using (NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled())
+            using (ClickEvent click = ClickEvent.GetPooled())
             {
-                submit.target = button;
-                button.SendEvent(submit);
+                click.target = button;
+                button.SendEvent(click);
             }
         }
 

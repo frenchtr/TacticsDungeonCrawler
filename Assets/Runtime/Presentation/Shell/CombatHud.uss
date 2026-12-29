@@ -2417,7 +2417,12 @@
 }
 
 .build-resource-bar {
-    margin-bottom: 6px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.build-stat-resources {
+    margin-top: 12px;
 }
 
 .build-resource-header {
@@ -2533,11 +2538,11 @@
 
 .icon-slot.build-support-link,
 .unity-button.icon-slot.build-support-link {
-    width: 72px;
-    height: 72px;
-    margin-right: 5px;
-    margin-bottom: 0;
-    padding: 2px;
+    width: 88px;
+    height: 88px;
+    margin-right: 6px;
+    margin-bottom: 4px;
+    padding: 4px;
     border-radius: 8px;
     overflow: visible;
     background-color: #14110E;
@@ -2561,15 +2566,21 @@
     display: flex;
     font-size: var(--caption);
     color: var(--text);
-    width: 72px;
+    width: 84px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
 }
 
+.build-container-sort-dropdown,
 .build-container-sort-dropdown .unity-base-popup-field__label,
 .build-container-sort-dropdown .unity-base-popup-field__text,
 .build-container-sort-dropdown .unity-base-field__label,
-.unity-base-popup-field.build-container-sort-dropdown {
-    color: var(--text);
+.build-container-sort-dropdown .unity-text-element,
+.unity-base-popup-field.build-container-sort-dropdown,
+.unity-base-popup-field.build-container-sort-dropdown .unity-text-element {
+    color: #EDE0C4;
     font-size: var(--body);
+    background-color: #1A1612;
 }
 
 .build-stash-scroll .unity-scroll-view__horizontal-scroller,
