@@ -126,7 +126,16 @@ namespace Tactics.Editor.Combat
                 yield return this.WaitFrames(12);
             }
 
-            VisualElement door = this.FindSkirmishDoor(hud);
+            VisualElement door = null;
+            for (int i = 0; i < 60 && door == null; i++)
+            {
+                door = this.FindSkirmishDoor(hud);
+                if (door == null)
+                {
+                    yield return null;
+                }
+            }
+
             if (door != null)
             {
                 using (ClickEvent click = ClickEvent.GetPooled())
@@ -294,7 +303,7 @@ namespace Tactics.Editor.Combat
                 }
             }
 
-            return hud.Root.Q("outset-door-0");
+            return null;
         }
 
         private VisualElement FindPartyCardNamed(CombatHud hud, string displayName)

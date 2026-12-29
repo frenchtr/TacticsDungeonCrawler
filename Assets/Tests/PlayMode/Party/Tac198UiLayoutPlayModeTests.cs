@@ -260,8 +260,17 @@ namespace Tactics.Tests.PlayMode.Party
             Click(hud, "town-embark");
             yield return WaitFrames(6);
             Assert.IsTrue(hud.Root.Q("outset-screen").ClassListContains("visible"));
-            VisualElement door = FindSkirmishDoor(hud);
-            Assert.IsNotNull(door);
+            VisualElement door = null;
+            for (int i = 0; i < 60 && door == null; i++)
+            {
+                door = FindSkirmishDoor(hud);
+                if (door == null)
+                {
+                    yield return null;
+                }
+            }
+
+            Assert.IsNotNull(door, "Outset did not show a Skirmish door.");
             using (ClickEvent click = ClickEvent.GetPooled())
             {
                 click.target = door;
@@ -278,7 +287,10 @@ namespace Tactics.Tests.PlayMode.Party
                 yield return null;
             }
 
-            Assert.AreNotEqual(DisplayStyle.None, hud.Root.Q("action-bar").resolvedStyle.display);
+            Assert.AreNotEqual(
+                DisplayStyle.None,
+                hud.Root.Q("action-bar").resolvedStyle.display,
+                "Combat action bar stayed hidden after the Skirmish door click.");
             for (int i = 0; i < 60 && hud.Root.Q("party").childCount == 0; i++)
             {
                 yield return null;
@@ -434,7 +446,7 @@ namespace Tactics.Tests.PlayMode.Party
                 }
             }
 
-            return hud.Root.Q("outset-door-0");
+            return null;
         }
 
         private static PanelSettings FindHudPanelSettings()
