@@ -125,6 +125,11 @@ namespace Tactics.Runtime.Presentation.Combat
             this.lastAudioGeneration = this.fight.AudioGeneration;
         }
 
+        public void Pause()
+        {
+            this.fight?.Pause();
+        }
+
         public void Resume()
         {
             this.fight?.Resume();

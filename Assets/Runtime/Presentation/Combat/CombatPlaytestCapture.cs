@@ -131,7 +131,12 @@ namespace Tactics.Runtime.Presentation.Combat
 
                 if (!this.TrySelectReadyPartyMemberWhoCanAttack())
                 {
-                    CellCoord stepCell = this.ReachableCellToward(snapshot, enemy.Cell);
+                    if (this.session.Snapshot().Pending >= 0)
+                    {
+                        this.session.Cancel();
+                    }
+
+                    CellCoord stepCell = this.ReachableCellToward(this.session.Snapshot(), enemy.Cell);
                     if (stepCell == CellCoord.None)
                     {
                         break;
@@ -315,21 +320,23 @@ namespace Tactics.Runtime.Presentation.Combat
         private bool TrySelectReadyPartyMemberWhoCanAttack()
         {
             CombatEncounterSnapshot snapshot = this.session.Snapshot();
+            int previous = snapshot.Selected;
             for (int i = 0; i < snapshot.ReadyUids.Count; i++)
             {
                 int uid = snapshot.ReadyUids[i];
-                if (uid == snapshot.Selected)
+                if (uid == previous)
                 {
                     continue;
                 }
 
                 this.session.Select(uid);
-                if (FindLegalAttack(this.session.Snapshot()) != null)
+                if (this.FindLegalAttackTarget(this.session.Snapshot()) != null)
                 {
                     return true;
                 }
             }
 
+            this.session.Select(previous);
             return false;
         }
 

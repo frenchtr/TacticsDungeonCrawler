@@ -6,6 +6,7 @@
         "Tactics.Application",
         "Tactics.Infrastructure",
         "Tactics.Presentation",
+        "Tactics.Editor",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

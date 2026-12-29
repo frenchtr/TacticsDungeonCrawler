@@ -169,3 +169,6 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# TAC-104 evidence must be regular files so SHA-pinned raw GitHub URLs serve image bytes.
+evidence/tac-104/** -filter -diff -merge -text
