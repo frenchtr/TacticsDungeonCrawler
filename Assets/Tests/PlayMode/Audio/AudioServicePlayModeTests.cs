@@ -109,42 +109,77 @@ namespace Tactics.Tests.PlayMode.Audio
             bool heardHit = false;
             bool heardKilled = false;
             int hitMotionFrame = -1;
-            int hitVoiceFrame = -1;
+            int hitCueFrame = -1;
             int killMotionFrame = -1;
-            int killVoiceFrame = -1;
+            int killCueFrame = -1;
             target.PunchStarted += () =>
             {
                 hitMotionFrame = Time.frameCount;
-                heardHit = audio.Heard("sfx_combat_hit") && !audio.Heard("sfx_combat_killed");
-                hitVoiceFrame = Time.frameCount;
+            };
+            target.PunchStarted += () =>
+            {
+                if (hitCueFrame < 0 && audio.Heard("sfx_combat_hit"))
+                {
+                    hitCueFrame = Time.frameCount;
+                    heardHit = true;
+                }
             };
             target.ShrinkStarted += () =>
             {
                 killMotionFrame = Time.frameCount;
-                heardKilled = audio.Heard("sfx_combat_killed");
-                killVoiceFrame = Time.frameCount;
+            };
+            int hitVoicesBeforeKill = 0;
+            int hitVoicesAtKill = -1;
+            target.ShrinkStarted += () =>
+            {
+                if (killCueFrame < 0 && audio.Heard("sfx_combat_killed"))
+                {
+                    killCueFrame = Time.frameCount;
+                    heardKilled = true;
+                }
+
+                hitVoicesAtKill = audio.Heard("sfx_combat_hit") ? 1 : 0;
             };
 
             timeout = 16f;
-            while (target.Snapshot != null && target.Snapshot.IsAlive && timeout > 0f && !heardHit && !session.isOver)
+            while (target.Snapshot != null && target.Snapshot.IsAlive && timeout > 0f && hitMotionFrame < 0 && !session.isOver)
             {
                 yield return AttackOrApproach(session, target);
+                if (hitCueFrame < 0 && audio.Heard("sfx_combat_hit"))
+                {
+                    hitCueFrame = Time.frameCount;
+                    heardHit = true;
+                }
+
                 timeout -= Time.unscaledDeltaTime;
             }
 
+            Assert.GreaterOrEqual(hitMotionFrame, 0, "A surviving hit must start the punch.");
             Assert.IsTrue(heardHit, "A surviving hit must play sfx_combat_hit.");
-            Assert.AreEqual(hitMotionFrame, hitVoiceFrame);
-            Assert.IsFalse(heardKilled, "A surviving hit must not play sfx_combat_killed.");
+            Assert.AreEqual(hitMotionFrame, hitCueFrame);
+            Assert.IsFalse(audio.Heard("sfx_combat_killed"), "A surviving hit must not play sfx_combat_killed.");
+
+            timeout = 2f;
+            while (audio.Heard("sfx_combat_hit") && timeout > 0f)
+            {
+                timeout -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            hitVoicesBeforeKill = 0;
 
             timeout = 16f;
-            while (target.Snapshot != null && target.Snapshot.IsAlive && timeout > 0f && !heardKilled && !session.isOver)
+            while (target.Snapshot != null && target.Snapshot.IsAlive && timeout > 0f && killMotionFrame < 0 && !session.isOver)
             {
                 yield return AttackOrApproach(session, target);
                 timeout -= Time.unscaledDeltaTime;
             }
 
+            Assert.GreaterOrEqual(killMotionFrame, 0, "A kill must start the shrink.");
             Assert.IsTrue(heardKilled, "A kill must play sfx_combat_killed.");
-            Assert.AreEqual(killMotionFrame, killVoiceFrame);
+            Assert.AreEqual(killMotionFrame, killCueFrame);
+            Assert.IsFalse(audio.Heard("sfx_combat_hit"), "A Kill must not play sfx_combat_hit.");
+            Assert.AreEqual(0, hitVoicesAtKill, "A Kill must not start sfx_combat_hit.");
 
             bool heardTeleport = false;
             int teleportMotionFrame = -1;
@@ -446,14 +481,14 @@ namespace Tactics.Tests.PlayMode.Audio
                 }
 
                 Assert.IsTrue(target.IsHitOrKillMotionPlaying, "Hit or Kill motion should be playing.");
-                int turnVoices = output.CountPlaying(turnClip) + output.CountPlaying(enemyTurnClip);
+                int turnVoices = CountClipVoices(output, turnClip) + CountClipVoices(output, enemyTurnClip);
                 int generation = encounter.LastAudioGeneration;
                 service.PlayAfterSettle("sfx_combat_victory", generation, "outcome:victory:" + generation);
                 while (target != null && target.IsHitOrKillMotionPlaying)
                 {
                     service.Tick(Time.unscaledDeltaTime);
                     Assert.IsTrue(session.IsBusy, "PresentationSettled must wait until hit and Kill motion finish.");
-                    Assert.AreEqual(turnVoices, output.CountPlaying(turnClip) + output.CountPlaying(enemyTurnClip), "Turn cue played before hit or Kill motion settled.");
+                    Assert.AreEqual(turnVoices, CountClipVoices(output, turnClip) + CountClipVoices(output, enemyTurnClip), "Turn cue played before hit or Kill motion settled.");
                     Assert.AreEqual(0, output.CountPlaying(victoryClip), "Outcome cue played before hit or Kill motion settled.");
                     yield return null;
                 }
@@ -688,6 +723,20 @@ namespace Tactics.Tests.PlayMode.Audio
             return best;
         }
 
+        private static int CountClipVoices(SpyAudioOutput output, AudioClip clip)
+        {
+            int count = 0;
+            for (int i = 0; i < output.Voices.Count; i++)
+            {
+                if (output.Voices[i].Clip == clip)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
         private static void AssignClips(AudioCueDefinition cue, AudioClip[] clips)
         {
             System.Reflection.FieldInfo field = typeof(AudioCueDefinition).GetField("clips", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
@@ -885,6 +934,21 @@ namespace Tactics.Tests.PlayMode.Audio
             public bool Heard(string cueId)
             {
                 return this.FindSource(cueId) != null;
+            }
+
+            public int CountVoices(string cueId)
+            {
+                int count = 0;
+                for (int i = 0; i < this.Output.Voices.Count; i++)
+                {
+                    UnityAudioVoice voice = this.Output.Voices[i];
+                    if (voice.Clip != null && voice.Clip.name == cueId)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
             }
 
             public AudioSource FindSource(string cueId)

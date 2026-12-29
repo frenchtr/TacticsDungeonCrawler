@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11d2e583e0ec4d5ba3e09f2f1447345f, type: 3}
+  m_Name: CombatFeedbackVisuals
+  m_EditorClassIdentifier: Tactics.Presentation::Tactics.Runtime.Presentation.Combat.CombatFeedbackVisuals
+  cellMaterial: {fileID: 2100000, guid: e9c981c2d5e5812c491988d5a5e078ec, type: 2}
+  backingMaterial: {fileID: 2100000, guid: d415489b374258af3910c10520dd94d9, type: 2}
+  markColor: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
+  backingColor: {r: 0.0627451, g: 0.05098039, b: 0.04313726, a: 1}
+  outerBorderInset: 0.1
+  innerBorderInset: 0.2
+  borderThickness: 0.04
+  dashLength: 0.18
+  dashGap: 0.12
+  octagonPixels: 24
+  octagonBarThickness: 0.18

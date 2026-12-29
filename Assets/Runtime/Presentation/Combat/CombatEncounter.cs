@@ -32,6 +32,7 @@ namespace Tactics.Runtime.Presentation.Combat
         [SerializeField] private GameObject floatingTextPrefab;
         [SerializeField] private Light sun;
         [SerializeField] private GameCatalogAsset catalogAsset;
+        [SerializeField] private CombatFeedbackVisuals feedbackVisuals;
 
         [Header("Encounter")]
         [SerializeField] private CombatRules rules = new CombatRules();
@@ -118,6 +119,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.catalog,
                 this.tacticsInput,
                 new UnityCombatPresentationClock(),
+                this.feedbackVisuals,
                 this.audioService);
             this.fight.Start(combat, party);
             this.lastAudioGeneration = this.fight.AudioGeneration;

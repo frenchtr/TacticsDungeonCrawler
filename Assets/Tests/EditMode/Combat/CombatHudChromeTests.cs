@@ -796,7 +796,8 @@ namespace Tactics.Tests.EditMode.Combat
                     snapshot.Forecasts,
                     snapshot.InspectForecastLine,
                     snapshot.ActionBarSlots,
-                    snapshot.PreviewManaSpend);
+                    snapshot.PreviewManaSpend,
+                    snapshot.RejectedMark);
             }
 
             private static CombatEncounterSnapshot Copy(
@@ -835,7 +836,8 @@ namespace Tactics.Tests.EditMode.Combat
                     snapshot.Forecasts,
                     snapshot.InspectForecastLine,
                     snapshot.ActionBarSlots,
-                    snapshot.PreviewManaSpend);
+                    snapshot.PreviewManaSpend,
+                    snapshot.RejectedMark);
             }
 
             public static Character ReplaceWithZeroMana(CombatTestWorld world, Character original)
