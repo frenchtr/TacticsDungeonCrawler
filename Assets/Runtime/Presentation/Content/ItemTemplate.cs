@@ -26,6 +26,7 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private int armor;
         [FormerlySerializedAs("maxHp")]
         [SerializeField] private int maxHealth;
+        [SerializeField] private int maxMana;
         [SerializeField] private int damage;
         [SerializeField] private int critChance;
         [SerializeField] private int range;
@@ -74,6 +75,7 @@ namespace Tactics.Runtime.Presentation.Content
         [SerializeField] private int supportExtraCasts;
         [SerializeField] private int supportDuration;
         [SerializeField] private float supportDamageMultiplier = 1f;
+        [SerializeField] private int supportManaCost;
 
         public string Id => this.id;
         public string Name => this.displayName;
@@ -84,6 +86,7 @@ namespace Tactics.Runtime.Presentation.Content
         public int Speed => this.speed;
         public int Armor => this.armor;
         public int MaxHealth => this.maxHealth;
+        public int MaxMana => this.maxMana;
         public int Damage => this.damage;
         public int CritChance => this.critChance;
         public int Range => this.range;
@@ -127,6 +130,7 @@ namespace Tactics.Runtime.Presentation.Content
         public int SupportExtraCasts => this.supportExtraCasts;
         public int SupportDuration => this.supportDuration;
         public float SupportDamageMultiplier => this.supportDamageMultiplier;
+        public int SupportManaCost => this.supportManaCost;
         public Sprite Icon => this.icon;
 
         public Item Create()
@@ -150,6 +154,7 @@ namespace Tactics.Runtime.Presentation.Content
             this.speed = template.Speed;
             this.armor = template.Armor;
             this.maxHealth = template.MaxHealth;
+            this.maxMana = template.MaxMana;
             this.damage = template.Damage;
             this.critChance = template.CritChance;
             this.range = template.Range;
@@ -191,6 +196,7 @@ namespace Tactics.Runtime.Presentation.Content
             this.supportExtraCasts = template.SupportExtraCasts;
             this.supportDuration = template.SupportDuration;
             this.supportDamageMultiplier = template.SupportDamageMultiplier;
+            this.supportManaCost = template.SupportManaCost;
             this.icon = iconSprite;
         }
 
