@@ -112,7 +112,7 @@ namespace Tactics.Editor.Combat
             this.WriteLog("presented ridge_watch ready frames=" + Time.frameCount);
 
             yield return this.RecordProductMove();
-            yield return this.ApproachUntilAttackIsLegal();
+            yield return this.DrivePointerTowardEnemy();
             yield return this.RecordProductAttack();
             this.CopyProductBundles();
             this.WriteLog("evidence capture finished");
@@ -147,6 +147,24 @@ namespace Tactics.Editor.Combat
             if (task.IsFaulted || string.IsNullOrEmpty(task.Result) || !Directory.Exists(task.Result))
             {
                 this.Fail("Product Attack recording failed.");
+            }
+        }
+
+        private IEnumerator DrivePointerTowardEnemy()
+        {
+            yield return this.WaitUntilPartyCanAct();
+            CombatEncounterSnapshot snapshot = this.Snapshot();
+            if (snapshot == null)
+            {
+                yield break;
+            }
+
+            CharacterSnapshot selected = snapshot.Character(snapshot.Selected);
+            CharacterSnapshot enemy = selected == null ? null : this.FindNearestEnemy(snapshot, selected.Cell);
+            if (enemy != null)
+            {
+                yield return this.MovePointerToCell(enemy.Cell);
+                this.WriteLog("input system pointer moved toward enemy " + enemy.Uid);
             }
         }
 
