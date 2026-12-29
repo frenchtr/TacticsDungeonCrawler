@@ -1825,6 +1825,10 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.partyBuild.EnableInClassList("town-prepare", this.IsTownPrepare());
+            if (this.prepareScreen != null)
+            {
+                this.prepareScreen.EnableInClassList("town-prepare", this.IsTownPrepare());
+            }
         }
 
         private void ShowTownPreparePackingIfNeeded(bool openParty)

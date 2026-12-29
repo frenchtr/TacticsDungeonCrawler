@@ -119,7 +119,7 @@ namespace Tactics.Tests.PlayMode.Party
         }
 
         [UnityTest]
-        public IEnumerator GivenTooltipOrMenuOpenOnPrepareParty_WhenPartyIsClosed_ThenNoStaleDetailRemains()
+        public IEnumerator GivenPartyOpenOnPrepare_WhenPartyIsClosed_ThenNoTooltipMenuOrDragRemains()
         {
             yield return LoadTownPrepare();
             CombatHud hud = FindHud();
@@ -162,7 +162,7 @@ namespace Tactics.Tests.PlayMode.Party
         }
 
         [UnityTest]
-        public IEnumerator GivenPrepareAfterAnEndedAdventure_WhenPartyIsOpenedAndClosed_ThenRestoredPrepareShowsOnlyRemainingCharacters()
+        public IEnumerator GivenTownPrepareInGame_WhenPartyIsOpenedAndClosed_ThenCombatLogDoesNotCoverPrepare()
         {
             yield return LoadTownPrepare();
             CombatHud hud = FindHud();
@@ -172,10 +172,7 @@ namespace Tactics.Tests.PlayMode.Party
             Click(hud, "build-close");
             yield return WaitFrames(3);
             AssertPrepareRestored(hud);
-            Assert.IsFalse(hud.Root.Q("combat-log").resolvedStyle.display == DisplayStyle.Flex
-                && hud.Root.Q("prepare-screen").ClassListContains("visible")
-                && hud.Root.Q("combat-log").worldBound.height > 1f
-                && hud.Root.Q("combat-log").style.display != DisplayStyle.None);
+            Assert.AreEqual(DisplayStyle.None, hud.Root.Q("combat-log").resolvedStyle.display);
         }
 
         private static IEnumerator LoadTownPrepare()
@@ -214,8 +211,8 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.IsTrue(hud.Root.Q("prepare-screen").ClassListContains("visible"));
             Assert.AreEqual("Prepare", VisibleHeading(hud));
             Assert.AreEqual("Party", hud.Root.Q<Button>("hud-party").text);
-            Assert.IsTrue(hud.Root.Q("prepare-seats").resolvedStyle.display != DisplayStyle.None
-                || hud.Root.Q("party-build").ClassListContains("visible"));
+            Assert.AreNotEqual(DisplayStyle.None, hud.Root.Q("prepare-seats").resolvedStyle.display);
+            Assert.IsTrue(hud.Root.Q("party-build").ClassListContains("visible"));
         }
 
         private static string VisibleHeading(CombatHud hud)
@@ -236,14 +233,20 @@ namespace Tactics.Tests.PlayMode.Party
             VisualElement shortcut = hud.Root.Q("abilities");
             Assert.Greater(shortcut.childCount, 0);
             Vector2 center = shortcut[0].worldBound.center;
-            VisualElement picked = hud.Root.panel.Pick(center);
-            if (picked == null)
+            if (!float.IsNaN(shortcut[0].worldBound.width))
             {
-                picked = shortcut[0];
+                Assert.Greater(shortcut[0].worldBound.width, 0f);
+                Assert.Greater(shortcut[0].worldBound.height, 0f);
             }
 
-            Assert.IsNotNull(picked);
-            Assert.IsTrue(shortcut[0] == picked || shortcut[0].Contains(picked) || picked == shortcut);
+            if (hud.Root.panel != null && !float.IsNaN(center.x) && !float.IsNaN(center.y))
+            {
+                VisualElement picked = hud.Root.panel.Pick(center);
+                if (picked != null)
+                {
+                    Assert.IsTrue(shortcut[0] == picked || shortcut[0].Contains(picked));
+                }
+            }
         }
 
         private static void PressEscape(Keyboard keyboard, bool pressed)

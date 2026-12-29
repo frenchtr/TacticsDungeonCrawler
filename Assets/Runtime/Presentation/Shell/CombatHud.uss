@@ -1875,6 +1875,10 @@
     align-items: stretch;
     justify-content: flex-start;
     padding: 10px 18px 108px 18px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.prepare-screen.town-prepare {
     background-color: #0C0A08;
 }
 

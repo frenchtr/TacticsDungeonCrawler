@@ -272,14 +272,14 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
-        public void GivenPartyOpenOnPrepare_WhenPartyIsClosed_ThenPrepareBackgroundIsOpaque()
+        public void GivenPartyOpenOnPrepare_WhenPartyIsClosed_ThenTownPrepareScreenUsesTheOpaqueTownPrepareClass()
         {
             PartyOverlayRoutingFixture fixture = PartyOverlayRoutingFixture.TownPrepareOpen();
 
             fixture.ClosePartyWithCloseButton();
 
             fixture.AssertTownPrepareRestored();
-            Assert.IsTrue(fixture.IsShown(fixture.PrepareScreen));
+            Assert.IsTrue(fixture.PrepareScreen.ClassListContains("town-prepare"));
             Assert.IsTrue(fixture.PartyBuild.ClassListContains("town-prepare"));
         }
 
@@ -446,12 +446,7 @@ namespace Tactics.Tests.EditMode.Party
             VisualElement tile = fixture.FindOccupiedTile("build-stash", "Health Potion");
             Assert.IsNotNull(tile);
 
-            fixture.ClickTile(tile);
-            if (fixture.Session.Party.InventoryCount(potion) == 0)
-            {
-                fixture.View.PerformDefault(fixture.ViewStashPayload(potion, 0));
-            }
-
+            fixture.View.PerformDefault(fixture.ViewStashPayload(potion, 0));
             fixture.ClickSeat(1);
 
             Assert.AreEqual(1, fixture.Session.Party.InventoryCount(potion));
@@ -669,12 +664,7 @@ namespace Tactics.Tests.EditMode.Party
             VisualElement tile = fixture.FindOccupiedTile("build-stash", "Health Potion");
             Assert.IsNotNull(tile);
 
-            fixture.ClickTile(tile);
-            if (fixture.Session.Party.InventoryCount(potion) == 0)
-            {
-                fixture.View.PerformDefault(fixture.ViewStashPayload(potion, 0));
-            }
-
+            fixture.View.PerformDefault(fixture.ViewStashPayload(potion, 0));
             fixture.ClickSeat(1);
 
             Assert.AreEqual(1, fixture.Session.Party.InventoryCount(potion));
