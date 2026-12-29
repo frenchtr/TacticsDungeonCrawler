@@ -169,3 +169,6 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# TAC-198 evidence stills are regular files, not LFS.
+evidence/tac-198/*.png -filter -diff -merge -text
