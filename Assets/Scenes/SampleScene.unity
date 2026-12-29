@@ -631,6 +631,9 @@ MonoBehaviour:
   hud: {fileID: 901000005}
   combatEncounter: {fileID: 901000003}
   catalogAsset: {fileID: 11400000, guid: 0299ce78da7790a6a95bd2e6c13f4ca9, type: 2}
+  audioCatalog: {fileID: 11400000, guid: 7f7f70dc3f3a46e88328133edc33f618, type: 2}
+  audioMix: {fileID: 11400000, guid: ed2018ee08fc4a53bd9d4e75158d475c, type: 2}
+  audioServicePrefab: {fileID: 100003, guid: 001cfb5072094706a90e6f7f87ff54e1, type: 3}
 --- !u!1 &1463874792
 GameObject:
   m_ObjectHideFlags: 0
