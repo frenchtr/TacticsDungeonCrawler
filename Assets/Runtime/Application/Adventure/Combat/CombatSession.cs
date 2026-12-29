@@ -22,6 +22,7 @@ using Tactics.Runtime.Domain.Party.Inventory;
 using Inventory = Tactics.Runtime.Domain.Party.Inventory.Inventory;
 
 [assembly: InternalsVisibleTo("Tactics.Tests.EditMode")]
+[assembly: InternalsVisibleTo("Tactics.Tests.PlayMode")]
 
 namespace Tactics.Runtime.Application.Adventure.Combat
 {
