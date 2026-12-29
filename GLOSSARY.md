@@ -301,3 +301,17 @@ _Avoid_: Start run, depart, launch
 **Quest**:
 A goal the **Party** pursues on an **Adventure**. Completing a **Quest** ends the **Adventure**. A **Quest** left incomplete can be attempted again on a later **Adventure**.
 _Avoid_: Mission, objective, task
+
+### Playtest
+
+**Playtest session**:
+A developer-facing session that opens a seeded **Combat Encounter**, reads the **Encounter** snapshot, submits the same player commands the HUD submits, and settles presentation. A playtest session does not click pixels.
+_Avoid_: harness, bot driver, pixel player
+
+**Encounter snapshot**:
+The read-only **Combat Encounter** state a HUD or playtest session observes, including busy, Selected, Hover, Side, and **Character** **Resources**.
+_Avoid_: dump, debug state, HUD model
+
+**Transcript**:
+The playtest record of the seed, each submitted command, each command result, and the **Encounter** snapshot after settle.
+_Avoid_: log file, replay movie, command dump
