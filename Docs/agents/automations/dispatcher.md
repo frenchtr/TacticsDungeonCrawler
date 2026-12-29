@@ -1,5 +1,7 @@
 # Dispatcher automation
 
+> **Retired for TAC (TAC-110, 2026-12-28).** TAC's software factory is off. Do not run this prompt for TAC. Do not claim TAC tickets or post `Factory claim:` comments.
+
 Use this prompt for the webhook-triggered dispatcher and for the 15-minute poll backup.
 
 ```text

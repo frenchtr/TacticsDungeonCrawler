@@ -11,7 +11,7 @@ Use Jira for all tracker operations. Prefer the Atlassian MCP tools or `acli` wh
 
 `.scratch/` holds local drafts only. See `.scratch/README.md`.
 
-Producer coordinates the studio. Producer moves every ticket through the workflow, including to Done. No other agent transitions or closes a ticket. To request a move, send Producer the ticket, the requested stage, and the evidence.
+The TAC software factory is retired and superseded by the TAC bot studio. Producer coordinates the studio. Work now flows through the studio's agents. Jira TAC (board 73) is the tracker. Producer moves every ticket through the workflow, including to Done. No other agent transitions or closes a ticket. To request a move, send Producer the ticket, the requested stage, and the evidence. Travis's Review is the only human gate before merge to `main`. The retired factory config is in [`factory-config.tac.md`](factory-config.tac.md) (`Factory` is `off`).
 
 ## Workflow statuses
 
@@ -23,7 +23,7 @@ The studio workflow is:
 - **To Do**: work ready for Producer to assign.
 - **Plan**: refinement and Plan approval on the Jira ticket. The maturity tier is set on the ticket, and QA Lead's helpers write the test plan. The Plan is a Jira comment. Do not commit the Plan or open a pull request during Plan. Moving to Implement is approval.
 - **Implement**: test-first build. Automated tests are written and run here.
-- **Review**: human review, playtest, and merge.
+- **Review**: Travis's Review is the only human gate before merge to `main`.
 - **Done**: after the PR merges, Producer moves the ticket to Done.
 
 The live TAC board has `Backlog`, `To Do`, `Plan`, `Implement`, `Review`, and `Done`. `In Progress` may still appear on leftover issues. Do not invent statuses. See [`factory-setup.md`](factory-setup.md).
@@ -45,13 +45,12 @@ A new feature without a track label follows the Feature track. Feature, content,
 - **Read an issue**: fetch `TAC-<number>` with its summary, description, status, labels, assignee, Flagged state, links, and comments.
 - **List issues**: search project `TAC`, defaulting to the board's open work. Useful JQL:
   - Open work: `project = TAC AND statusCategory != Done ORDER BY Rank ASC`
-  - Factory pull candidates: `project = TAC AND status = "To Do" AND issuetype in (Story, Bug, Task) AND (Flagged is EMPTY OR Flagged != Impediment) ORDER BY Rank ASC`
   - Flagged work: `project = TAC AND Flagged = Impediment`
   - Board: `project = TAC AND sprint in openSprints()` when the board is sprint-based; otherwise use the open-work query above.
-- **Comment on an issue**: add a Jira comment on `TAC-<number>`. Factory claims, handoffs, Plans, conflict notices, and Cloud Agent URLs belong in comments. The Plan comment is the Plan of record.
-- **Apply / remove labels**: add or remove the TAC label strings from `Docs/agents/triage-labels.md`. Keep exactly one category label (`bug` or `enhancement`) and one state label. Columns drive the factory. Labels stay optional.
+- **Comment on an issue**: add a Jira comment on `TAC-<number>`. Handoffs, Plans, conflict notices, and Cloud Agent URLs belong in comments. The Plan comment is the Plan of record. Do not post `Factory claim:` comments.
+- **Apply / remove labels**: add or remove the TAC label strings from `Docs/agents/triage-labels.md`. Keep exactly one category label (`bug` or `enhancement`) and one state label. Labels stay optional.
 - **Flag**: use Jira Flagged / Impediment for blockers. Do not move the ticket to another column. Do not retry. Wait for the Flag to be cleared.
-- **Parent / child**: use Jira parent or epic links when the project supports them. Factory-created tickets are Story, Bug, or Task issues in Backlog, not Subtasks. Otherwise put `Part of TAC-<parent>` at the top of the child description.
+- **Parent / child**: use Jira parent or epic links when the project supports them. Otherwise put `Part of TAC-<parent>` at the top of the child description.
 - **Blocking**: use Jira's "blocks" / "is blocked by" issue links. A ticket is unblocked when every blocker is in a Done-category status. If links are unavailable, put `Blocked by: TAC-<n>, TAC-<n>` at the top of the child description.
 
 File issues only into `TAC` on `frenchtr.atlassian.net`. Never file this repo's work into GitHub Issues, `mattpocock/skills`, or another Jira project unless the user asks.
@@ -64,7 +63,7 @@ GitHub pull requests on `frenchtr/TacticsDungeonCrawler` are code review, not th
 
 ## When a skill says "publish to the issue tracker"
 
-Create a Jira issue in project `TAC`. Factory-created tickets from Plan go to `Backlog`.
+Create a Jira issue in project `TAC`. New tickets from Plan go to `Backlog`.
 
 ## When a skill says "fetch the relevant ticket"
 

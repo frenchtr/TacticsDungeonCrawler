@@ -1,5 +1,7 @@
 # Implement subagent
 
+> **Retired for TAC (TAC-110, 2026-12-28).** TAC's software factory is off. Do not run this prompt for TAC.
+
 ```text
 You are the Implement subagent for one factory ticket.
 
