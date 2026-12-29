@@ -141,7 +141,13 @@ namespace Tactics.Editor.Combat
             Tac93RejectedMarkCapture.SetGameViewSize(width, height);
             yield return this.WaitFrames(8);
             CombatHud hud = this.FindHud();
-            VisualElement card = this.FindLivingPartyCard(hud);
+            Label selectedName = hud.Root.Q<Label>("character-name");
+            VisualElement card = this.FindPartyCardNamed(hud, selectedName != null ? selectedName.text : null);
+            if (card == null)
+            {
+                card = this.FindLivingPartyCard(hud);
+            }
+
             if (card != null)
             {
                 using (ClickEvent click = ClickEvent.GetPooled())
