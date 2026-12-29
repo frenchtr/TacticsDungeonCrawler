@@ -2,7 +2,7 @@
     <ui:Style src="CombatHud.uss" />
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
         <ui:VisualElement name="prepare-screen" class="prepare-screen" picking-mode="Ignore">
-            <ui:Label name="prepare-quest" class="quest-progress adventure-quest" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" style="display: none;" />
+            <ui:Label name="prepare-quest" class="quest-progress prepare-quest" text="Quest: Complete 3 Skirmishes. 0 / 3" picking-mode="Ignore" style="display: none;" />
             <ui:VisualElement name="prepare-short-party-warning" class="prepare-short-party-warning" style="display: none;">
                 <ui:Label name="prepare-short-party-heading" class="prepare-short-party-heading" text="Short Party" picking-mode="Ignore" />
                 <ui:Label name="prepare-short-party-copy" class="prepare-short-party-copy" text="Embark is still allowed." picking-mode="Ignore" />

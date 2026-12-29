@@ -762,7 +762,10 @@ namespace Tactics.Tests.EditMode.Party
             ICharacterTemplate other = fixture.Session.Party.PartyMembers[1];
 
             // When
+            Assert.IsNotNull(fixture.PartyBuild.Q<Button>("prepare-seat-1"));
+            Assert.AreEqual(other.DisplayName, fixture.PartyBuild.Q("prepare-seat-1").Q<Label>("prepare-seat-name").text);
             fixture.View.SelectPartyMember(other);
+            fixture.View.Refresh();
 
             // Then
             Assert.IsNotNull(fixture.PartyBuild.Q("prepare-seats"));

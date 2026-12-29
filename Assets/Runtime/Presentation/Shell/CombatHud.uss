@@ -1878,9 +1878,14 @@
     background-color: rgba(0, 0, 0, 0);
 }
 
+.prepare-quest {
+    align-self: flex-start;
+    margin-bottom: 6px;
+}
+
 .prepare-short-party-warning {
     align-items: center;
-    margin-top: 6px;
+    margin-top: 0;
     margin-bottom: 6px;
 }
 
@@ -1968,7 +1973,7 @@
 }
 
 .party-build.town-prepare {
-    top: 86px;
+    top: 118px;
     bottom: 148px;
 }
 

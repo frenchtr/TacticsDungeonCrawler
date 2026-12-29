@@ -43,6 +43,11 @@ namespace Tactics.Tests.EditMode.Party
             {
                 fixture.AssertOccupiedSeatReadout(i, fixture.Session.Party.PartyMembers[i]);
             }
+
+            VisualElement warning = fixture.HudRoot.Q("prepare-short-party-warning");
+            Assert.AreEqual("prepare-screen", quest.parent.name);
+            Assert.AreEqual(quest.parent, warning.parent);
+            Assert.Less(quest.parent.IndexOf(quest), warning.parent.IndexOf(warning));
         }
 
         [Test]
@@ -98,8 +103,10 @@ namespace Tactics.Tests.EditMode.Party
             PrepareFixture fixture = PrepareFixture.TownPrepare();
             GameSessionPartyFixture.ClearLoadoutsToStash(fixture.Session);
             fixture.Session.Party.Inventory.Clear();
+            fixture.ShowTownPrepare();
 
             // When
+            Assert.IsTrue(fixture.HudRoot.Q<Button>("prepare-start-combat").enabledSelf);
             fixture.Session.Embark();
 
             // Then
@@ -169,7 +176,7 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
-        public void GivenPrepare_WhenThePlayerPacksOutfitsBrowsesOrOpensATooltip_ThenThoseTac53ActionsStillWork()
+        public void GivenPrepare_WhenThePlayerPacksOutfitsBrowsesOrOpensATooltip_ThenThosePackingAndInspectActionsStillWork()
         {
             // Given
             PrepareFixture fixture = PrepareFixture.TownPrepareWithClearedLoadout();
@@ -206,6 +213,7 @@ namespace Tactics.Tests.EditMode.Party
             VisualElement warning = fixture.HudRoot.Q("prepare-short-party-warning");
             Assert.IsNotNull(warning);
             Assert.AreNotEqual(DisplayStyle.None, warning.style.display.value);
+            Assert.AreNotEqual(DisplayStyle.None, fixture.HudRoot.Q<Label>("prepare-quest").style.display.value);
             Assert.AreEqual("Short Party", warning.Q<Label>("prepare-short-party-heading").text);
             Assert.AreEqual("Embark is still allowed.", warning.Q<Label>("prepare-short-party-copy").text);
         }
@@ -530,7 +538,7 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
-        public void GivenALegalLoadoutChangeOnPrepare_WhenThePlayerEquipsUnequipsDragsUsesDefaultActionOrOpensATooltip_ThenThatActionStillWorks()
+        public void GivenALegalLoadoutChangeOnPrepare_WhenThePlayerEquipsUnequipsUsesDefaultActionOrOpensATooltip_ThenThatActionStillWorks()
         {
             // Given
             PrepareFixture fixture = PrepareFixture.TownPrepareWithClearedLoadout();
@@ -601,9 +609,11 @@ namespace Tactics.Tests.EditMode.Party
 
             HudIconTile icon = fixture.Seat(0).Q("prepare-seat-loadout").Q<HudIconTile>();
             Assert.IsNotNull(icon);
+            Assert.AreEqual(weapon.Name, icon.Caption);
 
             // When
-            string tooltip = fixture.View.TooltipFor(fixture.WeaponPayload(weapon, member));
+            fixture.Hover(icon);
+            string tooltip = fixture.HudRoot.Q<Label>("hud-tooltip-body").text;
 
             // Then
             StringAssert.Contains(weapon.Name, tooltip);
@@ -810,7 +820,16 @@ namespace Tactics.Tests.EditMode.Party
                     Assert.AreEqual("Mana " + build.MaxMana + " / " + build.MaxMana, seat.Q<Label>("prepare-seat-mana").text);
                 }
 
-                Assert.IsNotNull(seat.Q("prepare-seat-loadout"));
+                VisualElement loadout = seat.Q("prepare-seat-loadout");
+                Assert.IsNotNull(loadout);
+                if (this.Session.Party.EquippedItem(member, EquipmentSlot.Weapon) != null
+                    || this.Session.Party.EquippedItem(member, EquipmentSlot.Armor) != null
+                    || this.Session.Party.EquippedItem(member, EquipmentSlot.Accessory) != null
+                    || this.Session.Party.CharacterOrbs(member).AbilityOrbs.Count > 0
+                    || this.Session.Party.CharacterOrbs(member).PassiveOrbs.Count > 0)
+                {
+                    Assert.IsNotNull(loadout.Q<HudIconTile>());
+                }
             }
 
             public List<string> PartyMemberIds()
@@ -835,6 +854,15 @@ namespace Tactics.Tests.EditMode.Party
                 Button button = this.HudRoot.Q<Button>(buttonName);
                 Assert.IsNotNull(button);
                 this.ClickElement(button);
+            }
+
+            public void Hover(VisualElement element)
+            {
+                using (PointerEnterEvent enter = PointerEnterEvent.GetPooled())
+                {
+                    enter.target = element;
+                    element.SendEvent(enter);
+                }
             }
 
             public VisualElement FindEquipmentFrame(string frameName)

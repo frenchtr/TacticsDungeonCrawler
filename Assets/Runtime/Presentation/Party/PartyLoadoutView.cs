@@ -56,6 +56,7 @@ namespace Tactics.Runtime.Presentation.Party
         private GameCatalog catalog;
         private PartyModel loadout;
         private GameSession game;
+        private bool showsTownPrepareSeats;
         private ICharacterTemplate partyMember;
         private IItemTemplate selectedAbilityOrb;
         private bool combatEncounterActive;
@@ -255,6 +256,7 @@ namespace Tactics.Runtime.Presentation.Party
             this.catalog = gameCatalog;
             this.loadout = partyLoadout;
             this.game = gameSession;
+            this.showsTownPrepareSeats = this.CanReachStash;
             this.EnsureSelectedPartyMember();
             this.SetFeedback("");
             this.Refresh();
@@ -1688,7 +1690,8 @@ namespace Tactics.Runtime.Presentation.Party
 
         private bool ShowsPrepareSeats()
         {
-            return this.CanReachStash;
+            // Town Prepare is the only Party surface that can still reach the Stash.
+            return this.showsTownPrepareSeats;
         }
 
         private void SetPrepareSeatsVisible(bool visible)
@@ -1749,20 +1752,13 @@ namespace Tactics.Runtime.Presentation.Party
 
         private void BindPrepareSeatClick(VisualElement seat, int seatIndex)
         {
-            if (seat.userData is int)
+            if (seat.ClassListContains("prepare-seat-bound"))
             {
-                seat.userData = seatIndex;
                 return;
             }
 
             int capturedIndex = seatIndex;
-            seat.userData = seatIndex;
-            Button button = seat as Button;
-            if (button != null)
-            {
-                button.clicked += () => this.SelectPrepareSeat(capturedIndex);
-            }
-
+            seat.AddToClassList("prepare-seat-bound");
             seat.RegisterCallback<ClickEvent>(_ => this.SelectPrepareSeat(capturedIndex));
         }
 
@@ -1826,9 +1822,21 @@ namespace Tactics.Runtime.Presentation.Party
 
         private void AddSeatLoadoutIcons(VisualElement loadoutIcons, ICharacterTemplate member)
         {
-            this.AddSeatItemIcon(loadoutIcons, member, this.loadout.EquippedItem(member, EquipmentSlot.Weapon), EquipmentSlot.Weapon);
-            this.AddSeatItemIcon(loadoutIcons, member, this.loadout.EquippedItem(member, EquipmentSlot.Armor), EquipmentSlot.Armor);
-            this.AddSeatItemIcon(loadoutIcons, member, this.loadout.EquippedItem(member, EquipmentSlot.Accessory), EquipmentSlot.Accessory);
+            this.AddSeatItemIcon(
+                loadoutIcons,
+                member,
+                this.loadout.EquippedItem(member, EquipmentSlot.Weapon),
+                EquipmentSlot.Weapon.ToString());
+            this.AddSeatItemIcon(
+                loadoutIcons,
+                member,
+                this.loadout.EquippedItem(member, EquipmentSlot.Armor),
+                EquipmentSlot.Armor.ToString());
+            this.AddSeatItemIcon(
+                loadoutIcons,
+                member,
+                this.loadout.EquippedItem(member, EquipmentSlot.Accessory),
+                EquipmentSlot.Accessory.ToString());
 
             CharacterLoadout orbs = this.loadout.CharacterOrbs(member);
             for (int i = 0; i < orbs.AbilityOrbs.Count; i++)
@@ -1836,22 +1844,21 @@ namespace Tactics.Runtime.Presentation.Party
                 EquippedAbilityOrb equipped = orbs.AbilityOrbs[i];
                 if (equipped != null && equipped.AbilityOrb != null)
                 {
-                    this.AddSeatItemIcon(loadoutIcons, member, equipped.AbilityOrb, EquipmentSlot.Weapon);
+                    this.AddSeatItemIcon(loadoutIcons, member, equipped.AbilityOrb, "assigned");
                 }
             }
 
-            CharacterLoadout characterLoadout = this.loadout.EnsureCharacter(member);
-            for (int i = 0; i < characterLoadout.PassiveOrbs.Count; i++)
+            for (int i = 0; i < orbs.PassiveOrbs.Count; i++)
             {
-                Item passive = characterLoadout.PassiveOrbs[i];
+                Item passive = orbs.PassiveOrbs[i];
                 if (passive != null && passive.Template != null)
                 {
-                    this.AddSeatItemIcon(loadoutIcons, member, passive.Template, EquipmentSlot.Weapon);
+                    this.AddSeatItemIcon(loadoutIcons, member, passive.Template, "assigned");
                 }
             }
         }
 
-        private void AddSeatItemIcon(VisualElement loadoutIcons, ICharacterTemplate member, IItemTemplate item, EquipmentSlot slot)
+        private void AddSeatItemIcon(VisualElement loadoutIcons, ICharacterTemplate member, IItemTemplate item, string location)
         {
             if (item == null)
             {
@@ -1860,10 +1867,11 @@ namespace Tactics.Runtime.Presentation.Party
 
             Sprite sprite = this.SpriteForItem(item);
             var tile = new HudIconTile(item.Name, sprite, 0, false, false, false);
+            tile.userData = item;
             loadoutIcons.Add(tile);
             var payload = new HudIconPayload(
                 this.KindForItem(item),
-                slot.ToString(),
+                location,
                 false,
                 sprite,
                 item.Name,
@@ -1871,7 +1879,7 @@ namespace Tactics.Runtime.Presentation.Party
                 item.Kind == ItemKind.AbilityOrb ? item.GrantedAbility : null,
                 null,
                 member);
-            this.host?.BindIcon(tile, payload, true);
+            this.host?.BindIcon(tile, payload, false);
         }
 
         private int ShownHealthFor(ICharacterTemplate member, EvaluatedLoadout build)
