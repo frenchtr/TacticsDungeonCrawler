@@ -1,15 +1,15 @@
 TAC-198 capture log
-source_sha: 23c3c596c01d61e0a16f2bd805a5bd37aa2d8ad9
+source_sha: 4b782a93d1db17db8504e3ae460a6f0832fe5583
 platform: Linux Unity Editor 6000.7.0f1 Game View, production HUD, no debug overlay
 
 before-party.png: resolution=ticket attachment, main before fix; platform=Linux Editor Game View; source_sha=main ticket attachment
 before-open-sky.png: resolution=ticket attachment, main before fix; platform=Linux Editor Game View; source_sha=main ticket attachment
 before-combat.png: resolution=ticket attachment, main before fix; platform=Linux Editor Game View; source_sha=main ticket attachment
-after-town-1280x720.png: resolution=1280x720; platform=Linux Editor Game View; source_sha=23c3c596c01d61e0a16f2bd805a5bd37aa2d8ad9
-after-town-1920x1080.png: resolution=1920x1080; platform=Linux Editor Game View; source_sha=23c3c596c01d61e0a16f2bd805a5bd37aa2d8ad9
-after-party-1280x720.png: resolution=1280x720; platform=Linux Editor Game View; source_sha=23c3c596c01d61e0a16f2bd805a5bd37aa2d8ad9
-after-party-1920x1080.png: resolution=1920x1080; platform=Linux Editor Game View; source_sha=23c3c596c01d61e0a16f2bd805a5bd37aa2d8ad9
-after-party-stats-1280x720.png: resolution=1280x720; platform=Linux Editor Game View; source_sha=23c3c596c01d61e0a16f2bd805a5bd37aa2d8ad9
-after-party-stats-1920x1080.png: resolution=1920x1080; platform=Linux Editor Game View; source_sha=23c3c596c01d61e0a16f2bd805a5bd37aa2d8ad9
-after-combat-1280x720.png: resolution=1280x720; platform=Linux Editor Game View; source_sha=23c3c596c01d61e0a16f2bd805a5bd37aa2d8ad9
-after-combat-1920x1080.png: resolution=1920x1080; platform=Linux Editor Game View; source_sha=23c3c596c01d61e0a16f2bd805a5bd37aa2d8ad9
+after-town-1280x720.png: resolution=1280x720; platform=Linux Editor Game View; source_sha=4b782a93d1db17db8504e3ae460a6f0832fe5583
+after-town-1920x1080.png: resolution=1920x1080; platform=Linux Editor Game View; source_sha=4b782a93d1db17db8504e3ae460a6f0832fe5583
+after-party-1280x720.png: resolution=1280x720; platform=Linux Editor Game View; source_sha=4b782a93d1db17db8504e3ae460a6f0832fe5583
+after-party-1920x1080.png: resolution=1920x1080; platform=Linux Editor Game View; source_sha=4b782a93d1db17db8504e3ae460a6f0832fe5583
+after-party-stats-1280x720.png: resolution=1280x720; platform=Linux Editor Game View; source_sha=4b782a93d1db17db8504e3ae460a6f0832fe5583
+after-party-stats-1920x1080.png: resolution=1920x1080; platform=Linux Editor Game View; source_sha=4b782a93d1db17db8504e3ae460a6f0832fe5583
+after-combat-1280x720.png: resolution=1280x720; platform=Linux Editor Game View; source_sha=4b782a93d1db17db8504e3ae460a6f0832fe5583
+after-combat-1920x1080.png: resolution=1920x1080; platform=Linux Editor Game View; source_sha=4b782a93d1db17db8504e3ae460a6f0832fe5583
