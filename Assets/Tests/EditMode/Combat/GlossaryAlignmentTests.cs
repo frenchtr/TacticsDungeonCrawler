@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using Tactics.Runtime.Application.Adventure;
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
@@ -22,43 +23,37 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
             var party = StartingPartyFixture.CreateOutfitted(catalog);
             var world = new CombatTestWorld("ridge_watch", catalog, party);
-            world.BeginTurns();
+            world.OpenCombat();
 
             // When
-            TurnEntry entry = world.AdvanceTurn();
-            while (entry != null && (entry.side != "party" || entry.characters.Count < 2))
+            CombatEncounterSnapshot snapshot = world.Session.EncounterSnapshot();
+            for (int step = 0; step < 16 && snapshot.ReadyUids.Count < 2; step++)
             {
-                entry = world.AdvanceTurn();
+                if (snapshot.Selected > 0 && snapshot.CanAct(snapshot.Selected))
+                {
+                    world.Session.Submit(CombatCommand.EndTurn());
+                }
+                else
+                {
+                    world.Session.AdvanceToNextGroup();
+                }
+
+                snapshot = world.Session.EncounterSnapshot();
             }
 
             // Then
-            Assert.IsNotNull(entry);
-            Assert.AreEqual("party", entry.side);
-            Assert.Greater(entry.characters.Count, 1);
-            for (int i = 0; i < entry.characters.Count; i++)
+            Assert.AreEqual("party", snapshot.CurrentSide);
+            Assert.Greater(snapshot.ReadyUids.Count, 1);
+            for (int i = 0; i < snapshot.ReadyUids.Count; i++)
             {
-                Assert.AreEqual("party", world.Session.Snapshot(entry.characters[i]).Side);
+                Assert.AreEqual("party", snapshot.Character(snapshot.ReadyUids[i]).Side);
             }
 
-            foreach (int uid in world.AliveIn(entry))
-            {
-                world.BeginTurnOf(uid);
-            }
-
-            world.Session.OnPlayerTurn();
-            var acting = new List<int>();
-            foreach (int uid in world.Session.PresentUids)
-            {
-                if (world.Session.CanAct(uid))
-                {
-                    acting.Add(uid);
-                }
-            }
-
-            Assert.Greater(acting.Count, 1);
-            int other = acting[1];
-            world.Session.Select(other);
-            Assert.AreEqual(other, world.Session.Selected);
+            int other = snapshot.ReadyUids[1];
+            world.Session.Submit(CombatCommand.Select(other));
+            CombatEncounterSnapshot after = world.Session.EncounterSnapshot();
+            Assert.AreEqual(other, after.Selected);
+            CollectionAssert.Contains(after.ReadyUids, other);
         }
 
         [Test]
@@ -225,20 +220,21 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
             var party = StartingPartyFixture.CreateOutfitted(catalog);
             var world = new CombatTestWorld("ridge_watch", catalog, party);
-            Character character = this.BeginPartyTurn(world);
-            character.SetHealth(character.MaxHealth - 8);
-            int hpBefore = character.Health;
-            int apBefore = character.Ap;
+            int uid = this.BeginPartyTurn(world);
+            CharacterSnapshot before = world.Session.Snapshot(uid);
+            world.SetHealth(uid, before.MaxHealth - 8);
+            before = world.Session.Snapshot(uid);
             IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
             int potionsBefore = party.InventoryCount(potion);
 
             // When
-            var result = world.Session.TryUseConsumable(character.Uid, potion);
+            CombatCommandResult result = world.Session.Submit(CombatCommand.UseItem(uid, potion));
+            CharacterSnapshot after = world.Session.Snapshot(uid);
 
             // Then
-            Assert.IsTrue(result.IsCompatible, result.Reason);
-            Assert.AreEqual(apBefore - potion.UseActionPoints, character.Ap);
-            Assert.Greater(character.Health, hpBefore);
+            Assert.IsTrue(result.IsOk, result.Reason);
+            Assert.AreEqual(before.Ap - potion.UseActionPoints, after.Ap);
+            Assert.Greater(after.Health, before.Health);
             Assert.AreEqual(potionsBefore - 1, party.InventoryCount(potion));
         }
 
@@ -249,16 +245,16 @@ namespace Tactics.Tests.EditMode.Combat
             var catalog = new GameCatalog();
             var party = StartingPartyFixture.CreateOutfitted(catalog);
             var world = new CombatTestWorld("ridge_watch", catalog, party);
-            Character character = this.BeginPartyTurn(world);
-            character.SetActionPoints(0);
+            int uid = this.BeginPartyTurn(world);
+            world.SetActionPoints(uid, 0);
             IItemTemplate potion = CatalogFind.Item(catalog, "health_potion");
             int potionsBefore = party.InventoryCount(potion);
 
             // When
-            var result = world.Session.TryUseConsumable(character.Uid, potion);
+            CombatCommandResult result = world.Session.Submit(CombatCommand.UseItem(uid, potion));
 
             // Then
-            Assert.IsFalse(result.IsCompatible);
+            Assert.IsFalse(result.IsOk);
             Assert.AreEqual(potionsBefore, party.InventoryCount(potion));
         }
 
@@ -297,7 +293,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(ended);
-            Assert.AreEqual("Defeat", world.Session.ResultTitle);
+            Assert.AreEqual("Defeat", world.Session.EncounterSnapshot().Outcome.Title);
             Assert.AreEqual(0, reward.Equipment.Count);
             Assert.AreEqual(0, reward.PassiveOrbs.Count);
             Assert.IsTrue(adventure.IsOver);
@@ -325,7 +321,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsTrue(ended);
-            Assert.AreEqual("Victory", world.Session.ResultTitle);
+            Assert.AreEqual("Victory", world.Session.EncounterSnapshot().Outcome.Title);
             Assert.Greater(reward.Equipment.Count + reward.PassiveOrbs.Count, 0);
             Assert.IsFalse(party.Inventory.IsEmpty);
         }
@@ -353,25 +349,12 @@ namespace Tactics.Tests.EditMode.Combat
             return new CombatTestWorld("ridge_watch", catalog, party);
         }
 
-        private Character BeginPartyTurn(CombatTestWorld world)
+        private int BeginPartyTurn(CombatTestWorld world)
         {
-            world.BeginTurns();
-            TurnEntry entry = world.AdvanceTurn();
-            while (entry != null && entry.side != "party")
-            {
-                entry = world.AdvanceTurn();
-            }
-
-            Assert.IsNotNull(entry);
-            foreach (int uid in world.AliveIn(entry))
-            {
-                world.BeginTurnOf(uid);
-            }
-
-            world.Session.OnPlayerTurn();
-            Character character = world.SelectedCharacter();
-            character.SetActionPoints(character.MaxAp);
-            return character;
+            world.OpenCombat();
+            int uid = world.Session.EncounterSnapshot().Selected;
+            world.Ready(uid);
+            return uid;
         }
     }
 }

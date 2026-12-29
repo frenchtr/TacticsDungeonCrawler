@@ -269,10 +269,27 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
             else
             {
-                this.OnEnemyTurnStarted(this.Turns.AliveCharacters(entry).Count);
+                IReadOnlyList<int> alive = this.Turns.AliveCharacters(entry);
+                for (int i = 0; i < alive.Count; i++)
+                {
+                    this.Turns.BeginTurnOf(alive[i]);
+                    this.DrainFloats(alive[i]);
+                }
+
+                this.OnEnemyTurnStarted(alive.Count);
             }
 
             return entry;
+        }
+
+        internal IReadOnlyList<int> AliveInCurrentGroup()
+        {
+            if (this.Turns == null || this.Turns.Current == null)
+            {
+                return System.Array.Empty<int>();
+            }
+
+            return this.Turns.AliveCharacters(this.Turns.Current);
         }
 
         public IEnumerator RunFight()

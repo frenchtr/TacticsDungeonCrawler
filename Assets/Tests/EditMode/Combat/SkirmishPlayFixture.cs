@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tactics.Runtime.Application.Adventure.Combat;
+using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Combat.AI;
@@ -20,35 +21,25 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld(encounterId);
             int startHealth = this.PartyHealth(world);
             int maxPartySpread = this.PartySpread(world);
-            world.BeginTurns();
+            world.OpenCombat();
             int guard = 0;
             while (!world.Session.isOver && guard < GroupGuard)
             {
-                TurnEntry entry = world.AdvanceTurn();
-                if (entry == null)
+                CombatEncounterSnapshot snapshot = world.Session.EncounterSnapshot();
+                if (snapshot.CurrentSide == "party")
                 {
-                    break;
-                }
-
-                IReadOnlyList<int> alive = world.AliveIn(entry);
-                for (int i = 0; i < alive.Count; i++)
-                {
-                    world.BeginTurnOf(alive[i]);
-                }
-
-                if (entry.side == "party")
-                {
-                    world.Session.OnPlayerTurn();
-                    for (int i = 0; i < alive.Count; i++)
+                    IReadOnlyList<int> ready = snapshot.ReadyUids;
+                    for (int i = 0; i < ready.Count; i++)
                     {
                         if (!world.Session.isOver)
                         {
-                            this.PlayPartyTurn(world, alive[i], play);
+                            this.PlayPartyTurn(world, ready[i], play);
                         }
                     }
                 }
                 else
                 {
+                    IReadOnlyList<int> alive = world.AliveInCurrentGroup();
                     for (int i = 0; i < alive.Count; i++)
                     {
                         if (!world.Session.isOver)
@@ -56,6 +47,11 @@ namespace Tactics.Tests.EditMode.Combat
                             this.PlayEnemyTurn(world, alive[i]);
                         }
                     }
+                }
+
+                if (!world.Session.isOver)
+                {
+                    world.Session.AdvanceToNextGroup();
                 }
 
                 int spread = this.PartySpread(world);
@@ -100,7 +96,7 @@ namespace Tactics.Tests.EditMode.Combat
                 return;
             }
 
-            world.Session.Select(uid);
+            world.Session.Submit(CombatCommand.Select(uid));
             CharacterSnapshot self = world.Session.Snapshot(uid);
             if (self == null || !self.IsAlive)
             {
@@ -174,8 +170,8 @@ namespace Tactics.Tests.EditMode.Combat
 
             if (world.Session.CanAct(uid))
             {
-                world.Session.Select(uid);
-                world.Session.EndTurn();
+                world.Session.Submit(CombatCommand.Select(uid));
+                world.Session.Submit(CombatCommand.EndTurn());
             }
         }
 
@@ -249,11 +245,10 @@ namespace Tactics.Tests.EditMode.Combat
                 return false;
             }
 
-            world.Session.Select(uid);
-            AbilityResult result = world.Session.TryAbility(uid, attack, target.Cell);
-            world.Session.FinishResolve();
+            world.Session.Submit(CombatCommand.Select(uid));
+            CombatCommandResult result = this.ConfirmTargeted(world, attack, target.Cell);
             world.Session.CheckEnd();
-            return result.isOk;
+            return result.IsOk;
         }
 
         private bool TryMoveTowardEnemy(CombatTestWorld world, int uid)
@@ -277,7 +272,7 @@ namespace Tactics.Tests.EditMode.Combat
                 return false;
             }
 
-            world.Session.Select(uid);
+            world.Session.Submit(CombatCommand.Select(uid));
             CombatBoardSnapshot board = world.Session.Board();
             CellCoord best = self.Cell;
             int bestDistance = Square.Distance(self.Cell, enemy.Cell);
@@ -301,9 +296,7 @@ namespace Tactics.Tests.EditMode.Combat
                 return false;
             }
 
-            MoveResult moved = world.Session.TryMove(uid, best);
-            world.Session.FinishWalk();
-            return moved.isOk;
+            return this.ConfirmMove(world, best).IsOk;
         }
 
         private bool StaysClustered(CombatTestWorld world, int uid, CellCoord destination)
@@ -331,7 +324,7 @@ namespace Tactics.Tests.EditMode.Combat
                 return false;
             }
 
-            world.Session.Select(uid);
+            world.Session.Submit(CombatCommand.Select(uid));
             CombatBoardSnapshot board = world.Session.Board();
             CellCoord best = self.Cell;
             int bestDistance = Square.Distance(self.Cell, destination);
@@ -350,9 +343,7 @@ namespace Tactics.Tests.EditMode.Combat
                 return false;
             }
 
-            MoveResult moved = world.Session.TryMove(uid, best);
-            world.Session.FinishWalk();
-            return moved.isOk;
+            return this.ConfirmMove(world, best).IsOk;
         }
 
         private void TrySelfAbility(CombatTestWorld world, int uid, string abilityId)
@@ -364,9 +355,8 @@ namespace Tactics.Tests.EditMode.Combat
                 return;
             }
 
-            world.Session.Select(uid);
-            world.Session.TryAbility(uid, index, self.Cell);
-            world.Session.FinishResolve();
+            world.Session.Submit(CombatCommand.Select(uid));
+            this.ResolveAbility(world, uid, index, self.Cell);
             world.Session.CheckEnd();
         }
 
@@ -396,9 +386,8 @@ namespace Tactics.Tests.EditMode.Combat
                 return;
             }
 
-            world.Session.Select(uid);
-            world.Session.TryAbility(uid, index, target.Cell);
-            world.Session.FinishResolve();
+            world.Session.Submit(CombatCommand.Select(uid));
+            this.ResolveAbility(world, uid, index, target.Cell);
             world.Session.CheckEnd();
         }
 
@@ -422,9 +411,8 @@ namespace Tactics.Tests.EditMode.Combat
                 return;
             }
 
-            world.Session.Select(uid);
-            world.Session.TryAbility(uid, index, target.Cell);
-            world.Session.FinishResolve();
+            world.Session.Submit(CombatCommand.Select(uid));
+            this.ResolveAbility(world, uid, index, target.Cell);
             world.Session.CheckEnd();
         }
 
@@ -460,9 +448,8 @@ namespace Tactics.Tests.EditMode.Combat
                 return;
             }
 
-            world.Session.Select(uid);
-            world.Session.TryAbility(uid, index, ally.Cell);
-            world.Session.FinishResolve();
+            world.Session.Submit(CombatCommand.Select(uid));
+            this.ResolveAbility(world, uid, index, ally.Cell);
             world.Session.CheckEnd();
         }
 
@@ -506,7 +493,7 @@ namespace Tactics.Tests.EditMode.Combat
 
             if (!acted && !moved)
             {
-                this.TryMoveTowardEnemy(world, uid);
+                this.TryEnemyMoveTowardNearestPartyMember(world, uid);
             }
         }
 
@@ -735,6 +722,89 @@ namespace Tactics.Tests.EditMode.Combat
             }
 
             return new CellCoord(x / count, z / count);
+        }
+
+        private void TryEnemyMoveTowardNearestPartyMember(CombatTestWorld world, int uid)
+        {
+            CharacterSnapshot enemy = world.Session.Snapshot(uid);
+            CharacterSnapshot nearest = null;
+            int bestDistance = int.MaxValue;
+            IReadOnlyList<int> present = world.Session.PresentUids;
+            for (int i = 0; i < present.Count; i++)
+            {
+                CharacterSnapshot snapshot = world.Session.Snapshot(present[i]);
+                if (snapshot == null || snapshot.Side != "party" || !snapshot.IsAlive)
+                {
+                    continue;
+                }
+
+                int distance = Square.Distance(enemy.Cell, snapshot.Cell);
+                if (distance < bestDistance)
+                {
+                    nearest = snapshot;
+                    bestDistance = distance;
+                }
+            }
+
+            if (enemy == null || nearest == null)
+            {
+                return;
+            }
+
+            CombatBoardSnapshot board = world.Session.Board();
+            CellCoord best = enemy.Cell;
+            int bestToward = Square.Distance(enemy.Cell, nearest.Cell);
+            foreach (KeyValuePair<CellCoord, int> reachable in board.Reachable)
+            {
+                int distance = Square.Distance(reachable.Key, nearest.Cell);
+                if (distance < bestToward)
+                {
+                    best = reachable.Key;
+                    bestToward = distance;
+                }
+            }
+
+            if (best == enemy.Cell)
+            {
+                return;
+            }
+
+            MoveResult moved = world.Session.TryMove(uid, best);
+            world.Session.FinishWalk();
+        }
+
+        private CombatCommandResult ConfirmMove(CombatTestWorld world, CellCoord destination)
+        {
+            world.Session.Submit(CombatCommand.Hover(destination));
+            CombatCommandResult moved = world.Session.Submit(CombatCommand.Confirm());
+            if (moved.IsOk)
+            {
+                world.Session.FinishWalk();
+            }
+
+            return moved;
+        }
+
+        private CombatCommandResult ConfirmTargeted(CombatTestWorld world, int abilityIndex, CellCoord cell)
+        {
+            world.Session.Submit(CombatCommand.ChooseAbility(abilityIndex));
+            world.Session.Submit(CombatCommand.Hover(cell));
+            CombatCommandResult result = world.Session.Submit(CombatCommand.Confirm());
+            world.Session.FinishResolve();
+            return result;
+        }
+
+        private void ResolveAbility(CombatTestWorld world, int uid, int index, CellCoord cell)
+        {
+            CharacterSnapshot self = world.Session.Snapshot(uid);
+            if (self != null && index >= 0 && index < self.Abilities.Count && self.Abilities[index].Target == TargetKind.Self)
+            {
+                world.Session.Submit(CombatCommand.ChooseAbility(index));
+                world.Session.FinishResolve();
+                return;
+            }
+
+            this.ConfirmTargeted(world, index, cell);
         }
 
         private int AbilityIndex(CharacterSnapshot snapshot, string abilityId)

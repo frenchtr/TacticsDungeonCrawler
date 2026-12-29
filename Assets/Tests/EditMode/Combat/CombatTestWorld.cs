@@ -326,6 +326,11 @@ namespace Tactics.Tests.EditMode.Combat
             return this.Session.Turns.AliveCharacters(entry);
         }
 
+        public IReadOnlyList<int> AliveInCurrentGroup()
+        {
+            return this.Session.AliveInCurrentGroup();
+        }
+
         public void BeginTurnOf(int uid)
         {
             this.Session.Turns.BeginTurnOf(uid);
