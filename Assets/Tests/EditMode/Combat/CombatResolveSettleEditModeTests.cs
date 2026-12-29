@@ -149,7 +149,7 @@ namespace Tactics.Tests.EditMode.Combat
         {
             var session = new CombatPlaytestSession();
             session.Start(7);
-            CharacterSnapshot target = FirstLivingEnemy(session.Snapshot());
+            CharacterSnapshot target = PrepareLegalTargetedAbility(session);
             CombatLegalAction ability = FirstLegalTargetedAbility(session.Snapshot());
             session.ChooseAbility(ability.Index);
             session.Hover(target.Cell);
@@ -181,8 +181,9 @@ namespace Tactics.Tests.EditMode.Combat
             AbilityResult result;
             if (variant == "miss")
             {
+                world.Place(bruiser, new CellCoord(12, 12));
                 int fireball = world.AbilityIndex(mage, "s3_fireball");
-                result = world.Session.TryAbility(mage.Uid, fireball, new CellCoord(12, 12));
+                result = world.Session.TryAbility(mage.Uid, fireball, new CellCoord(5, 4));
             }
             else if (variant == "teleport")
             {
@@ -258,16 +259,33 @@ namespace Tactics.Tests.EditMode.Combat
         {
             var world = new CombatTestWorld("ridge_watch");
             world.OpenCombat();
-            for (int i = 0; i < world.Session.PartyMemberUids.Count; i++)
+            for (int step = 0; step < 16; step++)
             {
-                int uid = world.Session.PartyMemberUids[i];
-                if (world.Session.CanAct(uid))
+                int readyCount = 0;
+                for (int i = 0; i < world.Session.PartyMemberUids.Count; i++)
                 {
-                    world.Ready(world.Session.Characters[uid]);
+                    int uid = world.Session.PartyMemberUids[i];
+                    if (world.Session.CanAct(uid))
+                    {
+                        world.Ready(world.Session.Characters[uid]);
+                        readyCount++;
+                    }
                 }
+
+                if (readyCount >= 2 && world.Session.Selected > 0)
+                {
+                    return world;
+                }
+
+                if (world.Session.Selected > 0 && world.Session.CanAct(world.Session.Selected))
+                {
+                    world.Session.EndTurn();
+                }
+
+                world.Session.AdvanceToNextGroup();
             }
 
-            Assert.Greater(world.Session.Selected, 0);
+            Assert.Fail("Two Party members could not act.");
             return world;
         }
 
@@ -313,18 +331,89 @@ namespace Tactics.Tests.EditMode.Combat
             }
         }
 
-        private static CharacterSnapshot FirstLivingEnemy(CombatEncounterSnapshot snapshot)
+        private static CharacterSnapshot PrepareLegalTargetedAbility(CombatPlaytestSession session)
         {
-            for (int i = 0; i < snapshot.Characters.Count; i++)
+            for (int step = 0; step < 24; step++)
             {
-                CharacterSnapshot character = snapshot.Characters[i];
-                if (character.Side == "enemy" && character.IsAlive)
+                CombatEncounterSnapshot snapshot = session.Snapshot();
+                CombatLegalAction ability = FirstLegalTargetedAbility(snapshot);
+                if (ability != null)
                 {
-                    return character;
+                    CharacterSnapshot selected = snapshot.Character(snapshot.Selected);
+                    for (int i = 0; i < snapshot.Characters.Count; i++)
+                    {
+                        CharacterSnapshot enemy = snapshot.Characters[i];
+                        if (enemy == null || enemy.Side != "enemy" || !enemy.IsAlive || selected == null)
+                        {
+                            continue;
+                        }
+
+                        int distance = System.Math.Abs(enemy.Cell.x - selected.Cell.x) + System.Math.Abs(enemy.Cell.z - selected.Cell.z);
+                        if (distance <= 6)
+                        {
+                            return enemy;
+                        }
+                    }
+                }
+
+                CharacterSnapshot firstEnemy = null;
+                for (int i = 0; i < snapshot.Characters.Count; i++)
+                {
+                    CharacterSnapshot enemy = snapshot.Characters[i];
+                    if (enemy != null && enemy.Side == "enemy" && enemy.IsAlive)
+                    {
+                        firstEnemy = enemy;
+                        break;
+                    }
+                }
+
+                if (firstEnemy == null)
+                {
+                    break;
+                }
+
+                CharacterSnapshot actor = snapshot.Character(snapshot.Selected);
+                CellCoord stepCell = CellCoord.None;
+                if (actor != null)
+                {
+                    int best = int.MaxValue;
+                    for (int x = 0; x < 16; x++)
+                    {
+                        for (int z = 0; z < 16; z++)
+                        {
+                            var cell = new CellCoord(x, z);
+                            int walk = System.Math.Abs(cell.x - actor.Cell.x) + System.Math.Abs(cell.z - actor.Cell.z);
+                            int toward = System.Math.Abs(cell.x - firstEnemy.Cell.x) + System.Math.Abs(cell.z - firstEnemy.Cell.z);
+                            if (walk == 1 && toward < best)
+                            {
+                                best = toward;
+                                stepCell = cell;
+                            }
+                        }
+                    }
+                }
+
+                if (stepCell == CellCoord.None)
+                {
+                    session.EndTurn();
+                    session.Settle();
+                    continue;
+                }
+
+                session.Hover(stepCell);
+                CombatCommandResult moved = session.Confirm();
+                if (moved.IsOk)
+                {
+                    session.Settle();
+                }
+                else
+                {
+                    session.EndTurn();
+                    session.Settle();
                 }
             }
 
-            Assert.Fail("No living enemy.");
+            Assert.Fail("Playtest session could not reach a legal targeted Ability.");
             return null;
         }
 

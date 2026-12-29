@@ -13,6 +13,7 @@ using Tactics.Runtime.Presentation.Input;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
 using GridBoard = Tactics.Runtime.Domain.Grid.Grid;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
@@ -61,7 +62,7 @@ namespace Tactics.Tests.PlayMode.Combat
             fixture.hostObject = fixture.CreateObject("combat-resolve-host");
             fixture.hostObject.AddComponent<CombatResolvePlayModeHost>();
             Camera camera = fixture.CreateObject("combat-resolve-camera").AddComponent<Camera>();
-            CombatHud hud = fixture.CreateObject("combat-resolve-hud").AddComponent<CombatHud>();
+            CombatHud hud = fixture.CreateHud();
             InputActionAsset inputActions = LoadAsset<InputActionAsset>(InputActionsPath);
             fixture.tacticsInput = new TacticsInput(inputActions);
             fixture.tacticsInput.Enable();
@@ -334,6 +335,24 @@ namespace Tactics.Tests.PlayMode.Combat
             }
 
             return null;
+        }
+
+        private CombatHud CreateHud()
+        {
+            GameObject hudObject = this.CreateObject("combat-resolve-hud");
+            hudObject.SetActive(false);
+            PanelRenderer panelRenderer = hudObject.AddComponent<PanelRenderer>();
+            PanelSettings panelSettings = LoadAsset<PanelSettings>("Assets/Runtime/Presentation/Shell/PanelSettings.asset");
+            panelRenderer.panelSettings = panelSettings;
+            CombatHud hud = hudObject.AddComponent<CombatHud>();
+#if UNITY_EDITOR
+            var serializedHud = new UnityEditor.SerializedObject(hud);
+            serializedHud.FindProperty("panelRenderer").objectReferenceValue = panelRenderer;
+            serializedHud.FindProperty("panelSettings").objectReferenceValue = panelSettings;
+            serializedHud.ApplyModifiedPropertiesWithoutUndo();
+#endif
+            hudObject.SetActive(true);
+            return hud;
         }
 
         private GameObject CreateObject(string name)
