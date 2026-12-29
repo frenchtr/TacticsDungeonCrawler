@@ -824,7 +824,8 @@ namespace Tactics.Tests.PlayMode.Combat
 
         private IEnumerator BeginEnemyTurnNearParty()
         {
-            for (int i = 0; i < 16; i++)
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (Time.realtimeSinceStartup < deadline)
             {
                 if (this.fixture.Session.IsBusy)
                 {
@@ -838,13 +839,11 @@ namespace Tactics.Tests.PlayMode.Combat
                     yield break;
                 }
 
-                if (this.fixture.Session.Selected > 0 && this.fixture.Session.CanAct(this.fixture.Session.Selected))
+                if (this.fixture.Session.CurrentSide == "party"
+                    && this.fixture.Session.Selected > 0
+                    && this.fixture.Session.CanAct(this.fixture.Session.Selected))
                 {
                     this.fixture.Session.Submit(CombatCommand.EndTurn());
-                }
-                else
-                {
-                    this.fixture.Session.AdvanceToNextGroup();
                 }
 
                 yield return null;

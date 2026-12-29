@@ -94,7 +94,8 @@ namespace Tactics.Tests.PlayMode.Combat
 
         public IEnumerator WaitUntilReady()
         {
-            for (int attempt = 0; attempt < 180; attempt++)
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (Time.realtimeSinceStartup < deadline)
             {
                 if (this.Session.isReady && this.Session.CurrentSide == "party" && this.Session.Selected > 0)
                 {
