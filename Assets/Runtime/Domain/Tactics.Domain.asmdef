@@ -10,7 +10,8 @@
     "autoReferenced": true,
     "internalsVisibleTo": [
         "Tactics.Application",
-        "Tactics.Tests.EditMode"
+        "Tactics.Tests.EditMode",
+        "Tactics.Tests.PlayMode"
     ],
     "defineConstraints": [],
     "versionDefines": [],

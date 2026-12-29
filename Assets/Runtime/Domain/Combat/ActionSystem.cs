@@ -14,6 +14,7 @@ using Grid = Tactics.Runtime.Domain.Grid.Grid;
 
 [assembly: InternalsVisibleTo("Tactics.Application")]
 [assembly: InternalsVisibleTo("Tactics.Tests.EditMode")]
+[assembly: InternalsVisibleTo("Tactics.Tests.PlayMode")]
 
 
 namespace Tactics.Runtime.Domain.Combat
