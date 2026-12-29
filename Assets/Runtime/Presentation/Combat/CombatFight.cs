@@ -37,6 +37,7 @@ namespace Tactics.Runtime.Presentation.Combat
         private readonly float enemyStepDelay;
         private readonly GameCatalog catalog;
         private readonly TacticsInput tacticsInput;
+        private readonly ICombatPresentationClock clock;
         private readonly Dictionary<int, CharacterView> views = new Dictionary<int, CharacterView>();
 
         private CombatSession session;
@@ -64,7 +65,8 @@ namespace Tactics.Runtime.Presentation.Combat
             CombatRules rules,
             float enemyStepDelay,
             GameCatalog catalog,
-            TacticsInput tacticsInput)
+            TacticsInput tacticsInput,
+            ICombatPresentationClock clock = null)
         {
             this.host = host;
             this.cam = cam;
@@ -78,9 +80,20 @@ namespace Tactics.Runtime.Presentation.Combat
             this.enemyStepDelay = enemyStepDelay;
             this.catalog = catalog;
             this.tacticsInput = tacticsInput;
+            this.clock = clock ?? new UnityCombatPresentationClock();
         }
 
         public CombatSession Session => this.session;
+
+        public CharacterView CharacterViewFor(int uid)
+        {
+            if (this.views.TryGetValue(uid, out CharacterView view) && view != null)
+            {
+                return view;
+            }
+
+            return null;
+        }
 
         public bool IsOver => this.session != null && this.session.isOver;
 
@@ -136,10 +149,8 @@ namespace Tactics.Runtime.Presentation.Combat
             {
                 this.UpdateHover();
             }
-            foreach (CharacterView view in this.views.Values)
-            {
-                view.SyncFromState();
-            }
+
+            this.SyncAllViews();
 
             if (this.session.IsPlayerLocked || !this.session.CanAct(this.session.Selected))
             {
@@ -333,6 +344,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
                 int characterId = snapshot.Uid;
                 view.Bind(characterId, snapshot.BodyScale, () => this.session.Snapshot(characterId));
+                view.SetClock(this.clock);
                 this.views[snapshot.Uid] = view;
             }
         }
@@ -401,26 +413,66 @@ namespace Tactics.Runtime.Presentation.Combat
 
         private IEnumerator ResolveThenIdle(AbilityResult result)
         {
-            if (result.hasTeleported && this.views.TryGetValue(result.uid, out CharacterView mover))
+            if (result.hasTeleported && this.views.TryGetValue(result.uid, out CharacterView mover) && mover != null)
             {
                 mover.SnapToCell();
             }
 
             foreach (int uid in result.hits)
             {
-                if (this.views.TryGetValue(uid, out CharacterView view))
+                if (this.views.TryGetValue(uid, out CharacterView view) && view != null)
                 {
                     view.SyncFromState();
                 }
 
                 if (result.hits.Count > 1)
                 {
-                    yield return new WaitForSeconds(0.1f);
+                    yield return this.clock.WaitForSeconds(0.1f);
                 }
             }
 
-            yield return new WaitForSeconds(result.isTelegraph ? 0.05f : 0.15f);
-            this.session.FinishResolve();
+            this.SyncAllViews();
+            if (this.HasHitOrKillMotionPlaying())
+            {
+                while (this.HasHitOrKillMotionPlaying())
+                {
+                    yield return this.clock.WaitForStep();
+                    this.SyncAllViews();
+                }
+            }
+            else
+            {
+                yield return this.clock.WaitForSeconds(result.isTelegraph ? 0.05f : 0.15f);
+            }
+
+            if (this.session != null)
+            {
+                this.session.FinishResolve();
+            }
+        }
+
+        private void SyncAllViews()
+        {
+            foreach (CharacterView view in this.views.Values)
+            {
+                if (view != null)
+                {
+                    view.SyncFromState();
+                }
+            }
+        }
+
+        private bool HasHitOrKillMotionPlaying()
+        {
+            foreach (CharacterView view in this.views.Values)
+            {
+                if (view != null && view.IsHitOrKillMotionPlaying)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void OnFloated(FloatCue cue)
@@ -437,7 +489,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
         private void OnCharacterDefeated(int uid)
         {
-            if (this.views.TryGetValue(uid, out CharacterView view))
+            if (this.views.TryGetValue(uid, out CharacterView view) && view != null)
             {
                 view.SyncFromState();
             }
