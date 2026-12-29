@@ -208,16 +208,16 @@ namespace Tactics.Editor.Combat
                 throw new System.InvalidOperationException("Escape did not land while the Character was between Cell centers.");
             }
 
-            Vector3 pausedPosition = pauseView.transform.position;
-            log.Add("pausedView=" + pausedPosition.x.ToString("0.00") + "," + pausedPosition.z.ToString("0.00"));
             yield return this.PressEscape(encounter);
             this.LogWalkerState(session, walker.Uid, "afterPause", log);
             log.Add("pausedTimeScale=" + Time.timeScale);
-            if (Time.timeScale != 0f || !session.IsBusy)
+            if (Time.timeScale != 0f || !session.IsBusy || !IsBetweenCellCenters(pauseView.transform.position))
             {
-                throw new System.InvalidOperationException("Pause did not freeze the in-progress walk.");
+                throw new System.InvalidOperationException("Pause did not freeze the walk between Cell centers.");
             }
 
+            Vector3 pausedPosition = pauseView.transform.position;
+            log.Add("pausedView=" + pausedPosition.x.ToString("0.00") + "," + pausedPosition.z.ToString("0.00"));
             yield return this.CaptureStill("paused", log);
             yield return null;
             yield return null;
