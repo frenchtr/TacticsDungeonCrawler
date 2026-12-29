@@ -2,11 +2,18 @@ TAC-75 capture log
 platform=Linux 6.12 Ubuntu 24.04 64bit DISPLAY=:1
 before_source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b
 after_source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791
+after_hud_and_busy_click_source_sha=c615fa40e13d971059790802112413c990412878
 evidence_descends_from=c615fa40e13d971059790802112413c990412878
 resolution_default=1920x1080
-hud_regression=1280x720
+hud_baseline=1920x1080
+hud_regression_superseded=after-hud-1280.png
 after-arrived.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=529838
-after-hud-1280.png resolution=1280x720 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=307020
+after-busy-click-run-log.txt platform=Linux-UnityEditor source_sha=c615fa40e13d971059790802112413c990412878
+after-busy-click-settled.gif resolution=1920x1080 platform=Linux-UnityEditor source_sha=c615fa40e13d971059790802112413c990412878 bytes=218815
+after-busy-click-settled.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=c615fa40e13d971059790802112413c990412878 bytes=530200
+after-busy-click.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=c615fa40e13d971059790802112413c990412878 bytes=534218
+after-hud-1280.png resolution=1280x720 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=307020 superseded_by=after-hud.png
+after-hud.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=c615fa40e13d971059790802112413c990412878 bytes=510814
 after-mid-0.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=519802
 after-mid-1.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=518282
 after-mid-2.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=518090

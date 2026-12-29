@@ -22,3 +22,5 @@ resumed-mid ap=6 cell=9,5 busy=True walking=True view=15.89,10.00 hover=9,5
 resumed=/tmp/tac75-after/after-resumed.png
 resumed ap=6 cell=9,5 busy=False walking=False view=18.00,10.00 hover=9,5
 hud-1280=/tmp/tac75-after/after-hud-1280.png
+
+busy-click capture at c615fa40 is in after-busy-click-run-log.txt

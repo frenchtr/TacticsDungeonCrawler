@@ -152,8 +152,10 @@ namespace Tactics.Editor.Combat
 
             Character walker = session.Characters[session.Selected];
             CellCoord destination = FindLongMove(session, walker.Uid, 3);
+            CellCoord rejectCell = FindAlternateMove(session, walker.Uid, destination);
             log.Add("walker=" + walker.Uid);
             log.Add("destination=" + destination.x + "," + destination.z);
+            log.Add("rejectCell=" + rejectCell.x + "," + rejectCell.z);
             yield return this.CaptureStill("start", log);
 
             yield return this.ClickCell(destination);
@@ -164,15 +166,64 @@ namespace Tactics.Editor.Combat
             }
 
             AssertMoveStarted(session);
+            int walkAp = walker.Ap;
+            int busyRejected = 0;
+            session.BusyRejected += () => busyRejected++;
 
             int frameIndex = 0;
             string framesDir = Path.Combine(this.Output, this.Phase + "-frames");
             Directory.CreateDirectory(framesDir);
             float walkDeadline = Time.realtimeSinceStartup + 8f;
+            bool capturedRejectClick = false;
+            CharacterView walkView = FindView(walker.Uid);
             while (session.IsBusy && Time.realtimeSinceStartup < walkDeadline)
             {
                 yield return this.CaptureStillTo(Path.Combine(framesDir, "frame-" + frameIndex.ToString("D3") + ".png"));
                 frameIndex++;
+                if (!capturedRejectClick
+                    && walkView != null
+                    && IsBetweenCellCenters(walkView.transform.position))
+                {
+                    int rejectedBefore = busyRejected;
+                    yield return this.ClickCell(rejectCell);
+                    yield return null;
+                    yield return null;
+                    log.Add("busyClickRejectedBefore=" + rejectedBefore);
+                    log.Add("busyClickRejectedAfter=" + busyRejected);
+                    string flash = session.FlashText ?? "";
+                    log.Add("busyClickFlash=" + flash);
+                    if (busyRejected > rejectedBefore)
+                    {
+                        log.Add("busyClickReason=BusyRejected " + busyRejected + " flash=" + flash);
+                    }
+                    else
+                    {
+                        log.Add("busyClickReason=Cell click went through Input System and Tick while the walk was busy. Hover moved to "
+                            + session.Hover.x + "," + session.Hover.z
+                            + ". Tick returned because the player was locked, so Confirm was not submitted and BusyRejected stayed "
+                            + busyRejected + ".");
+                    }
+
+                    log.Add("busyClickHover=" + session.Hover.x + "," + session.Hover.z);
+                    this.LogWalkerState(session, walker.Uid, "busy-click", log);
+                    if (!session.IsBusy || walkView == null || !IsBetweenCellCenters(walkView.transform.position))
+                    {
+                        throw new System.InvalidOperationException("Busy Cell click did not leave Nyx mid-walk between Cell centers.");
+                    }
+
+                    if (walker.Cell != destination || walker.Ap != walkAp)
+                    {
+                        throw new System.InvalidOperationException("Busy Cell click started a second walk or spent AP.");
+                    }
+
+                    yield return this.CaptureStill("busy-click", log);
+                    capturedRejectClick = true;
+                }
+            }
+
+            if (!capturedRejectClick)
+            {
+                throw new System.InvalidOperationException("Walk never reached a mid-step Cell click.");
             }
 
             log.Add("frames=" + frameIndex);
@@ -180,6 +231,15 @@ namespace Tactics.Editor.Combat
 
             yield return this.CaptureStill("arrived", log);
             this.LogWalkerState(session, walker.Uid, "arrived", log);
+            if (walker.Cell != destination || walker.Ap != walkAp || session.IsBusy)
+            {
+                throw new System.InvalidOperationException("Busy Cell click queued a second walk after the first walk settled.");
+            }
+
+            yield return this.MoveMouseOffBoard();
+            yield return this.CaptureStill("busy-click-settled", log);
+            this.LogWalkerState(session, walker.Uid, "busy-click-settled", log);
+            yield return this.CaptureSettleGif(log);
 
             CellCoord pauseDestination = FindLongMove(session, session.Selected, 3);
             log.Add("pauseDestination=" + pauseDestination.x + "," + pauseDestination.z);
@@ -252,10 +312,10 @@ namespace Tactics.Editor.Combat
 
             yield return this.CaptureStill("resumed", log);
             this.LogWalkerState(session, walker.Uid, "resumed", log);
-            Tac93RejectedMarkCapture.SetGameViewSize(1280, 720);
+            Tac93RejectedMarkCapture.SetGameViewSize(1920, 1080);
             yield return null;
             yield return null;
-            yield return this.CaptureStill("hud-1280", log);
+            yield return this.CaptureStill("hud", log);
             File.WriteAllLines(Path.Combine(this.Output, this.Phase + "-run-log.txt"), log.ToArray());
         }
 
@@ -286,6 +346,17 @@ namespace Tactics.Editor.Combat
             Texture2D still = ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(path, still.EncodeToPNG());
             Object.Destroy(still);
+        }
+
+        private IEnumerator MoveMouseOffBoard()
+        {
+            Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
+            mouse.MakeCurrent();
+            var state = new MouseState { position = new Vector2(8f, 8f) };
+            InputSystem.QueueStateEvent(mouse, state);
+            InputSystem.Update();
+            yield return null;
+            yield return null;
         }
 
         private IEnumerator ClickCell(CellCoord cell)
@@ -369,6 +440,31 @@ namespace Tactics.Editor.Combat
                     log.Add("mid-" + i + "=" + dest);
                 }
             }
+        }
+
+        private IEnumerator CaptureSettleGif(List<string> log)
+        {
+            string framesDir = Path.Combine(this.Output, this.Phase + "-busy-click-settled-frames");
+            Directory.CreateDirectory(framesDir);
+            for (int i = 0; i < 6; i++)
+            {
+                yield return this.CaptureStillTo(Path.Combine(framesDir, "frame-" + i.ToString("D3") + ".png"));
+            }
+
+            log.Add("busy-click-settled-frames=" + framesDir);
+        }
+
+        private static CellCoord FindAlternateMove(CombatSession session, int uid, CellCoord avoid)
+        {
+            foreach (KeyValuePair<CellCoord, int> reachable in session.Grid.Reachable(uid))
+            {
+                if (reachable.Value > 0 && reachable.Key != avoid)
+                {
+                    return reachable.Key;
+                }
+            }
+
+            throw new System.InvalidOperationException("No alternate Cell for the busy click.");
         }
 
         private static CellCoord FindLongMove(CombatSession session, int uid, int minLength)
