@@ -194,6 +194,7 @@ namespace Tactics.Tests.EditMode.Party
             this.Hud.HideAllShellScreens();
             this.Hud.SetAdventureParty(this.Catalog, this.Session.Party, this.Session);
             this.Hud.ShowTown();
+            this.Hud.ShowAdventureQuest(this.Session.Adventure.Quest);
             if (openParty)
             {
                 this.Hud.ShowParty(this.Catalog, this.Session.Party);
@@ -442,8 +443,10 @@ namespace Tactics.Tests.EditMode.Party
         {
             Assert.IsTrue(this.Hud.IsPartyOpen);
             Assert.AreEqual("Party", this.VisibleHeading());
-            Assert.AreNotEqual("Close Party", this.PartyToggleText());
+            Assert.AreEqual("Party", this.PartyToggleText());
+            Assert.IsFalse(this.HudRoot.Q<Button>("hud-party").ClassListContains("visible"));
             Assert.IsTrue(this.IsShown(this.HudRoot.Q<Button>("build-close")));
+            Assert.AreEqual("Close", this.HudRoot.Q<Button>("build-close").text);
             this.AssertPackingReadoutVisible();
         }
 

@@ -1,6 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
+using Tactics.Runtime.Application.Session;
+using Tactics.Runtime.Presentation;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -26,6 +29,12 @@ namespace Tactics.Tests.PlayMode.Party
         public IEnumerator TearDown()
         {
             Screen.SetResolution(this.previousWidth > 0 ? this.previousWidth : 1920, this.previousHeight > 0 ? this.previousHeight : 1080, false);
+            PanelSettings settings = FindHudPanelSettings();
+            if (settings != null)
+            {
+                settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+                settings.scale = 1f;
+            }
             GameObject[] roots = SceneManager.GetActiveScene().GetRootGameObjects();
             for (int i = 0; i < roots.Length; i++)
             {
@@ -45,11 +54,109 @@ namespace Tactics.Tests.PlayMode.Party
             yield return this.AssertResolution(1280, 720, 14f);
         }
 
+        [UnityTest]
+        [Timeout(180000)]
+        public IEnumerator GivenANewGame_WhenTownEmbarkIsClicked_ThenAdventureStartsWithoutTheOpenSkyScreen()
+        {
+            yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return WaitFrames(4);
+            CombatHud hud = FindHud();
+            Click(hud, "title-start");
+            yield return WaitFrames(4);
+            Assert.IsTrue(hud.Root.Q("town-screen").ClassListContains("visible"));
+            Assert.IsFalse(hud.Root.Q("prepare-screen").ClassListContains("visible"));
+
+            Click(hud, "town-embark");
+            yield return WaitFrames(8);
+
+            Assert.IsTrue(hud.Root.Q("outset-screen").ClassListContains("visible"));
+            Assert.IsFalse(hud.Root.Q("prepare-screen").ClassListContains("visible"));
+            Assert.IsFalse(hud.Root.Q("town-screen").ClassListContains("visible"));
+        }
+
+        [UnityTest]
+        [Timeout(180000)]
+        public IEnumerator GivenAnAdventureHasEnded_WhenReturnToTownIsClicked_ThenApplicationShowsTown()
+        {
+            yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return WaitFrames(4);
+            CombatHud hud = FindHud();
+            Click(hud, "title-start");
+            yield return WaitFrames(4);
+            Click(hud, "town-embark");
+            yield return WaitFrames(8);
+            Assert.IsTrue(hud.Root.Q("outset-screen").ClassListContains("visible"));
+
+            GameSession game = SceneGame();
+            for (int i = 0; i < 30 && (game.Adventure.Doors == null || game.Adventure.Doors.Count == 0); i++)
+            {
+                yield return null;
+            }
+
+            game.ChooseDoor(FirstSkirmishDoorIndex(game));
+            yield return WaitFrames(8);
+            game.CompleteCombatEncounter(false);
+            for (int i = 0; i < 60; i++)
+            {
+                if (hud.Root.Q("summary-screen").ClassListContains("visible"))
+                {
+                    break;
+                }
+
+                yield return null;
+            }
+
+            Assert.IsTrue(hud.Root.Q("summary-screen").ClassListContains("visible"));
+            Click(hud, "summary-town");
+            yield return WaitFrames(8);
+            Assert.IsTrue(hud.Root.Q("town-screen").ClassListContains("visible"));
+            Assert.IsFalse(hud.Root.Q("prepare-screen").ClassListContains("visible"));
+            Assert.IsFalse(hud.Root.Q("summary-screen").ClassListContains("visible"));
+        }
+
+        private static GameSession SceneGame()
+        {
+            Tactics.Runtime.Presentation.Application app = Object.FindAnyObjectByType<Tactics.Runtime.Presentation.Application>();
+            Assert.IsNotNull(app);
+            FieldInfo field = typeof(Tactics.Runtime.Presentation.Application).GetField("game", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field);
+            GameSession game = field.GetValue(app) as GameSession;
+            Assert.IsNotNull(game);
+            return game;
+        }
+
+        private static int FirstSkirmishDoorIndex(GameSession game)
+        {
+            for (int i = 0; i < game.Adventure.Doors.Count; i++)
+            {
+                if (game.Adventure.Doors[i].Kind == Tactics.Runtime.Domain.Adventure.AdventureStopKind.Skirmish)
+                {
+                    return i;
+                }
+            }
+
+            string detail = "doors=" + (game.Adventure.Doors == null ? "null" : game.Adventure.Doors.Count.ToString());
+            if (game.Adventure.Doors != null)
+            {
+                for (int i = 0; i < game.Adventure.Doors.Count; i++)
+                {
+                    detail += " " + game.Adventure.Doors[i].Kind;
+                }
+            }
+
+            Assert.Fail("The Outset did not offer a Skirmish. " + detail);
+            return 0;
+        }
+
         private IEnumerator AssertResolution(int width, int height, float minimumFont)
         {
             Screen.SetResolution(width, height, false);
+            SetGameViewSize(width, height);
             yield return SceneManager.LoadSceneAsync("SampleScene");
+            SetGameViewSize(width, height);
             yield return WaitFrames(4);
+            ApplyPanelScale(width);
+            yield return WaitFrames(2);
             CombatHud hud = FindHud();
             Click(hud, "title-start");
             yield return WaitFrames(4);
@@ -88,10 +195,9 @@ namespace Tactics.Tests.PlayMode.Party
             float resourcesHeight = LayoutHeight(resources);
             Assert.Greater(statsHeight, 8f, "stat row height " + stats.worldBound + " resolved=" + stats.resolvedStyle.height + " display=" + stats.resolvedStyle.display);
             Assert.Greater(resourcesHeight, 8f, "resource bars height " + resources.worldBound + " resolved=" + resources.resolvedStyle.height + " display=" + resources.resolvedStyle.display);
-            if (HasLayout(stats) && HasLayout(resources))
-            {
-                Assert.IsFalse(Overlaps(stats.worldBound, resources.worldBound));
-            }
+            Assert.IsTrue(HasLayout(stats), "stat row layout");
+            Assert.IsTrue(HasLayout(resources), "resource bars layout");
+            Assert.IsFalse(Overlaps(stats.worldBound, resources.worldBound));
             List<Label> statLabels = stats.Query<Label>(className: "build-stat-label").ToList();
             Assert.GreaterOrEqual(statLabels.Count, 6);
             Assert.AreEqual("Power", statLabels[0].text);
@@ -107,11 +213,14 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.AreEqual("Armor", resourceLabels[2].text);
             Assert.AreEqual("Action Points", resourceLabels[3].text);
             AssertReadable(hud.Root.Q<Label>("party-build-title"), minimumFont);
-            AssertReadable(hud.Root.Q("prepare-seat-0").Q<Label>("prepare-seat-health"), minimumFont);
+            Label seatHealth = hud.Root.Q("prepare-seat-0").Q<Label>("prepare-seat-health");
+            yield return WaitForLayout(seatHealth);
+            AssertReadable(seatHealth, minimumFont);
 
             Label support = hud.Root.Q<Label>(className: "build-support-heading");
             if (support != null)
             {
+                yield return WaitForLayout(support);
                 AssertReadable(support, minimumFont);
                 Assert.Greater(hud.Root.Query(className: "build-support-link").ToList().Count, 0);
             }
@@ -119,6 +228,7 @@ namespace Tactics.Tests.PlayMode.Party
             DropdownField sort = hud.Root.Q<DropdownField>("build-stash-sort");
             Assert.AreEqual("Sort", sort.label);
             Assert.IsFalse(string.IsNullOrEmpty(sort.value));
+            yield return WaitForLayout(sort);
             AssertReadable(sort, minimumFont);
 
             ScrollView scroll = hud.Root.Q<ScrollView>("party-character-scroll");
@@ -127,6 +237,11 @@ namespace Tactics.Tests.PlayMode.Party
             yield return WaitFrames(2);
             Assert.IsNotNull(lastSeat);
             Assert.IsTrue(lastSeat.enabledInHierarchy);
+            Assert.IsTrue(HasLayout(lastSeat), "last seat layout");
+            Rect seat = lastSeat.worldBound;
+            Rect viewport = scroll.contentViewport.worldBound;
+            Assert.GreaterOrEqual(seat.yMin, viewport.yMin - 1f);
+            Assert.LessOrEqual(seat.yMax, viewport.yMax + 1f);
 
             Vector2 townPoint = hud.Root.Q<Button>("town-party").worldBound.center;
             VisualElement picked = hud.Root.panel.Pick(townPoint);
@@ -156,9 +271,36 @@ namespace Tactics.Tests.PlayMode.Party
             }
 
             Assert.AreNotEqual(DisplayStyle.None, hud.Root.Q("action-bar").resolvedStyle.display);
+            for (int i = 0; i < 60 && hud.Root.Q("party").childCount == 0; i++)
+            {
+                yield return null;
+            }
+
+            VisualElement lastCard = hud.Root.Q("party").childCount > 0
+                ? hud.Root.Q("party")[hud.Root.Q("party").childCount - 1]
+                : null;
+            yield return WaitForLayout(lastCard);
+            yield return WaitForLayout(hud.Root.Q("action-bar"));
+            AssertLastPartyCardClearOfActionBar(hud);
             AssertReadable(hud.Root.Q<Label>("character-name"), minimumFont);
             AssertReadable(hud.Root.Q<Label>("character-hp"), minimumFont);
             AssertReadable(hud.Root.Q<Label>("combat-quest"), minimumFont);
+        }
+
+        private static void AssertLastPartyCardClearOfActionBar(CombatHud hud)
+        {
+            VisualElement party = hud.Root.Q("party");
+            VisualElement actionBar = hud.Root.Q("action-bar");
+            Assert.IsNotNull(party);
+            Assert.Greater(party.childCount, 0);
+            VisualElement last = party[party.childCount - 1];
+            Assert.IsTrue(HasLayout(last), "last party card layout " + last.worldBound);
+            Assert.IsTrue(HasLayout(actionBar), "action bar layout " + actionBar.worldBound);
+            Assert.LessOrEqual(
+                last.worldBound.yMax,
+                actionBar.worldBound.yMin + 1f,
+                "last party card " + last.worldBound + " overlaps action bar " + actionBar.worldBound);
+            Assert.IsFalse(Overlaps(last.worldBound, actionBar.worldBound));
         }
 
         private static VisualElement FindSkirmishDoor(CombatHud hud)
@@ -173,6 +315,30 @@ namespace Tactics.Tests.PlayMode.Party
             }
 
             return hud.Root.Q("outset-door-0");
+        }
+
+        private static PanelSettings FindHudPanelSettings()
+        {
+            PanelSettings[] settings = Resources.FindObjectsOfTypeAll<PanelSettings>();
+            for (int i = 0; i < settings.Length; i++)
+            {
+                if (settings[i] != null && settings[i].name == "PanelSettings")
+                {
+                    return settings[i];
+                }
+            }
+
+            return settings.Length > 0 ? settings[0] : null;
+        }
+
+        private static void ApplyPanelScale(int width)
+        {
+            PanelSettings settings = Resources.FindObjectsOfTypeAll<PanelSettings>().Length > 0
+                ? FindHudPanelSettings()
+                : null;
+            Assert.IsNotNull(settings);
+            settings.scaleMode = PanelScaleMode.ConstantPixelSize;
+            settings.scale = width / 1920f;
         }
 
         private static void SetGameViewSize(int width, int height)
@@ -202,14 +368,9 @@ namespace Tactics.Tests.PlayMode.Party
                 size = text != null ? text.resolvedStyle.fontSize : size;
             }
 
-            float authored = size < 21f ? size * (1920f / 1280f) : size;
-            Assert.GreaterOrEqual(authored, 21f, element.name + " authored font");
-            Assert.GreaterOrEqual(size, 14f, element.name + " font");
-            Assert.GreaterOrEqual(size, minimumFont >= 21f ? 14f : minimumFont, element.name + " screen font");
-            if (HasLayout(element))
-            {
-                Assert.Greater(element.worldBound.height, 8f, element.name + " height");
-            }
+            Assert.GreaterOrEqual(size, minimumFont, (string.IsNullOrEmpty(element.name) ? element.GetType().Name : element.name) + " screen font");
+            Assert.IsTrue(HasLayout(element), element.name + " layout");
+            Assert.Greater(element.worldBound.height, 8f, element.name + " height");
         }
 
         private static List<VisualElement> LaidOut<T>(List<T> elements) where T : VisualElement

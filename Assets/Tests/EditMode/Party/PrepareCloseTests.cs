@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.ActionSlots;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Loadouts;
 using Tactics.Runtime.Presentation.Party;
+using UnityEngine;
 using UnityEngine.UIElements;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
@@ -197,7 +199,13 @@ namespace Tactics.Tests.EditMode.Party
             fixture.ClosePartyWithCloseButton();
 
             fixture.AssertTownPrepareRestored();
-            Assert.IsFalse(fixture.IsShown(quest));
+            Assert.IsTrue(fixture.IsShown(quest));
+            StringAssert.Contains("Complete 3 Skirmishes", quest.text);
+            StringAssert.Contains("0 / 3", quest.text);
+            fixture.OpenParty();
+            fixture.AssertFourSeatsVisible();
+            fixture.ClosePartyWithCloseButton();
+            fixture.AssertTownPrepareRestored();
             AssertNavButton(fixture, "town-party", "Party");
             AssertNavButton(fixture, "town-embark", "Embark");
             AssertNavButton(fixture, "town-title", "Return to Title");
@@ -217,9 +225,16 @@ namespace Tactics.Tests.EditMode.Party
             fixture.ClosePartyWithCloseButton();
 
             fixture.AssertTownPrepareRestored();
+            fixture.OpenParty();
+            fixture.AssertFourSeatsVisible();
+            Assert.AreEqual(PartyModel.MaxPartyMembers - partySize, fixture.EmptySeatCount());
+            fixture.ClosePartyWithCloseButton();
+            fixture.AssertTownPrepareRestored();
+            VisualElement warning = fixture.HudRoot.Q("prepare-short-party-warning");
             Button embark = fixture.HudRoot.Q<Button>("town-embark");
-            Assert.IsTrue(fixture.IsShown(embark));
-            Assert.AreEqual(partySize > 0, fixture.Session.Party.PartyMembers.Count > 0);
+            bool shortParty = partySize > 0 && partySize < PartyModel.MaxPartyMembers;
+            Assert.AreEqual(shortParty, fixture.IsShown(warning));
+            Assert.AreEqual(partySize > 0, embark.enabledSelf);
             if (partySize == 0)
             {
                 bool embarkRequested = false;
@@ -295,6 +310,42 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsNull(fixture.PartyBuild.Q("action-bar"));
             Assert.AreEqual(DisplayStyle.None, fixture.HudRoot.Q("character-ap").style.display.value);
             Assert.AreEqual(DisplayStyle.None, fixture.HudRoot.Q<Label>("character-ap-text").style.display.value);
+
+            PartyOverlayRoutingFixture combat = PartyOverlayRoutingFixture.Combat();
+            CombatSession combatSession = combat.Session.Adventure.CurrentCombat;
+            if (!combatSession.isReady)
+            {
+                combatSession.StartTurns();
+            }
+
+            int guard = 0;
+            while (!combatSession.EncounterSnapshot().CanActSelected && !combatSession.isOver && guard < 8)
+            {
+                combatSession.AdvanceToNextGroup();
+                guard++;
+            }
+
+            combat.Hud.Refresh();
+            VisualElement shortcut = combat.HudRoot.Q("abilities");
+            Assert.IsTrue(combatSession.isReady, "combat ready");
+            Assert.IsTrue(combat.Hud.IsCombatChromeVisible, "combat chrome");
+            Assert.Greater(shortcut.childCount, 0, "shortcut count " + shortcut.childCount);
+            combat.HudRoot.style.width = 1920f;
+            combat.HudRoot.style.height = 1080f;
+            System.Reflection.MethodInfo validate = combat.HudRoot.panel.GetType().GetMethod(
+                "ValidateLayout",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            if (validate != null)
+            {
+                validate.Invoke(combat.HudRoot.panel, null);
+            }
+
+            Assert.IsFalse(float.IsNaN(shortcut[0].worldBound.width), "shortcut layout");
+            Assert.Greater(shortcut[0].worldBound.width, 0f);
+            Vector2 center = shortcut[0].worldBound.center;
+            VisualElement picked = combat.HudRoot.panel.Pick(center);
+            Assert.IsNotNull(picked);
+            Assert.IsTrue(shortcut[0] == picked || shortcut[0].Contains(picked));
         }
 
         [TestCase("build-close")]
@@ -310,6 +361,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.AssertTownPrepareRestored();
             Assert.AreEqual(1, fixture.Session.Party.InventoryCount(Sword(fixture)));
             Assert.AreEqual(1, fixture.Session.Town.Stash.Count(Potion(fixture)));
+            fixture.OpenParty();
             Assert.IsNotNull(fixture.FindOccupiedTile("build-inventory", "Iron Sword"));
             Assert.IsNotNull(fixture.FindOccupiedTile("build-stash", "Health Potion"));
         }
@@ -327,6 +379,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.AssertTownPrepareRestored();
             Assert.AreEqual(0, fixture.Session.Party.InventoryCount(Potion(fixture)));
             Assert.AreEqual(1, fixture.Session.Town.Stash.Count(Potion(fixture)));
+            fixture.OpenParty();
             Assert.IsNull(fixture.FindOccupiedTile("build-inventory", "Health Potion"));
             Assert.IsNotNull(fixture.FindOccupiedTile("build-stash", "Health Potion"));
         }
@@ -414,12 +467,15 @@ namespace Tactics.Tests.EditMode.Party
             fixture.ClosePartyWithCloseButton();
 
             fixture.AssertTownPrepareRestored();
+            fixture.OpenParty();
+            fixture.View.ClickStashKindChip(ItemKindChip.All);
+            fixture.View.ClickInventoryKindChip(ItemKindChip.All);
             Assert.IsNotNull(fixture.FindOccupiedTile("build-inventory", "Iron Sword"));
             Assert.IsNotNull(fixture.FindOccupiedTile("build-stash", "Health Potion"));
             Assert.AreEqual(1, fixture.Session.Party.InventoryCount(Sword(fixture)));
             Assert.AreEqual(1, fixture.Session.Town.Stash.Count(Potion(fixture)));
 
-            fixture.OpenParty();
+            Assert.IsTrue(fixture.Hud.IsPartyOpen);
             fixture.View.FocusStashSearch();
             fixture.PartyBuild.Q<TextField>("build-stash-search").value = "potion";
             fixture.View.ClickStashKindChip(ItemKindChip.Consumables);
@@ -479,13 +535,14 @@ namespace Tactics.Tests.EditMode.Party
                 fixture.OpenParty();
                 fixture.CloseParty(controls[i]);
                 fixture.AssertTownPrepareRestored();
+                fixture.OpenParty();
+                fixture.AssertFourSeatsVisible();
+                fixture.ClosePartyWithCloseButton();
                 Assert.IsTrue(fixture.ScreenVisible("town-screen"));
                 Assert.AreEqual(1, fixture.HudRoot.Query("action-bar").ToList().Count);
                 Assert.AreEqual(1, fixture.Session.Party.InventoryCount(Sword(fixture)));
             }
 
-            int townRequests = 0;
-            Assert.AreEqual(0, townRequests);
             Assert.IsFalse(fixture.Session.Adventure.IsStarted);
         }
 
@@ -512,6 +569,17 @@ namespace Tactics.Tests.EditMode.Party
             fixture.Refresh();
 
             fixture.AssertTownPrepareRestored();
+            StringAssert.Contains("Complete 3 Skirmishes", fixture.HudRoot.Q<Label>("prepare-quest").text);
+            fixture.OpenParty();
+            fixture.AssertFourSeatsVisible();
+            for (int i = 0; i < fixture.Session.Party.PartyMembers.Count; i++)
+            {
+                fixture.AssertOccupiedSeatReadout(i, fixture.Session.Party.PartyMembers[i]);
+            }
+
+            Assert.IsNotNull(fixture.FindOccupiedTile("build-inventory", "Iron Sword"));
+            Assert.IsNotNull(fixture.FindOccupiedTile("build-stash", "Health Potion"));
+            fixture.ClosePartyWithCloseButton();
             Assert.AreEqual(1, fixture.Session.Party.InventoryCount(Sword(fixture)));
             Assert.AreEqual(1, fixture.Session.Town.Stash.Count(Potion(fixture)));
             AssertNavButton(fixture, "town-party", "Party");
@@ -596,6 +664,9 @@ namespace Tactics.Tests.EditMode.Party
             PartyOverlayRoutingFixture outfit = PartyOverlayRoutingFixture.OutfitReward();
             outfit.Hud.RewardsInspectRequested += outfit.Hud.ShowOutfitLoadout;
             Assert.IsTrue(outfit.ScreenVisible("rewards-overlay"));
+            Button continueButton = outfit.HudRoot.Q<Button>("rewards-continue");
+            Assert.AreEqual("Continue", continueButton.text);
+            Assert.IsTrue(outfit.IsShown(continueButton));
             outfit.ClickOnce("rewards-inspect");
             outfit.Refresh();
 

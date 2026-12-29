@@ -82,6 +82,18 @@ namespace Tactics.Editor.Combat
 
             this.DumpPartyReadout(hud, width, height);
             yield return this.Capture("party", width, height);
+            ScrollView partyScroll = hud.Root.Q<ScrollView>("party-character-scroll");
+            VisualElement lastSeat = hud.Root.Q("prepare-seat-3") ?? hud.Root.Q("prepare-seat-2");
+            if (partyScroll != null && lastSeat != null)
+            {
+                partyScroll.ScrollTo(lastSeat);
+                yield return this.WaitFrames(4);
+                partyScroll.ScrollTo(lastSeat);
+                yield return this.WaitFrames(4);
+                yield return this.Capture("party-list", width, height);
+                partyScroll.scrollOffset = Vector2.zero;
+                yield return this.WaitFrames(2);
+            }
             ScrollView paperdoll = hud.Root.Q<ScrollView>("build-paperdoll-scroll");
             VisualElement resources = hud.Root.Q("build-resource-bars");
             if (paperdoll != null && resources != null)
@@ -128,7 +140,63 @@ namespace Tactics.Editor.Combat
         {
             Tac93RejectedMarkCapture.SetGameViewSize(width, height);
             yield return this.WaitFrames(8);
+            CombatHud hud = this.FindHud();
+            Label selectedName = hud.Root.Q<Label>("character-name");
+            VisualElement card = this.FindPartyCardNamed(hud, selectedName != null ? selectedName.text : null);
+            if (card == null)
+            {
+                card = this.FindLivingPartyCard(hud);
+            }
+
+            if (card != null)
+            {
+                using (ClickEvent click = ClickEvent.GetPooled())
+                {
+                    click.target = card;
+                    card.SendEvent(click);
+                }
+
+                yield return this.WaitFrames(4);
+            }
+
+            this.DumpCombatReadout(hud, width, height);
             yield return this.Capture("combat", width, height);
+            yield return this.Capture("combat-inspect", width, height);
+            this.Click(hud, "hud-party");
+            yield return this.WaitFrames(6);
+            hud.Refresh();
+            yield return this.WaitFrames(4);
+            Label inspectName = hud.Root.Q<Label>("inspect-name");
+            this.SelectPartySeatNamed(hud, inspectName != null ? inspectName.text : null);
+            yield return this.WaitFrames(4);
+            this.DumpPartyReadout(hud, width, height);
+            yield return this.Capture("combat-party", width, height);
+            this.Click(hud, "build-close");
+            yield return this.WaitFrames(4);
+        }
+
+        private void SelectPartySeatNamed(CombatHud hud, string displayName)
+        {
+            if (string.IsNullOrEmpty(displayName))
+            {
+                return;
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                Label name = hud.Root.Q<Label>("prepare-seat-" + i + "-name");
+                VisualElement seat = hud.Root.Q("prepare-seat-" + i);
+                if (name != null && seat != null && name.text == displayName)
+                {
+                    using (ClickEvent click = ClickEvent.GetPooled())
+                    {
+                        click.target = seat;
+                        seat.SendEvent(click);
+                    }
+
+                    return;
+                }
+            }
         }
 
         private IEnumerator Capture(string screen, int width, int height)
@@ -179,6 +247,67 @@ namespace Tactics.Editor.Combat
             }
 
             return hud.Root.Q("outset-door-0");
+        }
+
+        private VisualElement FindPartyCardNamed(CombatHud hud, string displayName)
+        {
+            VisualElement party = hud.Root.Q("party");
+            if (party == null || string.IsNullOrEmpty(displayName))
+            {
+                return null;
+            }
+
+            for (int i = 0; i < party.childCount; i++)
+            {
+                Label name = party[i].Q<Label>("party-name");
+                if (name != null && name.text == displayName)
+                {
+                    return party[i];
+                }
+            }
+
+            return null;
+        }
+
+        private VisualElement FindLivingPartyCard(CombatHud hud)
+        {
+            VisualElement party = hud.Root.Q("party");
+            if (party == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < party.childCount; i++)
+            {
+                Label health = party[i].Q<Label>("party-hp");
+                if (health != null && !health.text.StartsWith("0/"))
+                {
+                    return party[i];
+                }
+            }
+
+            return party.childCount > 0 ? party[0] : null;
+        }
+
+        private void DumpCombatReadout(CombatHud hud, int width, int height)
+        {
+            Label inspectName = hud.Root.Q<Label>("inspect-name");
+            VisualElement card = this.FindPartyCardNamed(hud, inspectName != null ? inspectName.text : null);
+            if (card == null)
+            {
+                card = this.FindLivingPartyCard(hud);
+            }
+            Label inspectBody = hud.Root.Q<Label>("inspect-body");
+            Label cardHealth = card != null ? card.Q<Label>("party-hp") : null;
+            Label cardMana = card != null ? card.Q<Label>("party-mana") : null;
+            Label cardAp = card != null ? card.Q<Label>("party-ap") : null;
+            File.WriteAllText(
+                Path.Combine(this.Output, this.Phase + "-combat-readout-" + width + "x" + height + ".txt"),
+                "cardHealth=" + (cardHealth != null ? cardHealth.text : "missing")
+                    + "\ncardMana=" + (cardMana != null ? cardMana.text : "missing")
+                    + "\ncardAp=" + (cardAp != null ? cardAp.text : "missing")
+                    + "\ninspect=" + (inspectName != null ? inspectName.text : "missing")
+                    + "\n" + (inspectBody != null ? inspectBody.text : "missing"));
         }
 
         private CombatHud FindHud()

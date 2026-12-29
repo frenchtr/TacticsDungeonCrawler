@@ -351,6 +351,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual("Embark", fixture.Root.Q<Button>("town-embark").text);
             Assert.AreEqual("Return to Title", fixture.Root.Q<Button>("town-title").text);
             Assert.IsNotNull(fixture.Root.Q("prepare-seats"));
+            Assert.IsNotNull(fixture.Root.Q("prepare-short-party-warning"));
             Assert.IsNotNull(fixture.Root.Q("build-partyMember-row"));
         }
 

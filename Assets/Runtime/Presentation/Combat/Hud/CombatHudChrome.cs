@@ -7,6 +7,7 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Presentation.ActionSlots;
 using Tactics.Runtime.Presentation.Combat;
+using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -391,6 +392,9 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
         {
             var card = new VisualElement { name = "party-card-" + index };
             card.AddToClassList("party-card");
+            card.style.height = 118f;
+            card.style.maxHeight = 118f;
+            card.style.overflow = Overflow.Hidden;
             card.Add(MakePortraitFrame("party-portrait", "party-portrait-icon", "party-initial", false));
             var copy = new VisualElement();
             copy.AddToClassList("party-copy");
@@ -606,9 +610,10 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             this.inspect.style.display = DisplayStyle.Flex;
             this.inspect.EnableInClassList("ally", character.Side == "party");
             this.inspectName.text = character.DisplayName;
-            string resources = character.MaxMana > 0
-                ? $"Health {character.Health}/{character.MaxHealth}   Mana {character.Mana}/{character.MaxMana}   AP {character.Ap}/{character.MaxAp}   Armor {character.Armor}/{character.MaxArmor}"
-                : $"Health {character.Health}/{character.MaxHealth}   AP {character.Ap}/{character.MaxAp}   Armor {character.Armor}/{character.MaxArmor}";
+            PartyCharacterResources readout = PartyCharacterResources.FromCombat(character);
+            string resources = readout.MaxMana > 0
+                ? $"Health {readout.Health}/{readout.MaxHealth}   Mana {readout.Mana}/{readout.MaxMana}   AP {readout.ActionPoints}/{readout.MaxActionPoints}   Armor {character.Armor}/{character.MaxArmor}"
+                : $"Health {readout.Health}/{readout.MaxHealth}   AP {readout.ActionPoints}/{readout.MaxActionPoints}   Armor {character.Armor}/{character.MaxArmor}";
             string body = $"{character.PresetName}  ·  {character.Roles}\n{resources}   Crit {character.CritChance}%\nPower {character.Power}  Toughness {character.Toughness}  Speed {character.Speed}";
             if (character.Items.Count > 0)
             {
