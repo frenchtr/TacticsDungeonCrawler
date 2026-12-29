@@ -1126,7 +1126,12 @@ namespace Tactics.Runtime.Domain.Party
             CompatibilityResult placed = this.PlaceUnequippedItem(returning, inventorySlotIndex);
             if (!placed.IsCompatible)
             {
-                this.Inventory.Add(returning);
+                if (returning != null && supportSlotIndex >= 0 && equipped.AbilityItem != null)
+                {
+                    equipped.AbilityItem.TryLinkSupport(returning);
+                    equipped.TryPlaceSupportOrb(supportSlotIndex, supportOrb);
+                }
+
                 return placed;
             }
 

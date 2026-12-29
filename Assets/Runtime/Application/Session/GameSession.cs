@@ -238,6 +238,10 @@ namespace Tactics.Runtime.Application.Session
             return CompatibilityResult.Compatible();
         }
 
+        /// <summary>
+        /// Drops the Stash Item in the named Action Slot onto a Loadout Action Slot.
+        /// A failed place returns that Item to the Stash Action Slot it left.
+        /// </summary>
         public CompatibilityResult TryDropStashItemOntoLoadout(int stashSlotIndex, LoadoutDropTarget destination)
         {
             if (!this.CanReachStash)
@@ -280,6 +284,10 @@ namespace Tactics.Runtime.Application.Session
             return placed;
         }
 
+        /// <summary>
+        /// Drops the Inventory Item in the named Action Slot onto a Loadout Action Slot.
+        /// A failed place returns that Item to the Inventory Action Slot it left.
+        /// </summary>
         public CompatibilityResult TryDropInventoryItemOntoLoadout(int inventorySlotIndex, LoadoutDropTarget destination)
         {
             if (destination == null || destination.PartyMember == null)
