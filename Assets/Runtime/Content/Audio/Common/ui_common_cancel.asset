@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: ui_common_cancel
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: ui_common_cancel
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 5894f93eb58506ff19c1fa4d41a95db3, type: 3}
   channel: 3
   baseVolume: 1
   randomClipPick: 1

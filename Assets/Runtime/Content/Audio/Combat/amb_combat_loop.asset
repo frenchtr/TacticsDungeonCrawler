@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: amb_combat_loop
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: amb_combat_loop
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 569061a8eff383b14805acd2c015216f, type: 3}
   channel: 1
   baseVolume: 1
   randomClipPick: 1
