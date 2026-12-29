@@ -57,13 +57,25 @@ namespace Tactics.Tests.EditMode.Combat
         public List<Character> Enemies(string defId)
         {
             var list = new List<Character>();
+            IReadOnlyList<CharacterSnapshot> snapshots = this.EnemiesSnapshots(defId);
+            for (int i = 0; i < snapshots.Count; i++)
+            {
+                list.Add(this.Character(snapshots[i].Uid));
+            }
+
+            return list;
+        }
+
+        public List<CharacterSnapshot> EnemiesSnapshots(string defId)
+        {
+            var list = new List<CharacterSnapshot>();
             IReadOnlyList<int> present = this.Session.PresentUids;
             for (int i = 0; i < present.Count; i++)
             {
                 CharacterSnapshot snapshot = this.Session.Snapshot(present[i]);
                 if (snapshot != null && snapshot.Side == "enemy" && snapshot.TemplateId == defId)
                 {
-                    list.Add(this.Character(present[i]));
+                    list.Add(snapshot);
                 }
             }
 
@@ -100,6 +112,12 @@ namespace Tactics.Tests.EditMode.Combat
 
         public void Place(Character character, CellCoord cell)
         {
+            this.Place(character.Uid, cell);
+        }
+
+        public void Place(int uid, CellCoord cell)
+        {
+            Character character = this.Character(uid);
             this.Session.Grid.Remove(character.Uid);
             character.SetCell(cell);
             this.Session.Grid.Register(character);
@@ -107,6 +125,12 @@ namespace Tactics.Tests.EditMode.Combat
 
         public void Ready(Character character)
         {
+            this.Ready(character.Uid);
+        }
+
+        public void Ready(int uid)
+        {
+            Character character = this.Character(uid);
             character.SetActionPoints(character.MaxAp);
             character.MovedThisTurn = 0;
             character.IsDone = false;
@@ -114,6 +138,26 @@ namespace Tactics.Tests.EditMode.Combat
             {
                 character.Abilities[i].SetRemainingCooldown(0);
             }
+        }
+
+        public void SetHealth(int uid, int health)
+        {
+            this.Character(uid).SetHealth(health);
+        }
+
+        public void SetMana(int uid, int mana)
+        {
+            this.Character(uid).SetMana(mana);
+        }
+
+        public void SetActionPoints(int uid, int actionPoints)
+        {
+            this.Character(uid).SetActionPoints(actionPoints);
+        }
+
+        public void SetMovedThisTurn(int uid, int movedThisTurn)
+        {
+            this.Character(uid).MovedThisTurn = movedThisTurn;
         }
 
         public int AbilityIndex(Character character, string abilityId)

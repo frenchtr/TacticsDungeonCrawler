@@ -1,6 +1,6 @@
 using NUnit.Framework;
-using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Application.Adventure.Combat;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Tests.EditMode.Combat
@@ -12,19 +12,21 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var warrior = world.PartyMember("rowan");
-            var bruiser = world.Enemy("skirmish_bruiser");
-            world.Place(warrior, new CellCoord(4, 4));
-            world.Place(bruiser, new CellCoord(5, 4));
-            world.Ready(warrior);
-            warrior.SetActionPoints(1);
-            int strike = world.AbilityIndex(warrior, "attack");
+            world.OpenCombat();
+            Character warrior = world.SelectActingPartyMember("rowan");
+            CharacterSnapshot bruiser = world.EnemySnapshot("skirmish_bruiser");
+            world.Place(warrior.Uid, new CellCoord(4, 4));
+            world.Place(bruiser.Uid, new CellCoord(5, 4));
+            world.Ready(warrior.Uid);
+            world.SetActionPoints(warrior.Uid, 1);
+            int strike = world.AbilityIndex(warrior.Uid, "attack");
 
             // When
-            string reason = world.Session.CheckAbility(warrior.Uid, strike);
+            CombatEncounterSnapshot snapshot = world.Session.EncounterSnapshot();
+            CombatLegalAction legal = snapshot.LegalActions[strike];
 
             // Then
-            Assert.AreEqual("Not enough AP for Attack (needs 2)", reason);
+            Assert.AreEqual("Not enough AP for Attack (needs 2)", legal.RejectionReason);
         }
 
         [Test]
@@ -32,21 +34,25 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var warrior = world.PartyMember("rowan");
-            var bruiser = world.Enemy("skirmish_bruiser");
-            world.Place(warrior, new CellCoord(4, 4));
-            world.Place(bruiser, new CellCoord(5, 4));
-            world.Ready(warrior);
-            int hpBefore = bruiser.Health;
-            int strike = world.AbilityIndex(warrior, "attack");
+            world.OpenCombat();
+            Character warrior = world.SelectActingPartyMember("rowan");
+            CharacterSnapshot bruiser = world.EnemySnapshot("skirmish_bruiser");
+            world.Place(warrior.Uid, new CellCoord(4, 4));
+            world.Place(bruiser.Uid, new CellCoord(5, 4));
+            world.Ready(warrior.Uid);
+            CharacterSnapshot hpBefore = world.Session.Snapshot(bruiser.Uid);
+            CharacterSnapshot warriorBefore = world.Session.Snapshot(warrior.Uid);
+            int strike = world.AbilityIndex(warrior.Uid, "attack");
 
             // When
-            var result = world.Session.TryAbility(warrior.Uid, strike, bruiser.Cell);
+            CombatCommandResult result = ConfirmTargeted(world, strike, hpBefore.Cell);
+            CharacterSnapshot hpAfter = world.Session.Snapshot(bruiser.Uid);
+            CharacterSnapshot warriorAfter = world.Session.Snapshot(warrior.Uid);
 
             // Then
-            Assert.IsTrue(result.isOk, result.fail);
-            Assert.Less(bruiser.Health, hpBefore);
-            Assert.AreEqual(warrior.MaxAp - 2, warrior.Ap);
+            Assert.IsTrue(result.IsOk, result.Reason);
+            Assert.Less(hpAfter.Health, hpBefore.Health);
+            Assert.AreEqual(warriorBefore.MaxAp - 2, warriorAfter.Ap);
         }
 
         [Test]
@@ -54,20 +60,21 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var cleric = world.PartyMember("sera");
-            var warrior = world.PartyMember("rowan");
-            world.Place(cleric, new CellCoord(4, 4));
-            world.Place(warrior, new CellCoord(5, 4));
-            world.Ready(cleric);
-            warrior.SetHealth(10);
-            int heal = world.AbilityIndex(cleric, "s3_healing_light");
+            world.OpenCombat();
+            Character cleric = world.SelectActingPartyMember("sera");
+            CharacterSnapshot warrior = world.PartySnapshot("rowan");
+            world.Place(cleric.Uid, new CellCoord(4, 4));
+            world.Place(warrior.Uid, new CellCoord(5, 4));
+            world.Ready(cleric.Uid);
+            world.SetHealth(warrior.Uid, 10);
+            int heal = world.AbilityIndex(cleric.Uid, "s3_healing_light");
 
             // When
-            var result = world.Session.TryAbility(cleric.Uid, heal, warrior.Cell);
+            CombatCommandResult result = ConfirmTargeted(world, heal, world.Session.Snapshot(warrior.Uid).Cell);
 
             // Then
-            Assert.IsTrue(result.isOk, result.fail);
-            Assert.Greater(warrior.Health, 10);
+            Assert.IsTrue(result.IsOk, result.Reason);
+            Assert.Greater(world.Session.Snapshot(warrior.Uid).Health, 10);
         }
 
         [Test]
@@ -75,18 +82,20 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var warrior = world.PartyMember("rowan");
-            world.Ready(warrior);
-            int armorBefore = warrior.ArmorValue();
-            int guard = world.AbilityIndex(warrior, "defend");
+            world.OpenCombat();
+            Character warrior = world.SelectActingPartyMember("rowan");
+            world.Ready(warrior.Uid);
+            CharacterSnapshot before = world.Session.Snapshot(warrior.Uid);
+            int guard = world.AbilityIndex(warrior.Uid, "defend");
 
             // When
-            var result = world.Session.TryAbility(warrior.Uid, guard, warrior.Cell);
+            world.Session.Submit(CombatCommand.ChooseAbility(guard));
+            world.Session.FinishResolve();
+            CharacterSnapshot after = world.Session.Snapshot(warrior.Uid);
 
             // Then
-            Assert.IsTrue(result.isOk, result.fail);
-            Assert.IsTrue(warrior.HasCondition(CatalogFind.Condition(world.Session.Catalog, "guard")));
-            Assert.Greater(warrior.ArmorValue(), armorBefore);
+            Assert.IsTrue(CombatTestWorld.HasCondition(after, "guard"));
+            Assert.Greater(after.ArmorValue, before.ArmorValue);
         }
 
         [Test]
@@ -94,19 +103,20 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var rogue = world.PartyMember("nyx");
-            var skirmisher = world.Enemy("skirmish_skirmisher");
-            world.Place(rogue, new CellCoord(4, 4));
-            world.Place(skirmisher, new CellCoord(5, 4));
-            world.Ready(rogue);
-            int hamstring = world.AbilityIndex(rogue, "s2_hamstring");
+            world.OpenCombat();
+            Character rogue = world.SelectActingPartyMember("nyx");
+            CharacterSnapshot skirmisher = world.EnemySnapshot("skirmish_skirmisher");
+            world.Place(rogue.Uid, new CellCoord(4, 4));
+            world.Place(skirmisher.Uid, new CellCoord(5, 4));
+            world.Ready(rogue.Uid);
+            int hamstring = world.AbilityIndex(rogue.Uid, "s2_hamstring");
 
             // When
-            var result = world.Session.TryAbility(rogue.Uid, hamstring, skirmisher.Cell);
+            CombatCommandResult result = ConfirmTargeted(world, hamstring, world.Session.Snapshot(skirmisher.Uid).Cell);
 
             // Then
-            Assert.IsTrue(result.isOk, result.fail);
-            Assert.IsTrue(skirmisher.HasCondition(CatalogFind.Condition(world.Session.Catalog, "root")));
+            Assert.IsTrue(result.IsOk, result.Reason);
+            Assert.IsTrue(CombatTestWorld.HasCondition(world.Session.Snapshot(skirmisher.Uid), "root"));
         }
 
         [Test]
@@ -114,24 +124,25 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var mage = world.PartyMember("alden");
-            var first = world.Enemies("skirmish_skirmisher")[0];
-            var second = world.Enemies("skirmish_skirmisher")[1];
-            world.Place(mage, new CellCoord(2, 4));
-            world.Place(first, new CellCoord(5, 4));
-            world.Place(second, new CellCoord(5, 5));
-            world.Ready(mage);
-            int firstHp = first.Health;
-            int secondHp = second.Health;
-            int burst = world.AbilityIndex(mage, "s3_fireball");
+            world.OpenCombat();
+            Character mage = world.SelectActingPartyMember("alden");
+            CharacterSnapshot first = world.EnemiesSnapshots("skirmish_skirmisher")[0];
+            CharacterSnapshot second = world.EnemiesSnapshots("skirmish_skirmisher")[1];
+            world.Place(mage.Uid, new CellCoord(2, 4));
+            world.Place(first.Uid, new CellCoord(5, 4));
+            world.Place(second.Uid, new CellCoord(5, 5));
+            world.Ready(mage.Uid);
+            int firstHp = world.Session.Snapshot(first.Uid).Health;
+            int secondHp = world.Session.Snapshot(second.Uid).Health;
+            int burst = world.AbilityIndex(mage.Uid, "s3_fireball");
 
             // When
-            var result = world.Session.TryAbility(mage.Uid, burst, first.Cell);
+            CombatCommandResult result = ConfirmTargeted(world, burst, world.Session.Snapshot(first.Uid).Cell);
 
             // Then
-            Assert.IsTrue(result.isOk, result.fail);
-            Assert.Less(first.Health, firstHp);
-            Assert.Less(second.Health, secondHp);
+            Assert.IsTrue(result.IsOk, result.Reason);
+            Assert.Less(world.Session.Snapshot(first.Uid).Health, firstHp);
+            Assert.Less(world.Session.Snapshot(second.Uid).Health, secondHp);
         }
 
         [Test]
@@ -139,20 +150,28 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            var rogue = world.PartyMember("nyx");
-            world.Place(rogue, new CellCoord(2, 4));
-            world.Ready(rogue);
+            world.OpenCombat();
+            Character rogue = world.SelectActingPartyMember("nyx");
+            world.Place(rogue.Uid, new CellCoord(2, 4));
+            world.Ready(rogue.Uid);
             var destination = new CellCoord(4, 4);
-            int step = world.AbilityIndex(rogue, "s3_shadowstep");
+            int step = world.AbilityIndex(rogue.Uid, "s3_shadowstep");
 
             // When
-            var result = world.Session.TryAbility(rogue.Uid, step, destination);
+            CombatCommandResult result = ConfirmTargeted(world, step, destination);
 
             // Then
-            Assert.IsTrue(result.isOk, result.fail);
-            Assert.IsTrue(result.hasTeleported);
-            Assert.AreEqual(destination, rogue.Cell);
+            Assert.IsTrue(result.IsOk, result.Reason);
+            Assert.AreEqual(destination, world.Session.Snapshot(rogue.Uid).Cell);
         }
 
+        private static CombatCommandResult ConfirmTargeted(CombatTestWorld world, int abilityIndex, CellCoord cell)
+        {
+            world.Session.Submit(CombatCommand.ChooseAbility(abilityIndex));
+            world.Session.Submit(CombatCommand.Hover(cell));
+            CombatCommandResult result = world.Session.Submit(CombatCommand.Confirm());
+            world.Session.FinishResolve();
+            return result;
+        }
     }
 }
