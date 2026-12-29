@@ -44,6 +44,9 @@ namespace Tactics.Runtime.Presentation.Combat
         private TacticsCamera tacticsCamera;
         private Fx fx;
         private bool isPaused;
+        private bool playtestOwnsCommands;
+        private int lastObservedFrameCount = -1;
+        private float lastFrameChangeRealtime;
         private GameObject cameraRig;
         private Transform cameraOriginalParent;
         private Vector3 cameraOriginalLocalPosition;
@@ -128,7 +131,11 @@ namespace Tactics.Runtime.Presentation.Combat
                 return;
             }
 
-            this.UpdateHover();
+            this.ObservePlaytestFrames();
+            if (!this.playtestOwnsCommands)
+            {
+                this.UpdateHover();
+            }
             foreach (CharacterView view in this.views.Values)
             {
                 view.SyncFromState();
@@ -213,6 +220,36 @@ namespace Tactics.Runtime.Presentation.Combat
 
                 kv.Value.SetRing(ring, emphasis);
             }
+        }
+
+        public void SetPlaytestOwnsCommands(bool ownsCommands)
+        {
+            this.playtestOwnsCommands = ownsCommands;
+        }
+
+        public void ObservePlaytestFrames()
+        {
+            if (this.lastObservedFrameCount < 0 || Time.frameCount != this.lastObservedFrameCount)
+            {
+                this.lastFrameChangeRealtime = Time.realtimeSinceStartup;
+            }
+
+            this.lastObservedFrameCount = Time.frameCount;
+        }
+
+        public bool FramesAreAdvancing(float staleSeconds)
+        {
+            if (this.lastObservedFrameCount < 0)
+            {
+                return false;
+            }
+
+            if (Time.frameCount != this.lastObservedFrameCount)
+            {
+                return true;
+            }
+
+            return Time.realtimeSinceStartup - this.lastFrameChangeRealtime <= staleSeconds;
         }
 
         public void Pause()
