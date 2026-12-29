@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
+using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Runtime.Domain.Conditions
 {
@@ -45,13 +46,35 @@ namespace Tactics.Runtime.Domain.Conditions
 
         public static EffectContext CreateContext(Character source, Character target, Condition host, EffectTrigger trigger)
         {
+            return CreateContext(source, target, host, trigger, null);
+        }
+
+        public static EffectContext CreateContext(
+            Character source,
+            Character target,
+            Condition host,
+            EffectTrigger trigger,
+            Tactics.Runtime.Domain.Grid.Grid grid)
+        {
             Character resolvedSource = source ?? target;
             if (resolvedSource == null)
             {
                 throw new ArgumentNullException(nameof(source));
             }
 
-            return new EffectContext(resolvedSource, target, host, trigger, 1f);
+            return EffectContext.ForCharacter(
+                resolvedSource,
+                target,
+                host,
+                trigger,
+                1f,
+                null,
+                CellCoord.None,
+                false,
+                grid,
+                0,
+                null,
+                null);
         }
     }
 }

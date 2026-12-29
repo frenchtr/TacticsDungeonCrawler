@@ -77,10 +77,11 @@ namespace Tactics.Tests.EditMode.Combat
             session.Embark();
             session.ChooseDoor(this.FirstSkirmishDoor(session));
             ICharacterTemplate partyMember = session.Party.PartyMembers[0];
-            Character combatMember = this.FindPartyMember(session.Adventure.CurrentCombat, partyMember);
+            int combatUid = this.FindPartyUid(session.Adventure.CurrentCombat, partyMember);
+            CharacterSnapshot combatMember = session.Adventure.CurrentCombat.Snapshot(combatUid);
             int shortHealth = combatMember.MaxHealth - 10;
             Assert.Greater(shortHealth, 0);
-            combatMember.SetHealth(shortHealth);
+            session.Adventure.CurrentCombat.Characters[combatUid].SetHealth(shortHealth);
             session.CompleteCombatEncounter(true);
             Assert.IsTrue(session.IsAwaitingOutfit);
             Assert.IsFalse(session.Adventure.Quest.IsCompleted);
@@ -90,7 +91,8 @@ namespace Tactics.Tests.EditMode.Combat
             // When
             session.ContinueAfterOutfit();
             session.ChooseDoor(this.FirstSkirmishDoor(session));
-            Character nextCombatMember = this.FindPartyMember(session.Adventure.CurrentCombat, partyMember);
+            CharacterSnapshot nextCombatMember = session.Adventure.CurrentCombat.Snapshot(
+                this.FindPartyUid(session.Adventure.CurrentCombat, partyMember));
 
             // Then
             Assert.AreEqual(carriedHealth, nextCombatMember.Health);
@@ -154,20 +156,20 @@ namespace Tactics.Tests.EditMode.Combat
             return 0;
         }
 
-        private Character FindPartyMember(Tactics.Runtime.Application.Adventure.Combat.CombatSession combat, ICharacterTemplate partyMember)
+        private int FindPartyUid(Tactics.Runtime.Application.Adventure.Combat.CombatSession combat, ICharacterTemplate partyMember)
         {
             Assert.IsNotNull(combat);
             for (int i = 0; i < combat.PartyMemberUids.Count; i++)
             {
-                Character character = combat.Characters[combat.PartyMemberUids[i]];
-                if (character != null && character.Template == partyMember)
+                CharacterSnapshot snapshot = combat.Snapshot(combat.PartyMemberUids[i]);
+                if (snapshot != null && snapshot.TemplateId == partyMember.Id)
                 {
-                    return character;
+                    return snapshot.Uid;
                 }
             }
 
             Assert.Fail("The Combat Encounter is missing that Party member.");
-            return null;
+            return 0;
         }
     }
 }

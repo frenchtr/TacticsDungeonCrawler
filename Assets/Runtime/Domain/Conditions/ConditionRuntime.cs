@@ -433,7 +433,12 @@ namespace Tactics.Runtime.Domain.Conditions
         {
             if (condition.TickEffects.Count > 0 && resolver != null && host != null)
             {
-                EffectContext context = ConditionEffectDispatch.CreateContext(source, host, condition, EffectTrigger.OnConditionTick);
+                EffectContext context = ConditionEffectDispatch.CreateContext(
+                    source,
+                    host,
+                    condition,
+                    EffectTrigger.OnConditionTick,
+                    resolver.Grid);
                 ConditionEffectDispatch.Apply(condition.TickEffects, context, resolver);
                 return 0;
             }

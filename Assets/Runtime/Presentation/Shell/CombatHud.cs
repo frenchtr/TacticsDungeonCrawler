@@ -83,6 +83,11 @@ namespace Tactics.Runtime.Presentation.Shell
             this.BindTree();
         }
 
+        /// <summary>
+        /// PartyLoadoutView bound to the current HUD tree. EditMode tests read seats through this view.
+        /// </summary>
+        public PartyLoadoutView PartyLoadout => this.partyBuildView;
+
         private int uiVersion = -1;
         private VisualElement party;
         private VisualElement initiative;
@@ -164,7 +169,9 @@ namespace Tactics.Runtime.Presentation.Shell
         private string shownCampsiteName;
         private Button hudParty;
         private Button prepareStartCombat;
+        private Button prepareReturnTown;
         private Button prepareTitle;
+        private VisualElement prepareShortPartyWarning;
         private Button buildClose;
         private Button buildCampsiteContinue;
         private Button buildTitle;
@@ -219,6 +226,7 @@ namespace Tactics.Runtime.Presentation.Shell
         public System.Action CampsiteTitleRequested;
         public System.Action<int> DoorChosen;
         public System.Action PartyTitleRequested;
+        public System.Action PrepareTownRequested;
         public System.Action PartyOrbsRequested;
         public System.Action PartyEncountersRequested;
         public System.Action PartyFightRequested;
@@ -313,6 +321,20 @@ namespace Tactics.Runtime.Presentation.Shell
             {
                 this.panelRenderer.UnregisterUIReloadCallback(this.OnUIReload);
             }
+        }
+
+        /// <summary>
+        /// Binds a cloned CombatHud tree. Runtime uses OnUIReload; EditMode tests use this seam.
+        /// </summary>
+        public void BindHudTree(VisualElement root)
+        {
+            if (root == null)
+            {
+                throw new System.ArgumentNullException(nameof(root));
+            }
+
+            this.Root = root;
+            this.BindTree();
         }
 
         private void OnUIReload(PanelRenderer renderer, VisualElement rootElement, int version)
@@ -475,7 +497,9 @@ namespace Tactics.Runtime.Presentation.Shell
             this.campsiteQuest = this.Root.Q<Label>("campsite-quest");
             this.hudParty = this.Root.Q<Button>("hud-party");
             this.prepareStartCombat = this.Root.Q<Button>("prepare-start-combat");
+            this.prepareReturnTown = this.Root.Q<Button>("prepare-return-town");
             this.prepareTitle = this.Root.Q<Button>("prepare-title");
+            this.prepareShortPartyWarning = this.Root.Q("prepare-short-party-warning");
             this.buildClose = this.Root.Q<Button>("build-close");
             this.buildCampsiteContinue = this.Root.Q<Button>("build-campsite-continue");
             this.buildTitle = this.Root.Q<Button>("build-title");
@@ -547,6 +571,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.BindEncounterPick(this.campsiteTitle, this.OnCampsiteTitle);
             this.BindEncounterPick(this.hudParty, this.OnHudParty);
             this.BindEncounterPick(this.prepareStartCombat, this.OnBuildStartCombat);
+            this.BindEncounterPick(this.prepareReturnTown, this.OnPrepareTown);
             this.BindEncounterPick(this.prepareTitle, this.OnBuildTitle);
             this.BindEncounterPick(this.buildClose, this.OnPartyClose);
             this.BindEncounterPick(this.buildCampsiteContinue, this.OnCampsiteContinue);
@@ -736,6 +761,12 @@ namespace Tactics.Runtime.Presentation.Shell
             this.PartyTitleRequested?.Invoke();
         }
 
+        private void OnPrepareTown()
+        {
+            this.NotifyUiClicked();
+            this.PrepareTownRequested?.Invoke();
+        }
+
         private void OnBuildOrbs()
         {
             this.NotifyUiClicked();
@@ -751,6 +782,11 @@ namespace Tactics.Runtime.Presentation.Shell
         private void OnBuildStartCombat()
         {
             this.NotifyUiClicked();
+            if (this.IsTownPrepare() && this.PartyMemberCount() == 0)
+            {
+                return;
+            }
+
             this.PartyFightRequested?.Invoke();
         }
 
@@ -1256,7 +1292,7 @@ namespace Tactics.Runtime.Presentation.Shell
             ApplyQuestProgress(this.combatQuest, this.shownQuest);
             ApplyQuestProgress(this.prepareQuest, this.shownQuest);
             ApplyQuestProgress(this.rewardsQuest, this.shownQuest);
-            this.SetQuestTrackerVisible(this.prepareQuest, this.wantsOutfit);
+            this.SetQuestTrackerVisible(this.prepareQuest, this.wantsPrepare);
             this.SetQuestTrackerVisible(this.rewardsQuest, this.wantsOutfit);
         }
 
@@ -1315,10 +1351,16 @@ namespace Tactics.Runtime.Presentation.Shell
             this.partyGame = game;
             this.wantsPrepare = true;
             this.wantsParty = openParty;
+            if (game != null && game.Adventure != null)
+            {
+                this.shownQuest = game.Adventure.Quest;
+            }
+
             this.ShowShellRoot();
             this.SetVisible(this.prepareScreen, true);
             this.SetVisible(this.partyBuild, openParty);
             this.SetPrepareChromeVisible();
+            this.ApplyTownPrepareLayout();
             if (openParty)
             {
                 this.partyBuildView?.SetCombatEncounterActive(false);
@@ -1331,11 +1373,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
-            if (this.prepareStartCombat != null)
-            {
-                this.prepareStartCombat.text = this.wantsOutfit ? "Continue" : "Embark";
-            }
-
+            this.ApplyTownPrepareChrome();
             this.ApplyAdventureQuestProgress();
         }
 
@@ -1347,8 +1385,10 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.prepareStartCombat != null)
             {
                 this.prepareStartCombat.text = "Embark";
+                this.prepareStartCombat.SetEnabled(true);
             }
 
+            this.ApplyTownPrepareLayout();
             this.ApplyAdventureQuestProgress();
         }
 
@@ -1404,6 +1444,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.FeedCombatPartySnapshot();
             this.partyBuildView?.SetCombatEncounterActive(this.IsCombatEncounterActive);
             this.partyBuildView?.Show(catalog, loadout, this.PassesGameSessionToParty() ? this.partyGame : null);
+            this.ApplyTownPrepareChrome();
             if (isOpening)
             {
                 this.partyBuildView?.UnfocusSearchBoxes();
@@ -1696,6 +1737,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.HideRewards();
             this.HideResult();
             this.wantsOutfit = false;
+            this.ApplyTownPrepareChrome();
             this.ApplyAdventureQuestProgress();
         }
 
@@ -1752,6 +1794,45 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetDisplay(this.combatLog, DisplayStyle.None);
             this.SetDisplay(this.Root.Q("context-panel"), DisplayStyle.Flex);
             this.RefreshPartyToggle();
+        }
+
+        private void ApplyTownPrepareChrome()
+        {
+            bool townPrepare = this.IsTownPrepare();
+            int partyCount = this.PartyMemberCount();
+            if (this.prepareStartCombat != null)
+            {
+                this.prepareStartCombat.text = this.wantsOutfit ? "Continue" : "Embark";
+                this.prepareStartCombat.SetEnabled(!townPrepare || partyCount > 0);
+            }
+
+            if (this.prepareReturnTown != null)
+            {
+                this.prepareReturnTown.style.display = townPrepare ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            bool shortParty = townPrepare && partyCount > 0 && partyCount < PartyModel.MaxPartyMembers;
+            this.SetDisplay(this.prepareShortPartyWarning, shortParty ? DisplayStyle.Flex : DisplayStyle.None);
+        }
+
+        private void ApplyTownPrepareLayout()
+        {
+            if (this.partyBuild == null)
+            {
+                return;
+            }
+
+            this.partyBuild.EnableInClassList("town-prepare", this.IsTownPrepare());
+        }
+
+        private bool IsTownPrepare()
+        {
+            return this.wantsPrepare && !this.wantsOutfit;
+        }
+
+        private int PartyMemberCount()
+        {
+            return this.partyLoadout != null ? this.partyLoadout.PartyMembers.Count : 0;
         }
 
         private void SetDisplay(VisualElement element, DisplayStyle display)

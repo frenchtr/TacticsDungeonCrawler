@@ -33,6 +33,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public GameCatalog Catalog { get; }
         public Party Party { get; }
         internal Grid Grid { get; private set; }
+        internal EffectResolver Effects => this.effects;
         internal ActionSystem Actions { get; private set; }
         internal TurnFlow Turns { get; private set; }
         internal EnemyTurn Ai { get; private set; }
@@ -50,6 +51,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         internal bool isResolving;
         public bool IsBusy => this.isWalking || this.isResolving;
         public bool IsPlayerLocked => this.IsBusy;
+        public const string WaitForCurrentAction = "Wait for the current action";
+        private int busyUid;
 
         public string Banner { get; private set; } = "";
         public string FlashText { get; private set; } = "";
@@ -212,7 +215,9 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 throw new ArgumentException("Encounter spawn is missing a Character template.");
             }
 
-            return template.Create(new CharacterSpawn(uid, side, cell, this.Rules, this.Encounter, this.random, this.Catalog));
+            Character character = template.Create(new CharacterSpawn(uid, side, cell, this.Rules, this.Encounter, this.random, this.Catalog));
+            character.BindEncounterEffects(this.effects);
+            return character;
         }
 
         public CharacterSnapshot Snapshot(int uid)
@@ -223,6 +228,73 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             return character.CreateSnapshot();
+        }
+
+        /// <summary>
+        /// EditMode start seam. Sets the Encounter ready, begins Turns, advances to the
+        /// first Initiative Group, and opens a Party player phase when that group is Party.
+        /// Play still starts Turns through <see cref="RunFight"/>.
+        /// </summary>
+        internal void StartTurns()
+        {
+            if (this.Grid == null || this.Turns == null)
+            {
+                throw new InvalidOperationException("Combat Encounter must be Built before Turns start.");
+            }
+
+            if (this.isReady)
+            {
+                throw new InvalidOperationException("Combat Encounter Turns have already started.");
+            }
+
+            this.isReady = true;
+            this.Turns.Begin();
+            this.AdvanceToNextGroup();
+        }
+
+        /// <summary>
+        /// Advances one Initiative Group. Used by EditMode setup to skip a leading enemy group.
+        /// </summary>
+        internal TurnEntry AdvanceToNextGroup()
+        {
+            if (this.Turns == null || !this.Turns.IsRunning)
+            {
+                throw new InvalidOperationException("Combat Encounter Turns must be started before advancing.");
+            }
+
+            TurnEntry entry = this.Turns.Advance();
+            if (entry == null)
+            {
+                return null;
+            }
+
+            if (entry.side == "party")
+            {
+                this.StartPlayerTurn(entry);
+            }
+            else
+            {
+                IReadOnlyList<int> alive = this.Turns.AliveCharacters(entry);
+                for (int i = 0; i < alive.Count; i++)
+                {
+                    this.Turns.BeginTurnOf(alive[i]);
+                    this.DrainFloats(alive[i]);
+                }
+
+                this.OnEnemyTurnStarted(alive.Count);
+            }
+
+            return entry;
+        }
+
+        internal IReadOnlyList<int> AliveInCurrentGroup()
+        {
+            if (this.Turns == null || this.Turns.Current == null)
+            {
+                return System.Array.Empty<int>();
+            }
+
+            return this.Turns.AliveCharacters(this.Turns.Current);
         }
 
         public IEnumerator RunFight()
@@ -491,12 +563,46 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         public void FinishWalk()
         {
+            if (!this.isWalking)
+            {
+                return;
+            }
+
             this.isWalking = false;
+            this.ContinueAfterPresentationSettle();
         }
 
         public void FinishResolve()
         {
+            if (!this.isResolving)
+            {
+                return;
+            }
+
             this.isResolving = false;
+            this.ContinueAfterPresentationSettle();
+        }
+
+        private void ContinueAfterPresentationSettle()
+        {
+            if (this.IsBusy)
+            {
+                return;
+            }
+
+            int uid = this.busyUid;
+            this.busyUid = 0;
+            if (uid == 0 || this.isOver)
+            {
+                return;
+            }
+
+            if (!this.Characters.TryGetValue(uid, out Character actor) || actor.Side != "party")
+            {
+                return;
+            }
+
+            this.AfterPlayerAction(uid);
         }
 
         public void AfterPlayerAction(int uid)
@@ -525,6 +631,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             this.isWalking = true;
+            this.busyUid = uid;
             this.Log($"{this.Characters[uid].Tag} moves.");
             this.Moved?.Invoke(result);
             return result;
@@ -688,6 +795,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
             this.DrainAllFloats();
             this.isResolving = true;
+            this.busyUid = uid;
             this.AbilityUsed?.Invoke(result);
             return result;
         }
@@ -712,6 +820,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
             this.DrainAllFloats();
             this.isResolving = true;
+            this.busyUid = uid;
             this.AbilityUsed?.Invoke(result);
             return result;
         }
@@ -720,6 +829,11 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         {
             if (this.isOver || this.IsPlayerLocked || !this.Turns.CanAct(this.Selected))
             {
+                if (this.IsPlayerLocked)
+                {
+                    this.Flash(WaitForCurrentAction);
+                }
+
                 return;
             }
 
@@ -739,24 +853,11 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             if (sp.Target == TargetKind.Self)
             {
                 int uid = this.Selected;
-                if (this.TryAbility(uid, i, this.Characters[uid].Cell).isOk)
-                {
-                    this.pendingPlayerUid = uid;
-                }
-
+                this.TryAbility(uid, i, this.Characters[uid].Cell);
                 return;
             }
 
             this.Pending = this.Pending == i ? -1 : i;
-        }
-
-        private int pendingPlayerUid;
-
-        public int ConsumePendingPlayerUid()
-        {
-            int uid = this.pendingPlayerUid;
-            this.pendingPlayerUid = 0;
-            return uid;
         }
 
         public void PartyClicked(int index)
@@ -787,7 +888,13 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         public void EndTurn()
         {
-            if (this.isOver || this.IsPlayerLocked || !this.Turns.CanAct(this.Selected))
+            if (this.IsPlayerLocked)
+            {
+                this.Flash(WaitForCurrentAction);
+                return;
+            }
+
+            if (this.isOver || !this.Turns.CanAct(this.Selected))
             {
                 return;
             }
@@ -894,6 +1001,12 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                     this.Select(command.Uid);
                     return CombatCommandResult.Ok(command.Uid);
                 case CombatCommandKind.Confirm:
+                    if (this.IsPlayerLocked)
+                    {
+                        this.Flash(WaitForCurrentAction);
+                        return CombatCommandResult.Rejected(WaitForCurrentAction);
+                    }
+
                     int confirmed = this.ConfirmWorld();
                     return confirmed != 0 ? CombatCommandResult.Ok(confirmed) : CombatCommandResult.Rejected(this.FlashText);
                 case CombatCommandKind.UseItem:
@@ -905,9 +1018,21 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                     this.Cancel();
                     return CombatCommandResult.Ok();
                 case CombatCommandKind.EndTurn:
+                    if (this.IsPlayerLocked)
+                    {
+                        this.EndTurn();
+                        return CombatCommandResult.Rejected(WaitForCurrentAction);
+                    }
+
                     this.EndTurn();
                     return CombatCommandResult.Ok(this.Selected);
                 case CombatCommandKind.ChooseAbility:
+                    if (this.IsPlayerLocked)
+                    {
+                        this.ChooseAbility(command.Index);
+                        return CombatCommandResult.Rejected(WaitForCurrentAction);
+                    }
+
                     this.ChooseAbility(command.Index);
                     return CombatCommandResult.Ok(this.Selected);
                 case CombatCommandKind.NextPartyMember:

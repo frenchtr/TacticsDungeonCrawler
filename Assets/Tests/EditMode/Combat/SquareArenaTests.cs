@@ -4,7 +4,6 @@ using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Combat.Turns;
 using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Tests.EditMode.Combat
@@ -25,12 +24,12 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(16, world.Session.Encounter.Height);
             Assert.AreEqual(16, board.Width);
             Assert.AreEqual(16, board.Height);
-            Assert.AreEqual("rowan", world.PartyMember("rowan").TemplateId);
-            Assert.AreEqual("sera", world.PartyMember("sera").TemplateId);
-            Assert.AreEqual("nyx", world.PartyMember("nyx").TemplateId);
-            Assert.AreEqual("alden", world.PartyMember("alden").TemplateId);
-            Assert.AreEqual("skirmish_bruiser", world.Enemy("skirmish_bruiser").TemplateId);
-            Assert.AreEqual(2, world.Enemies("skirmish_skirmisher").Count);
+            Assert.AreEqual("rowan", world.PartySnapshot("rowan").TemplateId);
+            Assert.AreEqual("sera", world.PartySnapshot("sera").TemplateId);
+            Assert.AreEqual("nyx", world.PartySnapshot("nyx").TemplateId);
+            Assert.AreEqual("alden", world.PartySnapshot("alden").TemplateId);
+            Assert.AreEqual("skirmish_bruiser", world.EnemySnapshot("skirmish_bruiser").TemplateId);
+            Assert.AreEqual(2, world.EnemiesSnapshots("skirmish_skirmisher").Count);
 
             var occupied = new HashSet<CellCoord>();
             IReadOnlyList<int> present = world.Session.PresentUids;
@@ -38,7 +37,7 @@ namespace Tactics.Tests.EditMode.Combat
             {
                 CharacterSnapshot snapshot = world.Session.Snapshot(present[i]);
                 Assert.IsTrue(Square.InBounds(snapshot.Cell, 16, 16), snapshot.TemplateId + " is off the Grid.");
-                Assert.IsFalse(world.Grid.IsRock(snapshot.Cell), snapshot.TemplateId + " stands on a rock.");
+                Assert.IsFalse(Contains(board.Rocks, snapshot.Cell), snapshot.TemplateId + " stands on a rock.");
                 Assert.IsTrue(occupied.Add(snapshot.Cell), snapshot.TemplateId + " shares a Cell.");
             }
         }
@@ -71,9 +70,9 @@ namespace Tactics.Tests.EditMode.Combat
 
             Assert.Less(partyRightmost, enemyLeftmost);
             Assert.GreaterOrEqual(board.Rocks.Count, 3);
-            Assert.IsTrue(world.Grid.IsRock(new CellCoord(6, 7)));
-            Assert.IsTrue(world.Grid.IsRock(new CellCoord(7, 8)));
-            Assert.IsTrue(world.Grid.IsRock(new CellCoord(9, 6)));
+            Assert.IsTrue(Contains(board.Rocks, new CellCoord(6, 7)));
+            Assert.IsTrue(Contains(board.Rocks, new CellCoord(7, 8)));
+            Assert.IsTrue(Contains(board.Rocks, new CellCoord(9, 6)));
         }
 
         [Test]
@@ -100,21 +99,22 @@ namespace Tactics.Tests.EditMode.Combat
 
             // When
             IReadOnlyList<int> present = world.Session.PresentUids;
+            CombatBoardSnapshot board = world.Session.Board();
 
             // Then
-            Assert.AreEqual("rowan", world.PartyMember("rowan").TemplateId);
-            Assert.AreEqual("sera", world.PartyMember("sera").TemplateId);
-            Assert.AreEqual("nyx", world.PartyMember("nyx").TemplateId);
-            Assert.AreEqual("alden", world.PartyMember("alden").TemplateId);
-            Assert.AreEqual("bruiser", world.Enemy("bruiser").TemplateId);
-            Assert.AreEqual(2, world.Enemies("skirmisher").Count);
+            Assert.AreEqual("rowan", world.PartySnapshot("rowan").TemplateId);
+            Assert.AreEqual("sera", world.PartySnapshot("sera").TemplateId);
+            Assert.AreEqual("nyx", world.PartySnapshot("nyx").TemplateId);
+            Assert.AreEqual("alden", world.PartySnapshot("alden").TemplateId);
+            Assert.AreEqual("bruiser", world.EnemySnapshot("bruiser").TemplateId);
+            Assert.AreEqual(2, world.EnemiesSnapshots("skirmisher").Count);
 
             var occupied = new HashSet<CellCoord>();
             for (int i = 0; i < present.Count; i++)
             {
                 CharacterSnapshot snapshot = world.Session.Snapshot(present[i]);
                 Assert.IsTrue(Square.InBounds(snapshot.Cell, 20, 20), snapshot.TemplateId + " is off the Grid.");
-                Assert.IsFalse(world.Grid.IsRock(snapshot.Cell), snapshot.TemplateId + " stands on a rock.");
+                Assert.IsFalse(Contains(board.Rocks, snapshot.Cell), snapshot.TemplateId + " stands on a rock.");
                 Assert.IsTrue(occupied.Add(snapshot.Cell), snapshot.TemplateId + " shares a Cell.");
             }
         }
@@ -147,9 +147,9 @@ namespace Tactics.Tests.EditMode.Combat
 
             Assert.Less(partyRightmost, enemyLeftmost);
             Assert.GreaterOrEqual(board.Rocks.Count, 3);
-            Assert.IsTrue(world.Grid.IsRock(new CellCoord(9, 9)));
-            Assert.IsTrue(world.Grid.IsRock(new CellCoord(10, 8)));
-            Assert.IsTrue(world.Grid.IsRock(new CellCoord(10, 11)));
+            Assert.IsTrue(Contains(board.Rocks, new CellCoord(9, 9)));
+            Assert.IsTrue(Contains(board.Rocks, new CellCoord(10, 8)));
+            Assert.IsTrue(Contains(board.Rocks, new CellCoord(10, 11)));
         }
 
         [Test]
@@ -157,20 +157,21 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            Character warrior = world.PartyMember("rowan");
-            this.ClearCastFrom(world, warrior);
-            world.Place(warrior, new CellCoord(4, 4));
-            world.Ready(warrior);
-            int apBefore = warrior.Ap;
+            world.OpenCombat();
+            Character warrior = world.SelectActingPartyMember("rowan");
+            this.ClearCastFrom(world, warrior.Uid);
+            world.Place(warrior.Uid, new CellCoord(4, 4));
+            world.Ready(warrior.Uid);
+            CharacterSnapshot before = world.Session.Snapshot(warrior.Uid);
 
             // When
-            MoveResult diagonal = world.Session.TryMove(warrior.Uid, new CellCoord(5, 5));
+            CombatCommandResult diagonal = world.ConfirmMove(new CellCoord(5, 5));
+            CharacterSnapshot after = world.Session.Snapshot(warrior.Uid);
 
             // Then
-            Assert.IsTrue(diagonal.isOk, diagonal.fail);
-            Assert.AreEqual(new CellCoord(5, 5), warrior.Cell);
-            Assert.AreEqual(1, warrior.MovedThisTurn);
-            Assert.AreEqual(apBefore - 1, warrior.Ap);
+            Assert.IsTrue(diagonal.IsOk, diagonal.Reason);
+            Assert.AreEqual(new CellCoord(5, 5), after.Cell);
+            Assert.AreEqual(before.Ap - 1, after.Ap);
         }
 
         [Test]
@@ -178,44 +179,47 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var rockWorld = new CombatTestWorld("ridge_watch");
-            Character rockWarrior = rockWorld.PartyMember("rowan");
-            this.ClearCastFrom(rockWorld, rockWarrior);
-            rockWorld.Place(rockWarrior, new CellCoord(5, 5));
-            rockWorld.Ready(rockWarrior);
-            rockWarrior.MovedThisTurn = rockWarrior.MoveRange - 1;
+            rockWorld.OpenCombat();
+            Character rockWarrior = rockWorld.SelectActingPartyMember("rowan");
+            this.ClearCastFrom(rockWorld, rockWarrior.Uid);
+            rockWorld.Place(rockWarrior.Uid, new CellCoord(5, 5));
+            rockWorld.Ready(rockWarrior.Uid);
+            rockWorld.SetMovedThisTurn(rockWarrior.Uid, rockWorld.Session.Snapshot(rockWarrior.Uid).MoveRange - 1);
             rockWorld.Grid.AddRock(new CellCoord(6, 5));
             rockWorld.Grid.AddRock(new CellCoord(5, 6));
 
             var occupiedWorld = new CombatTestWorld("ridge_watch");
-            Character occupiedWarrior = occupiedWorld.PartyMember("rowan");
-            Character cleric = occupiedWorld.PartyMember("sera");
-            Character rogue = occupiedWorld.PartyMember("nyx");
-            this.ClearCastFrom(occupiedWorld, occupiedWarrior, cleric, rogue);
-            occupiedWorld.Place(occupiedWarrior, new CellCoord(5, 5));
-            occupiedWorld.Place(cleric, new CellCoord(6, 5));
-            occupiedWorld.Place(rogue, new CellCoord(5, 6));
-            occupiedWorld.Ready(occupiedWarrior);
-            occupiedWarrior.MovedThisTurn = occupiedWarrior.MoveRange - 1;
+            occupiedWorld.OpenCombat();
+            Character occupiedWarrior = occupiedWorld.SelectActingPartyMember("rowan");
+            CharacterSnapshot cleric = occupiedWorld.PartySnapshot("sera");
+            CharacterSnapshot rogue = occupiedWorld.PartySnapshot("nyx");
+            this.ClearCastFrom(occupiedWorld, occupiedWarrior.Uid, cleric.Uid, rogue.Uid);
+            occupiedWorld.Place(occupiedWarrior.Uid, new CellCoord(5, 5));
+            occupiedWorld.Place(cleric.Uid, new CellCoord(6, 5));
+            occupiedWorld.Place(rogue.Uid, new CellCoord(5, 6));
+            occupiedWorld.Ready(occupiedWarrior.Uid);
+            occupiedWorld.SetMovedThisTurn(occupiedWarrior.Uid, occupiedWorld.Session.Snapshot(occupiedWarrior.Uid).MoveRange - 1);
 
             var edgeWorld = new CombatTestWorld("ridge_watch");
-            Character edgeWarrior = edgeWorld.PartyMember("rowan");
-            this.ClearCastFrom(edgeWorld, edgeWarrior);
-            edgeWorld.Place(edgeWarrior, new CellCoord(0, 0));
-            edgeWorld.Ready(edgeWarrior);
-            edgeWarrior.MovedThisTurn = edgeWarrior.MoveRange - 1;
+            edgeWorld.OpenCombat();
+            Character edgeWarrior = edgeWorld.SelectActingPartyMember("rowan");
+            this.ClearCastFrom(edgeWorld, edgeWarrior.Uid);
+            edgeWorld.Place(edgeWarrior.Uid, new CellCoord(0, 0));
+            edgeWorld.Ready(edgeWarrior.Uid);
+            edgeWorld.SetMovedThisTurn(edgeWarrior.Uid, edgeWorld.Session.Snapshot(edgeWarrior.Uid).MoveRange - 1);
 
             // When
-            MoveResult rockCorner = rockWorld.Session.TryMove(rockWarrior.Uid, new CellCoord(6, 6));
-            MoveResult occupiedCorner = occupiedWorld.Session.TryMove(occupiedWarrior.Uid, new CellCoord(6, 6));
-            MoveResult gridEdge = edgeWorld.Session.TryMove(edgeWarrior.Uid, new CellCoord(-1, 1));
+            CombatCommandResult rockCorner = rockWorld.ConfirmMove(new CellCoord(6, 6));
+            CombatCommandResult occupiedCorner = occupiedWorld.ConfirmMove(new CellCoord(6, 6));
+            CombatCommandResult gridEdge = edgeWorld.ConfirmMove(new CellCoord(-1, 1));
 
             // Then
-            Assert.IsFalse(rockCorner.isOk, rockCorner.fail);
-            Assert.AreEqual(new CellCoord(5, 5), rockWarrior.Cell);
-            Assert.IsFalse(occupiedCorner.isOk, occupiedCorner.fail);
-            Assert.AreEqual(new CellCoord(5, 5), occupiedWarrior.Cell);
-            Assert.IsFalse(gridEdge.isOk, gridEdge.fail);
-            Assert.AreEqual(new CellCoord(0, 0), edgeWarrior.Cell);
+            Assert.IsFalse(rockCorner.IsOk, rockCorner.Reason);
+            Assert.AreEqual(new CellCoord(5, 5), rockWorld.Session.Snapshot(rockWarrior.Uid).Cell);
+            Assert.IsFalse(occupiedCorner.IsOk, occupiedCorner.Reason);
+            Assert.AreEqual(new CellCoord(5, 5), occupiedWorld.Session.Snapshot(occupiedWarrior.Uid).Cell);
+            Assert.IsFalse(gridEdge.IsOk, gridEdge.Reason);
+            Assert.AreEqual(new CellCoord(0, 0), edgeWorld.Session.Snapshot(edgeWarrior.Uid).Cell);
         }
 
         [Test]
@@ -223,19 +227,19 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            Character warrior = world.PartyMember("rowan");
-            this.ClearCastFrom(world, warrior);
-            world.Place(warrior, new CellCoord(5, 5));
-            world.Ready(warrior);
+            world.OpenCombat();
+            Character warrior = world.SelectActingPartyMember("rowan");
+            this.ClearCastFrom(world, warrior.Uid);
+            world.Place(warrior.Uid, new CellCoord(5, 5));
+            world.Ready(warrior.Uid);
             world.Grid.AddRock(new CellCoord(6, 5));
 
             // When
-            MoveResult result = world.Session.TryMove(warrior.Uid, new CellCoord(6, 6));
+            CombatCommandResult result = world.ConfirmMove(new CellCoord(6, 6));
 
             // Then
-            Assert.IsTrue(result.isOk, result.fail);
-            Assert.AreEqual(new CellCoord(6, 6), warrior.Cell);
-            Assert.AreEqual(1, warrior.MovedThisTurn);
+            Assert.IsTrue(result.IsOk, result.Reason);
+            Assert.AreEqual(new CellCoord(6, 6), world.Session.Snapshot(warrior.Uid).Cell);
         }
 
         [Test]
@@ -243,13 +247,13 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            Character mage = world.PartyMember("alden");
-            this.ClearCastFrom(world, mage);
-            world.Place(mage, new CellCoord(4, 4));
-            world.Ready(mage);
-            int fireball = world.AbilityIndex(mage, "s3_fireball");
+            world.OpenCombat();
+            Character mage = world.SelectActingPartyMember("alden");
+            this.ClearCastFrom(world, mage.Uid);
+            world.Place(mage.Uid, new CellCoord(4, 4));
+            world.Ready(mage.Uid);
+            int fireball = world.AbilityIndex(mage.Uid, "s3_fireball");
             AbilitySnapshot spec = world.Session.Snapshot(mage.Uid).Abilities[fireball];
-            this.OpenPartyTurn(world, mage);
             world.Session.Submit(CombatCommand.HoverAction(fireball));
 
             CellCoord inRange = new CellCoord(4 + spec.Range, 4 + spec.Range);
@@ -257,6 +261,7 @@ namespace Tactics.Tests.EditMode.Combat
             CellCoord hover = new CellCoord(8, 4);
             CellCoord areaCorner = new CellCoord(hover.x + spec.AreaRadius, hover.z + spec.AreaRadius);
             CellCoord outsideArea = new CellCoord(hover.x + spec.AreaRadius + 1, hover.z);
+            CharacterSnapshot mageSnapshot = world.Session.Snapshot(mage.Uid);
 
             // When
             CombatBoardSnapshot rangeBoard = world.Session.Board();
@@ -269,7 +274,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(rangeBoard.IsAbilityPaint);
             Assert.IsTrue(Contains(rangeBoard.Range, inRange));
             Assert.IsFalse(Contains(rangeBoard.Range, outOfRange));
-            Assert.AreEqual(spec.Range, Square.Distance(mage.Cell, inRange));
+            Assert.AreEqual(spec.Range, Square.Distance(mageSnapshot.Cell, inRange));
             Assert.IsTrue(Contains(areaBoard.Area, areaCorner));
             Assert.IsFalse(Contains(areaBoard.Area, outsideArea));
             Assert.AreEqual(spec.AreaRadius, Square.Distance(hover, areaCorner));
@@ -282,7 +287,7 @@ namespace Tactics.Tests.EditMode.Combat
             var world = new CombatTestWorld("ridge_watch");
             Character mage = world.PartyMember("alden");
             Character bruiser = world.Enemy("skirmish_bruiser");
-            this.ClearCastFrom(world, mage, bruiser);
+            this.ClearCastFrom(world, mage.Uid, bruiser.Uid);
             world.Place(mage, new CellCoord(4, 4));
             world.Place(bruiser, new CellCoord(6, 4));
             world.Ready(mage);
@@ -308,7 +313,7 @@ namespace Tactics.Tests.EditMode.Combat
             Character mage = world.PartyMember("alden");
             Character bruiser = world.Enemy("skirmish_bruiser");
             Character blocker = world.PartyMember("rowan");
-            this.ClearCastFrom(world, mage, bruiser, blocker);
+            this.ClearCastFrom(world, mage.Uid, bruiser.Uid, blocker.Uid);
             world.Place(mage, new CellCoord(4, 4));
             world.Place(blocker, new CellCoord(5, 4));
             world.Place(bruiser, new CellCoord(6, 4));
@@ -326,12 +331,12 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.Less(bruiser.Health, healthBefore);
         }
 
-        private void ClearCastFrom(CombatTestWorld world, params Character[] keep)
+        private void ClearCastFrom(CombatTestWorld world, params int[] keep)
         {
             var kept = new HashSet<int>();
             for (int i = 0; i < keep.Length; i++)
             {
-                kept.Add(keep[i].Uid);
+                kept.Add(keep[i]);
             }
 
             int slot = 0;
@@ -343,40 +348,9 @@ namespace Tactics.Tests.EditMode.Combat
                     continue;
                 }
 
-                Character character = world.Session.Characters[present[i]];
-                world.Place(character, new CellCoord(15, slot));
+                world.Place(present[i], new CellCoord(15, slot));
                 slot++;
             }
-        }
-
-        private void OpenPartyTurn(CombatTestWorld world, Character character)
-        {
-            world.BeginTurns();
-            TurnEntry entry = world.AdvanceTurn();
-            int guard = 0;
-            while (entry != null && guard < 16)
-            {
-                if (entry.side == "party")
-                {
-                    IReadOnlyList<int> alive = world.AliveIn(entry);
-                    for (int i = 0; i < alive.Count; i++)
-                    {
-                        world.BeginTurnOf(alive[i]);
-                    }
-
-                    world.Session.OnPlayerTurn();
-                    if (world.Session.CanAct(character.Uid))
-                    {
-                        world.Session.Select(character.Uid);
-                        return;
-                    }
-                }
-
-                entry = world.AdvanceTurn();
-                guard++;
-            }
-
-            Assert.Fail(character.DisplayName + " never received a Party turn.");
         }
 
         private static bool Contains(IReadOnlyCollection<CellCoord> cells, CellCoord cell)

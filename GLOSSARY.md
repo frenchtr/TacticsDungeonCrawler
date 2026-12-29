@@ -14,6 +14,10 @@ _Avoid_: Actor, Hero, Unit, NPC, combatant
 The recruited **Characters** on an **Adventure**. Every **Party** member takes part in **Combat**. Other allied **Characters**, such as an escort, may travel with the **Party** without being members.
 _Avoid_: Team, squad, company, active party, deployed
 
+**Short Party**:
+A **Party** with fewer than four **Characters** and at least one **Character**. A short **Party** can still **Embark**.
+_Avoid_: incomplete party, undersized party
+
 **Reserve**:
 A recruited **Character** who stays in **Town** instead of going on an **Adventure**.
 _Avoid_: Bench, inactive, standby
@@ -263,7 +267,7 @@ The peaceful **Stop** where an **Adventure** begins and the first door choice ha
 _Avoid_: Entrance, gate, trailhead, camp, Town
 
 **Prepare**:
-The stage immediately before **Embark**, used to choose who joins the **Party**, stock **Rations**, and outfit **Characters**.
+The **Town** stage immediately before **Embark**, used to pack **Inventory**, outfit **Characters**, and **Embark**. **Prepare** does not change who is in the **Party**.
 _Avoid_: Loadout screen, setup
 
 **Loadout**:

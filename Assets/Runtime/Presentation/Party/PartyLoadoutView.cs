@@ -31,6 +31,7 @@ namespace Tactics.Runtime.Presentation.Party
         private readonly System.Action uiClicked;
         private readonly VisualElement heroRow;
         private readonly Label loadoutLocked;
+        private readonly VisualElement prepareSeats;
         private readonly VisualElement portrait;
         private readonly Label heroName;
         private readonly Label heroClass;
@@ -56,6 +57,7 @@ namespace Tactics.Runtime.Presentation.Party
         private GameCatalog catalog;
         private PartyModel loadout;
         private GameSession game;
+        private bool showsTownPrepareSeats;
         private ICharacterTemplate partyMember;
         private IItemTemplate selectedAbilityOrb;
         private bool combatEncounterActive;
@@ -148,6 +150,7 @@ namespace Tactics.Runtime.Presentation.Party
             this.uiClicked = onUiClicked;
             this.heroRow = this.root.Q("build-partyMember-row");
             this.loadoutLocked = this.root.Q<Label>("build-loadout-locked");
+            this.prepareSeats = this.root.Q("prepare-seats");
             this.portrait = this.root.Q("build-portrait");
             this.heroName = this.root.Q<Label>("build-partyMember-name");
             this.heroClass = this.root.Q<Label>("build-partyMember-class");
@@ -256,6 +259,7 @@ namespace Tactics.Runtime.Presentation.Party
             this.catalog = gameCatalog;
             this.loadout = partyLoadout;
             this.game = gameSession;
+            this.showsTownPrepareSeats = this.CanReachStash;
             this.EnsureSelectedPartyMember();
             this.SetFeedback("");
             this.Refresh();
@@ -1652,6 +1656,14 @@ namespace Tactics.Runtime.Presentation.Party
 
         private void RebuildPartyMembers()
         {
+            if (this.ShowsPrepareSeats())
+            {
+                this.RebuildPrepareSeats();
+                return;
+            }
+
+            this.SetPrepareSeatsVisible(false);
+            this.SetHeroRowVisible(true);
             if (this.heroRow == null)
             {
                 return;
@@ -1700,6 +1712,232 @@ namespace Tactics.Runtime.Presentation.Party
                 this.heroRow.Add(pick);
                 this.host?.RegisterDropTarget(pick, new HudDropTarget("party", true, capturedPartyMember, null, EquipmentSlot.Weapon, this.LoadoutIsLocked(), ActionButtonKinds.ItemKinds));
             }
+        }
+
+        private bool ShowsPrepareSeats()
+        {
+            // Town Prepare is the only Party surface that can still reach the Stash.
+            return this.showsTownPrepareSeats;
+        }
+
+        private void SetPrepareSeatsVisible(bool visible)
+        {
+            if (this.prepareSeats != null)
+            {
+                this.prepareSeats.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+
+        private void SetHeroRowVisible(bool visible)
+        {
+            if (this.heroRow != null)
+            {
+                this.heroRow.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+
+        private void RebuildPrepareSeats()
+        {
+            this.SetHeroRowVisible(false);
+            this.SetPrepareSeatsVisible(true);
+            if (this.prepareSeats == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < PartyModel.MaxPartyMembers; i++)
+            {
+                VisualElement seat = this.prepareSeats.Q("prepare-seat-" + i);
+                if (seat == null)
+                {
+                    continue;
+                }
+
+                seat.Clear();
+                seat.EnableInClassList("selected", false);
+                this.BindPrepareSeatClick(seat, i);
+                if (i < this.loadout.PartyMembers.Count)
+                {
+                    this.FillOccupiedPrepareSeat(seat, this.loadout.PartyMembers[i]);
+                }
+                else
+                {
+                    this.FillEmptyPrepareSeat(seat);
+                }
+            }
+        }
+
+        private void FillEmptyPrepareSeat(VisualElement seat)
+        {
+            var empty = new Label("Empty seat");
+            empty.name = "prepare-seat-empty";
+            empty.AddToClassList("prepare-seat-empty");
+            empty.pickingMode = PickingMode.Ignore;
+            seat.Add(empty);
+        }
+
+        private void BindPrepareSeatClick(VisualElement seat, int seatIndex)
+        {
+            if (seat.ClassListContains("prepare-seat-bound"))
+            {
+                return;
+            }
+
+            int capturedIndex = seatIndex;
+            seat.AddToClassList("prepare-seat-bound");
+            seat.RegisterCallback<ClickEvent>(_ => this.SelectPrepareSeat(capturedIndex));
+        }
+
+        private void SelectPrepareSeat(int seatIndex)
+        {
+            this.uiClicked?.Invoke();
+            if (this.loadout == null || seatIndex < 0 || seatIndex >= this.loadout.PartyMembers.Count)
+            {
+                return;
+            }
+
+            this.SelectPartyMember(this.loadout.PartyMembers[seatIndex]);
+        }
+
+        private void FillOccupiedPrepareSeat(VisualElement seat, ICharacterTemplate member)
+        {
+            ICharacterTemplate capturedMember = member;
+            var build = this.loadout.Evaluate(capturedMember);
+            seat.EnableInClassList("selected", TemplateIdentity<ICharacterTemplate>.Same(capturedMember, this.partyMember));
+
+            var name = new Label(capturedMember.DisplayName);
+            name.name = "prepare-seat-name";
+            name.AddToClassList("prepare-seat-name");
+            name.pickingMode = PickingMode.Ignore;
+            seat.Add(name);
+
+            var preset = new Label(build.PresetName);
+            preset.name = "prepare-seat-preset";
+            preset.AddToClassList("prepare-seat-preset");
+            preset.pickingMode = PickingMode.Ignore;
+            seat.Add(preset);
+
+            var role = new Label(build.Roles);
+            role.name = "prepare-seat-role";
+            role.AddToClassList("prepare-seat-role");
+            role.pickingMode = PickingMode.Ignore;
+            seat.Add(role);
+
+            int shownHealth = this.ShownHealthFor(capturedMember, build);
+            int shownMaxHealth = this.ShownMaxHealth(build);
+            var health = new Label("Health " + shownHealth + " / " + shownMaxHealth);
+            health.name = "prepare-seat-health";
+            health.AddToClassList("prepare-seat-health");
+            health.pickingMode = PickingMode.Ignore;
+            seat.Add(health);
+
+            var mana = new Label("Mana " + this.ShownManaFor(capturedMember, build) + " / " + this.ShownMaxMana(build));
+            mana.name = "prepare-seat-mana";
+            mana.AddToClassList("prepare-seat-mana");
+            mana.pickingMode = PickingMode.Ignore;
+            mana.style.display = build.MaxMana > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            seat.Add(mana);
+
+            var loadoutIcons = new VisualElement();
+            loadoutIcons.name = "prepare-seat-loadout";
+            loadoutIcons.AddToClassList("prepare-seat-loadout");
+            this.AddSeatLoadoutIcons(loadoutIcons, capturedMember);
+            seat.Add(loadoutIcons);
+            this.host?.RegisterDropTarget(seat, new HudDropTarget("party", true, capturedMember, null, EquipmentSlot.Weapon, this.LoadoutIsLocked(), ActionButtonKinds.ItemKinds));
+        }
+
+        private void AddSeatLoadoutIcons(VisualElement loadoutIcons, ICharacterTemplate member)
+        {
+            this.AddSeatItemIcon(
+                loadoutIcons,
+                member,
+                this.loadout.EquippedItem(member, EquipmentSlot.Weapon),
+                EquipmentSlot.Weapon.ToString());
+            this.AddSeatItemIcon(
+                loadoutIcons,
+                member,
+                this.loadout.EquippedItem(member, EquipmentSlot.Armor),
+                EquipmentSlot.Armor.ToString());
+            this.AddSeatItemIcon(
+                loadoutIcons,
+                member,
+                this.loadout.EquippedItem(member, EquipmentSlot.Accessory),
+                EquipmentSlot.Accessory.ToString());
+
+            CharacterLoadout orbs = this.loadout.CharacterOrbs(member);
+            for (int i = 0; i < orbs.AbilityOrbs.Count; i++)
+            {
+                EquippedAbilityOrb equipped = orbs.AbilityOrbs[i];
+                if (equipped != null && equipped.AbilityOrb != null)
+                {
+                    this.AddSeatItemIcon(loadoutIcons, member, equipped.AbilityOrb, "assigned");
+                }
+            }
+
+            for (int i = 0; i < orbs.PassiveOrbs.Count; i++)
+            {
+                Item passive = orbs.PassiveOrbs[i];
+                if (passive != null && passive.Template != null)
+                {
+                    this.AddSeatItemIcon(loadoutIcons, member, passive.Template, "assigned");
+                }
+            }
+        }
+
+        private void AddSeatItemIcon(VisualElement loadoutIcons, ICharacterTemplate member, IItemTemplate item, string location)
+        {
+            if (item == null)
+            {
+                return;
+            }
+
+            Sprite sprite = this.SpriteForItem(item);
+            var tile = new HudIconTile(item.Name, sprite, 0, false, false, false);
+            tile.userData = item;
+            loadoutIcons.Add(tile);
+            var payload = new HudIconPayload(
+                this.KindForItem(item),
+                location,
+                false,
+                sprite,
+                item.Name,
+                item,
+                item.Kind == ItemKind.AbilityOrb ? item.GrantedAbility : null,
+                null,
+                member);
+            this.host?.BindIcon(tile, payload, false);
+        }
+
+        private int ShownHealthFor(ICharacterTemplate member, EvaluatedLoadout build)
+        {
+            if (!this.UsesAdventureConsumable || member == null || this.game == null)
+            {
+                return build.MaxHealth;
+            }
+
+            int carriedHealth = this.game.OutfitHealth(member);
+            if (carriedHealth > build.MaxHealth)
+            {
+                return build.MaxHealth;
+            }
+
+            return carriedHealth < 0 ? 0 : carriedHealth;
+        }
+
+        private int ShownManaFor(ICharacterTemplate member, EvaluatedLoadout build)
+        {
+            if (!this.UsesAdventureConsumable || member == null || this.game == null)
+            {
+                return build.MaxMana;
+            }
+
+            int carriedMana = this.game.OutfitMana(member);
+            if (carriedMana > build.MaxMana)
+            {
+                return build.MaxMana;
+            }
+
+            return carriedMana < 0 ? 0 : carriedMana;
         }
 
         private void RebuildRoles(string roles)

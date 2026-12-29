@@ -347,8 +347,9 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsNotNull(fixture.Root.Q<Button>("prepare-start-combat"));
             Assert.AreEqual("Embark", fixture.Root.Q<Button>("prepare-start-combat").text);
             Assert.AreEqual("Return to Title", fixture.Root.Q<Button>("prepare-title").text);
+            Assert.IsNotNull(fixture.Root.Q("prepare-seats"));
+            Assert.IsNotNull(fixture.Root.Q("prepare-short-party-warning"));
             Assert.IsNotNull(fixture.Root.Q("build-partyMember-row"));
-            Assert.IsNull(fixture.Root.Q("prepare-short-party"));
         }
 
         private sealed class PartyOverlayChromeFixture

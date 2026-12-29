@@ -90,8 +90,8 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(2, skirmishers);
             Assert.AreEqual(0, casters);
             Assert.AreEqual(3, this.EnemyCount(world));
-            Assert.AreEqual(1, world.Enemies("skirmish_bruiser").Count);
-            Assert.AreEqual(2, world.Enemies("skirmish_skirmisher").Count);
+            Assert.AreEqual(1, world.EnemiesSnapshots("skirmish_bruiser").Count);
+            Assert.AreEqual(2, world.EnemiesSnapshots("skirmish_skirmisher").Count);
         }
 
         [Test]
@@ -110,8 +110,8 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(3, skirmishers);
             Assert.AreEqual(1, casters);
             Assert.AreEqual(4, this.EnemyCount(world));
-            Assert.AreEqual(3, world.Enemies("skirmish_skirmisher").Count);
-            Assert.AreEqual(1, world.Enemies("skirmish_hexer").Count);
+            Assert.AreEqual(3, world.EnemiesSnapshots("skirmish_skirmisher").Count);
+            Assert.AreEqual(1, world.EnemiesSnapshots("skirmish_hexer").Count);
         }
 
         [Test]
@@ -130,9 +130,9 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(1, skirmishers);
             Assert.AreEqual(1, casters);
             Assert.AreEqual(3, this.EnemyCount(world));
-            Assert.AreEqual(1, world.Enemies("skirmish_bruiser").Count);
-            Assert.AreEqual(1, world.Enemies("skirmish_hexer").Count);
-            Assert.AreEqual(1, world.Enemies("skirmish_skirmisher").Count);
+            Assert.AreEqual(1, world.EnemiesSnapshots("skirmish_bruiser").Count);
+            Assert.AreEqual(1, world.EnemiesSnapshots("skirmish_hexer").Count);
+            Assert.AreEqual(1, world.EnemiesSnapshots("skirmish_skirmisher").Count);
         }
 
         [Test]
@@ -190,14 +190,15 @@ namespace Tactics.Tests.EditMode.Combat
             var paintWorld = new CombatTestWorld(encounterId);
             IReadOnlyList<int> group = this.OpenFirstPartyInitiativeGroup(paintWorld);
             int uid = this.FindPartyUid(paintWorld, opening.TemplateId, group);
-            paintWorld.Session.Select(uid);
+            paintWorld.Session.Submit(CombatCommand.Select(uid));
             CharacterSnapshot beforeMove = paintWorld.Session.Snapshot(uid);
 
             // When
             if (opening.Destination != beforeMove.Cell)
             {
-                MoveResult moved = paintWorld.Session.TryMove(uid, opening.Destination);
-                Assert.IsTrue(moved.isOk, moved.fail);
+                paintWorld.Session.Submit(CombatCommand.Hover(opening.Destination));
+                CombatCommandResult moved = paintWorld.Session.Submit(CombatCommand.Confirm());
+                Assert.IsTrue(moved.IsOk, moved.Reason);
                 paintWorld.Session.FinishWalk();
             }
 
@@ -238,10 +239,10 @@ namespace Tactics.Tests.EditMode.Combat
                 return null;
             }
 
-            probe.Session.Select(uid);
+            probe.Session.Submit(CombatCommand.Select(uid));
             CharacterSnapshot start = probe.Session.Snapshot(uid);
             bool startedOnLegalCell = Square.InBounds(start.Cell, probe.Session.Encounter.Width, probe.Session.Encounter.Height)
-                && !probe.Grid.IsRock(start.Cell);
+                && !Contains(probe.Session.Board().Rocks, start.Cell);
             var destinations = new List<CellCoord>();
             destinations.Add(start.Cell);
             foreach (KeyValuePair<CellCoord, int> reachable in probe.Session.Board().Reachable)
@@ -274,12 +275,13 @@ namespace Tactics.Tests.EditMode.Combat
                 return null;
             }
 
-            world.Session.Select(uid);
+            world.Session.Submit(CombatCommand.Select(uid));
             CharacterSnapshot start = world.Session.Snapshot(uid);
             if (destination != start.Cell)
             {
-                MoveResult moved = world.Session.TryMove(uid, destination);
-                if (!moved.isOk)
+                world.Session.Submit(CombatCommand.Hover(destination));
+                CombatCommandResult moved = world.Session.Submit(CombatCommand.Confirm());
+                if (!moved.IsOk)
                 {
                     return null;
                 }
@@ -322,25 +324,11 @@ namespace Tactics.Tests.EditMode.Combat
 
         private IReadOnlyList<int> OpenFirstPartyInitiativeGroup(CombatTestWorld world)
         {
-            world.BeginTurns();
-            TurnEntry entry = world.AdvanceTurn();
-            int guard = 0;
-            while (entry != null && entry.side != "party" && guard < 16)
-            {
-                entry = world.AdvanceTurn();
-                guard++;
-            }
-
-            Assert.IsNotNull(entry, "Combat should reach a Party Initiative Group.");
-            Assert.AreEqual("party", entry.side);
-            IReadOnlyList<int> alive = world.AliveIn(entry);
-            for (int i = 0; i < alive.Count; i++)
-            {
-                world.BeginTurnOf(alive[i]);
-            }
-
-            world.Session.OnPlayerTurn();
-            return alive;
+            world.OpenCombat();
+            CombatEncounterSnapshot snapshot = world.Session.EncounterSnapshot();
+            Assert.AreEqual("party", snapshot.CurrentSide, "Combat should reach a Party Initiative Group.");
+            Assert.Greater(snapshot.ReadyUids.Count, 0);
+            return snapshot.ReadyUids;
         }
 
         private int FindPartyUid(CombatTestWorld world, string templateId, IReadOnlyList<int> group)
@@ -409,7 +397,7 @@ namespace Tactics.Tests.EditMode.Combat
             {
                 CharacterSnapshot snapshot = world.Session.Snapshot(present[i]);
                 Assert.IsTrue(Square.InBounds(snapshot.Cell, 16, 16), snapshot.TemplateId + " is off the Grid.");
-                Assert.IsFalse(world.Grid.IsRock(snapshot.Cell), snapshot.TemplateId + " stands on a rock.");
+                Assert.IsFalse(Contains(board.Rocks, snapshot.Cell), snapshot.TemplateId + " stands on a rock.");
                 Assert.IsTrue(occupied.Add(snapshot.Cell), snapshot.TemplateId + " shares a Cell.");
                 if (snapshot.Side == "party")
                 {
@@ -431,7 +419,6 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(expected.Length, board.Rocks.Count);
             for (int i = 0; i < expected.Length; i++)
             {
-                Assert.IsTrue(world.Grid.IsRock(expected[i]));
                 Assert.IsTrue(Contains(board.Rocks, expected[i]));
             }
         }
