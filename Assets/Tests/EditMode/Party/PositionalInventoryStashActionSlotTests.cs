@@ -4,6 +4,7 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
+using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine.UIElements;
@@ -220,21 +221,22 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             GameCatalog catalog = new GameCatalog();
-            PartyModel party = PartyModel.CreateStartingParty(catalog);
-            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            var session = new GameSession(catalog, new CombatRandom((minInclusive, maxExclusive) => minInclusive));
+            GameSessionPartyFixture.ClearLoadoutsToStash(session);
+            PartyModel party = session.Party;
+            ICharacterTemplate rowan = GameSessionPartyFixture.MemberAt(party, 0);
             IItemTemplate sword = CatalogFind.Item(catalog, "iron_sword");
             party.TryAddItem(sword);
             party.TryAddItem(sword);
             Assert.IsTrue(party.Inventory.TryMove(1, 2));
-            PartyLoadoutView view = this.CreateView(catalog, party);
 
             // When
-            view.ApplyDrop(
-                this.InventoryPayload(sword, 2),
-                this.EmptyWeaponTarget(rowan));
-            view.Refresh();
+            CompatibilityResult dropped = session.TryDropInventoryItemOntoLoadout(
+                2,
+                LoadoutDropTarget.Equipment(rowan, Tactics.Runtime.Domain.Items.EquipmentSlot.Weapon));
 
             // Then
+            Assert.IsTrue(dropped.IsCompatible, dropped.Reason);
             Assert.AreEqual(sword.Id, party.Inventory.TemplateAt(0).Id);
             Assert.IsNull(party.Inventory.ItemAt(2));
             Assert.AreEqual(sword.Id, party.EquippedItem(rowan, Tactics.Runtime.Domain.Items.EquipmentSlot.Weapon).Id);
@@ -246,8 +248,10 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             GameCatalog catalog = new GameCatalog();
-            PartyModel party = PartyModel.CreateStartingParty(catalog);
-            ICharacterTemplate rowan = CatalogFind.Character(catalog, "rowan");
+            var session = new GameSession(catalog, new CombatRandom((minInclusive, maxExclusive) => minInclusive));
+            GameSessionPartyFixture.ClearLoadoutsToStash(session);
+            PartyModel party = session.Party;
+            ICharacterTemplate rowan = GameSessionPartyFixture.MemberAt(party, 0);
             IItemTemplate fireball = CatalogFind.Item(catalog, "orb_fireball");
             IItemTemplate increasedArea = CatalogFind.Item(catalog, "support_increased_area");
             Item first = fireball.Create();
@@ -255,15 +259,14 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(second.TryLinkSupport(increasedArea.Create()).IsCompatible);
             Assert.IsTrue(party.TryAddAbilityOrbItem(first).IsCompatible);
             Assert.IsTrue(party.TryAddAbilityOrbItem(second).IsCompatible);
-            PartyLoadoutView view = this.CreateView(catalog, party);
 
             // When
-            view.ApplyDrop(
-                this.InventoryAbilityOrbPayload(fireball, 1),
-                this.EmptyAbilityOrbTarget(rowan, 3));
-            view.Refresh();
+            CompatibilityResult dropped = session.TryDropInventoryItemOntoLoadout(
+                1,
+                LoadoutDropTarget.ForAbilityOrb(rowan, 3));
 
             // Then
+            Assert.IsTrue(dropped.IsCompatible, dropped.Reason);
             Assert.AreSame(first, party.Inventory.ItemAt(0));
             Assert.AreEqual(0, party.Inventory.ItemAt(0).LinkedSupports.Count);
             Assert.IsNull(party.Inventory.ItemAt(1));
