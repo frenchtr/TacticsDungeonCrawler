@@ -422,6 +422,18 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.AreEqual(marked, this.world.Session.Hover);
             this.world.Confirm(marked);
             Assert.AreEqual(marked, this.world.Session.RejectedMark.Cell);
+
+            this.world.Select("rowan");
+            int defend = this.world.AbilityIndex("defend");
+            int slot = this.world.SlotHoldingAbility("defend");
+            this.world.SelectedCharacter().Abilities[defend].SetRemainingCooldown(2);
+            this.world.Session.Submit(CombatCommand.ChooseAbility(defend, slot));
+            this.world.Paint();
+            yield return null;
+            this.world.Paint();
+
+            Assert.IsNotNull(this.world.SlotMark(slot));
+            Assert.AreEqual(PickingMode.Ignore, this.world.SlotMark(slot).pickingMode);
         }
 
         [UnityTest]
@@ -481,6 +493,7 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.IsFalse(this.world.Session.RejectedMark.HasMark);
             Assert.IsFalse(this.world.Grid.RejectedMark.IsVisible);
             Assert.AreEqual(0, this.world.CountHudMarks());
+            Assert.AreEqual(0, RejectedMarkView.CountDrawnMarks());
         }
     }
 
