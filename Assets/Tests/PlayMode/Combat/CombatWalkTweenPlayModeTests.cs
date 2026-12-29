@@ -27,7 +27,6 @@ namespace Tactics.Tests.PlayMode.Combat
         private InputSettings.BackgroundBehavior previousBackgroundBehavior;
         private InputSettings.EditorInputBehaviorInPlayMode previousEditorInputBehavior;
         private float previousTimeScale;
-        private RenderTexture pointerTarget;
 
         [UnityTearDown]
         public IEnumerator TearDown()
@@ -56,19 +55,6 @@ namespace Tactics.Tests.PlayMode.Combat
             {
                 InputSystem.settings.backgroundBehavior = this.previousBackgroundBehavior;
                 InputSystem.settings.editorInputBehaviorInPlayMode = this.previousEditorInputBehavior;
-            }
-
-            if (this.pointerTarget != null)
-            {
-                Camera camera = Camera.main ?? Object.FindAnyObjectByType<Camera>();
-                if (camera != null && camera.targetTexture == this.pointerTarget)
-                {
-                    camera.targetTexture = null;
-                }
-
-                this.pointerTarget.Release();
-                Object.Destroy(this.pointerTarget);
-                this.pointerTarget = null;
             }
 
             Time.timeScale = this.previousTimeScale;
@@ -1319,8 +1305,7 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.IsNotNull(camera);
             if (camera.pixelWidth <= 0 || camera.pixelHeight <= 0)
             {
-                this.pointerTarget = new RenderTexture(1920, 1080, 16);
-                camera.targetTexture = this.pointerTarget;
+                camera.pixelRect = new Rect(0f, 0f, 640f, 480f);
             }
 
             Assert.Greater(camera.pixelWidth, 0);
