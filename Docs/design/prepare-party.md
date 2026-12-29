@@ -1,6 +1,6 @@
 # Prepare and Party
 
-**Prepare** is the **Town** screen after the **Quest** is accepted and before **Embark**. **Party** is the overlay that manages the **Party** during an **Adventure**.
+**Prepare** is the **Town** screen after the **Quest** is accepted and before **Embark**. **Party** is the overlay that manages the **Party** during an **Adventure**. **Prepare** is titled **Prepare**. **Party** is titled **Party**.
 
 The loop is Title → **Town** → **Prepare** → **Embark** → **Adventure** → **Summary** → **Town**. **Recruit** stays in **Town**. **Prepare** does not change who is in the **Party**.
 
@@ -25,7 +25,9 @@ On selection or inspect:
 
 **Town** has already restored **Health** and **Mana**. **Prepare** packs **Consumables**. It does not spend them.
 
-A **Party** of 1, 2, or 3 can **Embark**. Empty seats stay visible. An empty **Party** cannot **Embark**. **Embark** remains allowed with empty **Inventory** and **Loadouts**.
+A **Party** of 1, 2, or 3 can **Embark**. Empty seats stay visible. An empty **Party** cannot **Embark**. **Embark** remains allowed with empty **Inventory** and **Loadouts**. **Prepare** keeps **Embark** visible and states that empty **Inventory** and **Loadouts** can still **Embark**, so packing reads as optional.
+
+Closing **Party** on **Prepare** returns to **Prepare**. The 3D scene stays behind an opaque **Prepare** screen.
 
 See [Prepare](items/prepare.md), [Stash](items/stash.md), [Inventory](items/inventory.md), and [Browse Stash and Inventory](items/browse.md).
 
@@ -62,6 +64,8 @@ Before a door choice, **Party** review shows current **Health** and **Mana**. Th
 
 During **Combat**, opening **Party** leaves the fight and the current **Turn** in place. Closing **Party** returns to that **Turn**.
 
+Close returns to the beat that opened **Party**. Continue advances the **Adventure** from the beat that owns that decision. On a **Campsite**, Close and **Party** Continue return to the **Campsite** **Health** readout. **Campsite** Continue then draws the next doors. After a non-final **Skirmish** **Victory**, **Reward** owns the screen. Closing outfit **Party** returns to **Reward** or the next **Outset**.
+
 See [Outset](adventure/outset.md), [Campsite](adventure/campsite.md), [Carry-over](combat/carry-over.md), and [Action Bar](combat/action-bar.md).
 
 ## Item and Ability readout
@@ -72,6 +76,6 @@ See [Outset](adventure/outset.md), [Campsite](adventure/campsite.md), [Carry-ove
 
 **Loadout** summaries on **Party** seats use icon slots. Hover shows the tooltip.
 
-The **Action Bar** stays on the HUD below **Prepare** and **Party**. Those screens do not repeat it.
+The **Action Bar** stays on the HUD below **Prepare** and **Party**. Those screens do not repeat it. Setup screens keep **Action Bar** shortcuts. **Action Point** pips and **Action Point** text stay in **Combat**.
 
 **Stash** and **Inventory** keep search and kind chips. Sort is one control beside those, opening a menu of Name or Kind and Ascending or Descending.

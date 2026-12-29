@@ -1,6 +1,6 @@
 # Town
 
-**Town** is where the [Stash](../items/stash.md) stays and where the **Party** returns after an **Adventure**.
+**Town** is where the [Stash](../items/stash.md) stays and where the **Party** returns after an **Adventure**. **Town** shows the four **Party** seats, including empty seats, remaining **Characters**, and who was **Killed**.
 
 The loop is Title → **Town** → [Prepare](../items/prepare.md) → **Embark** → [Adventure](../adventure/README.md) → **Summary** → **Town**.
 

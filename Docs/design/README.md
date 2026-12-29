@@ -8,6 +8,18 @@ A new game draws four random **Characters** from the **Recruit** pool. Survivors
 
 Domain language lives in [GLOSSARY.md](../../GLOSSARY.md). Hard-to-reverse engineering choices live in [Docs/adr/](../adr/README.md).
 
+## Play guidelines
+
+Each beat owns the screen. Close returns to the beat that opened the overlay. Continue advances the **Adventure** from the beat that owns that decision.
+
+Show the roster and current **Health** wherever the next decision depends on them: [Town](town/README.md), [Prepare](prepare-party.md), [Campsite](adventure/campsite.md), [Reward](items/rewards.md), [doors](adventure/doors.md), and [Summary](adventure/quest.md).
+
+Setup uses the same Action Button language as **Combat**. Empty search is empty. **Action Bar** shortcuts stay on setup screens. **Action Point** chrome stays in **Combat**. See [Prepare and Party](prepare-party.md), [Browse](items/browse.md), and [Action Bar](combat/action-bar.md).
+
+A tactics result is readable on the board first. Hit, miss, reject, **Consumable** use, and **Killed** show on the **Grid** and HUD. The combat log is backup. See [Combat](combat/README.md).
+
+A three-**Skirmish** [Quest](adventure/quest.md) with [carry-over](combat/carry-over.md) needs a readable recovery door when [Rest](adventure/campsite.md) has work to do. A **Killed** **Character** stays gone. See [Doors](adventure/doors.md).
+
 ## Areas
 
 - [Party](party/README.md): the four **Characters**, **Roles**, **Presets**, and **Attributes**
@@ -21,7 +33,7 @@ Domain language lives in [GLOSSARY.md](../../GLOSSARY.md). Hard-to-reverse engin
 
 ## Current build
 
-The player build is still a combat slice with a stub **Adventure**. **Town** offers generated **Recruits**. **Prepare** outfits the current **Party**. **Embark** starts one **Skirmish**. Placeholder **Skirmish** content is not lasting content.
+The player build runs a three-**Skirmish** **Adventure**: **Town**, **Prepare**, **Outset**, doors, **Campsite**, **Reward**, and **Summary**. Placeholder **Skirmish** arenas and kits are not lasting content.
 
 ## Named, not yet broken down
 

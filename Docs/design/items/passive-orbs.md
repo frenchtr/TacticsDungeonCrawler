@@ -18,6 +18,8 @@ A **Passive Orb** is a mixed bag. Some lean toward [Ability Orb](ability-orbs.md
 
 The settled rule is **Character**-wide. The granted **Condition** stays on the **Character**. A trigger can create a play moment. Rewriting one granted **Ability** belongs on a Support Orb.
 
+A **Passive Orb** tooltip describes the granted **Condition** in play language. Trigger and effect names match that tooltip. Developer identifiers stay out of the tooltip.
+
 Prefer trigger Passives over standing "do X% more" Passives. Number Passives still have a place. The set needs variety that makes the player think about how pieces combine, inside one **Loadout** and between **Characters**.
 
 ## Later

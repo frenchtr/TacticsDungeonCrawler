@@ -9,3 +9,5 @@ When the third **Skirmish** is completed, the **Adventure** ends immediately. Th
 A **Summary** is the **Adventure** outcome shown before the **Party** returns to [Town](../town/README.md). A **Summary** is not a **Reward**.
 
 **Defeat** also ends the **Adventure** and shows the **Summary**.
+
+A **Summary** names the outcome, the **Skirmish** where the **Adventure** ended, who was **Killed**, and who remains. **Defeat** still loses the **Inventory**. Return to **Town** follows.

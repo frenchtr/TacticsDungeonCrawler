@@ -20,7 +20,7 @@ Current range, Area, Movement, and AI distance numbers stay the same. Only the d
 
 Placeholder arenas stay low effort so later handcrafted levels can replace them.
 
-The **Party** starts on the left, enemies start on the right, and the **Grid** has a few rock **Cells**.
+The **Party** starts on the left, enemies start on the right, and the **Grid** has a few rock **Cells**. Placeholder arenas stay large enough to play. Authored **Skirmish** arenas keep the **Party** in contact. See [Skirmish](../encounters/skirmish.md).
 
 Until Short **Adventure** content replaces it, `buildcraft_ambush` keeps its current ID and cast on a 16x16 square **Grid**. The **Adventure** stub and encounter picker stay on that **Skirmish**.
 

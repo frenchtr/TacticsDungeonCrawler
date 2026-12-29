@@ -12,6 +12,10 @@ Attack and Defend are innate **Abilities**. Other **Abilities** can come from **
 
 During every **Combat Encounter**, **Loadout Containers** lock. The **Action Bar** stays unlocked. See [Containers and Action Slots](../items/containers.md).
 
+A **Skirmish** frames the occupied **Cells**. The turn strip shows the next few actors. Hit, miss, **Killed**, and rejected actions show on the board and HUD. A reject keeps the Flash and marks the invalid **Cell** or **Action Slot** until the next legal action. The combat log stays as backup.
+
+After **Victory** or **Defeat**, **Combat** presentation leaves the screen before [Reward](../items/rewards.md) or [Summary](../adventure/quest.md).
+
 ## Details
 
 - [Carry-over between Skirmishes](carry-over.md)
