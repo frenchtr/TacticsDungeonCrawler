@@ -6,7 +6,11 @@
         "Tactics.Application",
         "Tactics.Presentation",
         "Tactics.Infrastructure",
-        "Unity.Pipeline.Attributes"
+        "Unity.Pipeline.Attributes",
+        "Unity.Recorder",
+        "Unity.Recorder.Editor",
+        "Unity.Recorder.Base",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"
