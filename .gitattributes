@@ -169,3 +169,11 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# TAC-83 evidence stills are stored as raw PNGs for GitHub embedding.
+/town-to-prepare-before.png !lfs
+/town-to-prepare-after.png !lfs
+/prepare-after-close-before.png !lfs
+/prepare-after-close-after.png !lfs
+/party-open-on-prepare-1920x1080.png !lfs
+/prepare-after-close-2560x1080.png !lfs
