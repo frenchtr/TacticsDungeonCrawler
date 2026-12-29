@@ -315,3 +315,19 @@ _Avoid_: dump, debug state, HUD model
 **Transcript**:
 The playtest record of the seed, each submitted command, each command result, and the **Encounter** snapshot after settle.
 _Avoid_: log file, replay movie, command dump
+
+**Playtest policy**:
+A deterministic script that reads the **Encounter snapshot** and submits **Playtest session** commands until the **Skirmish** stops. A **Playtest policy** is not an agent and does not click pixels.
+_Avoid_: bot, AI player, agent policy
+
+**Command log**:
+The ordered playtest commands recorded on a **Transcript**, used with the seed to replay a **Playtest session**.
+_Avoid_: replay movie, input dump, macro
+
+**Timeout**:
+The playtest stop when a command cap or **Round** cap is reached and the **Combat Encounter** is not over. **Timeout** is not **Victory** or **Defeat**.
+_Avoid_: hang, time limit fail, unfinished Victory
+
+**Stuck**:
+The playtest stop when the **Combat Encounter** is not over and no legal progress remains. A stuck session records that no legal progress remained.
+_Avoid_: softlock, deadlock, hung session

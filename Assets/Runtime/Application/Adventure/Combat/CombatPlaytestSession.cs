@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Grid;
@@ -13,14 +15,26 @@ namespace Tactics.Runtime.Application.Adventure.Combat
     public sealed class CombatPlaytestSession
     {
         public const string RidgeWatchEncounterId = "ridge_watch";
+        private const int StuckUnchangedCommandLimit = 8;
+        private const string ContinuationStuckDetail = "Combat Encounter could not reach a playable Party Turn.";
+        private const string NoLegalProgressDetail = "No legal progress remained.";
 
         private CombatSession session;
         private GameCatalog catalog;
         private CombatPlaytestTranscriptEntry pendingBusyEntry;
+        private bool continuationStuck;
+        private CombatPlaytestCaps finishCaps;
+        private bool isFinishing;
+        private string progressFingerprint;
+        private int unchangedProgress;
 
         public int Seed { get; private set; }
 
         public CombatPlaytestTranscript Transcript { get; private set; }
+
+        public bool ContinuationStuck => this.continuationStuck;
+
+        public CombatPlaytestFinishResult LastFinish { get; private set; }
 
         public void Start(int seed)
         {
@@ -48,7 +62,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 CombatPlaytestParty.CreateOutfitted(this.catalog));
             this.session.Build();
             this.session.StartTurns();
-            this.session.ContinueSettledUntilPartyCanAct();
+            this.ContinueUntilPartyCanAct();
             CombatEncounterSnapshot opening = this.session.EncounterSnapshot();
             this.Transcript = new CombatPlaytestTranscript(seed, opening);
         }
@@ -109,14 +123,176 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.session.SettlePresentation();
             if (this.pendingBusyEntry != null)
             {
+                CombatCommandKind kind = this.pendingBusyEntry.Kind;
                 this.pendingBusyEntry.RecordSettledSnapshot(this.session.EncounterSnapshot(), wasBusy);
                 this.pendingBusyEntry = null;
+                this.RecordProgress(kind);
+            }
+        }
+
+        /// <summary>
+        /// Plays a scripted policy until Victory, Defeat, Timeout, or Stuck.
+        /// </summary>
+        public CombatPlaytestFinishResult Play(ICombatPlaytestPolicy policy)
+        {
+            return this.Play(policy, CombatPlaytestCaps.Default());
+        }
+
+        /// <summary>
+        /// Plays a scripted policy until Victory, Defeat, Timeout, or Stuck.
+        /// </summary>
+        public CombatPlaytestFinishResult Play(ICombatPlaytestPolicy policy, CombatPlaytestCaps caps)
+        {
+            this.RequireStarted();
+            if (policy == null)
+            {
+                throw new InvalidOperationException("Combat playtest Play requires a policy.");
+            }
+
+            CombatPlaytestCaps playCaps = caps ?? CombatPlaytestCaps.Default();
+            this.BeginFinish(playCaps);
+
+            try
+            {
+                while (true)
+                {
+                    this.SettleIfBusy();
+                    CombatPlaytestFinishResult stopped = this.EvaluateStop();
+                    if (stopped != null)
+                    {
+                        this.LastFinish = stopped;
+                        return stopped;
+                    }
+
+                    policy.SubmitNextAction(this);
+                    this.SettleIfBusy();
+                }
+            }
+            finally
+            {
+                this.EndFinish();
+            }
+        }
+
+        /// <summary>
+        /// Starts a new session from the recorded seed and submits the Command log.
+        /// </summary>
+        public static CombatPlaytestSession Replay(int seed, CombatPlaytestCommandLog commandLog)
+        {
+            return Replay(seed, commandLog, CombatPlaytestCaps.Default());
+        }
+
+        /// <summary>
+        /// Starts a new session from the recorded seed and submits the Command log.
+        /// </summary>
+        public static CombatPlaytestSession Replay(int seed, CombatPlaytestCommandLog commandLog, CombatPlaytestCaps caps)
+        {
+            CombatPlaytestSession session = new CombatPlaytestSession();
+            session.Start(seed);
+            session.LastFinish = session.ReplayCommands(commandLog, caps ?? CombatPlaytestCaps.Default());
+            return session;
+        }
+
+        public CombatPlaytestFinishResult FinishResult()
+        {
+            this.RequireStarted();
+            CombatEncounterSnapshot snapshot = this.Snapshot();
+            if (snapshot.IsOver)
+            {
+                return this.BuildFinishResult(this.OutcomeStopReason(snapshot), string.Empty);
+            }
+
+            if (this.continuationStuck)
+            {
+                return this.BuildFinishResult(CombatPlaytestStopReason.Stuck, ContinuationStuckDetail);
+            }
+
+            return this.BuildFinishResult(CombatPlaytestStopReason.Timeout, "Timeout");
+        }
+
+        public CombatPlaytestCommandLog CommandLog()
+        {
+            this.RequireStarted();
+            return CombatPlaytestCommandLog.FromTranscript(this.Transcript);
+        }
+
+        private CombatPlaytestFinishResult ReplayCommands(CombatPlaytestCommandLog commandLog, CombatPlaytestCaps caps)
+        {
+            if (commandLog == null)
+            {
+                throw new InvalidOperationException("Combat playtest Replay requires a Command log.");
+            }
+
+            this.BeginFinish(caps);
+            try
+            {
+                IReadOnlyList<CombatPlaytestLoggedCommand> commands = commandLog.Commands;
+                for (int i = 0; i < commands.Count; i++)
+                {
+                    this.SettleIfBusy();
+                    CombatPlaytestFinishResult stopped = this.EvaluateStop();
+                    if (stopped != null)
+                    {
+                        return stopped;
+                    }
+
+                    this.SubmitLogged(commands[i]);
+                    this.SettleIfBusy();
+                    stopped = this.EvaluateStop();
+                    if (stopped != null)
+                    {
+                        return stopped;
+                    }
+                }
+
+                this.SettleIfBusy();
+                CombatPlaytestFinishResult finished = this.EvaluateStop();
+                if (finished != null)
+                {
+                    return finished;
+                }
+
+                return this.FinishResult();
+            }
+            finally
+            {
+                this.EndFinish();
+            }
+        }
+
+        private CombatCommandResult SubmitLogged(CombatPlaytestLoggedCommand command)
+        {
+            switch (command.Kind)
+            {
+                case CombatCommandKind.Select:
+                    return this.Select(command.Uid);
+                case CombatCommandKind.ChooseAbility:
+                    return this.ChooseAbility(command.Index);
+                case CombatCommandKind.Hover:
+                    return this.Hover(command.Cell);
+                case CombatCommandKind.HoverAction:
+                    return this.HoverAction(command.Index);
+                case CombatCommandKind.Confirm:
+                    return this.Confirm();
+                case CombatCommandKind.Cancel:
+                    return this.Cancel();
+                case CombatCommandKind.UseItem:
+                    return this.UseItem(command.ItemId);
+                case CombatCommandKind.EndTurn:
+                    return this.EndTurn();
+                default:
+                    throw new InvalidOperationException("Combat playtest Replay cannot submit " + command.Kind + ".");
             }
         }
 
         private CombatCommandResult Submit(CombatCommand command, string itemId)
         {
             this.RequireStarted();
+            if (this.HasReachedCommandCap())
+            {
+                return CombatCommandResult.Rejected("Timeout");
+            }
+
             bool wasBusy = this.session.IsBusy;
             CombatCommandResult result = this.session.Submit(command);
             bool isBusyAfterCommand = this.session.IsBusy;
@@ -144,11 +320,197 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
             if (command.Kind == CombatCommandKind.EndTurn && result.IsOk)
             {
-                this.session.ContinueSettledUntilPartyCanAct();
+                this.ContinueUntilPartyCanAct();
             }
 
             entry.RecordSettledSnapshot(this.session.EncounterSnapshot(), false);
+            this.RecordProgress(command.Kind);
             return result;
+        }
+
+        private void ContinueUntilPartyCanAct()
+        {
+            try
+            {
+                this.session.ContinueSettledUntilPartyCanAct();
+            }
+            catch (InvalidOperationException)
+            {
+                this.continuationStuck = true;
+            }
+        }
+
+        private void SettleIfBusy()
+        {
+            if (this.session.IsBusy)
+            {
+                this.Settle();
+            }
+        }
+
+        private void BeginFinish(CombatPlaytestCaps caps)
+        {
+            this.finishCaps = caps;
+            this.isFinishing = true;
+            this.progressFingerprint = this.ProgressFingerprint();
+            this.unchangedProgress = 0;
+        }
+
+        private void EndFinish()
+        {
+            this.isFinishing = false;
+            this.finishCaps = null;
+        }
+
+        private bool HasReachedCommandCap()
+        {
+            return this.isFinishing
+                && this.finishCaps != null
+                && this.Transcript.Entries.Count >= this.finishCaps.CommandCap;
+        }
+
+        private void RecordProgress(CombatCommandKind kind)
+        {
+            if (!this.isFinishing)
+            {
+                return;
+            }
+
+            if (kind == CombatCommandKind.Hover || kind == CombatCommandKind.HoverAction)
+            {
+                return;
+            }
+
+            if (this.session.IsBusy)
+            {
+                return;
+            }
+
+            string currentFingerprint = this.ProgressFingerprint();
+            if (currentFingerprint == this.progressFingerprint)
+            {
+                this.unchangedProgress++;
+            }
+            else
+            {
+                this.progressFingerprint = currentFingerprint;
+                this.unchangedProgress = 0;
+            }
+        }
+
+        private CombatPlaytestFinishResult EvaluateStop()
+        {
+            CombatEncounterSnapshot snapshot = this.Snapshot();
+            if (snapshot.IsOver)
+            {
+                return this.BuildFinishResult(this.OutcomeStopReason(snapshot), string.Empty);
+            }
+
+            if (this.continuationStuck)
+            {
+                return this.BuildFinishResult(CombatPlaytestStopReason.Stuck, ContinuationStuckDetail);
+            }
+
+            if (this.unchangedProgress >= StuckUnchangedCommandLimit)
+            {
+                return this.BuildFinishResult(CombatPlaytestStopReason.Stuck, NoLegalProgressDetail);
+            }
+
+            CombatPlaytestCaps caps = this.finishCaps ?? CombatPlaytestCaps.Default();
+            if (this.Transcript.Entries.Count >= caps.CommandCap || snapshot.Round >= caps.RoundCap)
+            {
+                return this.BuildFinishResult(CombatPlaytestStopReason.Timeout, "Timeout");
+            }
+
+            return null;
+        }
+
+        private CombatPlaytestStopReason OutcomeStopReason(CombatEncounterSnapshot snapshot)
+        {
+            if (snapshot.Outcome != null && snapshot.Outcome.IsVictory)
+            {
+                return CombatPlaytestStopReason.Victory;
+            }
+
+            return CombatPlaytestStopReason.Defeat;
+        }
+
+        private CombatPlaytestFinishResult BuildFinishResult(CombatPlaytestStopReason stopReason, string stopDetail)
+        {
+            CombatEncounterSnapshot snapshot = this.Snapshot();
+            return new CombatPlaytestFinishResult(
+                stopReason,
+                snapshot.Outcome,
+                this.PartyRecords(snapshot),
+                this.Transcript.Entries.Count,
+                snapshot.Round,
+                stopDetail);
+        }
+
+        private List<CombatPlaytestPartyRecord> PartyRecords(CombatEncounterSnapshot snapshot)
+        {
+            List<CombatPlaytestPartyRecord> records = new List<CombatPlaytestPartyRecord>();
+            IReadOnlyList<int> partyUids = snapshot.PartyMemberUids;
+            if (partyUids == null)
+            {
+                return records;
+            }
+
+            for (int i = 0; i < partyUids.Count; i++)
+            {
+                CharacterSnapshot character = snapshot.Character(partyUids[i]);
+                if (character == null)
+                {
+                    continue;
+                }
+
+                records.Add(new CombatPlaytestPartyRecord(
+                    character.Uid,
+                    character.Health,
+                    character.Mana,
+                    character.IsKilled));
+            }
+
+            return records;
+        }
+
+        private string ProgressFingerprint()
+        {
+            CombatEncounterSnapshot snapshot = this.Snapshot();
+            System.Text.StringBuilder builder = new System.Text.StringBuilder();
+            builder.Append(snapshot.Round).Append('|');
+            builder.Append(snapshot.Pending).Append('|');
+            builder.Append(snapshot.IsOver).Append('|');
+            if (snapshot.ReadyUids != null)
+            {
+                for (int i = 0; i < snapshot.ReadyUids.Count; i++)
+                {
+                    builder.Append(snapshot.ReadyUids[i]).Append(',');
+                }
+            }
+
+            builder.Append('|');
+            if (snapshot.Characters != null)
+            {
+                for (int i = 0; i < snapshot.Characters.Count; i++)
+                {
+                    CharacterSnapshot character = snapshot.Characters[i];
+                    if (character == null)
+                    {
+                        continue;
+                    }
+
+                    builder.Append(character.Uid).Append(':');
+                    builder.Append(character.Health).Append(':');
+                    builder.Append(character.Mana).Append(':');
+                    builder.Append(character.Ap).Append(':');
+                    builder.Append(character.Cell.x).Append(':');
+                    builder.Append(character.Cell.z).Append(':');
+                    builder.Append(character.IsKilled).Append(';');
+                }
+            }
+
+            return builder.ToString();
         }
 
         private void RequireStarted()
