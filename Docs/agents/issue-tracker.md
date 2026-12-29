@@ -11,26 +11,37 @@ Use Jira for all tracker operations. Prefer the Atlassian MCP tools or `acli` wh
 
 `.scratch/` holds local drafts only. See `.scratch/README.md`.
 
-The software factory workflow is in [`software-factory.md`](software-factory.md). TAC factory values are in [`factory-config.tac.md`](factory-config.tac.md). The factory is on. Treat that config as the durable start record. Do not wait for Travis to repeat the start command in the current session.
+Producer coordinates the studio. Producer moves every ticket through the workflow, including to Done. No other agent transitions or closes a ticket. To request a move, send Producer the ticket, the requested stage, and the evidence.
 
 ## Workflow statuses
 
-The factory workflow is:
+The studio workflow is:
 
 `Backlog` -> `To Do` -> `Plan` -> `Implement` -> `Review` -> `Done`
 
-- **Backlog**: populate-only. The factory never pulls from here.
-- **To Do**: factory pull source.
-- **Plan**: refinement and Plan approval on the Jira ticket. The Plan is a Jira comment. Do not commit the Plan or open a pull request during Plan. Moving to Implement is approval.
+- **Backlog**: work that Producer has not yet scheduled.
+- **To Do**: work ready for Producer to assign.
+- **Plan**: refinement and Plan approval on the Jira ticket. The maturity tier is set on the ticket, and QA Lead's helpers write the test plan. The Plan is a Jira comment. Do not commit the Plan or open a pull request during Plan. Moving to Implement is approval.
 - **Implement**: test-first build. Automated tests are written and run here.
 - **Review**: human review, playtest, and merge.
-- **Done**: after the PR merges.
+- **Done**: after the PR merges, Producer moves the ticket to Done.
 
 The live TAC board has `Backlog`, `To Do`, `Plan`, `Implement`, `Review`, and `Done`. `In Progress` may still appear on leftover issues. Do not invent statuses. See [`factory-setup.md`](factory-setup.md).
 
+## Tracks and QA gate
+
+| Track | Ticket flow | QA |
+| --- | --- | --- |
+| Feature, including graduated prototypes | Plan, then Implement | Test plan and QA verdict |
+| Content (`content`) | Straight from To Do to Implement | Reusable content checklist, full CI, and data validation |
+| Tuning (`tuning`) | Straight from To Do to Implement | No QA unless escalated; full CI, data validation, and regression tests |
+| Prototype (`prototype`) | Own branch; never merges to `main` | No QA; the builder confirms it is playable |
+
+A new feature without a track label follows the Feature track. Feature, content, and tuning PRs declare a Door and a Blast Radius. For features, a one-way door, a wide blast radius (combat rules, save data, core loop, multiple systems), Trunk work, or a diff that touches Trunk must pass QA before Producer moves the ticket to Review. A failed content checklist also blocks Review. A two-way door with a narrow blast radius goes to Review once agent review is done and CI is green, and QA verifies features in parallel. QA may escalate a ticket but never downgrade one. Follow [Testing Standards](../rules/testing-standards.md#qa-gate) for the [tracks](../rules/testing-standards.md#tracks), [maturity tiers](../rules/testing-standards.md#maturity-tiers), and the QA gate that Producer applies before moving a ticket to Review.
+
 ## Conventions
 
-- **Create an issue**: create it in project `TAC`. Put the summary in the title and the full spec or ticket body in the description. During Plan, include the intended test cases in the work item. Write and run automated tests during Implement.
+- **Create an issue**: create it in project `TAC`. Put the summary in the title and the full spec or ticket body in the description. During Plan, record the maturity tier, and QA Lead's helpers link the test plan on the work item. Engineering's Test Engineer writes and runs automated tests during Implement.
 - **Read an issue**: fetch `TAC-<number>` with its summary, description, status, labels, assignee, Flagged state, links, and comments.
 - **List issues**: search project `TAC`, defaulting to the board's open work. Useful JQL:
   - Open work: `project = TAC AND statusCategory != Done ORDER BY Rank ASC`
@@ -39,9 +50,7 @@ The live TAC board has `Backlog`, `To Do`, `Plan`, `Implement`, `Review`, and `D
   - Board: `project = TAC AND sprint in openSprints()` when the board is sprint-based; otherwise use the open-work query above.
 - **Comment on an issue**: add a Jira comment on `TAC-<number>`. Factory claims, handoffs, Plans, conflict notices, and Cloud Agent URLs belong in comments. The Plan comment is the Plan of record.
 - **Apply / remove labels**: add or remove the TAC label strings from `Docs/agents/triage-labels.md`. Keep exactly one category label (`bug` or `enhancement`) and one state label. Columns drive the factory. Labels stay optional.
-- **Transition**: move the issue through the TAC workflow statuses that match the work. Do not invent statuses.
 - **Flag**: use Jira Flagged / Impediment for blockers. Do not move the ticket to another column. Do not retry. Wait for the Flag to be cleared.
-- **Close**: comment with the outcome, then transition the issue to a Done-category status. After a factory PR merges, the Done automation moves the ticket to Done.
 - **Parent / child**: use Jira parent or epic links when the project supports them. Factory-created tickets are Story, Bug, or Task issues in Backlog, not Subtasks. Otherwise put `Part of TAC-<parent>` at the top of the child description.
 - **Blocking**: use Jira's "blocks" / "is blocked by" issue links. A ticket is unblocked when every blocker is in a Done-category status. If links are unavailable, put `Blocked by: TAC-<n>, TAC-<n>` at the top of the child description.
 
@@ -70,4 +79,4 @@ Used by `/wayfinder`. The **map** is a single Jira issue with **child** issues a
 - **Blocking**: see **Blocking** under Conventions.
 - **Frontier query**: list the map's open children with no assignee and no open blocker, in board rank order; the first wins.
 - **Claim**: assign the issue to the current user, the session's first write.
-- **Resolve**: comment the answer, transition the issue to Done, then add a context pointer (gist + link) under the map's `## Decisions so far` heading.
+- **Resolve**: comment the answer, add a context pointer (gist + link) under the map's `## Decisions so far` heading, and ask Producer to close the issue.
