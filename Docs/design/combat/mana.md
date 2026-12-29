@@ -47,7 +47,7 @@ Enemy **Combat** AI spends **Mana** whenever a **Mana**-costing **Ability** is l
 
 - Party cards show the **Mana** bar directly under the **Health** bar, then **Action Points**.
 - Nameplates show the **Mana** bar under **Health**.
-- Outfit shows the **Mana** bar directly under **Health**, then **Armor** and **AP**.
+- Outfit shows the **Mana** bar directly under **Health**. **Action Point** pips stay in **Combat**.
 - Inspect shows **Health** and **Mana** together, then **AP** and **Armor**.
 - The selected **Character** HUD shows **Health** and **Mana** together above the **Action Point** pips, with the **Mana** spend preview on that **Mana** bar.
 - The [Action Bar](action-bar.md) keeps the **Action Point** number and adds a **Mana** number when that cost is above 0.

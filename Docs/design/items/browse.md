@@ -10,7 +10,7 @@ Each **Container** keeps its own query, chip, sort key, and direction. Changing 
 
 Each **Container** has a search box with the placeholder `Search`.
 
-Search is live. It ignores case and leading or trailing spaces. The whole typed string is one query. A blank or whitespace-only box is an empty search.
+Search is live. It ignores case and leading or trailing spaces. The whole typed string is one query. A blank or whitespace-only box is an empty search. The placeholder `Search` is not a query. Typed search text stays readable on the field.
 
 Search matches the hovered **Item**'s displayed properties:
 
@@ -40,7 +40,7 @@ Clicking `All`, or clicking the active kind chip again, returns to `All`.
 
 ## Sort
 
-Each **Container** has one sort control. The closed control shows the current key and direction. Opening it offers Name or Kind and Ascending or Descending.
+Each **Container** has one sort control. The closed control shows the current key and direction. Opening it offers Name or Kind and Ascending or Descending. The open sort menu stays off that **Container**'s **Action Slots**.
 
 The **Container** opens on Kind, Ascending.
 
@@ -56,7 +56,7 @@ Search and chips hide non-matching **Items**. They do not move **Items**.
 
 While a filter is active, the **Container** shows matching **Items** in a compact view, with no empty placement **Action Slots**. Clearing the filter restores the positional **Action Slot** layout, including gaps.
 
-A **Container** with no **Items**, empty search, and `All` selected keeps its usual empty **Action Slots**. A **Container** that has **Items**, but whose filter hides all of them, shows `No matching Items`.
+A **Container** with no **Items**, empty search, and `All` selected keeps its usual empty **Action Slots**. Compact view runs only while a real query or kind chip is active. A **Container** that has **Items**, but whose filter hides all of them, shows `No matching Items`.
 
 Drag, tooltip, Default Action, context menu, and other current **Item** actions still work on visible **Items**.
 

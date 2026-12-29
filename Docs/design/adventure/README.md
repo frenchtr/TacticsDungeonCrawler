@@ -13,4 +13,4 @@ An **Adventure** begins at an **Outset** and continues through **Stops**. A **St
 
 ## Later
 
-The lasting door presentation should feel like a Hades door and needs a prototype after rudimentary doors exist. Later **Stop** draws may be weighted. **Shop**, **Event**, and other **Quest** shapes are not designed yet.
+The lasting door presentation should feel like a Hades door and needs a prototype after rudimentary doors exist. Later **Stop** draws may be weighted, including a recovery door when [Rest](campsite.md) has work to do. **Shop**, **Event**, and other **Quest** shapes are not designed yet.
