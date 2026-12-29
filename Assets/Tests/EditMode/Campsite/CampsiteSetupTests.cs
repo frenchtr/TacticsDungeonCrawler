@@ -38,6 +38,9 @@ namespace Tactics.Tests.EditMode.Campsite
             // Then
             Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
             Assert.IsTrue(fixture.Party.ContainsInInventory(equipped));
+            int landedSlot = fixture.Party.Inventory.FirstMatchingSlot(equipped);
+            Assert.GreaterOrEqual(landedSlot, 0);
+            Assert.AreEqual(equipped.Id, fixture.Party.Inventory.TemplateAt(landedSlot).Id);
         }
 
         [Test]
@@ -189,6 +192,9 @@ namespace Tactics.Tests.EditMode.Campsite
             // Then
             Assert.IsNull(fixture.Party.EquippedItem(fixture.Rowan, EquipmentSlot.Weapon));
             Assert.IsTrue(fixture.Party.ContainsInInventory(equipped));
+            int unequippedSlot = fixture.Party.Inventory.FirstMatchingSlot(equipped);
+            Assert.GreaterOrEqual(unequippedSlot, 0);
+            Assert.AreEqual(equipped.Id, fixture.Party.Inventory.TemplateAt(unequippedSlot).Id);
         }
 
         [Test]
