@@ -208,7 +208,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private GameSession partyGame;
         private string rewardsText;
         private GameCatalog workshopCatalog;
-        private PartyOrbLoadout workshopLoadout;
+        private PartyModel workshopLoadout;
         private System.Action orbWorkshopStarted;
         private System.Action orbWorkshopCancelled;
         public System.Action ChooseEncounterRequested;
@@ -903,7 +903,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetCombatChromeVisible(true);
         }
 
-        public void ShowOrbWorkshop(GameCatalog catalog, PartyOrbLoadout loadout, System.Action onStarted, System.Action onCancelled)
+        public void ShowOrbWorkshop(GameCatalog catalog, PartyModel loadout, System.Action onStarted, System.Action onCancelled)
         {
             this.workshopCatalog = catalog;
             this.workshopLoadout = loadout;
