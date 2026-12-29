@@ -350,7 +350,7 @@ namespace Tactics.Tests.PlayMode.Combat
             serializedHud.FindProperty("panelRenderer").objectReferenceValue = panelRenderer;
             serializedHud.FindProperty("panelSettings").objectReferenceValue = panelSettings;
             serializedHud.FindProperty("hudAsset").objectReferenceValue = LoadAsset<VisualTreeAsset>("Assets/Runtime/Presentation/Shell/CombatHud.uxml");
-            serializedHud.FindProperty("art").objectReferenceValue = LoadAsset<Tactics.Runtime.Presentation.Content.HudArtCatalog>("Assets/Runtime/Content/Hud/HudArtCatalog.asset");
+            serializedHud.FindProperty("art").objectReferenceValue = LoadAsset<HudArtCatalog>("Assets/Runtime/Content/Hud/HudArtCatalog.asset");
             serializedHud.ApplyModifiedPropertiesWithoutUndo();
 #endif
             hudObject.SetActive(true);
