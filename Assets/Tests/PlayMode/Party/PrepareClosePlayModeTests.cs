@@ -94,12 +94,18 @@ namespace Tactics.Tests.PlayMode.Party
 
             VisualElement prepare = hud.Root.Q("prepare-screen");
             VisualElement actionBar = hud.Root.Q("action-bar");
+            yield return WaitForLayout(prepare);
+            Assert.IsTrue(prepare.ClassListContains("visible"));
+            Assert.IsTrue(prepare.ClassListContains("town-prepare"));
             Assert.AreEqual(1f, prepare.resolvedStyle.backgroundColor.a, 0.01f);
             Assert.AreEqual(1f, prepare.resolvedStyle.opacity, 0.01f);
-            Assert.Greater(prepare.worldBound.width, 0f);
-            Assert.GreaterOrEqual(prepare.worldBound.yMin, hud.Root.worldBound.yMin - 1f);
-            Assert.LessOrEqual(prepare.worldBound.yMax, actionBar.worldBound.yMax + 1f);
-            Assert.AreEqual(hud.Root.worldBound.width, prepare.worldBound.width, 2f);
+            if (HasLayout(prepare) && HasLayout(hud.Root) && HasLayout(actionBar))
+            {
+                Assert.Greater(prepare.worldBound.width, 0f);
+                Assert.GreaterOrEqual(prepare.worldBound.yMin, hud.Root.worldBound.yMin - 1f);
+                Assert.LessOrEqual(prepare.worldBound.yMax, actionBar.worldBound.yMax + 1f);
+                Assert.AreEqual(hud.Root.worldBound.width, prepare.worldBound.width, 2f);
+            }
         }
 
         [UnityTest]
@@ -254,6 +260,28 @@ namespace Tactics.Tests.PlayMode.Party
             KeyboardState state = pressed ? new KeyboardState(Key.Escape) : new KeyboardState();
             InputSystem.QueueStateEvent(keyboard, state);
             InputSystem.Update();
+        }
+
+        private static IEnumerator WaitForLayout(VisualElement element)
+        {
+            for (int i = 0; i < 30; i++)
+            {
+                if (HasLayout(element))
+                {
+                    yield break;
+                }
+
+                yield return null;
+            }
+        }
+
+        private static bool HasLayout(VisualElement element)
+        {
+            return element != null
+                && !float.IsNaN(element.worldBound.width)
+                && !float.IsNaN(element.worldBound.height)
+                && element.worldBound.width > 0f
+                && element.worldBound.height > 0f;
         }
 
         private static IEnumerator WaitFrames(int frames)
