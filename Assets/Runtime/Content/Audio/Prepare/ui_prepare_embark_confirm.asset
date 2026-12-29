@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: ui_prepare_embark_confirm
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: ui_prepare_embark_confirm
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: f2c761d7ef33f1a7cb640721a2027ac8, type: 3}
   channel: 3
   baseVolume: 1
   randomClipPick: 1

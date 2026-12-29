@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: mus_campsite_loop
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: mus_campsite_loop
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 3efb1e9b1409d3d75b007ce06f7bcbe3, type: 3}
   channel: 0
   baseVolume: 1
   randomClipPick: 1

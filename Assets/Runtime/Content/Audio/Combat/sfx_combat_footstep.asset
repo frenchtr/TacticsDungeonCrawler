@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: sfx_combat_footstep
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: sfx_combat_footstep
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: d589cdfa8b4f7ae80a0e0397bba5a273, type: 3}
+  - {fileID: 8300000, guid: 3723f7c707b0ccdc981c103301abb965, type: 3}
+  - {fileID: 8300000, guid: a16f2f3df90f8ce768d7ef343d40e38c, type: 3}
   channel: 2
   baseVolume: 1
   randomClipPick: 1

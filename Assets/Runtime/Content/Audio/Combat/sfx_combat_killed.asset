@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: sfx_combat_killed
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: sfx_combat_killed
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: f24b77d23cd6b8719a5c0d916403d4cf, type: 3}
+  - {fileID: 8300000, guid: c253b0c6b18a2a02baed2cfb5d6089a2, type: 3}
   channel: 2
   baseVolume: 1
   randomClipPick: 1

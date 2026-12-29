@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: sfx_combat_heal_number
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: sfx_combat_heal_number
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 8e9783c88fc2d45ba956fe50861efcd3, type: 3}
   channel: 2
   baseVolume: 1
   randomClipPick: 1
