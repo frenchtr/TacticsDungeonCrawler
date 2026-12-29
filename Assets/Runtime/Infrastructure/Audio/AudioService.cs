@@ -1099,10 +1099,9 @@ namespace Tactics.Runtime.Infrastructure.Audio
                 return false;
             }
 
-            // TODO(TAC-74): remove interim outcome-cue fallback once TAC-74 merges
-            // Until TAC-74 lands, Combat can tear down before presentation settles.
-            // EndCombat clears busy because no Combat presentation remains, so the cue plays
-            // on the destination screen.
+            // TODO(TAC-201): Party-turn endings wait for settle after TAC-74.
+            // An enemy-telegraph ending can finish Combat before hit or Kill motion settles.
+            // EndCombat clears busy, so the outcome cue then follows Combat end.
             return !this.combatBusy;
         }
 

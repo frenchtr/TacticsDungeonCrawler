@@ -227,7 +227,7 @@ namespace Tactics.Tests.EditMode.Audio
                 return false;
             }
 
-            // TODO(TAC-74): remove interim outcome-cue fallback once TAC-74 merges
+            // TODO(TAC-201): Party-turn endings wait for settle. An enemy-telegraph ending can finish Combat before settle.
             return !this.combatBusy;
         }
 

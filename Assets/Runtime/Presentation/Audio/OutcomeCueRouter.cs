@@ -22,7 +22,7 @@ namespace Tactics.Runtime.Presentation.Audio
             }
 
             this.audio.NotifyDestinationScreenEntered(generation);
-            // TODO(TAC-74): remove interim outcome-cue fallback once TAC-74 merges
+            // TODO(TAC-201): Party-turn endings wait for settle after TAC-74. An enemy-telegraph ending can finish Combat before hit or Kill motion settles, and the outcome cue then follows Combat end.
             this.audio.PlayAfterSettle(
                 "sfx_combat_victory",
                 generation,
@@ -38,7 +38,7 @@ namespace Tactics.Runtime.Presentation.Audio
             }
 
             this.audio.NotifyDestinationScreenEntered(generation);
-            // TODO(TAC-74): remove interim outcome-cue fallback once TAC-74 merges
+            // TODO(TAC-201): Party-turn endings wait for settle after TAC-74. An enemy-telegraph ending can finish Combat before hit or Kill motion settles, and the outcome cue then follows Combat end.
             this.audio.PlayAfterSettle(
                 "sfx_combat_victory",
                 generation,
@@ -53,7 +53,7 @@ namespace Tactics.Runtime.Presentation.Audio
             }
 
             this.audio.NotifyDestinationScreenEntered(generation);
-            // TODO(TAC-74): remove interim outcome-cue fallback once TAC-74 merges
+            // TODO(TAC-201): Party-turn endings wait for settle after TAC-74. An enemy-telegraph ending can finish Combat before hit or Kill motion settles, and the outcome cue then follows Combat end.
             this.audio.PlayAfterSettle(
                 "sfx_combat_defeat",
                 generation,

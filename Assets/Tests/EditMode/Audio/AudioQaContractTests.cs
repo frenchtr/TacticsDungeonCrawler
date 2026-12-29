@@ -583,7 +583,10 @@ namespace Tactics.Tests.EditMode.Audio
                 service.BeginCombat();
                 service.Play("sfx_combat_footstep", 1);
                 service.Play("sfx_combat_footstep", 1);
-                Assert.AreEqual(1, output.CountPlaying(clip));
+                Assert.AreEqual(1, output.CountPlaying(clip), "An immediate same-owner repeat stays inside the retrigger window.");
+                clock.Advance(footstep.RetriggerWindowSeconds + 0.01f);
+                service.Play("sfx_combat_footstep", 1);
+                Assert.AreEqual(1, output.CountPlaying(clip), "After the retrigger window, the same owner still keeps one footstep.");
                 service.Play("sfx_combat_footstep", 2);
                 Assert.AreEqual(2, output.CountPlaying(clip));
                 for (int owner = 3; owner <= 8; owner++)
@@ -1053,21 +1056,7 @@ namespace Tactics.Tests.EditMode.Audio
         }
 
         [Test]
-        public void C65_GivenCombatEndedBeforeSettle_WhenTheDestinationScreenEnters_ThenTheOutcomeCuePlaysOnce()
-        {
-            FakeAudioService audio = new FakeAudioService();
-            int generation = audio.BeginCombat();
-            audio.SetCombatBusy(true);
-            audio.EndCombat(generation);
-            audio.NotifyCombatEnded(generation);
-            new OutcomeCueRouter(audio).PlayNonFinalVictory(generation);
-            Assert.AreEqual(1, audio.PlayCount("sfx_combat_victory"));
-            string router = File.ReadAllText("Assets/Runtime/Presentation/Audio/OutcomeCueRouter.cs");
-            StringAssert.Contains("TODO(TAC-74)", router);
-        }
-
-        [Test]
-        public void C65_GivenRealOutcomeRouterAndAudioService_WhenCombatEndsBeforeSettle_ThenSpyHearsVictoryThenReward()
+        public void C65_GivenAPartyTurnEnding_WhenTheRealRouterRunsAfterSettle_ThenTheOutcomeCuePlaysOnce()
         {
             AudioCatalog catalog = AssetDatabase.LoadAssetAtPath<AudioCatalog>("Assets/Runtime/Content/Audio/AudioCatalog.asset");
             AudioMixDefinition mix = AssetDatabase.LoadAssetAtPath<AudioMixDefinition>("Assets/Runtime/Content/Audio/AudioMixDefinition.asset");
@@ -1091,10 +1080,13 @@ namespace Tactics.Tests.EditMode.Audio
                 OutcomeCueRouter router = new OutcomeCueRouter(service);
                 int generation = service.BeginCombat();
                 service.SetCombatBusy(true);
-                service.EndCombat(generation);
                 service.NotifyCombatEnded(generation);
                 router.PlayNonFinalVictory(generation);
+                Assert.AreEqual(0, output.CountPlaying(victoryClip), "Party-turn outcome must wait until presentation settles.");
+                service.NotifyPresentationSettled();
                 router.PlayNonFinalVictory(generation);
+                Assert.AreEqual(1, output.CountPlaying(victoryClip));
+                Assert.AreEqual(0, output.CountPlaying(rewardClip));
                 Assert.AreEqual(1, output.CountPlaying(victoryClip));
                 Assert.AreEqual(0, output.CountPlaying(rewardClip));
                 clock.Advance(0.31f);
@@ -1105,6 +1097,7 @@ namespace Tactics.Tests.EditMode.Audio
                 AudioService finalService = new AudioService(catalog, mix, finalOutput, new MemoryAudioVolumeStore(), new FakeAudioClock(), new System.Random(1));
                 int finalGeneration = finalService.BeginCombat();
                 finalService.SetCombatBusy(true);
+                finalService.NotifyPresentationSettled();
                 finalService.EndCombat(finalGeneration);
                 finalService.NotifyCombatEnded(finalGeneration);
                 new OutcomeCueRouter(finalService).PlayFinalVictory(finalGeneration);
@@ -1115,6 +1108,7 @@ namespace Tactics.Tests.EditMode.Audio
                 AudioService defeatService = new AudioService(catalog, mix, defeatOutput, new MemoryAudioVolumeStore(), new FakeAudioClock(), new System.Random(1));
                 int defeatGeneration = defeatService.BeginCombat();
                 defeatService.SetCombatBusy(true);
+                defeatService.NotifyPresentationSettled();
                 defeatService.EndCombat(defeatGeneration);
                 defeatService.NotifyCombatEnded(defeatGeneration);
                 new OutcomeCueRouter(defeatService).PlayDefeat(defeatGeneration);
