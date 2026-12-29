@@ -225,6 +225,56 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             return character.CreateSnapshot();
         }
 
+        /// <summary>
+        /// EditMode start seam. Sets the Encounter ready, begins Turns, advances to the
+        /// first Initiative Group, and opens a Party player phase when that group is Party.
+        /// Play still starts Turns through <see cref="RunFight"/>.
+        /// </summary>
+        internal void StartTurns()
+        {
+            if (this.Grid == null || this.Turns == null)
+            {
+                throw new InvalidOperationException("Combat Encounter must be Built before Turns start.");
+            }
+
+            if (this.isReady)
+            {
+                throw new InvalidOperationException("Combat Encounter Turns have already started.");
+            }
+
+            this.isReady = true;
+            this.Turns.Begin();
+            this.AdvanceToNextGroup();
+        }
+
+        /// <summary>
+        /// Advances one Initiative Group. Used by EditMode setup to skip a leading enemy group.
+        /// </summary>
+        internal TurnEntry AdvanceToNextGroup()
+        {
+            if (this.Turns == null || !this.Turns.IsRunning)
+            {
+                throw new InvalidOperationException("Combat Encounter Turns must be started before advancing.");
+            }
+
+            TurnEntry entry = this.Turns.Advance();
+            if (entry == null)
+            {
+                return null;
+            }
+
+            if (entry.side == "party")
+            {
+                this.StartPlayerTurn(entry);
+            }
+            else
+            {
+                this.OnEnemyTurnStarted(this.Turns.AliveCharacters(entry).Count);
+            }
+
+            return entry;
+        }
+
         public IEnumerator RunFight()
         {
             yield return new WaitForSeconds(0.15f);

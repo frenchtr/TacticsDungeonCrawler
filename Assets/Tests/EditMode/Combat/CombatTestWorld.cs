@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Characters;
@@ -155,6 +156,26 @@ namespace Tactics.Tests.EditMode.Combat
                 {
                     this.Character(present[i]).SetHealth(0);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Builds (already done by the constructor), starts Turns, and yields a Party player phase.
+        /// A leading enemy Initiative Group is skipped with the internal Turn seam.
+        /// </summary>
+        public void OpenCombat()
+        {
+            this.Session.StartTurns();
+            int guard = 0;
+            while (!this.Session.isOver && this.Session.CurrentSide != "party" && guard < 16)
+            {
+                this.Session.AdvanceToNextGroup();
+                guard++;
+            }
+
+            if (this.Session.CurrentSide != "party" || this.Session.Selected <= 0)
+            {
+                throw new InvalidOperationException("OpenCombat did not reach a Party player phase.");
             }
         }
 
