@@ -26,7 +26,8 @@ namespace Tactics.Editor.Combat
         [MenuItem("Tactics/Playtest/Capture Combat Start Still")]
         public static void CaptureCombatStartMenu()
         {
-            _ = CaptureCombatStart();
+            EnsureOpened();
+            capture.Encounter.StartCoroutine(LogCapture(CombatNamedBeat.CombatStart));
         }
 
         [CliCommand("combat.playtest.capture_start", "Capture the Combat start Game View still and Encounter snapshot", MainThreadRequired = true)]
@@ -60,16 +61,16 @@ namespace Tactics.Editor.Combat
             return capture.LastResult.ReasonOrPaths();
         }
 
-        public static CombatPlaytestCaptureResult CaptureBeat(string beatName)
-        {
-            EnsureOpened();
-            return capture.Capture(beatName);
-        }
-
         private static IEnumerator RunCapture(string beatName, System.Action onDone)
         {
             yield return capture.CaptureNamedBeat(beatName);
             onDone();
+        }
+
+        private static IEnumerator LogCapture(string beatName)
+        {
+            yield return capture.CaptureNamedBeat(beatName);
+            Debug.Log(capture.LastResult.ReasonOrPaths());
         }
 
         private static void EnsureOpened()

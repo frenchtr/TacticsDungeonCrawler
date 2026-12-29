@@ -56,16 +56,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 throw new InvalidOperationException("Presented Combat playtest has already opened.");
             }
 
-            CombatHud hud = this.encounter.Hud;
-            if (hud != null)
-            {
-                hud.HideAllShellScreens();
-            }
-
-            if (hud != null)
-            {
-                hud.HideTitle();
-            }
+            this.HideShellChrome();
 
             this.session = new CombatPlaytestSession();
             this.session.PreparePresented(seed);
@@ -82,10 +73,7 @@ namespace Tactics.Runtime.Presentation.Combat
             while (Time.realtimeSinceStartup < deadline)
             {
                 this.encounter.ObservePlaytestFrames();
-                if (this.encounter.Hud != null)
-                {
-                    this.encounter.Hud.HideTitle();
-                }
+                this.HideShellChrome();
 
                 CombatEncounterSnapshot snapshot = this.session.Snapshot();
                 if (snapshot.IsReady
@@ -245,6 +233,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 return CombatPlaytestCaptureResult.Rejected(beatName, CombatPlaytestFrameProof.NographicsReason);
             }
 
+            this.HideShellChrome();
             CombatEncounterSnapshot snapshot = this.session.Snapshot();
             CombatPlaytestCapturePair pair = CombatPlaytestCapturePair.Record(beatName, snapshot);
             string directory = CaptureDirectory();
@@ -275,10 +264,30 @@ namespace Tactics.Runtime.Presentation.Combat
             string directory = CaptureDirectory();
             string manifestPath = Path.Combine(directory, "manifest.json");
             string json = "{\"seed\":" + this.session.Seed
-                + ",\"beats\":[\"" + CombatNamedBeat.CombatStart
-                + "\",\"" + CombatNamedBeat.CombatTargeting
-                + "\",\"" + CombatNamedBeat.CombatAttackSettled + "\"]}";
+                + ",\"beats\":["
+                + BeatManifestEntry(CombatNamedBeat.CombatStart) + ","
+                + BeatManifestEntry(CombatNamedBeat.CombatTargeting) + ","
+                + BeatManifestEntry(CombatNamedBeat.CombatAttackSettled)
+                + "]}";
             File.WriteAllText(manifestPath, json);
+        }
+
+        private static string BeatManifestEntry(string beatName)
+        {
+            return "{\"beat\":\"" + beatName
+                + "\",\"still\":\"" + beatName + ".png"
+                + "\",\"snapshot\":\"" + beatName + ".snapshot.json\"}";
+        }
+
+        private void HideShellChrome()
+        {
+            CombatHud hud = this.encounter.Hud;
+            if (hud == null)
+            {
+                throw new InvalidOperationException("Presented Combat playtest requires a Combat HUD.");
+            }
+
+            hud.HideAllShellScreens();
         }
 
         private CharacterSnapshot FindLegalAttackTarget(CombatEncounterSnapshot snapshot)

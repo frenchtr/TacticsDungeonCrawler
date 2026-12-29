@@ -59,12 +59,22 @@ namespace Tactics.Runtime.Presentation.Combat
 
         public void ObservePlaytestFrames()
         {
-            this.fight?.ObservePlaytestFrames();
+            this.RequireFight();
+            this.fight.ObservePlaytestFrames();
         }
 
         public bool FramesAreAdvancing(float staleSeconds)
         {
-            return this.fight != null && this.fight.FramesAreAdvancing(staleSeconds);
+            this.RequireFight();
+            return this.fight.FramesAreAdvancing(staleSeconds);
+        }
+
+        private void RequireFight()
+        {
+            if (this.fight == null)
+            {
+                throw new System.InvalidOperationException("Combat Encounter must begin before playtest frames can be observed.");
+            }
         }
 
         private void Awake()

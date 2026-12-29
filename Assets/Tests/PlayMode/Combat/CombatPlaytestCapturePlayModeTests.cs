@@ -3,6 +3,7 @@ using System.IO;
 using NUnit.Framework;
 using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Characters;
+using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Presentation.Combat;
 using UnityEditor;
 using UnityEngine;
@@ -103,6 +104,7 @@ namespace Tactics.Tests.PlayMode.Combat
             }
 
             Assert.IsTrue(result.IsTrusted, result.Reason);
+            Assert.AreEqual(CombatPlaytestFrameProof.CompositedGameViewSource, result.CaptureSource);
             Assert.IsTrue(File.Exists(result.StillPath));
             Assert.IsTrue(File.Exists(result.SnapshotPath));
         }
@@ -144,7 +146,10 @@ namespace Tactics.Tests.PlayMode.Combat
             CombatEncounterSnapshot snapshot = this.capture.Session.Snapshot();
 
             // Then
-            Assert.GreaterOrEqual(snapshot.Pending, 0);
+            CombatLegalAction attack = FindLegalAttack(snapshot);
+            Assert.IsNotNull(attack);
+            Assert.AreEqual(attack.Index, snapshot.Pending);
+            Assert.AreEqual(InnateAbilities.AttackId, attack.TemplateId);
             Assert.AreNotEqual(-1, snapshot.Hover.x);
             CharacterSnapshot hovered = OccupantAt(snapshot, snapshot.Hover);
             Assert.IsNotNull(hovered);
@@ -175,6 +180,8 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.IsTrue(File.Exists(result.StillPath));
             string snapshotJson = File.ReadAllText(result.SnapshotPath);
             StringAssert.Contains("\"beat\":\"combat-targeting\"", snapshotJson);
+            StringAssert.Contains("\"pendingAbility\":\"" + InnateAbilities.AttackId + "\"", snapshotJson);
+            Assert.AreEqual(CombatPlaytestFrameProof.CompositedGameViewSource, result.CaptureSource);
         }
 
         [UnityTest]
@@ -197,7 +204,7 @@ namespace Tactics.Tests.PlayMode.Combat
             // Then
             Assert.IsFalse(after.IsBusy);
             Assert.IsNotNull(targetAfter);
-            Assert.IsTrue(targetAfter.Health < healthBefore || targetAfter.IsKilled || after.LogLines.Count > 0);
+            Assert.IsTrue(targetAfter.Health < healthBefore || targetAfter.IsKilled);
         }
 
         [UnityTest]
@@ -222,6 +229,7 @@ namespace Tactics.Tests.PlayMode.Combat
             }
 
             Assert.IsTrue(result.IsTrusted, result.Reason);
+            Assert.AreEqual(CombatPlaytestFrameProof.CompositedGameViewSource, result.CaptureSource);
             Assert.IsFalse(this.capture.Session.Snapshot().IsBusy);
             Assert.IsTrue(File.Exists(result.StillPath));
             StringAssert.Contains("\"beat\":\"combat-attack-settled\"", File.ReadAllText(result.SnapshotPath));
@@ -257,6 +265,13 @@ namespace Tactics.Tests.PlayMode.Combat
             AssertPaired(start, CombatNamedBeat.CombatStart);
             AssertPaired(targeting, CombatNamedBeat.CombatTargeting);
             AssertPaired(settled, CombatNamedBeat.CombatAttackSettled);
+            string manifest = File.ReadAllText(Path.Combine(CombatPlaytestCapture.CaptureDirectory(), "manifest.json"));
+            StringAssert.Contains("combat-start.png", manifest);
+            StringAssert.Contains("combat-start.snapshot.json", manifest);
+            StringAssert.Contains("combat-targeting.png", manifest);
+            StringAssert.Contains("combat-targeting.snapshot.json", manifest);
+            StringAssert.Contains("combat-attack-settled.png", manifest);
+            StringAssert.Contains("combat-attack-settled.snapshot.json", manifest);
         }
 
         [UnityTest]
@@ -362,6 +377,20 @@ namespace Tactics.Tests.PlayMode.Combat
             yield return this.capture.WaitUntilPartyCanAct();
         }
 
+        private static CombatLegalAction FindLegalAttack(CombatEncounterSnapshot snapshot)
+        {
+            for (int i = 0; i < snapshot.LegalActions.Count; i++)
+            {
+                CombatLegalAction action = snapshot.LegalActions[i];
+                if (action != null && action.IsLegal && action.TemplateId == InnateAbilities.AttackId)
+                {
+                    return action;
+                }
+            }
+
+            return null;
+        }
+
         private static CharacterSnapshot OccupantAt(CombatEncounterSnapshot snapshot, Tactics.Runtime.Domain.Grid.CellCoord cell)
         {
             for (int i = 0; i < snapshot.Characters.Count; i++)
@@ -380,6 +409,7 @@ namespace Tactics.Tests.PlayMode.Combat
         {
             Assert.IsTrue(result.IsTrusted, result.Reason);
             Assert.AreEqual(beatName, result.BeatName);
+            Assert.AreEqual(CombatPlaytestFrameProof.CompositedGameViewSource, result.CaptureSource);
             Assert.IsTrue(File.Exists(result.StillPath));
             StringAssert.Contains("\"beat\":\"" + beatName + "\"", File.ReadAllText(result.SnapshotPath));
         }

@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Text;
 using Tactics.Runtime.Domain.Characters;
@@ -11,6 +12,11 @@ namespace Tactics.Runtime.Application.Adventure.Combat
     {
         public static string ToJson(string beatName, int seed, CombatEncounterSnapshot snapshot)
         {
+            if (snapshot == null)
+            {
+                throw new System.ArgumentNullException(nameof(snapshot));
+            }
+
             StringBuilder json = new StringBuilder();
             json.Append('{');
             AppendString(json, "beat", beatName, true);
@@ -20,6 +26,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             AppendBool(json, "isBusy", snapshot.IsBusy);
             AppendNumber(json, "selected", snapshot.Selected);
             AppendNumber(json, "pending", snapshot.Pending);
+            AppendString(json, "pendingAbility", PendingAbilityId(snapshot), false);
             json.Append(",\"hover\":{\"x\":");
             json.Append(snapshot.Hover.x.ToString(CultureInfo.InvariantCulture));
             json.Append(",\"z\":");
@@ -68,6 +75,25 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
             json.Append("]}");
             return json.ToString();
+        }
+
+        private static string PendingAbilityId(CombatEncounterSnapshot snapshot)
+        {
+            if (snapshot.Pending < 0 || snapshot.LegalActions == null)
+            {
+                return string.Empty;
+            }
+
+            for (int i = 0; i < snapshot.LegalActions.Count; i++)
+            {
+                CombatLegalAction action = snapshot.LegalActions[i];
+                if (action != null && action.Index == snapshot.Pending)
+                {
+                    return action.TemplateId;
+                }
+            }
+
+            return string.Empty;
         }
 
         private static void AppendString(StringBuilder json, string name, string value, bool first)

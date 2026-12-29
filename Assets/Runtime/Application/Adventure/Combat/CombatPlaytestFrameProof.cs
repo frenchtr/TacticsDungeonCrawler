@@ -7,6 +7,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
     {
         public const string FramesNotAdvancingReason = "Frames are not advancing.";
         public const string NographicsReason = "A nographics player cannot capture a player-facing Game View still.";
+        public const string CompositedGameViewSource = "composited-game-view";
 
         public static bool HasAdvanced(int startFrame, int currentFrame)
         {
