@@ -5,7 +5,8 @@
         "Tactics.Domain",
         "Tactics.Application",
         "Tactics.Presentation",
-        "Tactics.Infrastructure"
+        "Tactics.Infrastructure",
+        "Unity.Pipeline.Attributes"
     ],
     "includePlatforms": [
         "Editor"
