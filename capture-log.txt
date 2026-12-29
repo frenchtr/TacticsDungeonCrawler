@@ -1,0 +1,29 @@
+TAC-75 capture log
+platform=Linux 6.12 Ubuntu 24.04 64bit DISPLAY=:1
+before_source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b
+after_source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791
+evidence_descends_from=362914279de951316523970ae3d832187bb1739b
+resolution_default=1920x1080
+hud_regression=1280x720
+after-arrived.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=529838
+after-hud-1280.png resolution=1280x720 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=307020
+after-mid-0.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=519802
+after-mid-1.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=518282
+after-mid-2.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=518090
+after-paused-later.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=483725
+after-paused.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=483725
+after-resumed-mid.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=518351
+after-resumed.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=520710
+after-start.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=534476
+after-walk.gif resolution=1920x1080 platform=Linux-UnityEditor source_sha=8b02a65fb45ffc55c118fa5afeec7a5ac7513791 bytes=5059508
+before-arrived.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b bytes=530190
+before-hud-1280.png resolution=1280x720 platform=Linux-UnityEditor source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b bytes=303432
+before-mid-0.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b bytes=519416
+before-mid-1.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b bytes=520454
+before-mid-2.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b bytes=518108
+before-paused-later.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b bytes=483653
+before-paused.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b bytes=483653
+before-resumed-mid.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b bytes=518942
+before-resumed.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b bytes=520229
+before-start.png resolution=1920x1080 platform=Linux-UnityEditor source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b bytes=534899
+before-walk.gif resolution=1920x1080 platform=Linux-UnityEditor source_sha=fcffe86196701c205a2724725475f0f6f2b9de1b bytes=5060701

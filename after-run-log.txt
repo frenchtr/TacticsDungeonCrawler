@@ -1,0 +1,24 @@
+phase=after
+resolution=1920x1080
+platform=Linux 6.12 Ubuntu 24.04 64bit
+walker=3
+destination=6,5
+start=/tmp/tac75-after/after-start.png
+frames=6
+mid-0=/tmp/tac75-after/after-mid-0.png
+mid-1=/tmp/tac75-after/after-mid-1.png
+mid-2=/tmp/tac75-after/after-mid-2.png
+arrived=/tmp/tac75-after/after-arrived.png
+arrived ap=9 cell=6,5 busy=False walking=False view=12.00,10.00 hover=6,5
+pauseDestination=9,5
+afterPause ap=6 cell=9,5 busy=True walking=True view=13.11,10.00 hover=9,5
+pausedTimeScale=0
+pausedView=13.11,10.00
+paused=/tmp/tac75-after/after-paused.png
+paused-later=/tmp/tac75-after/after-paused-later.png
+resumedTimeScale=1
+resumed-mid=/tmp/tac75-after/after-resumed-mid.png
+resumed-mid ap=6 cell=9,5 busy=True walking=True view=15.89,10.00 hover=9,5
+resumed=/tmp/tac75-after/after-resumed.png
+resumed ap=6 cell=9,5 busy=False walking=False view=18.00,10.00 hover=9,5
+hud-1280=/tmp/tac75-after/after-hud-1280.png
