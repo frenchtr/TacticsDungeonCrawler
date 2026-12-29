@@ -1,0 +1,11 @@
+sourceSha=c444e8ee9451f2492f174a88be963d261ab813e9
+resolution=1920x1080
+platform=Linux 6.12 Ubuntu 24.04 64bit
+unity=6000.7.0f1
+presented ridge_watch ready frames=7
+input system pointer moved toward enemy 6
+record_attack /workspace/PlaytestCaptures/recordings/combat-attack-1
+record_move /workspace/PlaytestCaptures/recordings/combat-move-1
+copied combat-attack-1 files=5
+copied combat-move-1 files=5
+evidence capture finished
