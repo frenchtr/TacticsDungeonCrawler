@@ -755,7 +755,7 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
-        public void GivenPrepare_WhenTheScreenIsShown_ThenTheCurrentCharacterPickerCanStillSelectACharacter()
+        public void GivenPrepare_WhenTheScreenIsShown_ThenAPrepareSeatCanStillSelectACharacter()
         {
             // Given
             Bh1Fixture fixture = Bh1Fixture.Prepare();
@@ -765,29 +765,32 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.SelectPartyMember(other);
 
             // Then
-            Assert.IsNotNull(fixture.PartyBuild.Q("build-partyMember-row"));
-            Assert.Greater(fixture.PartyBuild.Q("build-partyMember-row").childCount, 0);
+            Assert.IsNotNull(fixture.PartyBuild.Q("prepare-seats"));
+            Assert.AreEqual(4, fixture.PartyBuild.Q("prepare-seats").childCount);
             Assert.AreEqual(other.Id, fixture.View.SelectedPartyMember.Id);
             Assert.AreEqual(other.DisplayName, fixture.CharacterName.text);
         }
 
         [Test]
-        public void GivenPrepare_WhenTheScreenIsShown_ThenCurrentEmbarkAndReturnToTitleChromeStay()
+        public void GivenPrepare_WhenTheScreenIsShown_ThenEmbarkReturnToTownAndReturnToTitleChromeStay()
         {
             // Given
             Bh1Fixture fixture = Bh1Fixture.Prepare();
 
             // When
             Button embark = fixture.HudRoot.Q<Button>("prepare-start-combat");
+            Button town = fixture.HudRoot.Q<Button>("prepare-return-town");
             Button title = fixture.HudRoot.Q<Button>("prepare-title");
 
             // Then
             Assert.IsNotNull(embark);
             Assert.AreEqual("Embark", embark.text);
+            Assert.IsNotNull(town);
+            Assert.AreEqual("Return to Town", town.text);
             Assert.IsNotNull(title);
             Assert.AreEqual("Return to Title", title.text);
-            Assert.IsNull(fixture.HudRoot.Q("prepare-seats"));
-            Assert.IsNull(fixture.HudRoot.Q("prepare-short-party-warning"));
+            Assert.IsNotNull(fixture.HudRoot.Q("prepare-seats"));
+            Assert.IsNotNull(fixture.HudRoot.Q("prepare-short-party-warning"));
         }
 
         [Test]

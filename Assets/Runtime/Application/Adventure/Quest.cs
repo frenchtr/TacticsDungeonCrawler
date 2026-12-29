@@ -1,7 +1,7 @@
 namespace Tactics.Runtime.Application.Adventure
 {
     /// <summary>
-    /// Quest to complete three Skirmishes. The tracker shows this progress from the Outset onward.
+    /// Quest to complete three Skirmishes. The tracker shows this progress on Prepare and from the Outset onward.
     /// </summary>
     public sealed class Quest
     {
