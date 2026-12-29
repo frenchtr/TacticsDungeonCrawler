@@ -472,10 +472,16 @@ namespace Tactics.Tests.EditMode.Party
             Assert.AreEqual(member.DisplayName, seat.Q<Label>("prepare-seat-name").text);
             Assert.AreEqual(build.PresetName, seat.Q<Label>("prepare-seat-preset").text);
             Assert.AreEqual(member.Roles, seat.Q<Label>("prepare-seat-role").text);
-            Assert.AreEqual("Health " + build.MaxHealth + " / " + build.MaxHealth, seat.Q<Label>("prepare-seat-health").text);
+            Label health = seat.Q<Label>("prepare-seat-health");
+            Assert.IsNotNull(health);
+            Assert.IsTrue(this.IsShown(health));
+            Assert.AreEqual("Health " + build.MaxHealth + " / " + build.MaxHealth, health.text);
             if (build.MaxMana > 0)
             {
-                Assert.AreEqual("Mana " + build.MaxMana + " / " + build.MaxMana, seat.Q<Label>("prepare-seat-mana").text);
+                Label manaLabel = seat.Q<Label>("prepare-seat-mana");
+                Assert.IsNotNull(manaLabel);
+                Assert.IsTrue(this.IsShown(manaLabel));
+                Assert.AreEqual("Mana " + build.MaxMana + " / " + build.MaxMana, manaLabel.text);
             }
             else
             {
@@ -485,6 +491,7 @@ namespace Tactics.Tests.EditMode.Party
 
             VisualElement loadout = seat.Q("prepare-seat-loadout");
             Assert.IsNotNull(loadout);
+            Assert.IsTrue(this.IsShown(loadout));
             if (this.Session.Party.EquippedItem(member, EquipmentSlot.Weapon) != null
                 || this.Session.Party.EquippedItem(member, EquipmentSlot.Armor) != null
                 || this.Session.Party.EquippedItem(member, EquipmentSlot.Accessory) != null

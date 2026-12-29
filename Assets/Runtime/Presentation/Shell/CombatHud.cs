@@ -1492,6 +1492,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.partyBuildView?.ResetBrowseSort();
             this.partyBuildView?.ResetBrowseKindChips();
             this.SetVisible(this.partyBuild, false);
+            this.iconHost?.HideOverlays();
             this.RefreshPartyToggle();
         }
 

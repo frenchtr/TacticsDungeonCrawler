@@ -135,12 +135,39 @@ namespace Tactics.Tests.PlayMode.Party
             VisualElement tooltip = hud.Root.Q("hud-tooltip");
             VisualElement menu = hud.Root.Q("hud-context-menu");
             VisualElement drag = hud.Root.Q("hud-drag-layer");
+            Assert.IsNotNull(tooltip);
+            Assert.IsNotNull(menu);
+            Assert.IsNotNull(drag);
+            tooltip.AddToClassList("visible");
+            menu.AddToClassList("visible");
+            Assert.IsTrue(tooltip.ClassListContains("visible"));
+            Assert.IsTrue(menu.ClassListContains("visible"));
+
+            HudIconTile tile = hud.Root.Q<HudIconTile>();
+            if (tile != null)
+            {
+                using (PointerDownEvent down = PointerDownEvent.GetPooled())
+                {
+                    down.target = tile;
+                    tile.SendEvent(down);
+                }
+
+                using (PointerMoveEvent move = PointerMoveEvent.GetPooled())
+                {
+                    move.target = tile;
+                    tile.SendEvent(move);
+                }
+
+                yield return WaitFrames(1);
+            }
+
             Click(hud, "build-close");
             yield return WaitFrames(2);
 
             AssertPrepareRestored(hud);
             Assert.IsFalse(tooltip != null && tooltip.ClassListContains("visible"));
             Assert.IsFalse(menu != null && menu.ClassListContains("visible"));
+            Assert.IsNull(hud.Root.Q(className: "hud-drag-ghost"));
             Assert.IsTrue(drag == null || drag.childCount == 0 || !drag.ClassListContains("visible"));
         }
 
