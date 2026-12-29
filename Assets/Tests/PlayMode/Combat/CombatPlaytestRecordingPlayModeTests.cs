@@ -108,8 +108,9 @@ namespace Tactics.Tests.PlayMode.Combat
             yield return this.OpenPresented();
             this.stub.DelayStart(2);
             CoroutineHost.Ensure().StartCoroutine(this.recording.RecordAttack());
-            yield return WaitUntil(() => this.stub.IsRecording, 10f);
+            yield return WaitUntil(() => this.stub.IsRecording && this.stub.CapturedFrameCount > 0, 10f);
             Assert.IsTrue(this.stub.IsRecording);
+            CombatEncounterSnapshot liveBeforeConfirm = this.capture.Session.Snapshot();
             int confirmsBefore = CountConfirms(this.capture.Session, CombatCommandKind.Confirm);
             yield return WaitUntil(() => this.recording.LastResult != null, 15f);
             Assert.IsTrue(this.recording.LastResult.IsComplete, this.recording.LastResult.Reason);
@@ -118,6 +119,12 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.IsFalse(this.stub.IsRecording);
             Assert.IsTrue(CombatPlaytestRecordingBundle.IsComplete(this.outputRoot, this.recording.LastResult.BeatName));
             Assert.IsFalse(this.capture.Session.Snapshot().IsBusy);
+            string startJson = File.ReadAllText(Path.Combine(this.recording.LastResult.BundlePath, this.recording.LastResult.BeatName + ".start.snapshot.json"));
+            StringAssert.Contains("\"selected\":" + liveBeforeConfirm.Selected, startJson);
+            StringAssert.Contains("\"pending\":" + liveBeforeConfirm.Pending, startJson);
+            CharacterSnapshot liveSelected = liveBeforeConfirm.Character(liveBeforeConfirm.Selected);
+            StringAssert.Contains("\"uid\":" + liveSelected.Uid, startJson);
+            StringAssert.Contains("\"actionPoints\":" + liveSelected.Ap, startJson);
         }
 
         [UnityTest]
@@ -134,6 +141,41 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.IsTrue(sawBusyWhileRecording);
             string startJson = File.ReadAllText(Path.Combine(this.recording.LastResult.BundlePath, this.recording.LastResult.BeatName + ".start.snapshot.json"));
             Assert.AreNotEqual(startJson, settledJson);
+        }
+
+        [UnityTest]
+        public IEnumerator GivenARecordedAttackOrMove_WhenPresentationRuns_ThenTheClipDurationCoversTheMotion(
+            [Values("attack", "move")] string action)
+        {
+            yield return this.OpenPresented();
+            int busyFrames = 0;
+            CoroutineHost.Ensure().StartCoroutine(this.recording.RecordRequestedAction(action));
+            yield return WaitUntil(() => this.stub.IsRecording, 10f);
+            while (this.recording.LastResult == null)
+            {
+                if (this.capture.Session.Snapshot().IsBusy)
+                {
+                    busyFrames++;
+                }
+
+                yield return null;
+            }
+
+            Assert.IsTrue(this.recording.LastResult.IsComplete, this.recording.LastResult.Reason);
+            Assert.Greater(busyFrames, 0);
+            string bundleJson = File.ReadAllText(Path.Combine(this.recording.LastResult.BundlePath, this.recording.LastResult.BeatName + ".bundle.json"));
+            StringAssert.Contains("\"observedFrames\":", bundleJson);
+            Assert.GreaterOrEqual(this.stub.LastEncodedFrames, busyFrames);
+            float duration = this.stub.LastDurationSeconds;
+            Assert.GreaterOrEqual(duration, busyFrames / (float)CombatPlaytestRecordingBundle.StubFrameRate);
+            if (action == "move")
+            {
+                Assert.GreaterOrEqual(duration, 0.12f);
+            }
+            else
+            {
+                Assert.GreaterOrEqual(duration, 0.15f);
+            }
         }
 
         [UnityTest]
@@ -609,15 +651,48 @@ namespace Tactics.Tests.PlayMode.Combat
             CharacterSnapshot target = FindLivingEnemy(this.capture.Session.Snapshot());
             Assert.IsNotNull(target);
             this.capture.Session.PresentedSession.Characters[target.Uid].SetHealth(1);
-            yield return this.recording.RecordAttack();
+            bool sawBusy = false;
+            bool sawOverWhileBusy = false;
+            bool sawOverWithoutBusy = false;
+            CoroutineHost.Ensure().StartCoroutine(this.recording.RecordAttack());
+            while (this.recording.LastResult == null)
+            {
+                CombatEncounterSnapshot live = this.capture.Session.Snapshot();
+                if (live.IsBusy)
+                {
+                    sawBusy = true;
+                }
+
+                if (live.IsOver && live.IsBusy)
+                {
+                    sawOverWhileBusy = true;
+                }
+
+                if (live.IsOver && !live.IsBusy && !sawBusy)
+                {
+                    sawOverWithoutBusy = true;
+                }
+
+                yield return null;
+            }
+
             Assert.IsTrue(this.recording.LastResult.IsComplete, this.recording.LastResult.Reason);
             string settled = File.ReadAllText(Path.Combine(this.recording.LastResult.BundlePath, this.recording.LastResult.BeatName + ".settled.snapshot.json"));
-            StringAssert.Contains("\"uid\":" + target.Uid, settled);
-            StringAssert.Contains("\"isKilled\":true", settled);
+            AssertTargetKilled(settled, target.Uid);
             if (variant == "final-kill" || variant == "over-while-busy" || variant == "over-without-busy")
             {
                 StringAssert.Contains("\"isVictory\":true", settled);
                 Assert.IsTrue(this.capture.Session.Snapshot().IsOver);
+            }
+
+            if (variant == "over-while-busy" || variant == "over-without-busy")
+            {
+                // CheckEnd runs from AfterPlayerAction only after FinishResolve, so a final Kill
+                // stays busy through death presentation and becomes over only after settle.
+                Assert.IsTrue(sawBusy, "The final Kill never entered death presentation.");
+                Assert.IsFalse(sawOverWhileBusy, "The Encounter became over while still busy.");
+                Assert.IsFalse(sawOverWithoutBusy, "The Encounter became over before death presentation.");
+                Assert.IsFalse(this.capture.Session.Snapshot().IsBusy);
             }
         }
 
@@ -1055,6 +1130,17 @@ namespace Tactics.Tests.PlayMode.Combat
             }
 
             return count;
+        }
+
+        private static void AssertTargetKilled(string settledJson, int uid)
+        {
+            string marker = "\"uid\":" + uid + ",";
+            int start = settledJson.IndexOf(marker, System.StringComparison.Ordinal);
+            Assert.GreaterOrEqual(start, 0, "Settled snapshot is missing uid " + uid);
+            int next = settledJson.IndexOf("\"uid\":", start + marker.Length, System.StringComparison.Ordinal);
+            int end = next < 0 ? settledJson.Length : next;
+            string entry = settledJson.Substring(start, end - start);
+            StringAssert.Contains("\"isKilled\":true", entry);
         }
 
         private static void AssertSnapshotFields(string json)

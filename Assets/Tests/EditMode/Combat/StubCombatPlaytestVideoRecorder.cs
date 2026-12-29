@@ -53,6 +53,8 @@ namespace Tactics.Tests.EditMode.Combat
 
         public int LastEncodedFrames => 6;
 
+        public int CapturedFrameCount { get; private set; }
+
         public void DelayStart(int frames)
         {
             this.startDelayFrames = frames;
@@ -91,6 +93,7 @@ namespace Tactics.Tests.EditMode.Combat
             }
 
             this.recording = this.framesUntilActive <= 0;
+            this.CapturedFrameCount = this.recording ? 1 : 0;
         }
 
         public void Tick()
@@ -108,6 +111,11 @@ namespace Tactics.Tests.EditMode.Combat
                 {
                     this.recording = true;
                 }
+            }
+
+            if (this.recording)
+            {
+                this.CapturedFrameCount++;
             }
         }
 

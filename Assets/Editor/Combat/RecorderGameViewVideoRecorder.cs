@@ -20,6 +20,7 @@ namespace Tactics.Editor.Combat
         private string clipPath;
         private bool started;
         private bool stopped;
+        private int lastCapturedFrames;
 
         static RecorderGameViewVideoRecorder()
         {
@@ -51,7 +52,9 @@ namespace Tactics.Editor.Combat
 
         public string CaptureSource => CombatPlaytestFrameProof.CompositedGameViewSource;
 
-        public int LastEncodedFrames => 0;
+        public int LastEncodedFrames => this.lastCapturedFrames;
+
+        public int CapturedFrameCount => this.ReadCapturedFrameCount();
 
         public bool IsAvailable(out string reason)
         {
@@ -135,7 +138,7 @@ namespace Tactics.Editor.Combat
             controllerSettings.AddRecorderSettings(movieSettings);
             controllerSettings.SetRecordModeToManual();
             controllerSettings.FrameRate = CombatPlaytestRecordingBundle.StubFrameRate;
-            controllerSettings.CapFrameRate = false;
+            controllerSettings.CapFrameRate = true;
 
             this.controller = new RecorderController(controllerSettings);
             this.controller.PrepareRecording();
@@ -148,12 +151,53 @@ namespace Tactics.Editor.Combat
 
         public void Stop()
         {
+            this.lastCapturedFrames = this.ReadCapturedFrameCount();
             if (this.controller != null)
             {
                 this.controller.StopRecording();
             }
 
             this.stopped = true;
+        }
+
+        private int ReadCapturedFrameCount()
+        {
+            if (this.controller == null)
+            {
+                return this.lastCapturedFrames;
+            }
+
+            System.Reflection.FieldInfo sessionsField = typeof(RecorderController).GetField(
+                "m_RecordingSessions",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+            if (sessionsField == null)
+            {
+                return this.lastCapturedFrames;
+            }
+
+            System.Collections.IEnumerable sessions = sessionsField.GetValue(this.controller) as System.Collections.IEnumerable;
+            if (sessions == null)
+            {
+                return this.lastCapturedFrames;
+            }
+
+            int frames = 0;
+            foreach (object sessionObject in sessions)
+            {
+                RecordingSession session = sessionObject as RecordingSession;
+                if (session != null && session.recorder != null)
+                {
+                    System.Reflection.PropertyInfo framesProperty = session.recorder.GetType().GetProperty(
+                        "RecordedFramesCount",
+                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+                    if (framesProperty != null)
+                    {
+                        frames += (int)framesProperty.GetValue(session.recorder);
+                    }
+                }
+            }
+
+            return frames;
         }
 
         private static void OnPlayModeStateChanged(PlayModeStateChange change)

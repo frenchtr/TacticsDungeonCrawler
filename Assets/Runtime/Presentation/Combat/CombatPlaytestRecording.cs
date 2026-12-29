@@ -341,6 +341,24 @@ namespace Tactics.Runtime.Presentation.Combat
                 yield break;
             }
 
+            int captureGuard = 0;
+            while (recorder.CapturedFrameCount < 1 && captureGuard < 300)
+            {
+                if (this.WasInterrupted())
+                {
+                    yield break;
+                }
+
+                captureGuard++;
+                yield return null;
+            }
+
+            if (recorder.CapturedFrameCount < 1)
+            {
+                this.FailAndCleanup(CombatPlaytestRecordingReasons.RecorderFailedToStart);
+                yield break;
+            }
+
             CombatCommandResult confirmed = this.Session.Confirm();
             if (!confirmed.IsOk)
             {
@@ -426,6 +444,19 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             this.Session.RecordPlaySettle();
+            int framesAtSettle = recorder.CapturedFrameCount;
+            int settleCaptureGuard = 0;
+            while (recorder.CapturedFrameCount <= framesAtSettle && settleCaptureGuard < 30)
+            {
+                if (this.WasInterrupted())
+                {
+                    yield break;
+                }
+
+                settleCaptureGuard++;
+                yield return null;
+            }
+
             recorder.Stop();
 
             int finalizeGuard = 0;

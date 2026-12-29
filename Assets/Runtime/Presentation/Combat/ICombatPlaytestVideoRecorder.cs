@@ -20,5 +20,7 @@ namespace Tactics.Runtime.Presentation.Combat
         string CaptureSource { get; }
 
         int LastEncodedFrames { get; }
+
+        int CapturedFrameCount { get; }
     }
 }
