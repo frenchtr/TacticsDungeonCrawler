@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: amb_town_loop
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: amb_town_loop
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: d50994d509435b9f78e82d3f6424581b, type: 3}
   channel: 1
   baseVolume: 1
   randomClipPick: 1

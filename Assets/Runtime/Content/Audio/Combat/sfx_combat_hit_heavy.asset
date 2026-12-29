@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: sfx_combat_hit_heavy
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: sfx_combat_hit_heavy
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 9c87843f4171a7ba4aa799f350703975, type: 3}
+  - {fileID: 8300000, guid: e03bda7e85ad41c94afdca86b1658c7a, type: 3}
   channel: 2
   baseVolume: 1
   randomClipPick: 1

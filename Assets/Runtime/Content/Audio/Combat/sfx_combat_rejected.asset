@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: sfx_combat_rejected
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: sfx_combat_rejected
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 735067e2edfeb85f48111d26ced48966, type: 3}
   channel: 2
   baseVolume: 0.5
   randomClipPick: 1
