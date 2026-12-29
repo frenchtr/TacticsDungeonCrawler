@@ -691,6 +691,7 @@ namespace Tactics.Tests.PlayMode.Combat
             try
             {
                 Time.timeScale = 0f;
+                yield return null;
                 Assert.AreEqual(0f, new UnityCombatPresentationClock().DeltaTime);
             }
             finally
@@ -822,9 +823,16 @@ namespace Tactics.Tests.PlayMode.Combat
 
         private IEnumerator BeginEnemyTurnNearParty()
         {
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 16; i++)
             {
-                if (this.fixture.Session.CurrentSide == "enemy")
+                if (this.fixture.Session.IsBusy)
+                {
+                    yield return this.fixture.AdvanceUntilIdle();
+                }
+
+                if (this.fixture.Session.CurrentSide == "enemy"
+                    && this.fixture.Session.ActingUid > 0
+                    && this.fixture.Session.Characters.ContainsKey(this.fixture.Session.ActingUid))
                 {
                     yield break;
                 }
@@ -842,6 +850,7 @@ namespace Tactics.Tests.PlayMode.Combat
             }
 
             Assert.AreEqual("enemy", this.fixture.Session.CurrentSide);
+            Assert.Greater(this.fixture.Session.ActingUid, 0);
         }
 
         private List<Character> PlaceThreeEnemiesAround(CellCoord center)
