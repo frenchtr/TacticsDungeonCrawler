@@ -206,7 +206,7 @@ namespace Tactics.Editor.Combat
 
                     log.Add("busyClickHover=" + session.Hover.x + "," + session.Hover.z);
                     this.LogWalkerState(session, walker.Uid, "busy-click", log);
-                    if (!session.IsBusy || walkView == null || !IsBetweenCellCenters(walkView.transform.position))
+                    if (!session.isWalking || walkView == null || !IsBetweenCellCenters(walkView.transform.position))
                     {
                         throw new System.InvalidOperationException("Busy Cell click did not leave Nyx mid-walk between Cell centers.");
                     }
@@ -216,7 +216,22 @@ namespace Tactics.Editor.Combat
                         throw new System.InvalidOperationException("Busy Cell click started a second walk or spent AP.");
                     }
 
+                    float previousTimeScale = Time.timeScale;
+                    Time.timeScale = 0f;
+                    Vector3 clickView = walkView.transform.position;
+                    log.Add("busyClickTimeScale=" + Time.timeScale);
+                    log.Add("busyClickView=" + clickView.x.ToString("0.00") + "," + clickView.z.ToString("0.00"));
                     yield return this.CaptureStill("busy-click", log);
+                    if (!session.isWalking
+                        || Time.timeScale != 0f
+                        || !IsBetweenCellCenters(walkView.transform.position)
+                        || Vector3.Distance(walkView.transform.position, clickView) > 0.001f)
+                    {
+                        Time.timeScale = previousTimeScale;
+                        throw new System.InvalidOperationException("Busy-click still was not captured while Nyx was frozen between Cell centers.");
+                    }
+
+                    Time.timeScale = previousTimeScale;
                     capturedRejectClick = true;
                 }
             }

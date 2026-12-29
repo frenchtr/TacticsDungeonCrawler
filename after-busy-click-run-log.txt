@@ -4,32 +4,34 @@ platform=Linux 6.12 Ubuntu 24.04 64bit
 walker=3
 destination=6,5
 rejectCell=4,5
-start=/tmp/tac75-after-c615/after-start.png
+start=/tmp/tac75-after-c615-busy/after-start.png
 busyClickRejectedBefore=0
 busyClickRejectedAfter=0
 busyClickFlash=
 busyClickReason=Cell click went through Input System and Tick while the walk was busy. Hover moved to 4,5. Tick returned because the player was locked, so Confirm was not submitted and BusyRejected stayed 0.
 busyClickHover=4,5
 busy-click ap=9 cell=6,5 busy=True walking=True view=10.44,10.00 hover=4,5
-busy-click=/tmp/tac75-after-c615/after-busy-click.png
-frames=1
-mid-0=/tmp/tac75-after-c615/after-mid-0.png
-mid-1=/tmp/tac75-after-c615/after-mid-1.png
-mid-2=/tmp/tac75-after-c615/after-mid-2.png
-arrived=/tmp/tac75-after-c615/after-arrived.png
+busyClickTimeScale=0
+busyClickView=10.44,10.00
+busy-click=/tmp/tac75-after-c615-busy/after-busy-click.png
+frames=3
+mid-0=/tmp/tac75-after-c615-busy/after-mid-0.png
+mid-1=/tmp/tac75-after-c615-busy/after-mid-1.png
+mid-2=/tmp/tac75-after-c615-busy/after-mid-2.png
+arrived=/tmp/tac75-after-c615-busy/after-arrived.png
 arrived ap=9 cell=6,5 busy=False walking=False view=12.00,10.00 hover=4,5
-busy-click-settled=/tmp/tac75-after-c615/after-busy-click-settled.png
+busy-click-settled=/tmp/tac75-after-c615-busy/after-busy-click-settled.png
 busy-click-settled ap=9 cell=6,5 busy=False walking=False view=12.00,10.00 hover=-1,-1
-busy-click-settled-frames=/tmp/tac75-after-c615/after-busy-click-settled-frames
+busy-click-settled-frames=/tmp/tac75-after-c615-busy/after-busy-click-settled-frames
 pauseDestination=9,5
 afterPause ap=6 cell=9,5 busy=True walking=True view=13.11,10.00 hover=9,5
 pausedTimeScale=0
 pausedView=13.11,10.00
-paused=/tmp/tac75-after-c615/after-paused.png
-paused-later=/tmp/tac75-after-c615/after-paused-later.png
+paused=/tmp/tac75-after-c615-busy/after-paused.png
+paused-later=/tmp/tac75-after-c615-busy/after-paused-later.png
 resumedTimeScale=1
-resumed-mid=/tmp/tac75-after-c615/after-resumed-mid.png
+resumed-mid=/tmp/tac75-after-c615-busy/after-resumed-mid.png
 resumed-mid ap=6 cell=9,5 busy=True walking=True view=15.89,10.00 hover=9,5
-resumed=/tmp/tac75-after-c615/after-resumed.png
+resumed=/tmp/tac75-after-c615-busy/after-resumed.png
 resumed ap=6 cell=9,5 busy=False walking=False view=18.00,10.00 hover=9,5
-hud=/tmp/tac75-after-c615/after-hud.png
+hud=/tmp/tac75-after-c615-busy/after-hud.png
