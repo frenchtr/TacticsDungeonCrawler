@@ -20,7 +20,7 @@ namespace Tactics.Tests.EditMode.Combat
             CharacterSnapshot mageBefore = world.Session.Snapshot(mage.Uid);
 
             // When
-            CombatCommandResult result = ConfirmTargeted(world, fireball, bruiser.Cell);
+            CombatCommandResult result = world.ConfirmTargeted(fireball, bruiser.Cell);
             CharacterSnapshot mageAfter = world.Session.Snapshot(mage.Uid);
 
             // Then
@@ -200,7 +200,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Session.Floated += cue => floated.Add(cue.text);
 
             // When
-            CombatCommandResult result = ConfirmTargeted(world, fireball, bruiser.Cell);
+            CombatCommandResult result = world.ConfirmTargeted(fireball, bruiser.Cell);
 
             // Then
             Assert.IsTrue(result.IsOk, result.Reason);
@@ -214,7 +214,7 @@ namespace Tactics.Tests.EditMode.Combat
             CombatTestWorld world = OpenMageFireball(out Character mage, out CharacterSnapshot bruiser, out int fireball);
 
             // When
-            CombatCommandResult result = ConfirmTargeted(world, fireball, bruiser.Cell);
+            CombatCommandResult result = world.ConfirmTargeted(fireball, bruiser.Cell);
 
             // Then
             Assert.IsTrue(result.IsOk, result.Reason);
@@ -239,9 +239,9 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.AreEqual(24, world.Session.Snapshot(mage.Uid).MaxMana);
 
             // When
-            CombatCommandResult first = ConfirmTargeted(world, fireball, bruiser.Cell);
+            CombatCommandResult first = world.ConfirmTargeted(fireball, bruiser.Cell);
             world.Ready(mage.Uid);
-            CombatCommandResult second = ConfirmTargeted(world, fireball, bruiser.Cell);
+            CombatCommandResult second = world.ConfirmTargeted(fireball, bruiser.Cell);
             world.Ready(mage.Uid);
             CombatLegalAction third = world.Session.EncounterSnapshot().LegalActions[fireball];
 
@@ -268,7 +268,7 @@ namespace Tactics.Tests.EditMode.Combat
             CharacterSnapshot before = world.Session.Snapshot(mage.Uid);
 
             // When
-            CombatCommandResult result = ConfirmTargeted(world, fireball, world.Session.Snapshot(bruiser.Uid).Cell);
+            CombatCommandResult result = world.ConfirmTargeted(fireball, world.Session.Snapshot(bruiser.Uid).Cell);
             CharacterSnapshot after = world.Session.Snapshot(mage.Uid);
 
             // Then
@@ -289,15 +289,6 @@ namespace Tactics.Tests.EditMode.Combat
             fireball = world.AbilityIndex(mage.Uid, "s3_fireball");
             bruiser = world.Session.Snapshot(bruiser.Uid);
             return world;
-        }
-
-        private static CombatCommandResult ConfirmTargeted(CombatTestWorld world, int abilityIndex, CellCoord cell)
-        {
-            world.Session.Submit(CombatCommand.ChooseAbility(abilityIndex));
-            world.Session.Submit(CombatCommand.Hover(cell));
-            CombatCommandResult result = world.Session.Submit(CombatCommand.Confirm());
-            world.Session.FinishResolve();
-            return result;
         }
 
         private static Ability TelegraphedFireball()

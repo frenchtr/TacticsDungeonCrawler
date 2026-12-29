@@ -7,7 +7,6 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party.Loadouts;
-using Tactics.Runtime.Domain.Combat.Turns;
 using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Domain.Party.Inventory;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
@@ -62,28 +61,36 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var catalog = new GameCatalog();
             var world = new CombatTestWorld("ridge_watch", catalog, null);
-            world.BeginTurns();
+            world.Session.StartTurns();
 
             // When
-            var entries = new List<TurnEntry>();
-            int remaining = world.Session.PresentUids.Count;
-            while (remaining > 0)
+            var sides = new List<string>();
+            for (int step = 0; step < 16; step++)
             {
-                TurnEntry entry = world.AdvanceTurn();
-                Assert.IsNotNull(entry);
-                entries.Add(entry);
-                remaining -= entry.characters.Count;
+                CombatEncounterSnapshot snapshot = world.Session.EncounterSnapshot();
+                if (string.IsNullOrEmpty(snapshot.CurrentSide))
+                {
+                    break;
+                }
+
+                sides.Add(snapshot.CurrentSide);
+                if (snapshot.CurrentSide == "party")
+                {
+                    this.EndReadyPartyTurns(world);
+                }
+
+                if (world.Session.AdvanceToNextGroup() == null)
+                {
+                    break;
+                }
             }
 
             // Then
-            Assert.Greater(entries.Count, 1);
+            Assert.Greater(sides.Count, 1);
             bool foundOppositeAdjacent = false;
-            for (int i = 0; i < entries.Count - 1; i++)
+            for (int i = 0; i < sides.Count - 1; i++)
             {
-                Assert.AreNotEqual(entries[i].side, entries[i + 1].side);
-                string lastSide = world.Session.Snapshot(entries[i].characters[entries[i].characters.Count - 1]).Side;
-                string nextSide = world.Session.Snapshot(entries[i + 1].characters[0]).Side;
-                Assert.AreNotEqual(lastSide, nextSide);
+                Assert.AreNotEqual(sides[i], sides[i + 1]);
                 foundOppositeAdjacent = true;
             }
 
@@ -355,6 +362,20 @@ namespace Tactics.Tests.EditMode.Combat
             int uid = world.Session.EncounterSnapshot().Selected;
             world.Ready(uid);
             return uid;
+        }
+
+        private void EndReadyPartyTurns(CombatTestWorld world)
+        {
+            for (int step = 0; step < 16; step++)
+            {
+                CombatEncounterSnapshot snapshot = world.Session.EncounterSnapshot();
+                if (snapshot.CurrentSide != "party" || snapshot.Selected <= 0 || !snapshot.CanAct(snapshot.Selected))
+                {
+                    return;
+                }
+
+                world.Session.Submit(CombatCommand.EndTurn());
+            }
         }
     }
 }

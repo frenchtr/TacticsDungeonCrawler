@@ -45,7 +45,7 @@ namespace Tactics.Tests.EditMode.Combat
             int strike = world.AbilityIndex(warrior.Uid, "attack");
 
             // When
-            CombatCommandResult result = ConfirmTargeted(world, strike, hpBefore.Cell);
+            CombatCommandResult result = world.ConfirmTargeted(strike, hpBefore.Cell);
             CharacterSnapshot hpAfter = world.Session.Snapshot(bruiser.Uid);
             CharacterSnapshot warriorAfter = world.Session.Snapshot(warrior.Uid);
 
@@ -70,7 +70,7 @@ namespace Tactics.Tests.EditMode.Combat
             int heal = world.AbilityIndex(cleric.Uid, "s3_healing_light");
 
             // When
-            CombatCommandResult result = ConfirmTargeted(world, heal, world.Session.Snapshot(warrior.Uid).Cell);
+            CombatCommandResult result = world.ConfirmTargeted(heal, world.Session.Snapshot(warrior.Uid).Cell);
 
             // Then
             Assert.IsTrue(result.IsOk, result.Reason);
@@ -112,7 +112,7 @@ namespace Tactics.Tests.EditMode.Combat
             int hamstring = world.AbilityIndex(rogue.Uid, "s2_hamstring");
 
             // When
-            CombatCommandResult result = ConfirmTargeted(world, hamstring, world.Session.Snapshot(skirmisher.Uid).Cell);
+            CombatCommandResult result = world.ConfirmTargeted(hamstring, world.Session.Snapshot(skirmisher.Uid).Cell);
 
             // Then
             Assert.IsTrue(result.IsOk, result.Reason);
@@ -137,7 +137,7 @@ namespace Tactics.Tests.EditMode.Combat
             int burst = world.AbilityIndex(mage.Uid, "s3_fireball");
 
             // When
-            CombatCommandResult result = ConfirmTargeted(world, burst, world.Session.Snapshot(first.Uid).Cell);
+            CombatCommandResult result = world.ConfirmTargeted(burst, world.Session.Snapshot(first.Uid).Cell);
 
             // Then
             Assert.IsTrue(result.IsOk, result.Reason);
@@ -158,20 +158,11 @@ namespace Tactics.Tests.EditMode.Combat
             int step = world.AbilityIndex(rogue.Uid, "s3_shadowstep");
 
             // When
-            CombatCommandResult result = ConfirmTargeted(world, step, destination);
+            CombatCommandResult result = world.ConfirmTargeted(step, destination);
 
             // Then
             Assert.IsTrue(result.IsOk, result.Reason);
             Assert.AreEqual(destination, world.Session.Snapshot(rogue.Uid).Cell);
-        }
-
-        private static CombatCommandResult ConfirmTargeted(CombatTestWorld world, int abilityIndex, CellCoord cell)
-        {
-            world.Session.Submit(CombatCommand.ChooseAbility(abilityIndex));
-            world.Session.Submit(CombatCommand.Hover(cell));
-            CombatCommandResult result = world.Session.Submit(CombatCommand.Confirm());
-            world.Session.FinishResolve();
-            return result;
         }
     }
 }

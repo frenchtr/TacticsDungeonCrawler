@@ -246,7 +246,7 @@ namespace Tactics.Tests.EditMode.Combat
             }
 
             world.Session.Submit(CombatCommand.Select(uid));
-            CombatCommandResult result = this.ConfirmTargeted(world, attack, target.Cell);
+            CombatCommandResult result = world.ConfirmTargeted(attack, target.Cell);
             world.Session.CheckEnd();
             return result.IsOk;
         }
@@ -296,7 +296,7 @@ namespace Tactics.Tests.EditMode.Combat
                 return false;
             }
 
-            return this.ConfirmMove(world, best).IsOk;
+            return world.ConfirmMove(best).IsOk;
         }
 
         private bool StaysClustered(CombatTestWorld world, int uid, CellCoord destination)
@@ -343,7 +343,7 @@ namespace Tactics.Tests.EditMode.Combat
                 return false;
             }
 
-            return this.ConfirmMove(world, best).IsOk;
+            return world.ConfirmMove(best).IsOk;
         }
 
         private void TrySelfAbility(CombatTestWorld world, int uid, string abilityId)
@@ -727,6 +727,11 @@ namespace Tactics.Tests.EditMode.Combat
         private void TryEnemyMoveTowardNearestPartyMember(CombatTestWorld world, int uid)
         {
             CharacterSnapshot enemy = world.Session.Snapshot(uid);
+            if (enemy == null)
+            {
+                return;
+            }
+
             CharacterSnapshot nearest = null;
             int bestDistance = int.MaxValue;
             IReadOnlyList<int> present = world.Session.PresentUids;
@@ -746,7 +751,7 @@ namespace Tactics.Tests.EditMode.Combat
                 }
             }
 
-            if (enemy == null || nearest == null)
+            if (nearest == null)
             {
                 return;
             }
@@ -773,27 +778,6 @@ namespace Tactics.Tests.EditMode.Combat
             world.Session.FinishWalk();
         }
 
-        private CombatCommandResult ConfirmMove(CombatTestWorld world, CellCoord destination)
-        {
-            world.Session.Submit(CombatCommand.Hover(destination));
-            CombatCommandResult moved = world.Session.Submit(CombatCommand.Confirm());
-            if (moved.IsOk)
-            {
-                world.Session.FinishWalk();
-            }
-
-            return moved;
-        }
-
-        private CombatCommandResult ConfirmTargeted(CombatTestWorld world, int abilityIndex, CellCoord cell)
-        {
-            world.Session.Submit(CombatCommand.ChooseAbility(abilityIndex));
-            world.Session.Submit(CombatCommand.Hover(cell));
-            CombatCommandResult result = world.Session.Submit(CombatCommand.Confirm());
-            world.Session.FinishResolve();
-            return result;
-        }
-
         private void ResolveAbility(CombatTestWorld world, int uid, int index, CellCoord cell)
         {
             CharacterSnapshot self = world.Session.Snapshot(uid);
@@ -804,7 +788,7 @@ namespace Tactics.Tests.EditMode.Combat
                 return;
             }
 
-            this.ConfirmTargeted(world, index, cell);
+            world.ConfirmTargeted(index, cell);
         }
 
         private int AbilityIndex(CharacterSnapshot snapshot, string abilityId)

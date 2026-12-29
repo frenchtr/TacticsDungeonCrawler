@@ -165,7 +165,7 @@ namespace Tactics.Tests.EditMode.Combat
             CharacterSnapshot before = world.Session.Snapshot(warrior.Uid);
 
             // When
-            CombatCommandResult diagonal = ConfirmMove(world, new CellCoord(5, 5));
+            CombatCommandResult diagonal = world.ConfirmMove(new CellCoord(5, 5));
             CharacterSnapshot after = world.Session.Snapshot(warrior.Uid);
 
             // Then
@@ -209,9 +209,9 @@ namespace Tactics.Tests.EditMode.Combat
             edgeWorld.SetMovedThisTurn(edgeWarrior.Uid, edgeWorld.Session.Snapshot(edgeWarrior.Uid).MoveRange - 1);
 
             // When
-            CombatCommandResult rockCorner = ConfirmMove(rockWorld, new CellCoord(6, 6));
-            CombatCommandResult occupiedCorner = ConfirmMove(occupiedWorld, new CellCoord(6, 6));
-            CombatCommandResult gridEdge = ConfirmMove(edgeWorld, new CellCoord(-1, 1));
+            CombatCommandResult rockCorner = rockWorld.ConfirmMove(new CellCoord(6, 6));
+            CombatCommandResult occupiedCorner = occupiedWorld.ConfirmMove(new CellCoord(6, 6));
+            CombatCommandResult gridEdge = edgeWorld.ConfirmMove(new CellCoord(-1, 1));
 
             // Then
             Assert.IsFalse(rockCorner.IsOk, rockCorner.Reason);
@@ -235,7 +235,7 @@ namespace Tactics.Tests.EditMode.Combat
             world.Grid.AddRock(new CellCoord(6, 5));
 
             // When
-            CombatCommandResult result = ConfirmMove(world, new CellCoord(6, 6));
+            CombatCommandResult result = world.ConfirmMove(new CellCoord(6, 6));
 
             // Then
             Assert.IsTrue(result.IsOk, result.Reason);
@@ -351,18 +351,6 @@ namespace Tactics.Tests.EditMode.Combat
                 world.Place(present[i], new CellCoord(15, slot));
                 slot++;
             }
-        }
-
-        private static CombatCommandResult ConfirmMove(CombatTestWorld world, CellCoord destination)
-        {
-            world.Session.Submit(CombatCommand.Hover(destination));
-            CombatCommandResult result = world.Session.Submit(CombatCommand.Confirm());
-            if (result.IsOk)
-            {
-                world.Session.FinishWalk();
-            }
-
-            return result;
         }
 
         private static bool Contains(IReadOnlyCollection<CellCoord> cells, CellCoord cell)

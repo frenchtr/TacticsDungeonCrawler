@@ -238,12 +238,7 @@ namespace Tactics.Tests.EditMode.Combat
                 }
 
                 this.Session.AdvanceToNextGroup();
-                int guard = 0;
-                while (!this.Session.isOver && this.Session.CurrentSide != "party" && guard < 16)
-                {
-                    this.Session.AdvanceToNextGroup();
-                    guard++;
-                }
+                this.SkipToPartyPhase();
             }
 
             throw new InvalidOperationException(templateId + " never received a Party Turn.");
@@ -292,18 +287,40 @@ namespace Tactics.Tests.EditMode.Combat
         }
 
         /// <summary>
+        /// Ordinary player Move: Hover the destination Cell, Confirm, then FinishWalk.
+        /// </summary>
+        public CombatCommandResult ConfirmMove(CellCoord destination)
+        {
+            this.Session.Submit(CombatCommand.Hover(destination));
+            CombatCommandResult result = this.Session.Submit(CombatCommand.Confirm());
+            if (result.IsOk)
+            {
+                this.Session.FinishWalk();
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Ordinary targeted Ability: ChooseAbility, Hover, Confirm, then FinishResolve.
+        /// </summary>
+        public CombatCommandResult ConfirmTargeted(int abilityIndex, CellCoord cell)
+        {
+            this.Session.Submit(CombatCommand.ChooseAbility(abilityIndex));
+            this.Session.Submit(CombatCommand.Hover(cell));
+            CombatCommandResult result = this.Session.Submit(CombatCommand.Confirm());
+            this.Session.FinishResolve();
+            return result;
+        }
+
+        /// <summary>
         /// Builds (already done by the constructor), starts Turns, and yields a Party player phase.
         /// A leading enemy Initiative Group is skipped with the internal Turn seam.
         /// </summary>
         public void OpenCombat()
         {
             this.Session.StartTurns();
-            int guard = 0;
-            while (!this.Session.isOver && this.Session.CurrentSide != "party" && guard < 16)
-            {
-                this.Session.AdvanceToNextGroup();
-                guard++;
-            }
+            this.SkipToPartyPhase();
 
             if (this.Session.CurrentSide != "party" || this.Session.Selected <= 0)
             {
@@ -343,17 +360,23 @@ namespace Tactics.Tests.EditMode.Combat
 
         private Character FindCharacter(string defId, string side)
         {
-            IReadOnlyList<int> present = this.Session.PresentUids;
-            for (int i = 0; i < present.Count; i++)
+            CharacterSnapshot snapshot = this.Snapshot(defId, side);
+            if (snapshot == null)
             {
-                CharacterSnapshot snapshot = this.Session.Snapshot(present[i]);
-                if (snapshot != null && snapshot.Side == side && snapshot.TemplateId == defId)
-                {
-                    return this.Character(present[i]);
-                }
+                return null;
             }
 
-            return null;
+            return this.Character(snapshot.Uid);
+        }
+
+        private void SkipToPartyPhase()
+        {
+            int guard = 0;
+            while (!this.Session.isOver && this.Session.CurrentSide != "party" && guard < 16)
+            {
+                this.Session.AdvanceToNextGroup();
+                guard++;
+            }
         }
 
         private Character Character(int uid)
