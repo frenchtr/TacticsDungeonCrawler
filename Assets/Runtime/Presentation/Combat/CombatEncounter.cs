@@ -117,6 +117,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.enemyStepDelay,
                 this.catalog,
                 this.tacticsInput,
+                new UnityCombatPresentationClock(),
                 this.audioService);
             this.fight.Start(combat, party);
             this.lastAudioGeneration = this.fight.AudioGeneration;

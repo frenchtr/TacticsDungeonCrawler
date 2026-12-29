@@ -9,8 +9,10 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Infrastructure.Audio;
 using Tactics.Runtime.Presentation;
+using Tactics.Runtime.Presentation.Audio;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Content;
+using Tactics.Tests.PlayMode.Combat;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -378,6 +380,206 @@ namespace Tactics.Tests.PlayMode.Audio
         }
 
         [UnityTest]
+        public IEnumerator GivenHitOrKillMotion_WhenTurnOrOutcomeCueIsQueued_ThenNeitherPlaysUntilPresentationSettles()
+        {
+            yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return null;
+            CombatEncounter encounter = Object.FindFirstObjectByType<CombatEncounter>();
+            AudioCatalog catalog = null;
+            AudioMixDefinition mix = null;
+#if UNITY_EDITOR
+            catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioCatalog>("Assets/Runtime/Content/Audio/AudioCatalog.asset");
+            mix = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioMixDefinition>("Assets/Runtime/Content/Audio/AudioMixDefinition.asset");
+#endif
+            Assert.IsNotNull(catalog);
+            AudioCueDefinition turn = catalog.Find("sfx_combat_turn_party");
+            AudioCueDefinition enemyTurn = catalog.Find("sfx_combat_turn_enemy");
+            AudioCueDefinition victory = catalog.Find("sfx_combat_victory");
+            AudioCueDefinition hit = catalog.Find("sfx_combat_hit");
+            AudioCueDefinition killed = catalog.Find("sfx_combat_killed");
+            AudioClip turnClip = AudioClip.Create("sfx_combat_turn_party", 4410, 1, 44100, false);
+            AudioClip enemyTurnClip = AudioClip.Create("sfx_combat_turn_enemy", 4410, 1, 44100, false);
+            AudioClip victoryClip = AudioClip.Create("sfx_combat_victory", 4410, 1, 44100, false);
+            AudioClip hitClip = AudioClip.Create("sfx_combat_hit", 4410, 1, 44100, false);
+            AudioClip killedClip = AudioClip.Create("sfx_combat_killed", 4410, 1, 44100, false);
+            AudioClip[] turnOriginal = turn.Clips;
+            AudioClip[] enemyTurnOriginal = enemyTurn.Clips;
+            AudioClip[] victoryOriginal = victory.Clips;
+            AudioClip[] hitOriginal = hit.Clips;
+            AudioClip[] killedOriginal = killed.Clips;
+            AssignClips(turn, new[] { turnClip });
+            AssignClips(enemyTurn, new[] { enemyTurnClip });
+            AssignClips(victory, new[] { victoryClip });
+            AssignClips(hit, new[] { hitClip });
+            AssignClips(killed, new[] { killedClip });
+            SpyAudioOutput output = new SpyAudioOutput();
+            AudioService service = new AudioService(catalog, mix, output, new MemoryAudioVolumeStore(), new UnityAudioClock(), new System.Random(1));
+            try
+            {
+                encounter.InitializeAudio(service);
+                GameCatalog gameCatalog = LoadCatalog();
+                CombatSession session = new CombatSession(
+                    CatalogFind.Encounter(gameCatalog, "ridge_watch"),
+                    new CombatRules(),
+                    0f,
+                    gameCatalog,
+                    new CombatRandom((minInclusive, maxExclusive) => minInclusive));
+                session.Build();
+                encounter.Begin(gameCatalog, PartyModel.CreateStartingParty(gameCatalog), session);
+
+                float timeout = 3f;
+                while ((session.IsBusy || session.CurrentSide != "party" || session.Selected <= 0) && timeout > 0f)
+                {
+                    service.Tick(Time.unscaledDeltaTime);
+                    timeout -= Time.unscaledDeltaTime;
+                    yield return null;
+                }
+
+                CharacterView target = FindToughestLivingEnemy();
+                Assert.IsNotNull(target);
+                timeout = 12f;
+                while (target.Snapshot != null && target.Snapshot.IsAlive && timeout > 0f && !target.IsHitOrKillMotionPlaying && !session.isOver)
+                {
+                    service.Tick(Time.unscaledDeltaTime);
+                    yield return AttackOrApproach(session, target);
+                    timeout -= Time.unscaledDeltaTime;
+                }
+
+                Assert.IsTrue(target.IsHitOrKillMotionPlaying, "Hit or Kill motion should be playing.");
+                int turnVoices = output.CountPlaying(turnClip) + output.CountPlaying(enemyTurnClip);
+                int generation = encounter.LastAudioGeneration;
+                service.PlayAfterSettle("sfx_combat_victory", generation, "outcome:victory:" + generation);
+                while (target != null && target.IsHitOrKillMotionPlaying)
+                {
+                    service.Tick(Time.unscaledDeltaTime);
+                    Assert.IsTrue(session.IsBusy, "PresentationSettled must wait until hit and Kill motion finish.");
+                    Assert.AreEqual(turnVoices, output.CountPlaying(turnClip) + output.CountPlaying(enemyTurnClip), "Turn cue played before hit or Kill motion settled.");
+                    Assert.AreEqual(0, output.CountPlaying(victoryClip), "Outcome cue played before hit or Kill motion settled.");
+                    yield return null;
+                }
+
+                timeout = 2.5f;
+                while (session.IsBusy && timeout > 0f)
+                {
+                    service.Tick(Time.unscaledDeltaTime);
+                    timeout -= Time.unscaledDeltaTime;
+                    yield return null;
+                }
+
+                Assert.IsFalse(session.IsBusy);
+                Assert.IsFalse(AnyHitOrKillMotionPlaying());
+                service.EndCombat(generation);
+                service.NotifyCombatEnded(generation);
+                new OutcomeCueRouter(service).PlayFinalVictory(generation);
+                Assert.AreEqual(1, output.CountPlaying(victoryClip), "Outcome cue should play only after presentation settles.");
+                encounter.TearDownFight();
+            }
+            finally
+            {
+                AssignClips(turn, turnOriginal);
+                AssignClips(enemyTurn, enemyTurnOriginal);
+                AssignClips(victory, victoryOriginal);
+                AssignClips(hit, hitOriginal);
+                AssignClips(killed, killedOriginal);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GivenAWalkingCharacter_WhenThePresentationClockIsHeld_ThenFootstepsStopUntilTheClockAdvances()
+        {
+            yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return null;
+            CombatEncounter encounter = Object.FindFirstObjectByType<CombatEncounter>();
+            AudioCatalog catalog = null;
+            AudioMixDefinition mix = null;
+#if UNITY_EDITOR
+            catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioCatalog>("Assets/Runtime/Content/Audio/AudioCatalog.asset");
+            mix = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioMixDefinition>("Assets/Runtime/Content/Audio/AudioMixDefinition.asset");
+#endif
+            Assert.IsNotNull(catalog);
+            AudioCueDefinition footstep = catalog.Find("sfx_combat_footstep");
+            AudioClip clip = AudioClip.Create("sfx_combat_footstep", 44100, 1, 44100, false);
+            AudioClip[] original = footstep.Clips;
+            AssignClips(footstep, new[] { clip });
+            SpyAudioOutput output = new SpyAudioOutput();
+            AudioService service = new AudioService(catalog, mix, output, new MemoryAudioVolumeStore(), new UnityAudioClock(), new System.Random(1));
+            FakeCombatPresentationClock clock = new FakeCombatPresentationClock();
+            try
+            {
+                encounter.InitializeAudio(service);
+                GameCatalog gameCatalog = LoadCatalog();
+                CombatSession session = new CombatSession(
+                    CatalogFind.Encounter(gameCatalog, "ridge_watch"),
+                    new CombatRules(),
+                    0f,
+                    gameCatalog,
+                    new CombatRandom((minInclusive, maxExclusive) => minInclusive));
+                session.Build();
+                encounter.Begin(gameCatalog, PartyModel.CreateStartingParty(gameCatalog), session);
+
+                float timeout = 3f;
+                while ((session.IsBusy || session.CurrentSide != "party" || session.Selected <= 0) && timeout > 0f)
+                {
+                    clock.Advance(Time.unscaledDeltaTime);
+                    service.Tick(Time.unscaledDeltaTime);
+                    timeout -= Time.unscaledDeltaTime;
+                    yield return null;
+                }
+
+                CharacterView walker = FindView(session.Selected);
+                Assert.IsNotNull(walker);
+                walker.SetClock(clock);
+                int steps = 0;
+                walker.WalkStepStarted += () => steps++;
+
+                CellCoord destination;
+                Assert.IsTrue(TryReachableAtLeast(session, 2, out destination), "Need a walk of at least two Cells.");
+                Assert.IsTrue(session.TryMove(session.Selected, destination).isOk);
+
+                timeout = 2f;
+                while (steps < 1 && timeout > 0f)
+                {
+                    clock.Advance(0.05f);
+                    service.Tick(0.05f);
+                    timeout -= 0.05f;
+                    yield return null;
+                }
+
+                Assert.GreaterOrEqual(steps, 1);
+                Assert.GreaterOrEqual(output.CountPlaying(clip), 1);
+                int heldSteps = steps;
+                int heldVoices = output.CountPlaying(clip);
+                clock.Hold();
+                for (int i = 0; i < 8; i++)
+                {
+                    clock.Advance(0.05f);
+                    service.Tick(0.05f);
+                    yield return null;
+                }
+
+                Assert.AreEqual(heldSteps, steps, "WalkStepStarted must stop while the presentation clock is held.");
+                Assert.AreEqual(heldVoices, output.CountPlaying(clip), "Footstep cues must stop while the presentation clock is held.");
+
+                clock.Release();
+                timeout = 2f;
+                while (steps <= heldSteps && timeout > 0f)
+                {
+                    clock.Advance(0.05f);
+                    service.Tick(0.05f);
+                    timeout -= 0.05f;
+                    yield return null;
+                }
+
+                Assert.Greater(steps, heldSteps, "Footsteps must resume when the presentation clock advances.");
+                encounter.TearDownFight();
+            }
+            finally
+            {
+                AssignClips(footstep, original);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator GivenTheShippedCatalog_WhenSampleSceneStarts_ThenMissingClipsDoNotError()
         {
             yield return SceneManager.LoadSceneAsync("SampleScene");
@@ -509,20 +711,49 @@ namespace Tactics.Tests.PlayMode.Audio
 
         private static IEnumerator SettlePresentation(CombatSession session)
         {
-            float timeout = 0.75f;
+            float timeout = 2.5f;
             while (session.IsBusy && timeout > 0f)
             {
                 timeout -= Time.unscaledDeltaTime;
                 yield return null;
             }
 
-            if (session.IsBusy)
+            if (session.IsBusy && !AnyHitOrKillMotionPlaying())
             {
                 session.FinishWalk();
                 session.FinishResolve();
             }
 
             yield return null;
+        }
+
+        private static bool AnyHitOrKillMotionPlaying()
+        {
+            CharacterView[] views = Object.FindObjectsByType<CharacterView>(FindObjectsSortMode.None);
+            for (int i = 0; i < views.Length; i++)
+            {
+                if (views[i] != null && views[i].IsHitOrKillMotionPlaying)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool TryReachableAtLeast(CombatSession session, int minimumCost, out CellCoord cell)
+        {
+            foreach (KeyValuePair<CellCoord, int> reachable in session.Board().Reachable)
+            {
+                if (reachable.Value >= minimumCost)
+                {
+                    cell = reachable.Key;
+                    return true;
+                }
+            }
+
+            cell = CellCoord.None;
+            return false;
         }
 
         private static bool TryFirstReachable(CombatSession session, out CellCoord cell)

@@ -20,11 +20,14 @@ namespace Tactics.Runtime.Presentation.Combat
         public event Action PunchStarted;
         public event Action ShrinkStarted;
         public event Action TeleportArrived;
+        public bool IsHitOrKillMotionPlaying => this.isPunching || (this.isDying && this.gameObject.activeSelf);
         private Func<CharacterSnapshot> readSnapshot;
+        private ICombatPresentationClock clock;
         private float bodyScale = 1f;
         private Vector3 baseScale = Vector3.one;
         private int lastHp;
         private bool isDying;
+        private bool isPunching;
 
         public void Bind(int characterId, float scale, Func<CharacterSnapshot> snapshotReader)
         {
@@ -44,6 +47,29 @@ namespace Tactics.Runtime.Presentation.Combat
             if (snapshot != null)
             {
                 this.transform.position = GridWorld.ToWorld(snapshot.Cell);
+            }
+        }
+
+        public void SetClock(ICombatPresentationClock presentationClock)
+        {
+            if (presentationClock == null)
+            {
+                throw new ArgumentNullException(nameof(presentationClock));
+            }
+
+            this.clock = presentationClock;
+        }
+
+        private ICombatPresentationClock Clock
+        {
+            get
+            {
+                if (this.clock == null)
+                {
+                    throw new InvalidOperationException("CharacterView requires a presentation clock.");
+                }
+
+                return this.clock;
             }
         }
 
@@ -101,10 +127,10 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.WalkStepStarted?.Invoke();
                 Vector3 a = this.transform.position;
                 Vector3 b = GridWorld.ToWorld(p);
-                for (float t = 0; t < 0.12f; t += Time.deltaTime)
+                for (float t = 0; t < 0.12f; t += this.Clock.DeltaTime)
                 {
                     this.transform.position = Vector3.Lerp(a, b, t / 0.12f);
-                    yield return null;
+                    yield return this.Clock.WaitForStep();
                 }
 
                 this.transform.position = b;
@@ -126,34 +152,42 @@ namespace Tactics.Runtime.Presentation.Combat
         {
             this.ShrinkStarted?.Invoke();
             var s0 = this.transform.localScale;
-            for (float t = 0; t < 0.35f; t += Time.deltaTime)
+            for (float t = 0; t < 0.35f; t += this.Clock.DeltaTime)
             {
                 this.transform.localScale = Vector3.Lerp(s0, Vector3.one * 0.01f, t / 0.35f);
-                yield return null;
+                yield return this.Clock.WaitForStep();
             }
 
-            yield return new WaitForSeconds(0.05f);
+            yield return this.Clock.WaitForSeconds(0.05f);
             this.gameObject.SetActive(false);
         }
 
         private IEnumerator Punch()
         {
+            this.isPunching = true;
             this.PunchStarted?.Invoke();
-            for (float t = 0; t < 0.2f; t += Time.deltaTime)
+            try
             {
-                CharacterSnapshot snapshot = this.Snapshot;
-                if (snapshot != null && snapshot.IsAlive)
+                for (float t = 0; t < 0.2f; t += this.Clock.DeltaTime)
                 {
-                    this.transform.localScale = this.baseScale * (1f + 0.18f * Mathf.Sin(t / 0.2f * Mathf.PI));
+                    CharacterSnapshot snapshot = this.Snapshot;
+                    if (snapshot != null && snapshot.IsAlive)
+                    {
+                        this.transform.localScale = this.baseScale * (1f + 0.18f * Mathf.Sin(t / 0.2f * Mathf.PI));
+                    }
+
+                    yield return this.Clock.WaitForStep();
                 }
 
-                yield return null;
+                CharacterSnapshot live = this.Snapshot;
+                if (live != null && live.IsAlive)
+                {
+                    this.transform.localScale = this.baseScale;
+                }
             }
-
-            CharacterSnapshot live = this.Snapshot;
-            if (live != null && live.IsAlive)
+            finally
             {
-                this.transform.localScale = this.baseScale;
+                this.isPunching = false;
             }
         }
     }
