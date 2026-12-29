@@ -3668,7 +3668,7 @@ namespace Tactics.Runtime.Presentation.Party
                     : CompatibilityResult.Incompatible("That Inventory Action Slot is empty.");
             }
 
-            return this.UnequipPayload(payload);
+            return CompatibilityResult.Incompatible("That Item cannot be moved.");
         }
 
         private void UnequipPayloadIntoContainer(HudIconPayload payload, HudDropTarget target)

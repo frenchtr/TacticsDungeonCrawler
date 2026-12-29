@@ -59,13 +59,34 @@ namespace Tactics.Tests.EditMode.Session
             int stashSlot = fixture.StashSlotOf(fixture.WarHammer);
 
             // When
-            fixture.Session.TryDropStashItemOntoLoadout(
+            CompatibilityResult dropped = fixture.Session.TryDropStashItemOntoLoadout(
                 stashSlot,
                 LoadoutDropTarget.Equipment(fixture.Member, EquipmentSlot.Armor));
 
             // Then
+            Assert.IsFalse(dropped.IsCompatible);
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WarHammer));
             Assert.AreEqual(0, fixture.Party.AvailableCount(fixture.WarHammer));
+        }
+
+        [Test]
+        public void GivenPrepareStashEquipmentAndAbilityOrbLoadoutActionSlot_WhenGameSessionDropsTheEquipmentThere_ThenTheDropFailsAndTheEquipmentOccupiesTheStashActionSlotItLeft()
+        {
+            // Given
+            PrepareDropFixture fixture = PrepareDropFixture.Create();
+            int stashSlot = fixture.StashSlotOf(fixture.WarHammer);
+            Assert.GreaterOrEqual(stashSlot, 0);
+
+            // When
+            CompatibilityResult dropped = fixture.Session.TryDropStashItemOntoLoadout(
+                stashSlot,
+                LoadoutDropTarget.ForAbilityOrb(fixture.Member, 0));
+
+            // Then
+            Assert.IsFalse(dropped.IsCompatible);
+            Assert.AreEqual(fixture.WarHammer.Id, fixture.Session.Town.Stash.TemplateAt(stashSlot).Id);
+            Assert.IsNull(fixture.Party.EquippedItem(fixture.Member, EquipmentSlot.Weapon));
+            Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WarHammer));
         }
 
         [Test]
@@ -202,6 +223,72 @@ namespace Tactics.Tests.EditMode.Session
             Assert.IsNull(fixture.Party.Inventory.ItemAt(vitalitySlot));
         }
 
+        [Test]
+        public void GivenTwoPassiveOrbCopiesInKnownInventoryActionSlotsAndAnOccupiedMatchingLoadoutActionSlot_WhenGameSessionSwapsTheSecondActionSlot_ThenTheFirstActionSlotKeepsItsCopy()
+        {
+            // Given
+            PrepareDropFixture fixture = PrepareDropFixture.Create();
+            Assert.IsTrue(fixture.Party.TryAddItem(fixture.Focus).IsCompatible);
+            Assert.IsTrue(fixture.Session.TryDropInventoryItemOntoLoadout(
+                fixture.Party.Inventory.FirstMatchingSlot(fixture.Focus),
+                LoadoutDropTarget.PassiveOrb(fixture.Member, 0)).IsCompatible);
+            Assert.IsTrue(fixture.Party.TryAddItem(fixture.Vitality).IsCompatible);
+            Assert.IsTrue(fixture.Party.TryAddItem(fixture.Vitality).IsCompatible);
+            Assert.IsTrue(fixture.Party.Inventory.TryMove(1, 2));
+            Assert.AreEqual(fixture.Vitality.Id, fixture.Party.Inventory.TemplateAt(0).Id);
+            Assert.IsNull(fixture.Party.Inventory.ItemAt(1));
+            Assert.AreEqual(fixture.Vitality.Id, fixture.Party.Inventory.TemplateAt(2).Id);
+
+            // When
+            CompatibilityResult dropped = fixture.Session.TryDropInventoryItemOntoLoadout(
+                2,
+                LoadoutDropTarget.PassiveOrb(fixture.Member, 0));
+
+            // Then
+            Assert.IsTrue(dropped.IsCompatible, dropped.Reason);
+            Assert.AreEqual(fixture.Vitality.Id, fixture.Party.EnsureCharacter(fixture.Member).PassiveOrbAt(0).Template.Id);
+            Assert.AreEqual(fixture.Vitality.Id, fixture.Party.Inventory.TemplateAt(0).Id);
+            Assert.IsNull(fixture.Party.Inventory.ItemAt(2));
+            Assert.AreEqual(fixture.Focus.Id, fixture.Party.Inventory.TemplateAt(1).Id);
+        }
+
+        [Test]
+        public void GivenTwoAbilityOrbCopiesWithDifferentSupportOrbsAndAnOccupiedMatchingLoadoutActionSlot_WhenGameSessionSwapsTheSecondInventoryActionSlot_ThenThatAbilityOrbKeepsItsSupportContainerAndTheFirstCopyStays()
+        {
+            // Given
+            PrepareDropFixture fixture = PrepareDropFixture.Create();
+            Assert.IsTrue(fixture.Party.TryAddAbilityOrbItem(fixture.Fireball.Create()).IsCompatible);
+            Assert.IsTrue(fixture.Session.TryDropInventoryItemOntoLoadout(
+                0,
+                LoadoutDropTarget.ForAbilityOrb(fixture.Member, 0)).IsCompatible);
+            Item firstCopy = fixture.FrostNova.Create();
+            Item secondCopy = fixture.FrostNova.Create();
+            Assert.IsTrue(secondCopy.TryLinkSupport(fixture.IncreasedArea.Create()).IsCompatible);
+            Assert.IsTrue(fixture.Party.TryAddAbilityOrbItem(firstCopy).IsCompatible);
+            Assert.IsTrue(fixture.Party.TryAddAbilityOrbItem(secondCopy).IsCompatible);
+            Assert.AreSame(firstCopy, fixture.Party.Inventory.ItemAt(0));
+            Assert.AreSame(secondCopy, fixture.Party.Inventory.ItemAt(1));
+
+            // When
+            CompatibilityResult dropped = fixture.Session.TryDropInventoryItemOntoLoadout(
+                1,
+                LoadoutDropTarget.ForAbilityOrb(fixture.Member, 0));
+
+            // Then
+            Assert.IsTrue(dropped.IsCompatible, dropped.Reason);
+            Assert.AreSame(firstCopy, fixture.Party.Inventory.ItemAt(0));
+            Assert.AreEqual(0, fixture.Party.Inventory.ItemAt(0).LinkedSupports.Count);
+            Assert.AreNotSame(secondCopy, fixture.Party.Inventory.ItemAt(1));
+            Assert.AreEqual(fixture.FrostNova.Id, fixture.Party.CharacterOrbs(fixture.Member).AbilityOrbAt(0).AbilityOrb.Id);
+            Assert.AreEqual(1, fixture.Party.CharacterOrbs(fixture.Member).AbilityOrbAt(0).SupportOrbs.Count);
+            Assert.AreEqual(fixture.IncreasedArea.Id, fixture.Party.CharacterOrbs(fixture.Member).AbilityOrbAt(0).SupportOrbs[0].Id);
+            Assert.AreSame(secondCopy, fixture.Party.EnsureCharacter(fixture.Member).AbilityItemAt(0));
+            int fireballSlot = fixture.Party.Inventory.FirstMatchingSlot(fixture.Fireball);
+            Assert.GreaterOrEqual(fireballSlot, 0);
+            Assert.AreEqual(fixture.Fireball.Id, fixture.Party.Inventory.TemplateAt(fireballSlot).Id);
+            Assert.AreEqual(0, fixture.Party.Inventory.FirstMatchingSlot(fixture.FrostNova));
+        }
+
         private sealed class PrepareDropFixture
         {
             private PrepareDropFixture(GameCatalog catalog, GameSession session)
@@ -214,6 +301,7 @@ namespace Tactics.Tests.EditMode.Session
                 this.Focus = CatalogFind.Item(catalog, "passive_focus");
                 this.Vitality = CatalogFind.Item(catalog, "passive_vitality");
                 this.Fireball = CatalogFind.Item(catalog, "orb_fireball");
+                this.FrostNova = CatalogFind.Item(catalog, "orb_frost_nova");
                 this.IncreasedArea = CatalogFind.Item(catalog, "support_increased_area");
             }
 
@@ -234,6 +322,8 @@ namespace Tactics.Tests.EditMode.Session
             public IItemTemplate Vitality { get; }
 
             public IItemTemplate Fireball { get; }
+
+            public IItemTemplate FrostNova { get; }
 
             public IItemTemplate IncreasedArea { get; }
 

@@ -41,11 +41,12 @@ namespace Tactics.Tests.EditMode.Items
             int stashSlot = fixture.StashSlotOf(fixture.WarHammer);
 
             // When
-            fixture.Session.TryDropStashItemOntoLoadout(
+            CompatibilityResult dropped = fixture.Session.TryDropStashItemOntoLoadout(
                 stashSlot,
                 LoadoutDropTarget.Equipment(fixture.Member, EquipmentSlot.Armor));
 
             // Then
+            Assert.IsFalse(dropped.IsCompatible);
             Assert.AreEqual(0, fixture.Party.AvailableCount(fixture.WarHammer));
             CollectionAssert.DoesNotContain(fixture.Party.EquipmentPool, fixture.WarHammer);
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.WarHammer));

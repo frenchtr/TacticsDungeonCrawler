@@ -124,7 +124,9 @@ namespace Tactics.Tests.EditMode.Party
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
             Assert.AreEqual(fixture.Challenge.Id, fixture.Party.CharacterOrbs(fixture.Rowan).AbilityOrbAt(0).AbilityOrb.Id);
-            Assert.IsTrue(fixture.Party.ContainsInInventory(displaced));
+            int displacedSlot = fixture.Party.Inventory.FirstMatchingSlot(displaced);
+            Assert.GreaterOrEqual(displacedSlot, 0);
+            Assert.AreEqual(displaced.Id, fixture.Party.Inventory.TemplateAt(displacedSlot).Id);
             Assert.AreEqual(0, fixture.Session.Town.Stash.Count(displaced));
             Assert.AreEqual(0, fixture.Session.Town.Stash.Count(fixture.Challenge));
             Assert.IsFalse(fixture.Party.ContainsInInventory(fixture.Challenge));

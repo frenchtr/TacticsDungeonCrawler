@@ -273,7 +273,7 @@ namespace Tactics.Runtime.Application.Session
             Item leftover = inventorySlotIndex >= 0 ? this.Party.TakeInventoryItemAt(inventorySlotIndex) : null;
             if (leftover == null)
             {
-                leftover = this.TakeMatchingInventoryItem(item);
+                leftover = this.TakeInventoryItemByReference(item);
             }
 
             if (leftover != null)
@@ -388,7 +388,12 @@ namespace Tactics.Runtime.Application.Session
                     return CompatibilityResult.Incompatible(template.Name + " cannot be equipped.");
                 }
 
-                if (destination.Kind == LoadoutDropKind.Equipment && template.SlotKind != destination.EquipmentSlot)
+                if (destination.Kind != LoadoutDropKind.Equipment)
+                {
+                    return CompatibilityResult.Incompatible(template.Name + " cannot occupy that Loadout Action Slot.");
+                }
+
+                if (template.SlotKind != destination.EquipmentSlot)
                 {
                     return CompatibilityResult.Incompatible("That Equipment cannot occupy this Action Slot.");
                 }
@@ -412,7 +417,8 @@ namespace Tactics.Runtime.Application.Session
                         occupant.Template,
                         template,
                         null,
-                        true);
+                        true,
+                        inventorySlotIndex);
                 }
 
                 return slotIndex >= 0
@@ -436,7 +442,8 @@ namespace Tactics.Runtime.Application.Session
                         occupant.AbilityOrb,
                         template,
                         null,
-                        true);
+                        true,
+                        inventorySlotIndex);
                 }
 
                 return slotIndex >= 0
@@ -470,7 +477,8 @@ namespace Tactics.Runtime.Application.Session
                         template,
                         null,
                         null,
-                        true);
+                        true,
+                        inventorySlotIndex);
                 }
 
                 return destination.SlotIndex >= 0
@@ -493,12 +501,22 @@ namespace Tactics.Runtime.Application.Session
 
             if (template.Kind == ItemKind.PassiveOrb)
             {
-                return this.Party.TryEquipPassiveOrb(partyMember, template);
+                CharacterLoadout loadout = this.Party.EnsureCharacter(partyMember);
+                return this.Party.TryEquipPassiveOrbAt(
+                    partyMember,
+                    template,
+                    loadout.FirstEmptyPassiveOrbSlot(),
+                    inventorySlotIndex);
             }
 
             if (template.Kind == ItemKind.AbilityOrb)
             {
-                return this.Party.TryEquipAbilityOrb(partyMember, template);
+                CharacterLoadout loadout = this.Party.EnsureCharacter(partyMember);
+                return this.Party.TryEquipAbilityOrbAt(
+                    partyMember,
+                    template,
+                    loadout.FirstEmptyAbilityOrbSlot(),
+                    inventorySlotIndex);
             }
 
             return CompatibilityResult.Incompatible(template.Name + " cannot be dropped onto that Character.");
@@ -518,11 +536,6 @@ namespace Tactics.Runtime.Application.Session
             }
 
             int currentSlot = this.FindInventorySlot(item);
-            if (currentSlot < 0)
-            {
-                currentSlot = this.Party.Inventory.FirstMatchingSlot(item.Template);
-            }
-
             if (currentSlot < 0 || currentSlot == inventorySlotIndex)
             {
                 return;
@@ -553,14 +566,9 @@ namespace Tactics.Runtime.Application.Session
             return -1;
         }
 
-        private Item TakeMatchingInventoryItem(Item item)
+        private Item TakeInventoryItemByReference(Item item)
         {
             int slotIndex = this.FindInventorySlot(item);
-            if (slotIndex < 0 && item != null)
-            {
-                slotIndex = this.Party.Inventory.FirstMatchingSlot(item.Template);
-            }
-
             return slotIndex >= 0 ? this.Party.TakeInventoryItemAt(slotIndex) : null;
         }
 
