@@ -126,9 +126,12 @@ namespace Tactics.Tests.PlayMode.Combat
 
             // When
             string snapshotJson = File.ReadAllText(result.SnapshotPath);
+            byte[] stillBytes = File.ReadAllBytes(result.StillPath);
 
             // Then
             Assert.AreEqual(CombatNamedBeat.CombatStart, result.BeatName);
+            Assert.Greater(stillBytes.Length, 0);
+            StringAssert.EndsWith("combat-start.png", result.StillPath);
             StringAssert.Contains("\"beat\":\"combat-start\"", snapshotJson);
             StringAssert.Contains("\"isReady\":true", snapshotJson);
             StringAssert.Contains("\"currentSide\":\"party\"", snapshotJson);

@@ -26,7 +26,6 @@ namespace Tactics.Runtime.Presentation.Combat
         private readonly CombatEncounter encounter;
         private CombatPlaytestSession session;
         private bool framesProven;
-        private int openedFrameCount = -1;
 
         public CombatPlaytestCapture(CombatEncounter encounter)
         {
@@ -62,7 +61,6 @@ namespace Tactics.Runtime.Presentation.Combat
             this.session.PreparePresented(seed);
             this.encounter.Begin(this.session.Catalog, this.session.Party, this.session.PresentedSession);
             this.encounter.SetPlaytestOwnsCommands(true);
-            this.openedFrameCount = Time.frameCount;
             this.encounter.ObservePlaytestFrames();
         }
 
@@ -216,11 +214,6 @@ namespace Tactics.Runtime.Presentation.Combat
         public CombatPlaytestCaptureResult Capture(string beatName)
         {
             this.RequireOpened();
-
-            if (!this.framesProven && this.openedFrameCount >= 0)
-            {
-                this.framesProven = CombatPlaytestFrameProof.HasAdvanced(this.openedFrameCount, Time.frameCount);
-            }
 
             if (!this.framesProven || !this.encounter.FramesAreAdvancing(FrameStaleSeconds))
             {

@@ -46,7 +46,7 @@ namespace Tactics.Runtime.Presentation.Combat
         private bool isPaused;
         private bool playtestOwnsCommands;
         private int lastObservedFrameCount = -1;
-        private float lastObservedRealtime;
+        private float lastFrameChangeRealtime;
         private GameObject cameraRig;
         private Transform cameraOriginalParent;
         private Vector3 cameraOriginalLocalPosition;
@@ -229,8 +229,12 @@ namespace Tactics.Runtime.Presentation.Combat
 
         public void ObservePlaytestFrames()
         {
+            if (this.lastObservedFrameCount < 0 || Time.frameCount != this.lastObservedFrameCount)
+            {
+                this.lastFrameChangeRealtime = Time.realtimeSinceStartup;
+            }
+
             this.lastObservedFrameCount = Time.frameCount;
-            this.lastObservedRealtime = Time.realtimeSinceStartup;
         }
 
         public bool FramesAreAdvancing(float staleSeconds)
@@ -245,7 +249,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 return true;
             }
 
-            return Time.realtimeSinceStartup - this.lastObservedRealtime <= staleSeconds;
+            return Time.realtimeSinceStartup - this.lastFrameChangeRealtime <= staleSeconds;
         }
 
         public void Pause()
