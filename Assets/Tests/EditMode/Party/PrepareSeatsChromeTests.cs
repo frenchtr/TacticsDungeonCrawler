@@ -36,6 +36,9 @@ namespace Tactics.Tests.EditMode.Party
             // Then
             Assert.IsTrue(fixture.Hud.IsPartyOpen);
             Assert.IsFalse(fixture.HudRoot.Q("prepare-screen").ClassListContains("visible"));
+            Label quest = fixture.HudRoot.Q<Label>("prepare-quest");
+            Assert.IsNotNull(quest);
+            StringAssert.Contains("Complete 3 Skirmishes", quest.text);
             fixture.AssertFourSeats();
             for (int i = 0; i < fixture.Session.Party.PartyMembers.Count; i++)
             {
@@ -209,7 +212,13 @@ namespace Tactics.Tests.EditMode.Party
             // Then
             fixture.Hud.ClosePartyBuild();
             fixture.Hud.ShowTown();
+            fixture.Hud.ShowAdventureQuest(fixture.Session.Adventure.Quest);
             fixture.Hud.Refresh();
+            VisualElement warning = fixture.HudRoot.Q("prepare-short-party-warning");
+            Assert.IsNotNull(warning);
+            Assert.AreNotEqual(DisplayStyle.None, warning.style.display.value);
+            Assert.AreEqual("Short Party", warning.Q<Label>("prepare-short-party-heading").text);
+            Assert.AreEqual("Embark is still allowed.", warning.Q<Label>("prepare-short-party-copy").text);
             Assert.IsTrue(fixture.HudRoot.Q<Button>("town-embark").enabledSelf);
             Assert.IsFalse(fixture.HudRoot.Q("prepare-screen").ClassListContains("visible"));
         }
@@ -248,6 +257,9 @@ namespace Tactics.Tests.EditMode.Party
             fixture.Hud.ClosePartyBuild();
             fixture.Hud.ShowTown();
             fixture.Hud.Refresh();
+            VisualElement warning = fixture.HudRoot.Q("prepare-short-party-warning");
+            Assert.IsNotNull(warning);
+            Assert.AreEqual(DisplayStyle.None, warning.style.display.value);
             Button embark = fixture.HudRoot.Q<Button>("town-embark");
             Assert.IsTrue(embark.enabledSelf);
         }
@@ -267,6 +279,8 @@ namespace Tactics.Tests.EditMode.Party
             fixture.Hud.ClosePartyBuild();
             fixture.Hud.ShowTown();
             fixture.Hud.Refresh();
+            VisualElement warning = fixture.HudRoot.Q("prepare-short-party-warning");
+            Assert.AreEqual(DisplayStyle.None, warning.style.display.value);
             Assert.IsFalse(fixture.HudRoot.Q<Button>("town-embark").enabledSelf);
         }
 
@@ -493,6 +507,9 @@ namespace Tactics.Tests.EditMode.Party
             // Then
             Assert.IsTrue(fixture.Hud.IsPartyOpen);
             Assert.IsFalse(fixture.HudRoot.Q("prepare-screen").ClassListContains("visible"));
+            Button continueButton = fixture.HudRoot.Q<Button>("rewards-continue");
+            Assert.AreEqual("Continue", continueButton.text);
+            Assert.AreNotEqual(DisplayStyle.None, continueButton.style.display.value);
             Button town = fixture.HudRoot.Q<Button>("prepare-return-town");
             Assert.IsTrue(town == null || town.style.display.value == DisplayStyle.None);
             VisualElement warning = fixture.HudRoot.Q("prepare-short-party-warning");
@@ -634,6 +651,9 @@ namespace Tactics.Tests.EditMode.Party
             fixture.Hud.ClosePartyBuild();
             fixture.Hud.ShowTown();
             fixture.Hud.Refresh();
+            VisualElement warning = fixture.HudRoot.Q("prepare-short-party-warning");
+            Assert.IsNotNull(warning);
+            Assert.AreNotEqual(DisplayStyle.None, warning.style.display.value);
             Assert.IsTrue(fixture.HudRoot.Q<Button>("town-embark").enabledSelf);
         }
 

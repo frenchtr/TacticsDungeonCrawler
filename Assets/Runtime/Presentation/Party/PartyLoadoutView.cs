@@ -1817,18 +1817,21 @@ namespace Tactics.Runtime.Presentation.Party
             name.name = "prepare-seat-name";
             name.AddToClassList("prepare-seat-name");
             name.pickingMode = PickingMode.Ignore;
+            name.style.fontSize = 21f;
             seat.Add(name);
 
             var preset = new Label(build.PresetName);
             preset.name = "prepare-seat-preset";
             preset.AddToClassList("prepare-seat-preset");
             preset.pickingMode = PickingMode.Ignore;
+            preset.style.fontSize = 21f;
             seat.Add(preset);
 
             var role = new Label(build.Roles);
             role.name = "prepare-seat-role";
             role.AddToClassList("prepare-seat-role");
             role.pickingMode = PickingMode.Ignore;
+            role.style.fontSize = 21f;
             seat.Add(role);
 
             PartyCharacterResources resources = this.ResourcesFor(capturedMember);
@@ -1838,12 +1841,14 @@ namespace Tactics.Runtime.Presentation.Party
             health.name = "prepare-seat-health";
             health.AddToClassList("prepare-seat-health");
             health.pickingMode = PickingMode.Ignore;
+            health.style.fontSize = 21f;
             seat.Add(health);
 
             var mana = new Label("Mana " + resources.Mana + " / " + resources.MaxMana);
             mana.name = "prepare-seat-mana";
             mana.AddToClassList("prepare-seat-mana");
             mana.pickingMode = PickingMode.Ignore;
+            mana.style.fontSize = 21f;
             mana.style.display = build.MaxMana > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             seat.Add(mana);
 
@@ -2124,6 +2129,7 @@ namespace Tactics.Runtime.Presentation.Party
                     var supportHeading = new Label("Support");
                     supportHeading.AddToClassList("build-support-heading");
                     supportHeading.pickingMode = PickingMode.Ignore;
+                    supportHeading.style.fontSize = 21f;
                     row.Add(supportHeading);
 
                     var supportGroup = new VisualElement();

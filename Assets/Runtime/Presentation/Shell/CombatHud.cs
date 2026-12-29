@@ -999,6 +999,8 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetCombatChromeVisible(false);
             this.SetPartyToggleVisible(false);
             this.ApplyTownPartySurface();
+            this.ApplyTownPrepareChrome();
+            this.ApplyAdventureQuestProgress();
         }
 
         public void HideTown()
@@ -1326,7 +1328,7 @@ namespace Tactics.Runtime.Presentation.Shell
             ApplyQuestProgress(this.combatQuest, this.shownQuest);
             ApplyQuestProgress(this.prepareQuest, this.shownQuest);
             ApplyQuestProgress(this.rewardsQuest, this.shownQuest);
-            this.SetQuestTrackerVisible(this.prepareQuest, this.wantsPrepare);
+            this.SetQuestTrackerVisible(this.prepareQuest, (this.wantsPrepare || this.wantsTown) && !this.wantsParty);
             this.SetQuestTrackerVisible(this.rewardsQuest, this.wantsOutfit);
         }
 
@@ -1844,7 +1846,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private void ApplyTownPrepareChrome()
         {
-            bool townPrepare = this.IsTownPrepare();
+            bool townPrepare = (this.IsTownPrepare() || this.wantsTown) && !this.wantsParty;
             int partyCount = this.PartyMemberCount();
             if (this.prepareStartCombat != null)
             {
@@ -1854,7 +1856,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (this.prepareReturnTown != null)
             {
-                this.prepareReturnTown.style.display = townPrepare ? DisplayStyle.Flex : DisplayStyle.None;
+                this.prepareReturnTown.style.display = this.IsTownPrepare() ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
             bool shortParty = townPrepare && partyCount > 0 && partyCount < PartyModel.MaxPartyMembers;

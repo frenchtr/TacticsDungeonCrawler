@@ -193,15 +193,24 @@
 .party {
     position: absolute;
     left: var(--space-16);
-    top: 96px;
-    width: 236px;
+    top: 84px;
+    bottom: 224px;
+    width: 248px;
+}
+
+.party-card .portrait-frame {
+    width: 40px;
+    height: 40px;
 }
 
 .party-card {
     flex-direction: row;
     align-items: center;
-    margin-bottom: 5px;
-    padding: 5px;
+    margin-bottom: 2px;
+    padding: 2px;
+    flex-shrink: 0;
+    max-height: 156px;
+    overflow: hidden;
     background-color: rgba(12, 10, 8, 0.9);
     border-left-width: 2px;
     border-left-color: rgba(0, 0, 0, 0);
@@ -833,8 +842,10 @@
 .party-effects {
     color: var(--muted);
     font-size: var(--caption);
-    white-space: normal;
+    white-space: nowrap;
+    overflow: hidden;
     margin-top: 2px;
+    max-height: 24px;
 }
 
 .plate-condition {
@@ -956,6 +967,10 @@
     font-size: var(--heading);
     -unity-font-style: bold;
     margin-bottom: 4px;
+}
+
+.party-build .orb-workshop-title {
+    font-size: var(--title);
 }
 
 .orb-workshop-copy {
@@ -1895,6 +1910,9 @@
 }
 
 .prepare-quest {
+    position: absolute;
+    left: 24px;
+    top: 16px;
     align-self: flex-start;
     margin-bottom: 6px;
 }
@@ -1927,8 +1945,8 @@
 
 .prepare-seat,
 .unity-button.prepare-seat {
-    margin-bottom: 8px;
-    padding: 6px;
+    margin-bottom: 4px;
+    padding: 4px;
     flex-direction: column;
     align-items: stretch;
     background-color: var(--slot);
@@ -1958,7 +1976,11 @@
 .prepare-seat-preset,
 .prepare-seat-role,
 .prepare-seat-health,
-.prepare-seat-mana {
+.prepare-seat-mana,
+.party-build .prepare-seat-health,
+.party-build .prepare-seat-mana,
+.party-build .prepare-seat-preset,
+.party-build .prepare-seat-role {
     color: var(--muted);
     font-size: var(--caption);
 }
@@ -1994,7 +2016,7 @@
 }
 
 .party-character-scroll {
-    width: 240px;
+    width: 268px;
     margin-right: 12px;
     flex-shrink: 0;
     flex-grow: 0;

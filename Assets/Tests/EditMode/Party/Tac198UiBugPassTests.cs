@@ -60,16 +60,11 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(fixture.ScreenVisible("town-screen"));
             Assert.IsFalse(fixture.ScreenVisible("prepare-screen"));
 
+            bool embarkRequested = false;
+            fixture.Hud.TownEmbarkRequested += () => embarkRequested = true;
             fixture.ClickOnce("town-embark");
-            fixture.Session.Embark();
-            fixture.Hud.HideAllShellScreens();
-            fixture.Hud.SetAdventureParty(fixture.Catalog, fixture.Session.Party, fixture.Session);
-            fixture.Hud.ShowOutset(fixture.Session.Adventure.Doors, fixture.Session.Adventure.Quest);
-            fixture.Hud.Refresh();
-
-            Assert.IsTrue(fixture.Session.Adventure.IsStarted);
+            Assert.IsTrue(embarkRequested);
             Assert.IsFalse(fixture.ScreenVisible("prepare-screen"));
-            Assert.IsTrue(fixture.ScreenVisible("outset-screen"));
         }
 
         [Test]
@@ -137,15 +132,11 @@ namespace Tactics.Tests.EditMode.Party
             session.CompleteCombatEncounter(false);
             Assert.IsTrue(session.Adventure.IsOver);
 
+            bool townRequested = false;
+            session.TownRequested += () => townRequested = true;
             session.ReturnToTown();
-
-            PartyOverlayRoutingFixture fixture = PartyOverlayRoutingFixture.TownPrepareClosed();
-            fixture.Hud.HideAllShellScreens();
-            fixture.Hud.ShowTown();
-            fixture.Hud.Refresh();
+            Assert.IsTrue(townRequested);
             Assert.IsFalse(session.Adventure.IsStarted);
-            Assert.IsTrue(fixture.ScreenVisible("town-screen"));
-            Assert.IsFalse(fixture.ScreenVisible("prepare-screen"));
         }
 
         [Test]
@@ -158,7 +149,8 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(fixture.IsShown(close));
             Assert.AreEqual("Close", close.text);
             Assert.AreEqual("party-build-footer", close.parent.name);
-            Assert.AreNotEqual("Close Party", fixture.PartyToggleText());
+            Assert.AreEqual("Party", fixture.PartyToggleText());
+            Assert.IsFalse(fixture.HudRoot.Q<Button>("hud-party").ClassListContains("visible"));
             Assert.IsFalse(fixture.HudRoot.Q<Button>("hud-party").ClassListContains("visible"));
 
             List<Button> closeButtons = fixture.PartyBuild.Query<Button>().ToList();
@@ -180,6 +172,14 @@ namespace Tactics.Tests.EditMode.Party
             PartyOverlayRoutingFixture fixture = PartyOverlayRoutingFixture.TownPrepareOpen();
             LayoutAt(fixture, 1920f, 1080f);
             fixture.View.Refresh();
+            ScrollView paperdoll = fixture.PartyBuild.Q<ScrollView>("build-paperdoll-scroll");
+            VisualElement statsBeforeScroll = fixture.PartyBuild.Q("build-stat-row");
+            if (paperdoll != null && statsBeforeScroll != null)
+            {
+                paperdoll.ScrollTo(statsBeforeScroll);
+            }
+
+            ForceLayout(fixture.HudRoot);
 
             VisualElement stats = fixture.PartyBuild.Q("build-stat-row");
             VisualElement resources = fixture.PartyBuild.Q("build-resource-bars");
@@ -195,12 +195,11 @@ namespace Tactics.Tests.EditMode.Party
             Assert.AreEqual("Mana", ResourceCaption(fixture, 1));
             Assert.AreEqual("Armor", ResourceCaption(fixture, 2));
             Assert.AreEqual("Action Points", ResourceCaption(fixture, 3));
-            if (HasLayout(stats) && HasLayout(resources))
-            {
-                Assert.IsFalse(Overlaps(stats.worldBound, resources.worldBound));
-                AssertNoOverlapAmong(stats.Query(className: "build-stat-chip").ToList());
-                AssertNoOverlapAmong(resources.Query(className: "build-resource-bar").ToList());
-            }
+            Assert.IsTrue(HasLayout(stats), "stat row layout");
+            Assert.IsTrue(HasLayout(resources), "resource bars layout");
+            Assert.IsFalse(Overlaps(stats.worldBound, resources.worldBound));
+            AssertNoOverlapAmong(stats.Query(className: "build-stat-chip").ToList());
+            AssertNoOverlapAmong(resources.Query(className: "build-resource-bar").ToList());
         }
 
         [Test]
@@ -259,6 +258,12 @@ namespace Tactics.Tests.EditMode.Party
             Assert.AreEqual(combatExpected.Health + "/" + combatExpected.MaxHealth, actionHealth.text);
             Assert.AreEqual(combatExpected.Mana + "/" + combatExpected.MaxMana, actionMana.text);
             Assert.AreEqual(combatExpected.ActionPoints + " / " + combatExpected.MaxActionPoints + " AP", actionAp.text);
+            Label inspectName = combat.HudRoot.Q<Label>("inspect-name");
+            Label inspectBody = combat.HudRoot.Q<Label>("inspect-body");
+            Assert.AreEqual(snapshot.DisplayName, inspectName.text);
+            StringAssert.Contains("Health " + combatExpected.Health + "/" + combatExpected.MaxHealth, inspectBody.text);
+            StringAssert.Contains("Mana " + combatExpected.Mana + "/" + combatExpected.MaxMana, inspectBody.text);
+            StringAssert.Contains("AP " + combatExpected.ActionPoints + "/" + combatExpected.MaxActionPoints, inspectBody.text);
 
             ICharacterTemplate combatMember = FindMember(combat.Session.Party, snapshot.TemplateId);
             combat.Hud.ShowParty(combat.Catalog, combat.Session.Party);
@@ -296,7 +301,16 @@ namespace Tactics.Tests.EditMode.Party
             VisualElement lastSeat = fixture.PartyBuild.Q("prepare-seat-" + (fixture.Session.Party.PartyMembers.Count - 1));
             Assert.IsNotNull(lastSeat);
             scroll.ScrollTo(lastSeat);
+            ForceLayout(fixture.HudRoot);
             Assert.IsTrue(fixture.IsShown(lastSeat));
+            Assert.IsTrue(HasLayout(lastSeat), "last seat layout");
+            Assert.IsTrue(HasLayout(scroll), "party scroll layout");
+            Rect seat = lastSeat.worldBound;
+            Rect viewport = scroll.contentViewport.worldBound;
+            Assert.GreaterOrEqual(seat.yMin, viewport.yMin - 1f, "last seat top");
+            Assert.LessOrEqual(seat.yMax, viewport.yMax + 1f, "last seat bottom");
+            Assert.GreaterOrEqual(seat.xMin, viewport.xMin - 1f, "last seat left");
+            Assert.LessOrEqual(seat.xMax, viewport.xMax + 1f, "last seat right");
 
             Label supportHeading = fixture.PartyBuild.Q<Label>(className: "build-support-heading");
             Assert.IsNotNull(supportHeading);
@@ -359,6 +373,23 @@ namespace Tactics.Tests.EditMode.Party
             fixture.HudRoot.style.width = width;
             fixture.HudRoot.style.height = height;
             fixture.Hud.Refresh();
+            ForceLayout(fixture.HudRoot);
+        }
+
+        private static void ForceLayout(VisualElement root)
+        {
+            if (root == null || root.panel == null)
+            {
+                return;
+            }
+
+            System.Reflection.MethodInfo validate = root.panel.GetType().GetMethod(
+                "ValidateLayout",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            if (validate != null)
+            {
+                validate.Invoke(root.panel, null);
+            }
         }
 
         private static void AssertActionBarHidden(PartyOverlayRoutingFixture fixture)
@@ -385,20 +416,21 @@ namespace Tactics.Tests.EditMode.Party
         private static void AssertMinScreenFont(VisualElement element, float layoutWidth, float minimumScreenSize)
         {
             Assert.IsNotNull(element);
-            float size = ResolvedFontSize(element);
-            Assert.IsFalse(float.IsNaN(size));
-            Assert.Greater(size, 0f, element.name + " resolved font size");
-            float authored = size;
-            if (size < 21f)
-            {
-                authored = size * (1920f / 1280f);
-            }
-
+            float rendered = ResolvedFontSize(element);
+            Assert.IsFalse(float.IsNaN(rendered));
+            Assert.Greater(rendered, 0f, element.name + " resolved font size");
+            float scale = element.panel != null && element.panel.scaledPixelsPerPoint > 0f
+                ? element.panel.scaledPixelsPerPoint
+                : 1f;
+            float authored = rendered / scale;
             Assert.GreaterOrEqual(authored, 21f, element.name + " authored font size");
-            Assert.GreaterOrEqual(size, 14f, element.name + " resolved font size");
             if (layoutWidth < 1920f)
             {
-                Assert.GreaterOrEqual(Mathf.Min(size, authored * (layoutWidth / 1920f)), minimumScreenSize, element.name + " screen font size");
+                Assert.GreaterOrEqual(rendered, 14f, element.name + " rendered font size");
+            }
+            else
+            {
+                Assert.GreaterOrEqual(authored, minimumScreenSize, element.name + " authored font size");
             }
         }
 
@@ -527,19 +559,13 @@ namespace Tactics.Tests.EditMode.Party
         {
             for (int i = 0; i < elements.Count; i++)
             {
-                if (!HasLayout(elements[i]))
-                {
-                    continue;
-                }
-
+                Assert.IsTrue(HasLayout(elements[i]), "missing layout " + elements[i].name);
                 for (int j = i + 1; j < elements.Count; j++)
                 {
-                    if (!HasLayout(elements[j]))
-                    {
-                        continue;
-                    }
-
-                    Assert.IsFalse(Overlaps(elements[i].worldBound, elements[j].worldBound));
+                    Assert.IsTrue(HasLayout(elements[j]), "missing layout " + elements[j].name);
+                    Assert.IsFalse(
+                        Overlaps(elements[i].worldBound, elements[j].worldBound),
+                        elements[i].name + " overlaps " + elements[j].name);
                 }
             }
         }

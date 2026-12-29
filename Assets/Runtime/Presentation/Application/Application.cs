@@ -217,6 +217,11 @@ namespace Tactics.Runtime.Presentation
 
             this.hud.HideAllShellScreens();
             this.hud.ShowTown();
+            if (this.game.Adventure != null)
+            {
+                this.hud.ShowAdventureQuest(this.game.Adventure.Quest);
+            }
+
             this.PlayTownBeds();
         }
 

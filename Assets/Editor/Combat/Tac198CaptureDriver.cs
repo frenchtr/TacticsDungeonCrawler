@@ -82,6 +82,16 @@ namespace Tactics.Editor.Combat
 
             this.DumpPartyReadout(hud, width, height);
             yield return this.Capture("party", width, height);
+            ScrollView partyScroll = hud.Root.Q<ScrollView>("party-character-scroll");
+            VisualElement lastSeat = hud.Root.Q("prepare-seat-3") ?? hud.Root.Q("prepare-seat-2");
+            if (partyScroll != null && lastSeat != null)
+            {
+                partyScroll.ScrollTo(lastSeat);
+                yield return this.WaitFrames(2);
+                yield return this.Capture("party-list", width, height);
+                partyScroll.scrollOffset = Vector2.zero;
+                yield return this.WaitFrames(2);
+            }
             ScrollView paperdoll = hud.Root.Q<ScrollView>("build-paperdoll-scroll");
             VisualElement resources = hud.Root.Q("build-resource-bars");
             if (paperdoll != null && resources != null)
@@ -128,7 +138,22 @@ namespace Tactics.Editor.Combat
         {
             Tac93RejectedMarkCapture.SetGameViewSize(width, height);
             yield return this.WaitFrames(8);
+            CombatHud hud = this.FindHud();
+            VisualElement card = hud.Root.Q("party-card-0");
+            if (card != null)
+            {
+                using (ClickEvent click = ClickEvent.GetPooled())
+                {
+                    click.target = card;
+                    card.SendEvent(click);
+                }
+
+                yield return this.WaitFrames(4);
+            }
+
+            this.DumpCombatReadout(hud, width, height);
             yield return this.Capture("combat", width, height);
+            yield return this.Capture("combat-inspect", width, height);
         }
 
         private IEnumerator Capture(string screen, int width, int height)
@@ -179,6 +204,18 @@ namespace Tactics.Editor.Combat
             }
 
             return hud.Root.Q("outset-door-0");
+        }
+
+        private void DumpCombatReadout(CombatHud hud, int width, int height)
+        {
+            Label inspectName = hud.Root.Q<Label>("inspect-name");
+            Label inspectBody = hud.Root.Q<Label>("inspect-body");
+            Label cardHealth = hud.Root.Q("party-card-0") != null ? hud.Root.Q("party-card-0").Q<Label>("party-hp") : null;
+            File.WriteAllText(
+                Path.Combine(this.Output, this.Phase + "-combat-readout-" + width + "x" + height + ".txt"),
+                "card=" + (cardHealth != null ? cardHealth.text : "missing")
+                    + "\ninspect=" + (inspectName != null ? inspectName.text : "missing")
+                    + "\n" + (inspectBody != null ? inspectBody.text : "missing"));
         }
 
         private CombatHud FindHud()
