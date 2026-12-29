@@ -43,7 +43,6 @@ namespace Tactics.Runtime.Presentation.Combat
         private GridView gridView;
         private TacticsCamera tacticsCamera;
         private Fx fx;
-        private int pendingAfterUid;
         private bool isPaused;
         private GameObject cameraRig;
         private Transform cameraOriginalParent;
@@ -170,11 +169,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
             if (this.tacticsInput.WasClickPressed && !this.hud.IsMouseOverUI && !this.hud.ConsumedUiClick && !this.hud.IsPartyOpen)
             {
-                CombatCommandResult confirmed = this.session.Submit(CombatCommand.Confirm());
-                if (confirmed.IsOk && confirmed.Uid != 0)
-                {
-                    this.pendingAfterUid = confirmed.Uid;
-                }
+                this.session.Submit(CombatCommand.Confirm());
             }
         }
 
@@ -360,12 +355,6 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             this.session.FinishWalk();
-            if (this.pendingAfterUid == result.uid)
-            {
-                int uid = this.pendingAfterUid;
-                this.pendingAfterUid = 0;
-                this.session.AfterPlayerAction(uid);
-            }
         }
 
         private void OnAbilityUsed(AbilityResult result)
@@ -395,13 +384,6 @@ namespace Tactics.Runtime.Presentation.Combat
 
             yield return new WaitForSeconds(result.isTelegraph ? 0.05f : 0.15f);
             this.session.FinishResolve();
-            int selfUid = this.session.ConsumePendingPlayerUid();
-            int uidAfter = this.pendingAfterUid != 0 ? this.pendingAfterUid : selfUid;
-            this.pendingAfterUid = 0;
-            if (uidAfter != 0)
-            {
-                this.session.AfterPlayerAction(uidAfter);
-            }
         }
 
         private void OnFloated(FloatCue cue)
