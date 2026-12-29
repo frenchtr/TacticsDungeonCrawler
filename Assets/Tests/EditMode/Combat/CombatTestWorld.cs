@@ -118,7 +118,12 @@ namespace Tactics.Tests.EditMode.Combat
 
         public int AbilityIndex(Character character, string abilityId)
         {
-            CharacterSnapshot snapshot = this.Session.Snapshot(character.Uid);
+            return this.AbilityIndex(character.Uid, abilityId);
+        }
+
+        public int AbilityIndex(int uid, string abilityId)
+        {
+            CharacterSnapshot snapshot = this.Session.Snapshot(uid);
             if (snapshot == null)
             {
                 return -1;
@@ -133,6 +138,89 @@ namespace Tactics.Tests.EditMode.Combat
             }
 
             return -1;
+        }
+
+        public CharacterSnapshot Snapshot(string defId, string side)
+        {
+            IReadOnlyList<int> present = this.Session.PresentUids;
+            for (int i = 0; i < present.Count; i++)
+            {
+                CharacterSnapshot snapshot = this.Session.Snapshot(present[i]);
+                if (snapshot != null && snapshot.Side == side && snapshot.TemplateId == defId)
+                {
+                    return snapshot;
+                }
+            }
+
+            return null;
+        }
+
+        public CharacterSnapshot PartySnapshot(string defId)
+        {
+            return this.Snapshot(defId, "party");
+        }
+
+        public CharacterSnapshot EnemySnapshot(string defId)
+        {
+            return this.Snapshot(defId, "enemy");
+        }
+
+        /// <summary>
+        /// Advances until the named Party member can act, then Selects that member.
+        /// Turn skip stays on the internal setup seam.
+        /// </summary>
+        public Character SelectActingPartyMember(string templateId)
+        {
+            Character character = this.PartyMember(templateId);
+            if (character == null)
+            {
+                throw new InvalidOperationException("The Combat Encounter is missing Party member " + templateId + ".");
+            }
+
+            for (int step = 0; step < 24; step++)
+            {
+                if (this.Session.CanAct(character.Uid))
+                {
+                    this.Ready(character);
+                    this.Session.Submit(CombatCommand.Select(character.Uid));
+                    return character;
+                }
+
+                CombatEncounterSnapshot snapshot = this.Session.EncounterSnapshot();
+                if (snapshot.Selected > 0 && snapshot.CanAct(snapshot.Selected))
+                {
+                    this.Session.Submit(CombatCommand.EndTurn());
+                    continue;
+                }
+
+                this.Session.AdvanceToNextGroup();
+                int guard = 0;
+                while (!this.Session.isOver && this.Session.CurrentSide != "party" && guard < 16)
+                {
+                    this.Session.AdvanceToNextGroup();
+                    guard++;
+                }
+            }
+
+            throw new InvalidOperationException(templateId + " never received a Party Turn.");
+        }
+
+        public static bool HasCondition(CharacterSnapshot snapshot, string conditionId)
+        {
+            if (snapshot == null || snapshot.Conditions == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < snapshot.Conditions.Count; i++)
+            {
+                if (snapshot.Conditions[i] != null && snapshot.Conditions[i].TemplateId == conditionId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public string AbilityTemplateId(int uid, int abilityIndex)
