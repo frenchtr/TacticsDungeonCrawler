@@ -6,6 +6,7 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Presentation.ActionSlots;
+using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -64,8 +65,14 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
         private float turnToastUntil;
         private CombatEncounterSnapshot snapshot;
         private float now;
+        private RejectedActionBarMark rejectedActionBarMark;
 
         public void Bind(VisualElement root, HudInteractionHost iconHost, ICombatHudChromeHost host, IHudIconSurface iconSurface)
+        {
+            this.Bind(root, iconHost, host, iconSurface, null);
+        }
+
+        public void Bind(VisualElement root, HudInteractionHost iconHost, ICombatHudChromeHost host, IHudIconSurface iconSurface, CombatFeedbackVisuals visuals)
         {
             if (root == null)
             {
@@ -106,6 +113,7 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             this.resultTitle = root.Q<Label>("result-title");
             this.resultBody = root.Q<Label>("result-body");
             this.collectRewards = root.Q<Button>("collect-rewards");
+            this.rejectedActionBarMark = new RejectedActionBarMark(visuals);
             this.ResetBuild();
         }
 
@@ -149,6 +157,7 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             this.RefreshInspect();
             this.RefreshLog();
             this.RefreshActionBar(partyOverlayOpen);
+            this.rejectedActionBarMark?.Refresh(this.root, snapshot);
             this.RefreshTooltip();
             this.RefreshResult(hideResultOverlay);
         }

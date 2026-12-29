@@ -39,6 +39,7 @@ namespace Tactics.Runtime.Presentation.Combat
         private readonly GameCatalog catalog;
         private readonly TacticsInput tacticsInput;
         private readonly ICombatPresentationClock clock;
+        private readonly CombatFeedbackVisuals feedbackVisuals;
         private readonly IAudioService audioService;
         private readonly Dictionary<int, CharacterView> views = new Dictionary<int, CharacterView>();
         private readonly Dictionary<int, ViewAudioBinding> viewAudio = new Dictionary<int, ViewAudioBinding>();
@@ -72,6 +73,7 @@ namespace Tactics.Runtime.Presentation.Combat
             GameCatalog catalog,
             TacticsInput tacticsInput,
             ICombatPresentationClock clock = null,
+            CombatFeedbackVisuals feedbackVisuals = null,
             IAudioService audioService = null)
         {
             this.host = host;
@@ -87,6 +89,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.catalog = catalog;
             this.tacticsInput = tacticsInput;
             this.clock = clock ?? new UnityCombatPresentationClock();
+            this.feedbackVisuals = feedbackVisuals;
             this.audioService = audioService;
         }
 
@@ -121,7 +124,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.hud.SetRunParty(this.catalog, party);
             this.hud.HideAllShellScreens();
 
-            this.gridView = new GridView(this.cellPrefab, this.rockPrefab);
+            this.gridView = new GridView(this.cellPrefab, this.rockPrefab, this.feedbackVisuals);
             this.gridView.Build(this.session);
             this.SpawnViews();
             this.SetupCamera();
@@ -213,6 +216,7 @@ namespace Tactics.Runtime.Presentation.Combat
 
             CombatBoardSnapshot board = this.session.Board();
             this.gridView.Paint(board);
+            this.gridView.RefreshRejectedMark(this.session.EncounterSnapshot(), this.cam);
             foreach (KeyValuePair<int, CharacterView> kv in this.views)
             {
                 CharacterSnapshot snapshot = kv.Value.Snapshot;

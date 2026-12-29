@@ -23,6 +23,7 @@ using Inventory = Tactics.Runtime.Domain.Party.Inventory.Inventory;
 
 [assembly: InternalsVisibleTo("Tactics.Tests.EditMode")]
 [assembly: InternalsVisibleTo("Tactics.Tests.PlayMode")]
+[assembly: InternalsVisibleTo("Tactics.Editor")]
 
 namespace Tactics.Runtime.Application.Adventure.Combat
 {
@@ -58,6 +59,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public string Banner { get; private set; } = "";
         public string FlashText { get; private set; } = "";
         public float FlashUntil { get; private set; }
+        public CombatRejectedMark RejectedMark { get; private set; } = CombatRejectedMark.None;
         public string ResultTitle { get; private set; }
         public string ResultBody { get; private set; }
         public IReadOnlyList<string> LogLines => this.logLines;
@@ -567,6 +569,67 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.FlashUntil = Time.time + 2f;
         }
 
+        /// <summary>
+        /// Records a rejection Flash, one combat log entry, and an optional rejected mark.
+        /// Flash-only rejections leave any existing mark unchanged.
+        /// </summary>
+        private void RecordRejection(string reason, CombatRejectedMark mark)
+        {
+            this.Flash(reason);
+            this.Log(reason);
+            if (mark != null && mark.HasMark)
+            {
+                this.RejectedMark = mark;
+            }
+        }
+
+        private void ClearRejectedMark()
+        {
+            this.RejectedMark = CombatRejectedMark.None;
+        }
+
+        private CombatRejectedMark MarkForAbilityRejection(int abilityIndex, int slotIndex)
+        {
+            if (slotIndex >= 0)
+            {
+                return CombatRejectedMark.ForActionSlot(slotIndex);
+            }
+
+            Ability spec = this.Actions != null ? this.Actions.Spec(this.Selected, abilityIndex) : null;
+            string abilityId = spec != null ? spec.TemplateId : string.Empty;
+            IReadOnlyList<ActionBarShortcut> slots = this.SelectedActionBarSlots();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                ActionBarShortcut slot = slots[i];
+                if (slot != null && slot.Ability != null && slot.Ability.Id == abilityId)
+                {
+                    return CombatRejectedMark.ForActionSlot(i);
+                }
+            }
+
+            return CombatRejectedMark.ForActionBar();
+        }
+
+        private CombatRejectedMark MarkForConsumableRejection(IItemTemplate item, int slotIndex)
+        {
+            if (slotIndex >= 0)
+            {
+                return CombatRejectedMark.ForActionSlot(slotIndex);
+            }
+
+            IReadOnlyList<ActionBarShortcut> slots = this.SelectedActionBarSlots();
+            for (int i = 0; i < slots.Count; i++)
+            {
+                ActionBarShortcut slot = slots[i];
+                if (slot != null && slot.Consumable != null && item != null && slot.Consumable.Id == item.Id)
+                {
+                    return CombatRejectedMark.ForActionSlot(i);
+                }
+            }
+
+            return CombatRejectedMark.None;
+        }
+
         private void DrainFloats(int uid)
         {
             if (!this.Characters.TryGetValue(uid, out var c))
@@ -597,6 +660,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 this.Selected = 0;
                 this.Pending = -1;
                 this.HoverAction = -1;
+                this.ClearRejectedMark();
             }
 
             this.CharacterDefeated?.Invoke(uid);
@@ -622,6 +686,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.Selected = 0;
             this.Pending = -1;
             this.HoverAction = -1;
+            this.ClearRejectedMark();
             foreach (int heroUid in this.PartyMemberUids)
             {
                 this.grantedConditions.OnEncounterEnd(this.Characters[heroUid], this.effects);
@@ -647,6 +712,11 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             if (!this.Turns.CanAct(uid))
             {
                 return;
+            }
+
+            if (this.Selected != uid)
+            {
+                this.ClearRejectedMark();
             }
 
             this.Selected = uid;
@@ -687,6 +757,11 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         public void OnEnemyTurnStarted(int n)
         {
+            if (this.Selected != 0)
+            {
+                this.ClearRejectedMark();
+            }
+
             this.Selected = 0;
             this.Pending = -1;
             this.SetBanner("<color=#E57A6A>Enemy Initiative Group</color>" + (n > 1 ? $"  -  {n} Characters act in Initiative order" : ""));
@@ -774,6 +849,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
             this.isWalking = true;
             this.busyUid = uid;
+            this.ClearRejectedMark();
             this.Log($"{this.Characters[uid].Tag} moves.");
             this.Moved?.Invoke(result);
             return result;
@@ -817,7 +893,12 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         public CompatibilityResult TryUseConsumable(int uid, IItemTemplate item)
         {
-            return this.ApplyConsumable(uid, item, CellCoord.None, false);
+            return this.TryUseConsumable(uid, item, -1);
+        }
+
+        public CompatibilityResult TryUseConsumable(int uid, IItemTemplate item, int slotIndex)
+        {
+            return this.ApplyConsumable(uid, item, CellCoord.None, false, slotIndex);
         }
 
         /// <summary>
@@ -826,15 +907,15 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         /// </summary>
         internal CompatibilityResult TryUseConsumable(int uid, IItemTemplate item, CellCoord destination)
         {
-            return this.ApplyConsumable(uid, item, destination, true);
+            return this.ApplyConsumable(uid, item, destination, true, -1);
         }
 
-        private CompatibilityResult ApplyConsumable(int uid, IItemTemplate item, CellCoord destination, bool hasDestination)
+        private CompatibilityResult ApplyConsumable(int uid, IItemTemplate item, CellCoord destination, bool hasDestination, int slotIndex)
         {
             CompatibilityResult check = this.CheckConsumable(uid, item);
             if (!check.IsCompatible)
             {
-                this.Flash(check.Reason);
+                this.RecordRejection(check.Reason, this.MarkForConsumableRejection(item, slotIndex));
                 return check;
             }
 
@@ -842,7 +923,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             if (!character.SpendAP(item.UseActionPoints))
             {
                 CompatibilityResult rejected = CompatibilityResult.Incompatible(character.DisplayName + " needs " + item.UseActionPoints + " Action Points.");
-                this.Flash(rejected.Reason);
+                this.RecordRejection(rejected.Reason, this.MarkForConsumableRejection(item, slotIndex));
                 return rejected;
             }
 
@@ -864,6 +945,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             int restoredMana = character.Mana - manaBefore;
             CompatibilityResult spent = this.Party.TryUseItem(item);
             this.DrainAllFloats();
+            this.ClearRejectedMark();
             this.Log($"{character.Tag} uses {item.Name}.");
             if (restoredMana > 0)
             {
@@ -936,6 +1018,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             this.DrainAllFloats();
+            this.ClearRejectedMark();
             this.isResolving = true;
             this.busyUid = uid;
             this.AbilityUsed?.Invoke(result);
@@ -969,11 +1052,16 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         public void ChooseAbility(int i)
         {
+            this.ChooseAbility(i, -1);
+        }
+
+        public void ChooseAbility(int i, int slotIndex)
+        {
             if (this.isOver || this.IsPlayerLocked || !this.Turns.CanAct(this.Selected))
             {
                 if (this.IsPlayerLocked)
                 {
-                    this.Flash(WaitForCurrentAction);
+                    this.RecordRejection(WaitForCurrentAction, CombatRejectedMark.None);
                 }
 
                 return;
@@ -988,8 +1076,13 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             var r = this.Actions.Check(this.Selected, i);
             if (r != "")
             {
-                this.Flash(r);
+                this.RecordRejection(r, this.MarkForAbilityRejection(i, slotIndex));
                 return;
+            }
+
+            if (this.RejectedMark.Kind == CombatRejectedMarkKind.ActionBar)
+            {
+                this.ClearRejectedMark();
             }
 
             if (sp.Target == TargetKind.Self)
@@ -1016,15 +1109,15 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
             else if (this.Turns.CurrentSide != "party")
             {
-                this.Flash("Wait for the Party Initiative Group");
+                this.RecordRejection("Wait for the Party Initiative Group", CombatRejectedMark.None);
             }
             else if (!this.Characters[uid].IsAlive)
             {
-                this.Flash($"{this.Characters[uid].DisplayName} is killed");
+                this.RecordRejection($"{this.Characters[uid].DisplayName} is killed", CombatRejectedMark.None);
             }
             else
             {
-                this.Flash($"{this.Characters[uid].DisplayName} has already ended the turn");
+                this.RecordRejection($"{this.Characters[uid].DisplayName} has already ended the turn", CombatRejectedMark.None);
             }
         }
 
@@ -1032,7 +1125,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         {
             if (this.IsPlayerLocked)
             {
-                this.Flash(WaitForCurrentAction);
+                this.RecordRejection(WaitForCurrentAction, CombatRejectedMark.None);
                 return;
             }
 
@@ -1042,6 +1135,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
 
             var c = this.Characters[this.Selected];
+            this.ClearRejectedMark();
             this.Log($"{c.Tag} ends the turn" + (c.Ap > 0 ? $" ({c.Ap} AP unused)" : "") + ".");
             this.Pending = -1;
             this.HoverAction = -1;
@@ -1086,7 +1180,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 var r = this.Actions.CheckTarget(uid, this.Pending, this.Hover);
                 if (r != "")
                 {
-                    this.Flash(r);
+                    this.RecordRejection(r, CombatRejectedMark.ForCell(this.Hover));
                     return 0;
                 }
 
@@ -1109,7 +1203,9 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 }
                 else if (this.Characters.TryGetValue(uid, out var sel) && this.Characters[o].Side != sel.Side)
                 {
-                    this.Flash($"Choose an attack first (1-{this.Actions.Count(uid)})");
+                    this.RecordRejection(
+                        $"Choose an attack first (1-{this.Actions.Count(uid)})",
+                        CombatRejectedMark.ForActionBar());
                 }
 
                 return 0;
@@ -1118,7 +1214,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             var m = this.Actions.CanMove(uid, this.Hover);
             if (m != "")
             {
-                this.Flash(m);
+                this.RecordRejection(m, CombatRejectedMark.ForCell(this.Hover));
                 return 0;
             }
 
@@ -1145,7 +1241,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 case CombatCommandKind.Confirm:
                     if (this.IsPlayerLocked)
                     {
-                        this.Flash(WaitForCurrentAction);
+                        this.RecordRejection(WaitForCurrentAction, CombatRejectedMark.None);
                         this.BusyRejected?.Invoke();
                         return CombatCommandResult.Rejected(WaitForCurrentAction);
                     }
@@ -1153,7 +1249,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                     int confirmed = this.ConfirmWorld();
                     return confirmed != 0 ? CombatCommandResult.Ok(confirmed) : CombatCommandResult.Rejected(this.FlashText);
                 case CombatCommandKind.UseItem:
-                    CompatibilityResult itemResult = this.TryUseConsumable(command.Uid, command.Item);
+                    CompatibilityResult itemResult = this.TryUseConsumable(command.Uid, command.Item, command.SlotIndex);
                     return itemResult.IsCompatible
                         ? CombatCommandResult.Ok(command.Uid)
                         : CombatCommandResult.Rejected(itemResult.Reason);
@@ -1173,12 +1269,12 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 case CombatCommandKind.ChooseAbility:
                     if (this.IsPlayerLocked)
                     {
-                        this.ChooseAbility(command.Index);
+                        this.ChooseAbility(command.Index, command.SlotIndex);
                         this.BusyRejected?.Invoke();
                         return CombatCommandResult.Rejected(WaitForCurrentAction);
                     }
 
-                    this.ChooseAbility(command.Index);
+                    this.ChooseAbility(command.Index, command.SlotIndex);
                     return CombatCommandResult.Ok(this.Selected);
                 case CombatCommandKind.NextPartyMember:
                     this.NextPartyMember();
@@ -1261,7 +1357,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 forecasts,
                 inspectUid > 0 ? this.InspectForecastLine(inspectUid) : string.Empty,
                 this.SelectedActionBarSlots(),
-                this.PreviewManaSpend());
+                this.PreviewManaSpend(),
+                this.RejectedMark);
         }
 
         public CombatOutcome Outcome()
