@@ -359,6 +359,8 @@ namespace Tactics.Runtime.Presentation.Combat
                 yield break;
             }
 
+            this.Session.Hover(startSnapshot.Hover);
+
             CombatCommandResult confirmed = this.Session.Confirm();
             if (!confirmed.IsOk)
             {
