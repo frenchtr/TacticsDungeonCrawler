@@ -728,45 +728,13 @@ namespace Tactics.Tests.EditMode.Combat
             public static CombatTestWorld ReadyWorld()
             {
                 var world = new CombatTestWorld("ridge_watch");
-                world.BeginTurns();
-                TurnEntry entry = world.AdvanceTurn();
-                foreach (int uid in world.AliveIn(entry))
-                {
-                    world.BeginTurnOf(uid);
-                }
-
-                world.Session.OnPlayerTurn();
+                world.OpenCombat();
                 return world;
             }
 
             public static Character SelectManaCaster(CombatTestWorld world)
             {
-                Character mage = world.PartyMember("alden");
-                for (int step = 0; step < 16; step++)
-                {
-                    if (world.Session.CanAct(mage.Uid))
-                    {
-                        world.Ready(mage);
-                        world.Session.Select(mage.Uid);
-                        return mage;
-                    }
-
-                    if (world.Session.Selected > 0 && world.Session.CanAct(world.Session.Selected))
-                    {
-                        world.Session.EndTurn();
-                    }
-
-                    TurnEntry entry = world.AdvanceTurn();
-                    foreach (int uid in world.AliveIn(entry))
-                    {
-                        world.BeginTurnOf(uid);
-                    }
-
-                    world.Session.OnPlayerTurn();
-                }
-
-                Assert.Fail("The Mage could not act.");
-                return mage;
+                return world.SelectActingPartyMember("alden");
             }
 
             public static CombatLegalAction LegalAction(CombatEncounterSnapshot snapshot, string abilityId)

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Characters;
@@ -56,13 +57,25 @@ namespace Tactics.Tests.EditMode.Combat
         public List<Character> Enemies(string defId)
         {
             var list = new List<Character>();
+            IReadOnlyList<CharacterSnapshot> snapshots = this.EnemiesSnapshots(defId);
+            for (int i = 0; i < snapshots.Count; i++)
+            {
+                list.Add(this.Character(snapshots[i].Uid));
+            }
+
+            return list;
+        }
+
+        public List<CharacterSnapshot> EnemiesSnapshots(string defId)
+        {
+            var list = new List<CharacterSnapshot>();
             IReadOnlyList<int> present = this.Session.PresentUids;
             for (int i = 0; i < present.Count; i++)
             {
                 CharacterSnapshot snapshot = this.Session.Snapshot(present[i]);
                 if (snapshot != null && snapshot.Side == "enemy" && snapshot.TemplateId == defId)
                 {
-                    list.Add(this.Character(present[i]));
+                    list.Add(snapshot);
                 }
             }
 
@@ -100,6 +113,12 @@ namespace Tactics.Tests.EditMode.Combat
 
         public void Place(Character character, CellCoord cell)
         {
+            this.Place(character.Uid, cell);
+        }
+
+        public void Place(int uid, CellCoord cell)
+        {
+            Character character = this.Character(uid);
             this.Session.Grid.Remove(character.Uid);
             character.SetCell(cell);
             this.Session.Grid.Register(character);
@@ -107,6 +126,12 @@ namespace Tactics.Tests.EditMode.Combat
 
         public void Ready(Character character)
         {
+            this.Ready(character.Uid);
+        }
+
+        public void Ready(int uid)
+        {
+            Character character = this.Character(uid);
             character.SetActionPoints(character.MaxAp);
             character.MovedThisTurn = 0;
             character.IsDone = false;
@@ -116,9 +141,34 @@ namespace Tactics.Tests.EditMode.Combat
             }
         }
 
+        public void SetHealth(int uid, int health)
+        {
+            this.Character(uid).SetHealth(health);
+        }
+
+        public void SetMana(int uid, int mana)
+        {
+            this.Character(uid).SetMana(mana);
+        }
+
+        public void SetActionPoints(int uid, int actionPoints)
+        {
+            this.Character(uid).SetActionPoints(actionPoints);
+        }
+
+        public void SetMovedThisTurn(int uid, int movedThisTurn)
+        {
+            this.Character(uid).MovedThisTurn = movedThisTurn;
+        }
+
         public int AbilityIndex(Character character, string abilityId)
         {
-            CharacterSnapshot snapshot = this.Session.Snapshot(character.Uid);
+            return this.AbilityIndex(character.Uid, abilityId);
+        }
+
+        public int AbilityIndex(int uid, string abilityId)
+        {
+            CharacterSnapshot snapshot = this.Session.Snapshot(uid);
             if (snapshot == null)
             {
                 return -1;
@@ -133,6 +183,84 @@ namespace Tactics.Tests.EditMode.Combat
             }
 
             return -1;
+        }
+
+        public CharacterSnapshot Snapshot(string defId, string side)
+        {
+            IReadOnlyList<int> present = this.Session.PresentUids;
+            for (int i = 0; i < present.Count; i++)
+            {
+                CharacterSnapshot snapshot = this.Session.Snapshot(present[i]);
+                if (snapshot != null && snapshot.Side == side && snapshot.TemplateId == defId)
+                {
+                    return snapshot;
+                }
+            }
+
+            return null;
+        }
+
+        public CharacterSnapshot PartySnapshot(string defId)
+        {
+            return this.Snapshot(defId, "party");
+        }
+
+        public CharacterSnapshot EnemySnapshot(string defId)
+        {
+            return this.Snapshot(defId, "enemy");
+        }
+
+        /// <summary>
+        /// Advances until the named Party member can act, then Selects that member.
+        /// Turn skip stays on the internal setup seam.
+        /// </summary>
+        public Character SelectActingPartyMember(string templateId)
+        {
+            Character character = this.PartyMember(templateId);
+            if (character == null)
+            {
+                throw new InvalidOperationException("The Combat Encounter is missing Party member " + templateId + ".");
+            }
+
+            for (int step = 0; step < 24; step++)
+            {
+                if (this.Session.CanAct(character.Uid))
+                {
+                    this.Ready(character);
+                    this.Session.Submit(CombatCommand.Select(character.Uid));
+                    return character;
+                }
+
+                CombatEncounterSnapshot snapshot = this.Session.EncounterSnapshot();
+                if (snapshot.Selected > 0 && snapshot.CanAct(snapshot.Selected))
+                {
+                    this.Session.Submit(CombatCommand.EndTurn());
+                    continue;
+                }
+
+                this.Session.AdvanceToNextGroup();
+                this.SkipToPartyPhase();
+            }
+
+            throw new InvalidOperationException(templateId + " never received a Party Turn.");
+        }
+
+        public static bool HasCondition(CharacterSnapshot snapshot, string conditionId)
+        {
+            if (snapshot == null || snapshot.Conditions == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < snapshot.Conditions.Count; i++)
+            {
+                if (snapshot.Conditions[i] != null && snapshot.Conditions[i].TemplateId == conditionId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public string AbilityTemplateId(int uid, int abilityIndex)
@@ -159,6 +287,48 @@ namespace Tactics.Tests.EditMode.Combat
             }
         }
 
+        /// <summary>
+        /// Ordinary player Move: Hover the destination Cell, Confirm, then FinishWalk.
+        /// </summary>
+        public CombatCommandResult ConfirmMove(CellCoord destination)
+        {
+            this.Session.Submit(CombatCommand.Hover(destination));
+            CombatCommandResult result = this.Session.Submit(CombatCommand.Confirm());
+            if (result.IsOk)
+            {
+                this.Session.FinishWalk();
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Ordinary targeted Ability: ChooseAbility, Hover, Confirm, then FinishResolve.
+        /// </summary>
+        public CombatCommandResult ConfirmTargeted(int abilityIndex, CellCoord cell)
+        {
+            this.Session.Submit(CombatCommand.ChooseAbility(abilityIndex));
+            this.Session.Submit(CombatCommand.Hover(cell));
+            CombatCommandResult result = this.Session.Submit(CombatCommand.Confirm());
+            this.Session.FinishResolve();
+            return result;
+        }
+
+        /// <summary>
+        /// Builds (already done by the constructor), starts Turns, and yields a Party player phase.
+        /// A leading enemy Initiative Group is skipped with the internal Turn seam.
+        /// </summary>
+        public void OpenCombat()
+        {
+            this.Session.StartTurns();
+            this.SkipToPartyPhase();
+
+            if (this.Session.CurrentSide != "party" || this.Session.Selected <= 0)
+            {
+                throw new InvalidOperationException("OpenCombat did not reach a Party player phase.");
+            }
+        }
+
         public void BeginTurns()
         {
             this.Session.Turns.Begin();
@@ -174,6 +344,11 @@ namespace Tactics.Tests.EditMode.Combat
             return this.Session.Turns.AliveCharacters(entry);
         }
 
+        public IReadOnlyList<int> AliveInCurrentGroup()
+        {
+            return this.Session.AliveInCurrentGroup();
+        }
+
         public void BeginTurnOf(int uid)
         {
             this.Session.Turns.BeginTurnOf(uid);
@@ -186,17 +361,23 @@ namespace Tactics.Tests.EditMode.Combat
 
         private Character FindCharacter(string defId, string side)
         {
-            IReadOnlyList<int> present = this.Session.PresentUids;
-            for (int i = 0; i < present.Count; i++)
+            CharacterSnapshot snapshot = this.Snapshot(defId, side);
+            if (snapshot == null)
             {
-                CharacterSnapshot snapshot = this.Session.Snapshot(present[i]);
-                if (snapshot != null && snapshot.Side == side && snapshot.TemplateId == defId)
-                {
-                    return this.Character(present[i]);
-                }
+                return null;
             }
 
-            return null;
+            return this.Character(snapshot.Uid);
+        }
+
+        private void SkipToPartyPhase()
+        {
+            int guard = 0;
+            while (!this.Session.isOver && this.Session.CurrentSide != "party" && guard < 16)
+            {
+                this.Session.AdvanceToNextGroup();
+                guard++;
+            }
         }
 
         private Character Character(int uid)

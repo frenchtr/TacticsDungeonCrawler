@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
-using Tactics.Runtime.Domain.Combat.Turns;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Grid;
 
@@ -16,23 +16,17 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenCharacterWithEnoughActionPointsAndMana_WhenManaAbilityIsConfirmed_ThenBothPoolsFallByThatAbilityCost()
         {
             // Given
-            var world = new CombatTestWorld("ridge_watch");
-            Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("skirmish_bruiser");
-            world.Place(mage, new CellCoord(2, 4));
-            world.Place(bruiser, new CellCoord(5, 4));
-            world.Ready(mage);
-            int fireball = world.AbilityIndex(mage, "s3_fireball");
-            int manaBefore = mage.Mana;
-            int apBefore = mage.Ap;
+            CombatTestWorld world = OpenMageFireball(out Character mage, out CharacterSnapshot bruiser, out int fireball);
+            CharacterSnapshot mageBefore = world.Session.Snapshot(mage.Uid);
 
             // When
-            AbilityResult result = world.Session.TryAbility(mage.Uid, fireball, bruiser.Cell);
+            CombatCommandResult result = world.ConfirmTargeted(fireball, bruiser.Cell);
+            CharacterSnapshot mageAfter = world.Session.Snapshot(mage.Uid);
 
             // Then
-            Assert.IsTrue(result.isOk, result.fail);
-            Assert.AreEqual(manaBefore - 10, mage.Mana);
-            Assert.AreEqual(apBefore - 4, mage.Ap);
+            Assert.IsTrue(result.IsOk, result.Reason);
+            Assert.AreEqual(mageBefore.Mana - 10, mageAfter.Mana);
+            Assert.AreEqual(mageBefore.Ap - 4, mageAfter.Ap);
         }
 
         [Test]
@@ -40,30 +34,22 @@ namespace Tactics.Tests.EditMode.Combat
         {
             // Given
             var world = new CombatTestWorld("ridge_watch");
-            world.BeginTurns();
-            TurnEntry entry = world.AdvanceTurn();
-            foreach (int uid in world.AliveIn(entry))
-            {
-                world.BeginTurnOf(uid);
-            }
-
-            world.Session.OnPlayerTurn();
-            Character mage = world.PartyMember("alden");
-            world.Ready(mage);
-            world.Session.Select(mage.Uid);
-            int fireball = world.AbilityIndex(mage, "s3_fireball");
-            int manaBefore = mage.Mana;
-            int apBefore = mage.Ap;
-            world.Session.ChooseAbility(fireball);
-            Assert.AreEqual(fireball, world.Session.Pending);
+            world.OpenCombat();
+            Character mage = world.SelectActingPartyMember("alden");
+            world.Ready(mage.Uid);
+            int fireball = world.AbilityIndex(mage.Uid, "s3_fireball");
+            CharacterSnapshot before = world.Session.Snapshot(mage.Uid);
+            world.Session.Submit(CombatCommand.ChooseAbility(fireball));
+            Assert.AreEqual(fireball, world.Session.EncounterSnapshot().Pending);
 
             // When
-            world.Session.Cancel();
+            world.Session.Submit(CombatCommand.Cancel());
+            CharacterSnapshot after = world.Session.Snapshot(mage.Uid);
 
             // Then
-            Assert.AreEqual(-1, world.Session.Pending);
-            Assert.AreEqual(manaBefore, mage.Mana);
-            Assert.AreEqual(apBefore, mage.Ap);
+            Assert.AreEqual(-1, world.Session.EncounterSnapshot().Pending);
+            Assert.AreEqual(before.Mana, after.Mana);
+            Assert.AreEqual(before.Ap, after.Ap);
         }
 
         [Test]
@@ -117,75 +103,64 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenCharacterWithEnoughActionPointsAndShortMana_WhenManaAbilityIsTried_ThenTheAbilityIsIllegalAndTheRejectionNamesMana()
         {
             // Given
-            var world = new CombatTestWorld("ridge_watch");
-            Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("skirmish_bruiser");
-            world.Place(mage, new CellCoord(2, 4));
-            world.Place(bruiser, new CellCoord(5, 4));
-            world.Ready(mage);
-            mage.SetMana(9);
-            int fireball = world.AbilityIndex(mage, "s3_fireball");
+            CombatTestWorld world = OpenMageFireball(out Character mage, out CharacterSnapshot bruiser, out int fireball);
+            world.SetMana(mage.Uid, 9);
 
             // When
-            string reason = world.Session.CheckAbility(mage.Uid, fireball);
-            AbilityResult result = world.Session.TryAbility(mage.Uid, fireball, bruiser.Cell);
+            CombatLegalAction legal = world.Session.EncounterSnapshot().LegalActions[fireball];
+            world.Session.Submit(CombatCommand.ChooseAbility(fireball));
+            world.Session.Submit(CombatCommand.Hover(bruiser.Cell));
+            CombatCommandResult result = world.Session.Submit(CombatCommand.Confirm());
 
             // Then
-            StringAssert.Contains("Mana", reason);
-            Assert.IsFalse(reason.Contains("AP"));
-            Assert.IsFalse(result.isOk);
-            Assert.AreEqual(9, mage.Mana);
+            StringAssert.Contains("Mana", legal.RejectionReason);
+            Assert.IsFalse(legal.RejectionReason.Contains("AP"));
+            Assert.IsFalse(result.IsOk);
+            Assert.AreEqual(9, world.Session.Snapshot(mage.Uid).Mana);
         }
 
         [Test]
         public void GivenCharacterWithEnoughManaAndShortActionPoints_WhenManaAbilityIsTried_ThenTheAbilityIsIllegalAndTheRejectionNamesActionPoints()
         {
             // Given
-            var world = new CombatTestWorld("ridge_watch");
-            Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("skirmish_bruiser");
-            world.Place(mage, new CellCoord(2, 4));
-            world.Place(bruiser, new CellCoord(5, 4));
-            world.Ready(mage);
-            mage.SetActionPoints(1);
-            int fireball = world.AbilityIndex(mage, "s3_fireball");
-            int manaBefore = mage.Mana;
+            CombatTestWorld world = OpenMageFireball(out Character mage, out CharacterSnapshot bruiser, out int fireball);
+            world.SetActionPoints(mage.Uid, 1);
+            int manaBefore = world.Session.Snapshot(mage.Uid).Mana;
 
             // When
-            string reason = world.Session.CheckAbility(mage.Uid, fireball);
-            AbilityResult result = world.Session.TryAbility(mage.Uid, fireball, bruiser.Cell);
+            CombatLegalAction legal = world.Session.EncounterSnapshot().LegalActions[fireball];
+            world.Session.Submit(CombatCommand.ChooseAbility(fireball));
+            world.Session.Submit(CombatCommand.Hover(bruiser.Cell));
+            CombatCommandResult result = world.Session.Submit(CombatCommand.Confirm());
 
             // Then
-            StringAssert.Contains("AP", reason);
-            Assert.IsFalse(reason.Contains("Mana"));
-            Assert.IsFalse(result.isOk);
-            Assert.AreEqual(manaBefore, mage.Mana);
+            StringAssert.Contains("AP", legal.RejectionReason);
+            Assert.IsFalse(legal.RejectionReason.Contains("Mana"));
+            Assert.IsFalse(result.IsOk);
+            Assert.AreEqual(manaBefore, world.Session.Snapshot(mage.Uid).Mana);
         }
 
         [Test]
         public void GivenCharacterWithShortActionPointsAndShortMana_WhenManaAbilityIsTried_ThenTheRejectionNamesBothResources()
         {
             // Given
-            var world = new CombatTestWorld("ridge_watch");
-            Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("skirmish_bruiser");
-            world.Place(mage, new CellCoord(2, 4));
-            world.Place(bruiser, new CellCoord(5, 4));
-            world.Ready(mage);
-            mage.SetActionPoints(1);
-            mage.SetMana(9);
-            int fireball = world.AbilityIndex(mage, "s3_fireball");
+            CombatTestWorld world = OpenMageFireball(out Character mage, out CharacterSnapshot bruiser, out int fireball);
+            world.SetActionPoints(mage.Uid, 1);
+            world.SetMana(mage.Uid, 9);
 
             // When
-            string reason = world.Session.CheckAbility(mage.Uid, fireball);
-            AbilityResult result = world.Session.TryAbility(mage.Uid, fireball, bruiser.Cell);
+            CombatLegalAction legal = world.Session.EncounterSnapshot().LegalActions[fireball];
+            world.Session.Submit(CombatCommand.ChooseAbility(fireball));
+            world.Session.Submit(CombatCommand.Hover(bruiser.Cell));
+            CombatCommandResult result = world.Session.Submit(CombatCommand.Confirm());
+            CharacterSnapshot after = world.Session.Snapshot(mage.Uid);
 
             // Then
-            StringAssert.Contains("AP", reason);
-            StringAssert.Contains("Mana", reason);
-            Assert.IsFalse(result.isOk);
-            Assert.AreEqual(9, mage.Mana);
-            Assert.AreEqual(1, mage.Ap);
+            StringAssert.Contains("AP", legal.RejectionReason);
+            StringAssert.Contains("Mana", legal.RejectionReason);
+            Assert.IsFalse(result.IsOk);
+            Assert.AreEqual(9, after.Mana);
+            Assert.AreEqual(1, after.Ap);
         }
 
         [Test]
@@ -219,22 +194,16 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenCharacterWhoConfirmsAManaAbility_WhenManaIsSpent_ThenAFloatingNumberShowsTheSpentAmount()
         {
             // Given
-            var world = new CombatTestWorld("ridge_watch");
-            Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("skirmish_bruiser");
-            world.Place(mage, new CellCoord(2, 4));
-            world.Place(bruiser, new CellCoord(5, 4));
-            world.Ready(mage);
+            CombatTestWorld world = OpenMageFireball(out Character mage, out CharacterSnapshot bruiser, out int fireball);
             mage.DrainFloats();
-            int fireball = world.AbilityIndex(mage, "s3_fireball");
             var floated = new List<string>();
             world.Session.Floated += cue => floated.Add(cue.text);
 
             // When
-            AbilityResult result = world.Session.TryAbility(mage.Uid, fireball, bruiser.Cell);
+            CombatCommandResult result = world.ConfirmTargeted(fireball, bruiser.Cell);
 
             // Then
-            Assert.IsTrue(result.isOk, result.fail);
+            Assert.IsTrue(result.IsOk, result.Reason);
             CollectionAssert.Contains(floated, "-10 Mana");
         }
 
@@ -242,19 +211,13 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenCharacterWhoConfirmsAManaAbility_WhenTheCombatLogRecordsTheAbility_ThenTheLogNamesMana()
         {
             // Given
-            var world = new CombatTestWorld("ridge_watch");
-            Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("skirmish_bruiser");
-            world.Place(mage, new CellCoord(2, 4));
-            world.Place(bruiser, new CellCoord(5, 4));
-            world.Ready(mage);
-            int fireball = world.AbilityIndex(mage, "s3_fireball");
+            CombatTestWorld world = OpenMageFireball(out Character mage, out CharacterSnapshot bruiser, out int fireball);
 
             // When
-            AbilityResult result = world.Session.TryAbility(mage.Uid, fireball, bruiser.Cell);
+            CombatCommandResult result = world.ConfirmTargeted(fireball, bruiser.Cell);
 
             // Then
-            Assert.IsTrue(result.isOk, result.fail);
+            Assert.IsTrue(result.IsOk, result.Reason);
             bool namedMana = false;
             for (int i = 0; i < world.Session.LogLines.Count; i++)
             {
@@ -272,29 +235,21 @@ namespace Tactics.Tests.EditMode.Combat
         public void GivenPlaceholderManaCostsAndMagePool_WhenMageCastsFireballTwice_ThenManaFallsShortOfAnotherFireball()
         {
             // Given
-            var world = new CombatTestWorld("ridge_watch");
-            Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("skirmish_bruiser");
-            world.Place(mage, new CellCoord(2, 4));
-            world.Place(bruiser, new CellCoord(5, 4));
-            world.Ready(mage);
-            int fireball = world.AbilityIndex(mage, "s3_fireball");
-            Assert.AreEqual(24, mage.MaxMana);
+            CombatTestWorld world = OpenMageFireball(out Character mage, out CharacterSnapshot bruiser, out int fireball);
+            Assert.AreEqual(24, world.Session.Snapshot(mage.Uid).MaxMana);
 
             // When
-            AbilityResult first = world.Session.TryAbility(mage.Uid, fireball, bruiser.Cell);
-            world.Session.FinishResolve();
-            world.Ready(mage);
-            AbilityResult second = world.Session.TryAbility(mage.Uid, fireball, bruiser.Cell);
-            world.Session.FinishResolve();
-            world.Ready(mage);
-            string third = world.Session.CheckAbility(mage.Uid, fireball);
+            CombatCommandResult first = world.ConfirmTargeted(fireball, bruiser.Cell);
+            world.Ready(mage.Uid);
+            CombatCommandResult second = world.ConfirmTargeted(fireball, bruiser.Cell);
+            world.Ready(mage.Uid);
+            CombatLegalAction third = world.Session.EncounterSnapshot().LegalActions[fireball];
 
             // Then
-            Assert.IsTrue(first.isOk, first.fail);
-            Assert.IsTrue(second.isOk, second.fail);
-            Assert.AreEqual(4, mage.Mana);
-            StringAssert.Contains("Mana", third);
+            Assert.IsTrue(first.IsOk, first.Reason);
+            Assert.IsTrue(second.IsOk, second.Reason);
+            Assert.AreEqual(4, world.Session.Snapshot(mage.Uid).Mana);
+            StringAssert.Contains("Mana", third.RejectionReason);
         }
 
         [Test]
@@ -303,22 +258,37 @@ namespace Tactics.Tests.EditMode.Combat
             // Given
             var world = new CombatTestWorld("ridge_watch");
             world.Session.Rules.abilityCostScale = 2f;
-            Character mage = world.PartyMember("alden");
-            Character bruiser = world.Enemy("skirmish_bruiser");
-            world.Place(mage, new CellCoord(2, 4));
-            world.Place(bruiser, new CellCoord(5, 4));
-            world.Ready(mage);
-            int fireball = world.AbilityIndex(mage, "s3_fireball");
-            int manaBefore = mage.Mana;
-            int apBefore = mage.Ap;
+            world.OpenCombat();
+            Character mage = world.SelectActingPartyMember("alden");
+            CharacterSnapshot bruiser = world.EnemySnapshot("skirmish_bruiser");
+            world.Place(mage.Uid, new CellCoord(2, 4));
+            world.Place(bruiser.Uid, new CellCoord(5, 4));
+            world.Ready(mage.Uid);
+            int fireball = world.AbilityIndex(mage.Uid, "s3_fireball");
+            CharacterSnapshot before = world.Session.Snapshot(mage.Uid);
 
             // When
-            AbilityResult result = world.Session.TryAbility(mage.Uid, fireball, bruiser.Cell);
+            CombatCommandResult result = world.ConfirmTargeted(fireball, world.Session.Snapshot(bruiser.Uid).Cell);
+            CharacterSnapshot after = world.Session.Snapshot(mage.Uid);
 
             // Then
-            Assert.IsTrue(result.isOk, result.fail);
-            Assert.AreEqual(apBefore - 8, mage.Ap);
-            Assert.AreEqual(manaBefore - 10, mage.Mana);
+            Assert.IsTrue(result.IsOk, result.Reason);
+            Assert.AreEqual(before.Ap - 8, after.Ap);
+            Assert.AreEqual(before.Mana - 10, after.Mana);
+        }
+
+        private static CombatTestWorld OpenMageFireball(out Character mage, out CharacterSnapshot bruiser, out int fireball)
+        {
+            var world = new CombatTestWorld("ridge_watch");
+            world.OpenCombat();
+            mage = world.SelectActingPartyMember("alden");
+            bruiser = world.EnemySnapshot("skirmish_bruiser");
+            world.Place(mage.Uid, new CellCoord(2, 4));
+            world.Place(bruiser.Uid, new CellCoord(5, 4));
+            world.Ready(mage.Uid);
+            fireball = world.AbilityIndex(mage.Uid, "s3_fireball");
+            bruiser = world.Session.Snapshot(bruiser.Uid);
+            return world;
         }
 
         private static Ability TelegraphedFireball()
