@@ -427,7 +427,7 @@ namespace Tactics.Runtime.Infrastructure.Audio
                 return;
             }
 
-            if (this.IsInsideRetriggerWindow(definition))
+            if (this.IsInsideRetriggerWindow(definition, ownerCharacterId))
             {
                 return;
             }
@@ -474,7 +474,7 @@ namespace Tactics.Runtime.Infrastructure.Audio
             record.Voice = voice;
             record.StartedAt = this.clock.UnscaledTime;
             this.voices.Add(record);
-            this.lastPlayTime[definition.CueId] = this.clock.UnscaledTime;
+            this.lastPlayTime[this.RetriggerKey(definition.CueId, ownerCharacterId)] = this.clock.UnscaledTime;
         }
 
         private bool TryMakeRoom(AudioCueDefinition definition, int ownerCharacterId)
@@ -970,15 +970,25 @@ namespace Tactics.Runtime.Infrastructure.Audio
             return definition.PitchMin + ((float)this.random.NextDouble() * (definition.PitchMax - definition.PitchMin));
         }
 
-        private bool IsInsideRetriggerWindow(AudioCueDefinition definition)
+        private bool IsInsideRetriggerWindow(AudioCueDefinition definition, int ownerCharacterId)
         {
             float last;
-            if (!this.lastPlayTime.TryGetValue(definition.CueId, out last))
+            if (!this.lastPlayTime.TryGetValue(this.RetriggerKey(definition.CueId, ownerCharacterId), out last))
             {
                 return false;
             }
 
             return this.clock.UnscaledTime - last < definition.RetriggerWindowSeconds;
+        }
+
+        private string RetriggerKey(string cueId, int ownerCharacterId)
+        {
+            if (ownerCharacterId == 0)
+            {
+                return cueId;
+            }
+
+            return cueId + "#" + ownerCharacterId;
         }
 
         private bool EnsureCatalog()

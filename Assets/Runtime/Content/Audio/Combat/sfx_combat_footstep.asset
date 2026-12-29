@@ -20,7 +20,7 @@ MonoBehaviour:
   avoidRepeatPreviousClip: 1
   pitchMin: 1
   pitchMax: 1
-  maxConcurrentCopies: 1
+  maxConcurrentCopies: 8
   overflowPolicy: 0
   priorityRank: 4
   retriggerWindowSeconds: 0.05

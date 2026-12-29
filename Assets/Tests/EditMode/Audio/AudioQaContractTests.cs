@@ -565,13 +565,40 @@ namespace Tactics.Tests.EditMode.Audio
         [Test]
         public void C34_GivenWalkingCharacters_WhenFootstepsOverlap_ThenEachOwnerHasAtMostOneVoice()
         {
+            AudioCatalog catalog = AssetDatabase.LoadAssetAtPath<AudioCatalog>("Assets/Runtime/Content/Audio/AudioCatalog.asset");
+            AudioMixDefinition mix = AssetDatabase.LoadAssetAtPath<AudioMixDefinition>("Assets/Runtime/Content/Audio/AudioMixDefinition.asset");
+            AudioCueDefinition footstep = AssetDatabase.LoadAssetAtPath<AudioCueDefinition>("Assets/Runtime/Content/Audio/Combat/sfx_combat_footstep.asset");
+            Assert.AreSame(footstep, catalog.Find("sfx_combat_footstep"));
+            Assert.AreEqual(8, footstep.MaxConcurrentCopies);
+            Assert.IsTrue(footstep.LimitOneVoicePerOwner);
+
             AudioClip clip = this.Own(AudioTestFactory.CreateClip("step", 1f));
-            AudioTestFactory.ServiceHarness harness = this.Harness(AudioTestFactory.CreateCue("sfx_combat_footstep", AudioChannel.Sfx, new[] { clip }, maxCopies: 4, retrigger: 0f, oneVoicePerOwner: true));
-            harness.Service.Play("sfx_combat_footstep", 1);
-            harness.Service.Play("sfx_combat_footstep", 1);
-            Assert.AreEqual(1, harness.Output.CountPlaying(clip));
-            harness.Service.Play("sfx_combat_footstep", 2);
-            Assert.AreEqual(2, harness.Output.CountPlaying(clip));
+            AudioClip[] originalClips = footstep.Clips;
+            this.AssignClips(footstep, new[] { clip });
+            try
+            {
+                SpyAudioOutput output = new SpyAudioOutput();
+                FakeAudioClock clock = new FakeAudioClock();
+                AudioService service = new AudioService(catalog, mix, output, new MemoryAudioVolumeStore(), clock, new System.Random(1));
+                service.BeginCombat();
+                service.Play("sfx_combat_footstep", 1);
+                service.Play("sfx_combat_footstep", 1);
+                Assert.AreEqual(1, output.CountPlaying(clip));
+                service.Play("sfx_combat_footstep", 2);
+                Assert.AreEqual(2, output.CountPlaying(clip));
+                for (int owner = 3; owner <= 8; owner++)
+                {
+                    service.Play("sfx_combat_footstep", owner);
+                }
+
+                Assert.AreEqual(8, output.CountPlaying(clip));
+                service.Play("sfx_combat_footstep", 9);
+                Assert.AreEqual(8, output.CountPlaying(clip));
+            }
+            finally
+            {
+                this.AssignClips(footstep, originalClips);
+            }
         }
 
         [Test]
@@ -709,15 +736,23 @@ namespace Tactics.Tests.EditMode.Audio
             harness.Service.BeginCombat();
             Time.timeScale = 0f;
             harness.Service.PauseCombat();
-            float previous = 1f;
-            for (int i = 0; i < 20; i++)
+            float previousMusic = 1f;
+            float previousAmbience = 1f;
+            for (int i = 0; i < 10; i++)
             {
                 AudioTestFactory.Tick(harness, 0.01f);
                 float music = harness.Service.DebugBedVolume(AudioChannel.Music);
-                Assert.LessOrEqual(music, previous + 0.0001f);
-                previous = music;
+                float ambience = harness.Service.DebugBedVolume(AudioChannel.Ambience);
+                Assert.LessOrEqual(music, previousMusic + 0.0001f);
+                Assert.LessOrEqual(ambience, previousAmbience + 0.0001f);
+                previousMusic = music;
+                previousAmbience = ambience;
             }
 
+            AssertDb(harness.Service.DebugBedVolume(AudioChannel.Music), 3f);
+            AssertDb(harness.Service.DebugBedVolume(AudioChannel.Ambience), 3f);
+            Assert.Greater(this.DbOf(harness.Service.DebugBedVolume(AudioChannel.Music)), 0.5f);
+            this.Step(harness, 0.1f, 0.01f);
             AssertDb(harness.Service.DebugBedVolume(AudioChannel.Music), 6f);
             AssertDb(harness.Service.DebugBedVolume(AudioChannel.Ambience), 6f);
         }
@@ -730,15 +765,22 @@ namespace Tactics.Tests.EditMode.Audio
             harness.Service.PauseCombat();
             this.Step(harness, 0.2f, 0.02f);
             harness.Service.ResumeCombat();
-            float previous = harness.Service.DebugBedVolume(AudioChannel.Music);
-            for (int i = 0; i < 10; i++)
+            float previousMusic = harness.Service.DebugBedVolume(AudioChannel.Music);
+            float previousAmbience = harness.Service.DebugBedVolume(AudioChannel.Ambience);
+            for (int i = 0; i < 5; i++)
             {
                 AudioTestFactory.Tick(harness, 0.02f);
                 float music = harness.Service.DebugBedVolume(AudioChannel.Music);
-                Assert.GreaterOrEqual(music, previous - 0.0001f);
-                previous = music;
+                float ambience = harness.Service.DebugBedVolume(AudioChannel.Ambience);
+                Assert.GreaterOrEqual(music, previousMusic - 0.0001f);
+                Assert.GreaterOrEqual(ambience, previousAmbience - 0.0001f);
+                previousMusic = music;
+                previousAmbience = ambience;
             }
 
+            AssertDb(harness.Service.DebugBedVolume(AudioChannel.Music), 3f);
+            AssertDb(harness.Service.DebugBedVolume(AudioChannel.Ambience), 3f);
+            this.Step(harness, 0.1f, 0.02f);
             Assert.AreEqual(1f, harness.Service.DebugBedVolume(AudioChannel.Music), 0.005f);
             Assert.AreEqual(1f, harness.Service.DebugBedVolume(AudioChannel.Ambience), 0.005f);
         }
@@ -795,6 +837,7 @@ namespace Tactics.Tests.EditMode.Audio
             resumeFirst.Service.ResumeCombat();
             this.AssertMonotonicToDb(resumeFirst, 4f, 0.2f, rising: true);
             AssertBothDb(resumeFirst, 4f);
+            this.AssertTailBackToBaseline(resumeFirst, 1.55f, 0.4f);
 
             AudioTestFactory.ServiceHarness rankEndsFirst = this.CreateOverlapHarness(6f, 0.2f, 0.4f, 0.4f);
             rankEndsFirst.Service.BeginCombat();
@@ -834,6 +877,7 @@ namespace Tactics.Tests.EditMode.Audio
             resumeFirst.Service.ResumeCombat();
             this.AssertMonotonicToDb(resumeFirst, 4f, 0.2f, rising: true);
             AssertBothDb(resumeFirst, 4f);
+            this.AssertTailBackToBaseline(resumeFirst, 1.75f, 0.4f);
         }
 
         [Test]
@@ -1023,6 +1067,69 @@ namespace Tactics.Tests.EditMode.Audio
         }
 
         [Test]
+        public void C65_GivenRealOutcomeRouterAndAudioService_WhenCombatEndsBeforeSettle_ThenSpyHearsVictoryThenReward()
+        {
+            AudioCatalog catalog = AssetDatabase.LoadAssetAtPath<AudioCatalog>("Assets/Runtime/Content/Audio/AudioCatalog.asset");
+            AudioMixDefinition mix = AssetDatabase.LoadAssetAtPath<AudioMixDefinition>("Assets/Runtime/Content/Audio/AudioMixDefinition.asset");
+            AudioCueDefinition victory = catalog.Find("sfx_combat_victory");
+            AudioCueDefinition reward = catalog.Find("sfx_reward_show");
+            AudioCueDefinition defeat = catalog.Find("sfx_combat_defeat");
+            AudioClip victoryClip = this.Own(AudioTestFactory.CreateClip("sfx_combat_victory", 0.3f));
+            AudioClip rewardClip = this.Own(AudioTestFactory.CreateClip("sfx_reward_show", 0.3f));
+            AudioClip defeatClip = this.Own(AudioTestFactory.CreateClip("sfx_combat_defeat", 0.3f));
+            AudioClip[] victoryClips = victory.Clips;
+            AudioClip[] rewardClips = reward.Clips;
+            AudioClip[] defeatClips = defeat.Clips;
+            this.AssignClips(victory, new[] { victoryClip });
+            this.AssignClips(reward, new[] { rewardClip });
+            this.AssignClips(defeat, new[] { defeatClip });
+            try
+            {
+                SpyAudioOutput output = new SpyAudioOutput();
+                FakeAudioClock clock = new FakeAudioClock();
+                AudioService service = new AudioService(catalog, mix, output, new MemoryAudioVolumeStore(), clock, new System.Random(1));
+                OutcomeCueRouter router = new OutcomeCueRouter(service);
+                int generation = service.BeginCombat();
+                service.SetCombatBusy(true);
+                service.EndCombat(generation);
+                service.NotifyCombatEnded(generation);
+                router.PlayNonFinalVictory(generation);
+                router.PlayNonFinalVictory(generation);
+                Assert.AreEqual(1, output.CountPlaying(victoryClip));
+                Assert.AreEqual(0, output.CountPlaying(rewardClip));
+                clock.Advance(0.31f);
+                service.Tick(0.31f);
+                Assert.AreEqual(1, output.CountPlaying(rewardClip));
+
+                SpyAudioOutput finalOutput = new SpyAudioOutput();
+                AudioService finalService = new AudioService(catalog, mix, finalOutput, new MemoryAudioVolumeStore(), new FakeAudioClock(), new System.Random(1));
+                int finalGeneration = finalService.BeginCombat();
+                finalService.SetCombatBusy(true);
+                finalService.EndCombat(finalGeneration);
+                finalService.NotifyCombatEnded(finalGeneration);
+                new OutcomeCueRouter(finalService).PlayFinalVictory(finalGeneration);
+                Assert.AreEqual(1, finalOutput.CountPlaying(victoryClip));
+                Assert.AreEqual(0, finalOutput.CountPlaying(rewardClip));
+
+                SpyAudioOutput defeatOutput = new SpyAudioOutput();
+                AudioService defeatService = new AudioService(catalog, mix, defeatOutput, new MemoryAudioVolumeStore(), new FakeAudioClock(), new System.Random(1));
+                int defeatGeneration = defeatService.BeginCombat();
+                defeatService.SetCombatBusy(true);
+                defeatService.EndCombat(defeatGeneration);
+                defeatService.NotifyCombatEnded(defeatGeneration);
+                new OutcomeCueRouter(defeatService).PlayDefeat(defeatGeneration);
+                Assert.AreEqual(1, defeatOutput.CountPlaying(defeatClip));
+                Assert.AreEqual(0, defeatOutput.CountPlaying(rewardClip));
+            }
+            finally
+            {
+                this.AssignClips(victory, victoryClips);
+                this.AssignClips(reward, rewardClips);
+                this.AssignClips(defeat, defeatClips);
+            }
+        }
+
+        [Test]
         public void C66_GivenCombatEnded_WhenReturningToTitleBeforeOutcome_ThenNoOutcomeCuePlays()
         {
             FakeAudioService audio = new FakeAudioService();
@@ -1148,6 +1255,15 @@ namespace Tactics.Tests.EditMode.Audio
         {
             Assert.AreEqual(this.previousTimeScale, Time.timeScale);
             Assert.AreEqual(this.previousListenerPause, AudioListener.pause);
+            string master = PlayerPrefsVolumeStore.KeyPrefix + AudioService.MasterKey + PlayerPrefsVolumeStore.VersionSuffix;
+            PlayerPrefs.SetFloat(master, 0.8f);
+            PlayerPrefs.Save();
+            AudioPlayerPrefsSnapshot stored = AudioPlayerPrefsSnapshot.Capture();
+            PlayerPrefs.SetFloat(master, 0.25f);
+            stored.Restore();
+            Assert.IsTrue(PlayerPrefs.HasKey(master));
+            Assert.AreEqual(0.8f, PlayerPrefs.GetFloat(master), 0.0001f);
+            this.prefs.Restore();
         }
 
         private void OnLog(string condition, string stackTrace, LogType type)
@@ -1337,25 +1453,50 @@ namespace Tactics.Tests.EditMode.Audio
                 float played = pauseFirst ? 0.05f : 0.65f;
                 this.Step(harness, rankSeconds - played + 0.02f, 0.01f);
                 float remaining = pauseDb;
-                float releaseStart = harness.Service.DebugBedVolume(AudioChannel.Music);
-                this.Step(harness, 0.15f, 0.01f);
+                float releaseStartMusic = harness.Service.DebugBedVolume(AudioChannel.Music);
+                float releaseStartAmbience = harness.Service.DebugBedVolume(AudioChannel.Ambience);
+                this.Step(harness, 0.07f, 0.01f);
                 if (remaining + 0.05f < overlapDb)
                 {
-                    Assert.Greater(harness.Service.DebugBedVolume(AudioChannel.Music), releaseStart - 0.0001f);
+                    float midMusic = harness.Service.DebugBedVolume(AudioChannel.Music);
+                    float midAmbience = harness.Service.DebugBedVolume(AudioChannel.Ambience);
+                    Assert.Greater(midMusic, releaseStartMusic + 0.001f);
+                    Assert.Greater(midAmbience, releaseStartAmbience + 0.001f);
+                    Assert.Less(this.DbOf(midMusic), overlapDb - 0.2f);
+                    Assert.Greater(this.DbOf(midMusic), remaining + 0.2f);
+                    Assert.Less(this.DbOf(midAmbience), overlapDb - 0.2f);
+                    Assert.Greater(this.DbOf(midAmbience), remaining + 0.2f);
+                    this.Step(harness, 0.08f, 0.01f);
                     AssertBothDb(harness, remaining);
                 }
                 else
                 {
+                    AssertBothDb(harness, overlapDb);
+                    this.Step(harness, 0.08f, 0.01f);
                     AssertBothDb(harness, overlapDb);
                 }
             }
             else
             {
                 harness.Service.ResumeCombat();
+                float startAmbience = harness.Service.DebugBedVolume(AudioChannel.Ambience);
                 this.Step(harness, 0.25f, 0.01f);
-                float mid = harness.Service.DebugBedVolume(AudioChannel.Music);
-                Assert.Greater(mid, startMusic - 0.0001f);
-                Assert.Less(this.DbOf(mid), overlapDb + 0.1f);
+                float midMusic = harness.Service.DebugBedVolume(AudioChannel.Music);
+                float midAmbience = harness.Service.DebugBedVolume(AudioChannel.Ambience);
+                if (overlapDb > 4.2f)
+                {
+                    Assert.Greater(midMusic, startMusic + 0.001f);
+                    Assert.Greater(midAmbience, startAmbience + 0.001f);
+                    Assert.Less(this.DbOf(midMusic), overlapDb - 0.2f);
+                    Assert.Greater(this.DbOf(midMusic), 4.2f);
+                    Assert.Less(this.DbOf(midAmbience), overlapDb - 0.2f);
+                    Assert.Greater(this.DbOf(midAmbience), 4.2f);
+                }
+                else
+                {
+                    AssertBothDb(harness, 4f);
+                }
+
                 this.Step(harness, 0.35f, 0.01f);
                 AssertBothDb(harness, 4f);
             }
@@ -1456,17 +1597,59 @@ namespace Tactics.Tests.EditMode.Audio
         private void AssertPauseFade(float seconds)
         {
             AudioClip music = this.Own(AudioTestFactory.CreateClip("music", 2f));
+            AudioClip ambience = this.Own(AudioTestFactory.CreateClip("ambience", 2f));
             AudioCatalog catalog = this.Own(AudioTestFactory.CreateCatalog(
-                AudioTestFactory.CreateCue("mus_town_loop", AudioChannel.Music, new[] { music }, loop: true)));
+                AudioTestFactory.CreateCue("mus_town_loop", AudioChannel.Music, new[] { music }, loop: true),
+                AudioTestFactory.CreateCue("amb_town_loop", AudioChannel.Ambience, new[] { ambience }, loop: true)));
             AudioTestFactory.ServiceHarness harness = AudioTestFactory.CreateHarness(catalog, this.Own(AudioTestFactory.CreateMix(pauseFade: seconds)));
             harness.Service.PlayMusic("mus_town_loop");
+            harness.Service.PlayAmbience("amb_town_loop");
             harness.Service.BeginCombat();
             harness.Service.PauseCombat();
-            this.Step(harness, seconds, 0.02f);
+            this.Step(harness, seconds * 0.5f, 0.01f);
+            AssertDb(harness.Service.DebugBedVolume(AudioChannel.Music), 3f);
+            AssertDb(harness.Service.DebugBedVolume(AudioChannel.Ambience), 3f);
+            this.Step(harness, seconds * 0.5f, 0.01f);
             AssertDb(harness.Service.DebugBedVolume(AudioChannel.Music), 6f);
+            AssertDb(harness.Service.DebugBedVolume(AudioChannel.Ambience), 6f);
             harness.Service.ResumeCombat();
-            this.Step(harness, seconds, 0.02f);
+            this.Step(harness, seconds * 0.5f, 0.01f);
+            AssertDb(harness.Service.DebugBedVolume(AudioChannel.Music), 3f);
+            AssertDb(harness.Service.DebugBedVolume(AudioChannel.Ambience), 3f);
+            this.Step(harness, seconds * 0.5f, 0.01f);
             Assert.AreEqual(1f, harness.Service.DebugBedVolume(AudioChannel.Music), 0.02f);
+            Assert.AreEqual(1f, harness.Service.DebugBedVolume(AudioChannel.Ambience), 0.02f);
+        }
+
+        private void AssertTailBackToBaseline(AudioTestFactory.ServiceHarness harness, float remainingClipSeconds, float releaseSeconds)
+        {
+            this.Step(harness, remainingClipSeconds, 0.01f);
+            AssertBothDb(harness, 4f);
+            bool sawMidRelease = false;
+            float elapsed = 0f;
+            while (elapsed < releaseSeconds + 0.05f)
+            {
+                AudioTestFactory.Tick(harness, 0.01f);
+                elapsed += 0.01f;
+                float musicDb = this.DbOf(harness.Service.DebugBedVolume(AudioChannel.Music));
+                float ambienceDb = this.DbOf(harness.Service.DebugBedVolume(AudioChannel.Ambience));
+                if (musicDb > 0.4f && musicDb < 3.6f)
+                {
+                    sawMidRelease = true;
+                    Assert.Greater(ambienceDb, 0.4f);
+                    Assert.Less(ambienceDb, 3.6f);
+                }
+            }
+
+            Assert.IsTrue(sawMidRelease, "Rank-1 release should pass through a mid-fade level before baseline.");
+            Assert.AreEqual(1f, harness.Service.DebugBedVolume(AudioChannel.Music), 0.02f);
+            Assert.AreEqual(1f, harness.Service.DebugBedVolume(AudioChannel.Ambience), 0.02f);
+        }
+
+        private void AssignClips(AudioCueDefinition cue, AudioClip[] clips)
+        {
+            System.Reflection.FieldInfo field = typeof(AudioCueDefinition).GetField("clips", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            field.SetValue(cue, clips);
         }
 
         private void Step(AudioTestFactory.ServiceHarness harness, float total, float step)

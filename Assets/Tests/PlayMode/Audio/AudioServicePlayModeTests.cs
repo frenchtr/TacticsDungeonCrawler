@@ -22,15 +22,20 @@ namespace Tactics.Tests.PlayMode.Audio
     {
         private const string CatalogPath = "Assets/Runtime/Content/GameCatalogAsset.asset";
 
+        private AudioPlayerPrefsSnapshot prefs;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            this.prefs = AudioPlayerPrefsSnapshot.Capture();
+            yield return null;
+        }
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {
             Time.timeScale = 1f;
-            PlayerPrefs.DeleteKey(PlayerPrefsVolumeStore.KeyPrefix + AudioService.MasterKey + PlayerPrefsVolumeStore.VersionSuffix);
-            PlayerPrefs.DeleteKey(PlayerPrefsVolumeStore.KeyPrefix + AudioService.MusicKey + PlayerPrefsVolumeStore.VersionSuffix);
-            PlayerPrefs.DeleteKey(PlayerPrefsVolumeStore.KeyPrefix + AudioService.AmbienceKey + PlayerPrefsVolumeStore.VersionSuffix);
-            PlayerPrefs.DeleteKey(PlayerPrefsVolumeStore.KeyPrefix + AudioService.SfxKey + PlayerPrefsVolumeStore.VersionSuffix);
-            PlayerPrefs.DeleteKey(PlayerPrefsVolumeStore.KeyPrefix + AudioService.UiKey + PlayerPrefsVolumeStore.VersionSuffix);
+            this.prefs.Restore();
             yield return null;
         }
 
@@ -97,7 +102,7 @@ namespace Tactics.Tests.PlayMode.Audio
             Assert.AreEqual(motionFrame, voiceFrame);
             yield return SettlePresentation(session);
 
-            CharacterView target = FindLivingEnemy();
+            CharacterView target = FindToughestLivingEnemy();
             Assert.IsNotNull(target);
             bool heardHit = false;
             bool heardKilled = false;
@@ -108,7 +113,7 @@ namespace Tactics.Tests.PlayMode.Audio
             target.PunchStarted += () =>
             {
                 hitMotionFrame = Time.frameCount;
-                heardHit = audio.Heard("sfx_combat_hit");
+                heardHit = audio.Heard("sfx_combat_hit") && !audio.Heard("sfx_combat_killed");
                 hitVoiceFrame = Time.frameCount;
             };
             target.ShrinkStarted += () =>
@@ -118,72 +123,26 @@ namespace Tactics.Tests.PlayMode.Audio
                 killVoiceFrame = Time.frameCount;
             };
 
-            timeout = 12f;
-            while (target.Snapshot != null && target.Snapshot.IsAlive && timeout > 0f && !heardHit && !heardKilled && !session.isOver)
+            timeout = 16f;
+            while (target.Snapshot != null && target.Snapshot.IsAlive && timeout > 0f && !heardHit && !session.isOver)
             {
+                yield return AttackOrApproach(session, target);
                 timeout -= Time.unscaledDeltaTime;
-                if (session.IsBusy)
-                {
-                    yield return SettlePresentation(session);
-                    continue;
-                }
-
-                if (session.CurrentSide != "party" || session.Selected <= 0)
-                {
-                    yield return null;
-                    continue;
-                }
-
-                int attack = DamagingAbilityIndex(session.Snapshot(session.Selected));
-                if (attack < 0)
-                {
-                    session.Submit(CombatCommand.EndTurn());
-                    yield return null;
-                    continue;
-                }
-
-                AbilityResult ability = session.TryAbility(session.Selected, attack, target.Snapshot.Cell);
-                if (!ability.isOk)
-                {
-                    CellCoord closer;
-                    if (TryClosestReachable(session, target.Snapshot.Cell, out closer))
-                    {
-                        session.TryMove(session.Selected, closer);
-                    }
-                    else
-                    {
-                        session.Submit(CombatCommand.EndTurn());
-                    }
-                }
-
-                yield return null;
             }
 
-            CharacterSnapshot targetSnapshot = target.Snapshot;
-            Assert.IsTrue(
-                heardHit || heardKilled,
-                "Hit or Killed cue should start with the matching motion. side="
-                + session.CurrentSide
-                + " selected="
-                + session.Selected
-                + " busy="
-                + session.IsBusy
-                + " targetAlive="
-                + (targetSnapshot != null && targetSnapshot.IsAlive)
-                + " abilities="
-                + AbilityList(session.Snapshot(session.Selected))
-                + " over="
-                + session.isOver);
-            if (heardHit)
+            Assert.IsTrue(heardHit, "A surviving hit must play sfx_combat_hit.");
+            Assert.AreEqual(hitMotionFrame, hitVoiceFrame);
+            Assert.IsFalse(heardKilled, "A surviving hit must not play sfx_combat_killed.");
+
+            timeout = 16f;
+            while (target.Snapshot != null && target.Snapshot.IsAlive && timeout > 0f && !heardKilled && !session.isOver)
             {
-                Assert.AreEqual(hitMotionFrame, hitVoiceFrame);
+                yield return AttackOrApproach(session, target);
+                timeout -= Time.unscaledDeltaTime;
             }
 
-            if (heardKilled)
-            {
-                Assert.AreEqual(killMotionFrame, killVoiceFrame);
-                Assert.IsFalse(heardHit && killMotionFrame == hitMotionFrame);
-            }
+            Assert.IsTrue(heardKilled, "A kill must play sfx_combat_killed.");
+            Assert.AreEqual(killMotionFrame, killVoiceFrame);
 
             bool heardTeleport = false;
             int teleportMotionFrame = -1;
@@ -312,6 +271,113 @@ namespace Tactics.Tests.PlayMode.Audio
         }
 
         [UnityTest]
+        public IEnumerator GivenRealCombatFight_WhenPartyTurnSettles_ThenTurnCueReachesTheAudioSpy()
+        {
+            yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return null;
+            CombatEncounter encounter = Object.FindFirstObjectByType<CombatEncounter>();
+            AudioCatalog catalog = null;
+            AudioMixDefinition mix = null;
+#if UNITY_EDITOR
+            catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioCatalog>("Assets/Runtime/Content/Audio/AudioCatalog.asset");
+            mix = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioMixDefinition>("Assets/Runtime/Content/Audio/AudioMixDefinition.asset");
+#endif
+            Assert.IsNotNull(catalog);
+            Assert.IsNotNull(mix);
+            AudioCueDefinition turn = catalog.Find("sfx_combat_turn_party");
+            AudioClip clip = AudioClip.Create("sfx_combat_turn_party", 4410, 1, 44100, false);
+            AudioClip[] original = turn.Clips;
+            AssignClips(turn, new[] { clip });
+            SpyAudioOutput output = new SpyAudioOutput();
+            AudioService service = new AudioService(catalog, mix, output, new MemoryAudioVolumeStore(), new UnityAudioClock(), new System.Random(1));
+            try
+            {
+                encounter.InitializeAudio(service);
+                GameCatalog gameCatalog = LoadCatalog();
+                CombatSession session = new CombatSession(
+                    CatalogFind.Encounter(gameCatalog, "ridge_watch"),
+                    new CombatRules(),
+                    0f,
+                    gameCatalog,
+                    new CombatRandom((minInclusive, maxExclusive) => minInclusive));
+                session.Build();
+                encounter.Begin(gameCatalog, PartyModel.CreateStartingParty(gameCatalog), session);
+
+                float timeout = 3f;
+                while ((session.IsBusy || session.CurrentSide != "party" || output.CountPlaying(clip) == 0) && timeout > 0f)
+                {
+                    service.Tick(Time.unscaledDeltaTime);
+                    timeout -= Time.unscaledDeltaTime;
+                    yield return null;
+                }
+
+                Assert.AreEqual(1, output.CountPlaying(clip), "Party turn cue should reach the spy after the real CombatFight settles.");
+                encounter.TearDownFight();
+            }
+            finally
+            {
+                AssignClips(turn, original);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GivenRealCombatFight_WhenBusyConfirmIsRejected_ThenRejectedCueReachesTheAudioSpy()
+        {
+            yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return null;
+            CombatEncounter encounter = Object.FindFirstObjectByType<CombatEncounter>();
+            AudioCatalog catalog = null;
+            AudioMixDefinition mix = null;
+#if UNITY_EDITOR
+            catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioCatalog>("Assets/Runtime/Content/Audio/AudioCatalog.asset");
+            mix = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioMixDefinition>("Assets/Runtime/Content/Audio/AudioMixDefinition.asset");
+#endif
+            Assert.IsNotNull(catalog);
+            AudioCueDefinition rejected = catalog.Find("sfx_combat_rejected");
+            AudioClip clip = AudioClip.Create("sfx_combat_rejected", 22050, 1, 44100, false);
+            AudioClip[] original = rejected.Clips;
+            AssignClips(rejected, new[] { clip });
+            SpyAudioOutput output = new SpyAudioOutput();
+            AudioService service = new AudioService(catalog, mix, output, new MemoryAudioVolumeStore(), new UnityAudioClock(), new System.Random(1));
+            try
+            {
+                encounter.InitializeAudio(service);
+                GameCatalog gameCatalog = LoadCatalog();
+                CombatSession session = new CombatSession(
+                    CatalogFind.Encounter(gameCatalog, "ridge_watch"),
+                    new CombatRules(),
+                    0f,
+                    gameCatalog,
+                    new CombatRandom((minInclusive, maxExclusive) => minInclusive));
+                session.Build();
+                encounter.Begin(gameCatalog, PartyModel.CreateStartingParty(gameCatalog), session);
+
+                float timeout = 3f;
+                while ((session.IsBusy || session.CurrentSide != "party" || session.Selected <= 0) && timeout > 0f)
+                {
+                    service.Tick(Time.unscaledDeltaTime);
+                    timeout -= Time.unscaledDeltaTime;
+                    yield return null;
+                }
+
+                session.Submit(CombatCommand.Confirm());
+                Assert.AreEqual(0, output.CountPlaying(clip), "A ready Confirm must not play the busy rejection cue.");
+
+                CellCoord destination;
+                Assert.IsTrue(TryFirstReachable(session, out destination), "No reachable Cell.");
+                Assert.IsTrue(session.TryMove(session.Selected, destination).isOk);
+                Assert.IsTrue(session.IsBusy);
+                session.Submit(CombatCommand.Confirm());
+                Assert.AreEqual(1, output.CountPlaying(clip), "Busy Confirm should play sfx_combat_rejected through the real CombatFight.");
+                encounter.TearDownFight();
+            }
+            finally
+            {
+                AssignClips(rejected, original);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator GivenTheShippedCatalog_WhenSampleSceneStarts_ThenMissingClipsDoNotError()
         {
             yield return SceneManager.LoadSceneAsync("SampleScene");
@@ -361,6 +427,69 @@ namespace Tactics.Tests.PlayMode.Audio
             }
 
             return null;
+        }
+
+        private static IEnumerator AttackOrApproach(CombatSession session, CharacterView target)
+        {
+            if (session.IsBusy)
+            {
+                yield return SettlePresentation(session);
+                yield break;
+            }
+
+            if (session.CurrentSide != "party" || session.Selected <= 0 || target.Snapshot == null)
+            {
+                yield return null;
+                yield break;
+            }
+
+            int attack = DamagingAbilityIndex(session.Snapshot(session.Selected));
+            if (attack < 0)
+            {
+                session.Submit(CombatCommand.EndTurn());
+                yield return null;
+                yield break;
+            }
+
+            AbilityResult ability = session.TryAbility(session.Selected, attack, target.Snapshot.Cell);
+            if (!ability.isOk)
+            {
+                CellCoord closer;
+                if (TryClosestReachable(session, target.Snapshot.Cell, out closer))
+                {
+                    session.TryMove(session.Selected, closer);
+                }
+                else
+                {
+                    session.Submit(CombatCommand.EndTurn());
+                }
+            }
+
+            yield return null;
+        }
+
+        private static CharacterView FindToughestLivingEnemy()
+        {
+            CharacterView best = null;
+            int bestHealth = -1;
+            CharacterView[] views = Object.FindObjectsByType<CharacterView>(FindObjectsSortMode.None);
+            for (int i = 0; i < views.Length; i++)
+            {
+                CharacterSnapshot snapshot = views[i].Snapshot;
+                if (snapshot != null && snapshot.Side == "enemy" && snapshot.IsAlive && snapshot.Health > bestHealth)
+                {
+                    best = views[i];
+                    bestHealth = snapshot.Health;
+                }
+            }
+
+            return best;
+        }
+
+        private static void AssignClips(AudioCueDefinition cue, AudioClip[] clips)
+        {
+            System.Reflection.FieldInfo field = typeof(AudioCueDefinition).GetField("clips", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            field.SetValue(cue, clips);
         }
 
         private static CharacterView FindLivingEnemy()

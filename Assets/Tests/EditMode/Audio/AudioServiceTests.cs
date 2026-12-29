@@ -8,6 +8,20 @@ namespace Tactics.Tests.EditMode.Audio
 {
     public class AudioServiceTests
     {
+        private AudioPlayerPrefsSnapshot prefs;
+
+        [SetUp]
+        public void SetUp()
+        {
+            this.prefs = AudioPlayerPrefsSnapshot.Capture();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            this.prefs.Restore();
+        }
+
         [Test]
         public void GivenDefaultSettings_WhenACuePlaysOnEachChannel_ThenEffectiveVolumeEqualsTheCueBaseVolume()
         {
