@@ -255,6 +255,7 @@ MonoBehaviour:
   ringRenderer: {fileID: 7413212553760999591}
   bodyRenderer: {fileID: 7108996169148604642}
   headRenderer: {fileID: 5323782668206569928}
+  motionSettings: {fileID: 11400000, guid: 9c97e2a3d4f5618c0e1a2b3c4d5e6f70, type: 2}
 --- !u!1 &5095299248206665687
 GameObject:
   m_ObjectHideFlags: 0

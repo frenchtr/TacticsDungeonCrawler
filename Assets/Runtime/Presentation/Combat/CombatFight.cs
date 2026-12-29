@@ -700,7 +700,7 @@ namespace Tactics.Runtime.Presentation.Combat
                 this.view.TeleportArrived -= this.OnTeleportArrived;
             }
 
-            private void OnWalkStepStarted()
+            private void OnWalkStepStarted(CharacterWalkStep step)
             {
                 this.fight.PlayOwnedCue("sfx_combat_footstep", this.view);
             }

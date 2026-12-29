@@ -5,7 +5,8 @@
         "Tactics.Domain",
         "Tactics.Application",
         "Tactics.Infrastructure",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "PrimeTween.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

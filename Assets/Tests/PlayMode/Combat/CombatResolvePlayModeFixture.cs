@@ -37,6 +37,7 @@ namespace Tactics.Tests.PlayMode.Combat
         private readonly List<GameObject> spawned = new List<GameObject>();
         private readonly Dictionary<int, FakeCombatPresentationClock> viewClocks = new Dictionary<int, FakeCombatPresentationClock>();
         private float previousTimeScale = 1f;
+        private float previousCaptureDeltaTime;
         private CombatFight fight;
         private TacticsInput tacticsInput;
         private GameObject hostObject;
@@ -47,14 +48,27 @@ namespace Tactics.Tests.PlayMode.Combat
 
         public CombatFight Fight => this.fight;
 
+        public CombatHud Hud { get; private set; }
+
         public FakeCombatPresentationClock Clock { get; private set; }
 
         public PartyModel Party { get; private set; }
 
         public static CombatResolvePlayModeFixture Create()
         {
+            return Create(false);
+        }
+
+        public static CombatResolvePlayModeFixture CreateProductionClock()
+        {
+            return Create(true);
+        }
+
+        private static CombatResolvePlayModeFixture Create(bool productionClock)
+        {
             var fixture = new CombatResolvePlayModeFixture();
             fixture.previousTimeScale = Time.timeScale;
+            fixture.previousCaptureDeltaTime = Time.captureDeltaTime;
             Time.timeScale = 1f;
             fixture.Catalog = new GameCatalog();
             fixture.Party = CreateOutfittedParty(fixture.Catalog);
@@ -63,6 +77,7 @@ namespace Tactics.Tests.PlayMode.Combat
             fixture.hostObject.AddComponent<CombatResolvePlayModeHost>();
             Camera camera = fixture.CreateObject("combat-resolve-camera").AddComponent<Camera>();
             CombatHud hud = fixture.CreateHud();
+            fixture.Hud = hud;
             InputActionAsset inputActions = LoadAsset<InputActionAsset>(InputActionsPath);
             fixture.tacticsInput = new TacticsInput(inputActions);
             fixture.tacticsInput.Enable();
@@ -87,7 +102,7 @@ namespace Tactics.Tests.PlayMode.Combat
                 0f,
                 fixture.Catalog,
                 fixture.tacticsInput,
-                fixture.Clock);
+                productionClock ? null : fixture.Clock);
             fixture.fight.Start(fixture.Session, fixture.Party);
             fixture.fight.SetPlaytestOwnsCommands(true);
             return fixture;
@@ -302,9 +317,22 @@ namespace Tactics.Tests.PlayMode.Combat
             return CellCoord.None;
         }
 
+        public void AssignMotionSettings(CombatMotionSettings settings)
+        {
+            foreach (int uid in this.Session.PresentUids)
+            {
+                CharacterView view = this.CharacterViewFor(uid);
+                if (view != null)
+                {
+                    view.SetMotionSettings(settings);
+                }
+            }
+        }
+
         public void TearDown()
         {
             Time.timeScale = this.previousTimeScale;
+            Time.captureDeltaTime = this.previousCaptureDeltaTime;
             this.fight?.TearDown();
             this.tacticsInput?.Disable();
             for (int i = 0; i < this.spawned.Count; i++)
