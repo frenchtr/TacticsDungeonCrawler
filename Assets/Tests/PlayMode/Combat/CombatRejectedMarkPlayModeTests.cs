@@ -218,6 +218,58 @@ namespace Tactics.Tests.PlayMode.Combat
             this.world.Paint();
             Assert.AreEqual(1, this.world.DrawnMarkCount());
             Assert.IsTrue(this.world.Grid.RejectedMark.IsVisible);
+            Assert.IsNotNull(GameObject.Find(RejectedMarkView.OctagonName));
+        }
+
+        [UnityTest]
+        public IEnumerator GivenOutOfReachMark_WhenRejectionRepeatsOnALaterFrame_ThenFlashUntilMovesForwardAndToastHidesAfterExpiry()
+        {
+            this.world = CombatRejectedMarkPlayWorld.Open();
+            yield return this.world.WaitUntilReady();
+            this.world.Confirm(new CellCoord(15, 15));
+            float firstUntil = this.world.Session.FlashUntil;
+            yield return null;
+            this.world.Confirm(new CellCoord(15, 15));
+            Assert.Greater(this.world.Session.FlashUntil, firstUntil);
+
+            this.world.Paint(this.world.Session.FlashUntil - 0.1f);
+            Assert.IsTrue(this.world.Root.Q("flash-toast").ClassListContains("visible"));
+            this.world.Paint(this.world.Session.FlashUntil + 2f);
+            Assert.IsFalse(this.world.Root.Q("flash-toast").ClassListContains("visible"));
+            Assert.IsTrue(this.world.Session.RejectedMark.HasMark);
+        }
+
+        [UnityTest]
+        public IEnumerator GivenDrawnCellMark_WhenASecondRejectedMarkObjectExists_ThenDrawnMarkCountDetectsTheDuplicate()
+        {
+            this.world = CombatRejectedMarkPlayWorld.Open();
+            yield return this.world.WaitUntilReady();
+            this.world.Confirm(new CellCoord(15, 15));
+            this.world.Paint();
+            yield return null;
+            this.world.Paint();
+            Assert.AreEqual(1, RejectedMarkView.CountDrawnMarks());
+
+            var duplicate = new GameObject(RejectedMarkView.RootName);
+            Assert.AreEqual(2, RejectedMarkView.CountDrawnMarks());
+            Object.DestroyImmediate(duplicate);
+            Assert.AreEqual(1, RejectedMarkView.CountDrawnMarks());
+        }
+
+        [UnityTest]
+        public IEnumerator GivenDrawnCellMark_WhenPresentationObjectsAreDestroyedImmediately_ThenNoRejectedMarkRemains()
+        {
+            this.world = CombatRejectedMarkPlayWorld.Open();
+            yield return this.world.WaitUntilReady();
+            this.world.Confirm(new CellCoord(15, 15));
+            this.world.Paint();
+            Assert.AreEqual(1, RejectedMarkView.CountDrawnMarks());
+
+            this.world.TearDownPresentation();
+            yield return null;
+
+            Assert.AreEqual(0, RejectedMarkView.CountDrawnMarks());
+            Assert.IsNull(GameObject.Find(RejectedMarkView.RootName));
         }
 
         [UnityTest]
@@ -575,7 +627,7 @@ namespace Tactics.Tests.PlayMode.Combat
 
         public int DrawnMarkCount()
         {
-            return this.Grid.RejectedMark.DrawnMarkCount + this.CountHudMarks();
+            return RejectedMarkView.CountDrawnMarks() + this.CountHudMarks();
         }
 
         public int CountHudMarks()

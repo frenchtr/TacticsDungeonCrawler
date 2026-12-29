@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Catalog;
@@ -9,6 +11,7 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Presentation.Combat.Hud;
 using Tactics.Runtime.Presentation.Shell;
+using UnityEngine;
 using UnityEngine.UIElements;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
@@ -366,20 +369,27 @@ namespace Tactics.Tests.EditMode.Combat
             AssertCellMark(world.Session, marked);
         }
 
-        [Test]
-        public void GivenOutOfReachMark_WhenFlashExpiresAndPlayerHoversOrCancels_ThenMarkStays()
+        [UnityTest]
+        public IEnumerator GivenOutOfReachMark_WhenFlashExpiresAndPlayerHoversOrCancels_ThenMarkStays()
         {
             CombatRejectedMarkWorld world = CombatRejectedMarkWorld.Open();
             CellCoord marked = world.MarkOutOfReach();
-            CombatEncounterSnapshot snapshot = world.Session.EncounterSnapshot();
+            float firstUntil = world.Session.FlashUntil;
 
             world.Session.Submit(CombatCommand.Hover(world.AdjacentFreeCell()));
             world.Session.Submit(CombatCommand.Cancel());
+            yield return null;
+            world.Confirm(marked);
+            CombatEncounterSnapshot repeated = world.Session.EncounterSnapshot();
 
-            Assert.GreaterOrEqual(snapshot.FlashUntil, snapshot.FlashUntil);
+            Assert.GreaterOrEqual(repeated.FlashUntil, firstUntil);
+            Assert.AreEqual("Out of reach (AP or move range)", repeated.FlashText);
             AssertCellMark(world.Session, marked);
             world.CreateChrome();
-            world.LastChrome.Refresh(world.Session.EncounterSnapshot(), snapshot.FlashUntil + 0.1f, false, false);
+            world.LastChrome.Refresh(repeated, repeated.FlashUntil - 0.1f, false, false);
+            Assert.IsTrue(world.LastChromeRoot.Q("flash-toast").ClassListContains("visible"));
+            world.LastChrome.Refresh(world.Session.EncounterSnapshot(), repeated.FlashUntil + 2f, false, false);
+            Assert.IsFalse(world.LastChromeRoot.Q("flash-toast").ClassListContains("visible"));
             AssertCellMark(world.Session, marked);
         }
 

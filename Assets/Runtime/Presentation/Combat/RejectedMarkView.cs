@@ -30,7 +30,22 @@ namespace Tactics.Runtime.Presentation.Combat
 
         public CellCoord MarkedCell => this.markedCell;
 
-        public int DrawnMarkCount => this.IsVisible ? 1 : 0;
+        public int DrawnMarkCount => CountDrawnMarks();
+
+        public static int CountDrawnMarks()
+        {
+            int count = 0;
+            Transform[] transforms = Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            for (int i = 0; i < transforms.Length; i++)
+            {
+                if (transforms[i] != null && transforms[i].name == RootName && transforms[i].gameObject.activeInHierarchy)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
 
         public void Refresh(CombatRejectedMark mark, Camera camera)
         {
@@ -144,8 +159,8 @@ namespace Tactics.Runtime.Presentation.Combat
             octagonObject.transform.localPosition = new Vector3(0f, 0.55f, -Square.CellSize * 0.5f + 0.18f);
             this.octagon = octagonObject.transform;
 
-            this.CreateOctagonMesh(octagonObject.transform, "backing", 1.18f, this.visuals.BackingColor, true);
-            this.CreateOctagonMesh(octagonObject.transform, "mark", 1f, this.visuals.MarkColor, false);
+            this.CreateOctagonMesh(octagonObject.transform, "backing", 1.18f, this.visuals.BackingColor);
+            this.CreateOctagonMesh(octagonObject.transform, "mark", 1f, this.visuals.MarkColor);
 
             var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
             bar.name = "bar";
@@ -153,10 +168,10 @@ namespace Tactics.Runtime.Presentation.Combat
             bar.transform.localPosition = Vector3.zero;
             bar.transform.localScale = new Vector3(0.62f, this.visuals.OctagonBarThickness, 0.08f);
             Object.Destroy(bar.GetComponent<Collider>());
-            this.Tint(bar.GetComponent<Renderer>(), this.visuals.BackingColor, true);
+            this.TintUnlit(bar.GetComponent<Renderer>(), this.visuals.BackingColor);
         }
 
-        private void CreateOctagonMesh(Transform parent, string name, float scale, Color color, bool backing)
+        private void CreateOctagonMesh(Transform parent, string name, float scale, Color color)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -164,7 +179,7 @@ namespace Tactics.Runtime.Presentation.Combat
             MeshFilter filter = go.AddComponent<MeshFilter>();
             MeshRenderer renderer = go.AddComponent<MeshRenderer>();
             filter.sharedMesh = BuildOctagonMesh();
-            this.Tint(renderer, color, backing);
+            this.TintUnlit(renderer, color);
         }
 
         private static Mesh BuildOctagonMesh()
@@ -183,8 +198,21 @@ namespace Tactics.Runtime.Presentation.Combat
                 triangles[i * 3 + 2] = i == sides - 1 ? 1 : i + 2;
             }
 
+            var doubleSided = new int[sides * 6];
+            for (int i = 0; i < triangles.Length; i++)
+            {
+                doubleSided[i] = triangles[i];
+            }
+
+            for (int i = 0; i < sides; i++)
+            {
+                doubleSided[triangles.Length + i * 3] = 0;
+                doubleSided[triangles.Length + i * 3 + 1] = i == sides - 1 ? 1 : i + 2;
+                doubleSided[triangles.Length + i * 3 + 2] = i + 1;
+            }
+
             mesh.vertices = vertices;
-            mesh.triangles = triangles;
+            mesh.triangles = doubleSided;
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
@@ -200,6 +228,26 @@ namespace Tactics.Runtime.Presentation.Combat
             bar.transform.localScale = new Vector3(thickness, 0.02f, length);
             Object.Destroy(bar.GetComponent<Collider>());
             this.Tint(bar.GetComponent<Renderer>(), color, backing);
+        }
+
+        private void TintUnlit(Renderer renderer, Color color)
+        {
+            if (renderer == null)
+            {
+                return;
+            }
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit")
+                ?? Shader.Find("Unlit/Color")
+                ?? Shader.Find("Sprites/Default");
+            var material = new Material(shader);
+            UrpMaterials.Tint(material, color);
+            if (material.HasProperty("_Cull"))
+            {
+                material.SetFloat("_Cull", 0f);
+            }
+
+            renderer.sharedMaterial = material;
         }
 
         private void Tint(Renderer renderer, Color color, bool backing)
@@ -247,10 +295,10 @@ namespace Tactics.Runtime.Presentation.Combat
         private float OctagonWorldSize(Camera camera)
         {
             float pixels = Mathf.Max(8f, this.visuals.OctagonPixels);
-            float screenHeight = Screen.height > 0 ? Screen.height : 1080f;
+            float screenHeight = camera.pixelHeight > 0 ? camera.pixelHeight : (Screen.height > 0 ? Screen.height : 1080f);
             if (camera.orthographic)
             {
-                return pixels * (camera.orthographicSize * 2f) / screenHeight;
+                return Mathf.Max(0.42f, pixels * (camera.orthographicSize * 2f) / screenHeight);
             }
 
             return 0.35f;
