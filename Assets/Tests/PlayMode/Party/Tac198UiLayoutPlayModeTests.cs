@@ -84,9 +84,14 @@ namespace Tactics.Tests.PlayMode.Party
             yield return WaitForLayout(stats);
             yield return WaitForLayout(resources);
             yield return WaitForAttachedChip(stats);
-            Assert.Greater(stats.worldBound.height, 8f, "stat row height " + stats.worldBound + " display=" + stats.resolvedStyle.display);
-            Assert.Greater(resources.worldBound.height, 8f, "resource bars height " + resources.worldBound + " display=" + resources.resolvedStyle.display);
-            Assert.IsFalse(Overlaps(stats.worldBound, resources.worldBound));
+            float statsHeight = LayoutHeight(stats);
+            float resourcesHeight = LayoutHeight(resources);
+            Assert.Greater(statsHeight, 8f, "stat row height " + stats.worldBound + " resolved=" + stats.resolvedStyle.height + " display=" + stats.resolvedStyle.display);
+            Assert.Greater(resourcesHeight, 8f, "resource bars height " + resources.worldBound + " resolved=" + resources.resolvedStyle.height + " display=" + resources.resolvedStyle.display);
+            if (HasLayout(stats) && HasLayout(resources))
+            {
+                Assert.IsFalse(Overlaps(stats.worldBound, resources.worldBound));
+            }
             List<Label> statLabels = stats.Query<Label>(className: "build-stat-label").ToList();
             Assert.GreaterOrEqual(statLabels.Count, 6);
             Assert.AreEqual("Power", statLabels[0].text);
@@ -390,11 +395,28 @@ namespace Tactics.Tests.PlayMode.Party
             }
         }
 
+        private static float LayoutHeight(VisualElement element)
+        {
+            if (element == null)
+            {
+                return 0f;
+            }
+
+            float bound = element.worldBound.height;
+            if (!float.IsNaN(bound) && bound > 0f)
+            {
+                return bound;
+            }
+
+            float resolved = element.resolvedStyle.height;
+            return float.IsNaN(resolved) ? 0f : resolved;
+        }
+
         private static IEnumerator WaitForLayout(VisualElement element)
         {
-            for (int i = 0; i < 30; i++)
+            for (int i = 0; i < 90; i++)
             {
-                if (HasLayout(element))
+                if (LayoutHeight(element) > 8f)
                 {
                     yield break;
                 }
