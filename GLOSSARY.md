@@ -315,3 +315,11 @@ _Avoid_: dump, debug state, HUD model
 **Transcript**:
 The playtest record of the seed, each submitted command, each command result, and the **Encounter** snapshot after settle.
 _Avoid_: log file, replay movie, command dump
+
+**Game View still**:
+A captured composited Game View image of one named **Combat** beat, including the **Combat** HUD. A Game View still is paired with the **Encounter snapshot** from that same beat.
+_Avoid_: screenshot dump, camera grab, pixel capture
+
+**Named Combat beat**:
+One playtest capture point in **Combat**: **Combat** start, targeting after Choose Ability and Hover, or the result after one Attack settles.
+_Avoid_: frame grab, checkpoint, screenshot event

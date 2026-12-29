@@ -4,6 +4,7 @@ using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Encounters;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Domain.Items;
+using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
 namespace Tactics.Runtime.Application.Adventure.Combat
 {
@@ -17,40 +18,61 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         private CombatSession session;
         private GameCatalog catalog;
         private CombatPlaytestTranscriptEntry pendingBusyEntry;
+        private bool presented;
 
         public int Seed { get; private set; }
 
         public CombatPlaytestTranscript Transcript { get; private set; }
 
+        public CombatSession PresentedSession
+        {
+            get
+            {
+                this.RequireStarted();
+                return this.session;
+            }
+        }
+
+        public GameCatalog Catalog
+        {
+            get
+            {
+                this.RequireStarted();
+                return this.catalog;
+            }
+        }
+
+        public PartyModel Party
+        {
+            get
+            {
+                this.RequireStarted();
+                return this.session.Party;
+            }
+        }
+
         public void Start(int seed)
         {
-            if (this.session != null)
-            {
-                throw new InvalidOperationException("Combat playtest session has already started.");
-            }
-
-            this.Seed = seed;
-            this.catalog = new GameCatalog();
-            System.Random random = new System.Random(seed);
-            CombatRandom combatRandom = new CombatRandom((minInclusive, maxExclusive) => random.Next(minInclusive, maxExclusive));
-            IEncounterTemplate encounter = CatalogFind.Encounter(this.catalog, RidgeWatchEncounterId);
-            if (encounter == null)
-            {
-                throw new InvalidOperationException("Combat playtest could not find Encounter " + RidgeWatchEncounterId + ".");
-            }
-
-            this.session = new CombatSession(
-                encounter,
-                new CombatRules(),
-                0f,
-                this.catalog,
-                combatRandom,
-                CombatPlaytestParty.CreateOutfitted(this.catalog));
-            this.session.Build();
+            this.BuildSession(seed, false);
             this.session.StartTurns();
             this.session.ContinueSettledUntilPartyCanAct();
+            this.RecordPresentedOpening();
+        }
+
+        /// <summary>
+        /// Builds a seeded ridge_watch CombatSession without starting Turns.
+        /// Play Mode presentation starts Turns through RunFight.
+        /// </summary>
+        public void PreparePresented(int seed)
+        {
+            this.BuildSession(seed, true);
+        }
+
+        public void RecordPresentedOpening()
+        {
+            this.RequireStarted();
             CombatEncounterSnapshot opening = this.session.EncounterSnapshot();
-            this.Transcript = new CombatPlaytestTranscript(seed, opening);
+            this.Transcript = new CombatPlaytestTranscript(this.Seed, opening);
         }
 
         public CombatEncounterSnapshot Snapshot()
@@ -105,6 +127,11 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public void Settle()
         {
             this.RequireStarted();
+            if (this.presented)
+            {
+                throw new InvalidOperationException("Presented Combat playtest waits for play presentation to settle.");
+            }
+
             bool wasBusy = this.session.IsBusy;
             this.session.SettlePresentation();
             if (this.pendingBusyEntry != null)
@@ -114,9 +141,26 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             }
         }
 
+        public void RecordPlaySettle()
+        {
+            this.RequireStarted();
+            if (this.pendingBusyEntry == null)
+            {
+                return;
+            }
+
+            this.pendingBusyEntry.RecordSettledSnapshot(this.session.EncounterSnapshot(), true);
+            this.pendingBusyEntry = null;
+        }
+
         private CombatCommandResult Submit(CombatCommand command, string itemId)
         {
             this.RequireStarted();
+            if (this.Transcript == null)
+            {
+                this.RecordPresentedOpening();
+            }
+
             bool wasBusy = this.session.IsBusy;
             CombatCommandResult result = this.session.Submit(command);
             bool isBusyAfterCommand = this.session.IsBusy;
@@ -142,13 +186,41 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 return result;
             }
 
-            if (command.Kind == CombatCommandKind.EndTurn && result.IsOk)
+            if (!this.presented && command.Kind == CombatCommandKind.EndTurn && result.IsOk)
             {
                 this.session.ContinueSettledUntilPartyCanAct();
             }
 
             entry.RecordSettledSnapshot(this.session.EncounterSnapshot(), false);
             return result;
+        }
+
+        private void BuildSession(int seed, bool presentedSession)
+        {
+            if (this.session != null)
+            {
+                throw new InvalidOperationException("Combat playtest session has already started.");
+            }
+
+            this.Seed = seed;
+            this.presented = presentedSession;
+            this.catalog = new GameCatalog();
+            System.Random random = new System.Random(seed);
+            CombatRandom combatRandom = new CombatRandom((minInclusive, maxExclusive) => random.Next(minInclusive, maxExclusive));
+            IEncounterTemplate encounter = CatalogFind.Encounter(this.catalog, RidgeWatchEncounterId);
+            if (encounter == null)
+            {
+                throw new InvalidOperationException("Combat playtest could not find Encounter " + RidgeWatchEncounterId + ".");
+            }
+
+            this.session = new CombatSession(
+                encounter,
+                new CombatRules(),
+                0f,
+                this.catalog,
+                combatRandom,
+                CombatPlaytestParty.CreateOutfitted(this.catalog));
+            this.session.Build();
         }
 
         private void RequireStarted()

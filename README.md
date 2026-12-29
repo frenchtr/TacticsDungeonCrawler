@@ -66,7 +66,7 @@ unity test . --mode EditMode
 unity test . --mode PlayMode
 ```
 
-Write automated tests during Implement. Planned Given–When–Then cases belong on the work item during Plan.
+For Feature tickets, QA Lead's helpers write the Given–When–Then test plan on the TAC ticket during Plan. Engineering's Test Engineer writes and runs the automated tests during Implement. See [Testing Standards](Docs/rules/testing-standards.md) for the QA gate, tracks, verdicts, and CI checks.
 
 ## Continuous integration
 
@@ -77,7 +77,9 @@ GitHub Actions runs the [CI workflow](https://github.com/frenchtr/TacticsDungeon
 - Test - PlayMode
 - Build (StandaloneWindows64)
 
-Pull requests that only change documentation or GitHub workflow files skip lint, tests, and the player build. Documentation is `Docs/`, `.scratch/`, `README.md`, `GLOSSARY.md`, `AGENTS.md`, and `.cursor/rules/`. Required checks still report success so those pull requests can merge.
+Playtest branches get a manually triggered CI run before QA's smoke test.
+
+Pull requests that only change documentation or GitHub workflow files skip lint, tests, and the player build. Documentation is `Docs/`, `.scratch/`, `README.md`, `GLOSSARY.md`, `AGENTS.md`, and `.cursor/rules/`. Required checks still report success so those pull requests can merge. A QA verdict must cite the skip, and a skip never counts as a pass for code.
 
 Unity jobs need repository secrets for a Unity license. See the comments at the top of `.github/workflows/ci.yml`.
 
