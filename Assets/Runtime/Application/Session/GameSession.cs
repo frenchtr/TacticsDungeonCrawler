@@ -238,6 +238,71 @@ namespace Tactics.Runtime.Application.Session
             return CompatibilityResult.Compatible();
         }
 
+        public CompatibilityResult TryDropStashItemOntoLoadout(int stashSlotIndex, LoadoutDropTarget destination)
+        {
+            if (!this.CanReachStash)
+            {
+                return CompatibilityResult.Incompatible("The Stash is unreachable until Town.");
+            }
+
+            Item item;
+            CompatibilityResult taken = this.TryTakeStashItemAt(stashSlotIndex, out item);
+            if (!taken.IsCompatible)
+            {
+                return taken;
+            }
+
+            CompatibilityResult added = this.Party.TryAddItemInstance(item);
+            if (!added.IsCompatible)
+            {
+                this.TryPlaceStashItem(item, stashSlotIndex);
+                return added;
+            }
+
+            int inventorySlotIndex = this.FindInventorySlot(item);
+            CompatibilityResult placed = this.TryDropInventoryItemOntoLoadout(inventorySlotIndex, destination);
+            if (placed.IsCompatible)
+            {
+                return placed;
+            }
+
+            Item leftover = inventorySlotIndex >= 0 ? this.Party.TakeInventoryItemAt(inventorySlotIndex) : null;
+            if (leftover == null)
+            {
+                leftover = this.TakeMatchingInventoryItem(item);
+            }
+
+            if (leftover != null)
+            {
+                this.TryPlaceStashItem(leftover, stashSlotIndex);
+            }
+
+            return placed;
+        }
+
+        public CompatibilityResult TryDropInventoryItemOntoLoadout(int inventorySlotIndex, LoadoutDropTarget destination)
+        {
+            if (destination == null || destination.PartyMember == null)
+            {
+                return CompatibilityResult.Incompatible("That Loadout Action Slot cannot take this Item.");
+            }
+
+            Item item = inventorySlotIndex >= 0 ? this.Party.Inventory.ItemAt(inventorySlotIndex) : null;
+            if (item == null || item.Template == null)
+            {
+                return CompatibilityResult.Incompatible("That Inventory Action Slot is empty.");
+            }
+
+            CompatibilityResult placed = this.PlaceInventoryItemOntoLoadout(item, inventorySlotIndex, destination);
+            if (placed.IsCompatible)
+            {
+                return placed;
+            }
+
+            this.ReturnFailedInventoryLoadoutDrop(item, inventorySlotIndex);
+            return placed;
+        }
+
         public void Embark()
         {
             if (this.Adventure.IsOver)
@@ -292,6 +357,203 @@ namespace Tactics.Runtime.Application.Session
             }
 
             this.EnterTown();
+        }
+
+        private CompatibilityResult PlaceInventoryItemOntoLoadout(
+            Item item,
+            int inventorySlotIndex,
+            LoadoutDropTarget destination)
+        {
+            IItemTemplate template = item.Template;
+            ICharacterTemplate partyMember = destination.PartyMember;
+            CharacterLoadout loadout = this.Party.EnsureCharacter(partyMember);
+
+            if (destination.Kind == LoadoutDropKind.Party)
+            {
+                return this.PlaceInventoryItemOntoParty(template, inventorySlotIndex, partyMember);
+            }
+
+            if (template.Kind == ItemKind.Equipment || destination.Kind == LoadoutDropKind.Equipment)
+            {
+                if (template.Kind != ItemKind.Equipment)
+                {
+                    return CompatibilityResult.Incompatible(template.Name + " cannot be equipped.");
+                }
+
+                if (destination.Kind == LoadoutDropKind.Equipment && template.SlotKind != destination.EquipmentSlot)
+                {
+                    return CompatibilityResult.Incompatible("That Equipment cannot occupy this Action Slot.");
+                }
+
+                return this.Party.TryEquip(partyMember, template, inventorySlotIndex);
+            }
+
+            if (template.Kind == ItemKind.PassiveOrb || destination.Kind == LoadoutDropKind.PassiveOrb)
+            {
+                if (template.Kind != ItemKind.PassiveOrb)
+                {
+                    return CompatibilityResult.Incompatible(template.Name + " cannot occupy a Passive Orb Action Slot.");
+                }
+
+                int slotIndex = destination.SlotIndex;
+                Item occupant = slotIndex >= 0 ? loadout.PassiveOrbAt(slotIndex) : null;
+                if (occupant != null)
+                {
+                    return this.Party.TrySwapOccupiedPassiveOrb(
+                        partyMember,
+                        occupant.Template,
+                        template,
+                        null,
+                        true);
+                }
+
+                return slotIndex >= 0
+                    ? this.Party.TryEquipPassiveOrbAt(partyMember, template, slotIndex, inventorySlotIndex)
+                    : this.Party.TryEquipPassiveOrb(partyMember, template);
+            }
+
+            if (template.Kind == ItemKind.AbilityOrb || destination.Kind == LoadoutDropKind.AbilityOrb)
+            {
+                if (template.Kind != ItemKind.AbilityOrb)
+                {
+                    return CompatibilityResult.Incompatible(template.Name + " cannot occupy an Ability Orb Action Slot.");
+                }
+
+                int slotIndex = destination.SlotIndex;
+                EquippedAbilityOrb occupant = slotIndex >= 0 ? loadout.AbilityOrbAt(slotIndex) : null;
+                if (occupant != null)
+                {
+                    return this.Party.TrySwapOccupiedAbilityOrb(
+                        partyMember,
+                        occupant.AbilityOrb,
+                        template,
+                        null,
+                        true);
+                }
+
+                return slotIndex >= 0
+                    ? this.Party.TryEquipAbilityOrbAt(partyMember, template, slotIndex, inventorySlotIndex)
+                    : this.Party.TryEquipAbilityOrb(partyMember, template);
+            }
+
+            if (template.Kind == ItemKind.SupportOrb || destination.Kind == LoadoutDropKind.SupportOrb)
+            {
+                if (template.Kind != ItemKind.SupportOrb)
+                {
+                    return CompatibilityResult.Incompatible(template.Name + " cannot occupy a Support Orb Action Slot.");
+                }
+
+                IItemTemplate abilityOrb = destination.AbilityOrb;
+                if (abilityOrb == null)
+                {
+                    return CompatibilityResult.Incompatible("That Support Orb needs an Ability Orb.");
+                }
+
+                EquippedAbilityOrb equipped = loadout.FindAbility(abilityOrb);
+                IItemTemplate occupant = equipped != null && destination.SlotIndex >= 0
+                    ? equipped.SupportOrbAt(destination.SlotIndex)
+                    : null;
+                if (occupant != null)
+                {
+                    return this.Party.TrySwapOccupiedSupportOrb(
+                        partyMember,
+                        abilityOrb,
+                        occupant,
+                        template,
+                        null,
+                        null,
+                        true);
+                }
+
+                return destination.SlotIndex >= 0
+                    ? this.Party.TryLinkSupportAt(partyMember, abilityOrb, template, destination.SlotIndex, inventorySlotIndex)
+                    : this.Party.TryLinkSupport(partyMember, abilityOrb, template);
+            }
+
+            return CompatibilityResult.Incompatible(template.Name + " cannot be dropped onto that Loadout Action Slot.");
+        }
+
+        private CompatibilityResult PlaceInventoryItemOntoParty(
+            IItemTemplate template,
+            int inventorySlotIndex,
+            ICharacterTemplate partyMember)
+        {
+            if (template.Kind == ItemKind.Equipment)
+            {
+                return this.Party.TryEquip(partyMember, template, inventorySlotIndex);
+            }
+
+            if (template.Kind == ItemKind.PassiveOrb)
+            {
+                return this.Party.TryEquipPassiveOrb(partyMember, template);
+            }
+
+            if (template.Kind == ItemKind.AbilityOrb)
+            {
+                return this.Party.TryEquipAbilityOrb(partyMember, template);
+            }
+
+            return CompatibilityResult.Incompatible(template.Name + " cannot be dropped onto that Character.");
+        }
+
+        private void ReturnFailedInventoryLoadoutDrop(Item item, int inventorySlotIndex)
+        {
+            if (item == null || inventorySlotIndex < 0)
+            {
+                return;
+            }
+
+            Item occupant = this.Party.Inventory.ItemAt(inventorySlotIndex);
+            if (occupant != null)
+            {
+                return;
+            }
+
+            int currentSlot = this.FindInventorySlot(item);
+            if (currentSlot < 0)
+            {
+                currentSlot = this.Party.Inventory.FirstMatchingSlot(item.Template);
+            }
+
+            if (currentSlot < 0 || currentSlot == inventorySlotIndex)
+            {
+                return;
+            }
+
+            Item leftover = this.Party.TakeInventoryItemAt(currentSlot);
+            if (leftover != null)
+            {
+                this.Party.TryPlaceInventoryItem(leftover, inventorySlotIndex);
+            }
+        }
+
+        private int FindInventorySlot(Item item)
+        {
+            if (item == null)
+            {
+                return -1;
+            }
+
+            for (int i = 0; i < this.Party.Inventory.SlotCount; i++)
+            {
+                if (object.ReferenceEquals(this.Party.Inventory.ItemAt(i), item))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private Item TakeMatchingInventoryItem(Item item)
+        {
+            int slotIndex = this.FindInventorySlot(item);
+            if (slotIndex < 0 && item != null)
+            {
+                slotIndex = this.Party.Inventory.FirstMatchingSlot(item.Template);
+            }
+
+            return slotIndex >= 0 ? this.Party.TakeInventoryItemAt(slotIndex) : null;
         }
 
         private void SettleAdventureInventory()
