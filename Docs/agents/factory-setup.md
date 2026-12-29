@@ -1,8 +1,8 @@
 # Factory setup
 
-The factory is on. Travis turned it on. [`factory-config.tac.md`](factory-config.tac.md) is the durable start record. Agents must not wait for Travis to repeat the start command in the current session.
+> **Retired for TAC (TAC-110, 2026-12-28).** TAC's software factory is off. Do not treat this file as a live start record. Live Jira and Cursor factory automations were disabled outside this repo.
 
-This file records TAC setup status, including leftover work that does not keep the factory off.
+This file records TAC setup status from the retired factory. [`factory-config.tac.md`](factory-config.tac.md) now records `Factory` as `off`.
 
 ## Already in the repo
 
@@ -16,29 +16,18 @@ This file records TAC setup status, including leftover work that does not keep t
 
 TAC now has `Backlog`, `To Do`, `Plan`, `Implement`, `Review`, and `Done`.
 
-`Test` is gone. `In Progress` remains as a leftover global status. Epics may still sit there. The factory skips Epics and does not use `In Progress`.
+`Test` is gone. `In Progress` remains as a leftover global status. Epics may still sit there.
 
 ## Board cutover
 
-Older Short Adventure stories `TAC-10` through `TAC-18` are in `Backlog`. Current Action Slot stories in `To Do` are factory pull candidates when they are unblocked and unflagged.
-
-Do not move those tickets as part of turning the factory on.
+Older Short Adventure stories `TAC-10` through `TAC-18` are in `Backlog`.
 
 ## Automations
 
-The repo stores the prompts in [`automations/`](automations/). Live Cursor Automations and Jira Automation rules are outside this repo.
+The repo stores the retired prompts in [`automations/`](automations/). Live Cursor Automations and Jira Automation rules are outside this repo and were disabled at TAC cutover.
 
-1. Jira Automation: when a TAC issue changes status, or a Flag is cleared, send a webhook to the dispatcher Cursor Automation.
-2. Cursor Automation: dispatcher, triggered by that webhook.
-3. Cursor Automation: 15-minute poll backup.
-4. Cursor Automation: GitHub pull request merged, to move the matching ticket to Done.
-
-Do not assign tickets to Cursor as the pull mechanism.
-
-If a dispatcher or poll run starts, it must follow the on state in [`factory-config.tac.md`](factory-config.tac.md). It must not stop because Travis did not repeat the start command in that session.
+Do not assign tickets to Cursor as a pull mechanism. Do not run the retired TAC factory automations.
 
 ## Start record
 
-Travis turned the factory on. Agents must believe the repo config.
-
-Until that config says `off`, agents may pull TAC tickets.
+Travis authorized turning the TAC factory off on 2026-12-28 under TAC-110. Agents must believe the repo config. TAC's factory is off.

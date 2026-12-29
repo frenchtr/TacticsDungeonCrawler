@@ -2,7 +2,7 @@
 
 Local working files for specs, tickets, maps, and notes. Published work still lives in Jira project TAC.
 
-Factory Plans are posted on the Jira ticket. Do not commit a factory Plan, and do not open a pull request whose only change is a Plan.
+Published Plans and specs live on the Jira ticket. Do not commit a Plan-only change, and do not open a pull request whose only change is a Plan.
 
 Use one directory per feature:
 

@@ -23,7 +23,7 @@ Issues live in Jira project TAC on frenchtr.atlassian.net (board 73). See `Docs/
 
 ### Software factory
 
-The factory workflow is in `Docs/agents/software-factory.md`. TAC config is in `Docs/agents/factory-config.tac.md`. The factory is on. Treat that config as the durable start record. Do not wait for Travis to repeat the start command in the current session.
+The TAC software factory is retired and superseded by the TAC bot studio. TAC config is in `Docs/agents/factory-config.tac.md` (`Factory` is `off`). Work now flows through the studio's agents. Jira TAC (board 73) is the tracker. Travis's Review is the only human gate before merge to `main`.
 
 ### Triage labels
 
