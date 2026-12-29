@@ -320,9 +320,9 @@ namespace Tactics.Editor.Combat
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
             InputSystem.Update();
             this.TickEncounter(encounter);
-            yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             InputSystem.Update();
+            yield return null;
             yield return null;
         }
 
