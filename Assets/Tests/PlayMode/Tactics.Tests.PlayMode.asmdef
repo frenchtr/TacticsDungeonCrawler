@@ -6,6 +6,7 @@
         "Tactics.Application",
         "Tactics.Infrastructure",
         "Tactics.Presentation",
+        "PrimeTween.Runtime",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

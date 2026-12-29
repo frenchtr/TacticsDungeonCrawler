@@ -76,7 +76,7 @@ namespace Tactics.Tests.PlayMode.Audio
             bool heardFootstep = false;
             int motionFrame = -1;
             int voiceFrame = -1;
-            walker.WalkStepStarted += () =>
+            walker.WalkStepStarted += _ =>
             {
                 motionFrame = Time.frameCount;
                 heardFootstep = audio.Heard("sfx_combat_footstep");
@@ -565,7 +565,7 @@ namespace Tactics.Tests.PlayMode.Audio
                 Assert.IsNotNull(walker);
                 walker.SetClock(clock);
                 int steps = 0;
-                walker.WalkStepStarted += () => steps++;
+                walker.WalkStepStarted += _ => steps++;
 
                 CellCoord destination;
                 Assert.IsTrue(TryReachableAtLeast(session, 2, out destination), "Need a walk of at least two Cells.");

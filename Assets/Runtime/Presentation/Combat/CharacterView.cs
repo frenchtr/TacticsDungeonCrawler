@@ -1,26 +1,33 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using PrimeTween;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Infrastructure.Rendering;
 using UnityEngine;
-using Tactics.Runtime.Domain.Grid;
 
 namespace Tactics.Runtime.Presentation.Combat
 {
     public class CharacterView : MonoBehaviour
     {
+        [Header("Dependencies")]
         [SerializeField] private Renderer ringRenderer;
         [SerializeField] private Renderer bodyRenderer;
         [SerializeField] private Renderer headRenderer;
+        [SerializeField] private CombatMotionSettings motionSettings;
+
         public int CharacterId { get; private set; }
         public CharacterSnapshot Snapshot => this.readSnapshot != null ? this.readSnapshot() : null;
-        public event Action WalkStepStarted;
+        public event Action<CharacterWalkStep> WalkStepStarted;
         public event Action PunchStarted;
         public event Action ShrinkStarted;
         public event Action TeleportArrived;
         public bool IsHitOrKillMotionPlaying => this.isPunching || (this.isDying && this.gameObject.activeSelf);
+        public CombatMotionSettings MotionSettings => this.motionSettings;
+        public bool HasWalkTween => this.hasWalkTween && this.walkTween.isAlive;
+
         private Func<CharacterSnapshot> readSnapshot;
         private ICombatPresentationClock clock;
         private float bodyScale = 1f;
@@ -28,6 +35,8 @@ namespace Tactics.Runtime.Presentation.Combat
         private int lastHp;
         private bool isDying;
         private bool isPunching;
+        private Tween walkTween;
+        private bool hasWalkTween;
 
         public void Bind(int characterId, float scale, Func<CharacterSnapshot> snapshotReader)
         {
@@ -60,6 +69,11 @@ namespace Tactics.Runtime.Presentation.Combat
             this.clock = presentationClock;
         }
 
+        public void SetMotionSettings(CombatMotionSettings settings)
+        {
+            this.motionSettings = settings;
+        }
+
         private ICombatPresentationClock Clock
         {
             get
@@ -71,6 +85,16 @@ namespace Tactics.Runtime.Presentation.Combat
 
                 return this.clock;
             }
+        }
+
+        private void OnDisable()
+        {
+            this.StopWalkTween();
+        }
+
+        private void OnDestroy()
+        {
+            this.StopWalkTween();
         }
 
         private void ApplyColors()
@@ -122,18 +146,37 @@ namespace Tactics.Runtime.Presentation.Combat
 
         public IEnumerator Walk(List<CellCoord> path)
         {
-            foreach (var p in path)
+            if (path == null || path.Count == 0)
             {
-                this.WalkStepStarted?.Invoke();
-                Vector3 a = this.transform.position;
-                Vector3 b = GridWorld.ToWorld(p);
-                for (float t = 0; t < 0.12f; t += this.Clock.DeltaTime)
+                yield break;
+            }
+
+            float duration = this.ResolveWalkStepSeconds();
+            Ease ease = this.ResolveWalkEase();
+            CellCoord fromCell = GridWorld.FromWorld(this.transform.position);
+            float leftover = 0f;
+            for (int stepIndex = 0; stepIndex < path.Count; stepIndex++)
+            {
+                CellCoord toCell = path[stepIndex];
+                this.WalkStepStarted?.Invoke(
+                    new CharacterWalkStep(this.CharacterId, stepIndex, path.Count, fromCell, toCell));
+                Vector3 from = this.transform.position;
+                Vector3 to = GridWorld.ToWorld(toCell);
+                this.StartPausedWalkTween(from, to, duration, ease);
+                float elapsed = leftover;
+                leftover = 0f;
+                this.ApplyWalkProgress(elapsed, duration);
+                while (elapsed < duration)
                 {
-                    this.transform.position = Vector3.Lerp(a, b, t / 0.12f);
                     yield return this.Clock.WaitForStep();
+                    elapsed += this.Clock.DeltaTime;
+                    this.ApplyWalkProgress(elapsed, duration);
                 }
 
-                this.transform.position = b;
+                leftover = elapsed - duration;
+                this.transform.position = to;
+                this.StopWalkTween();
+                fromCell = toCell;
             }
         }
 
@@ -146,6 +189,73 @@ namespace Tactics.Runtime.Presentation.Combat
             }
 
             this.TeleportArrived?.Invoke();
+        }
+
+        private float ResolveWalkStepSeconds()
+        {
+            if (this.motionSettings == null)
+            {
+                return CombatMotionSettings.DefaultWalkStepSeconds;
+            }
+
+            if (this.motionSettings.WalkStepSeconds <= 0f)
+            {
+                Debug.LogWarning("CharacterView walk duration must be greater than zero. Using 0.12 seconds.");
+                return CombatMotionSettings.DefaultWalkStepSeconds;
+            }
+
+            return this.motionSettings.WalkStepSeconds;
+        }
+
+        private Ease ResolveWalkEase()
+        {
+            if (this.motionSettings == null)
+            {
+                return CombatMotionSettings.DefaultWalkEase;
+            }
+
+            if (!CombatMotionSettings.IsAllowedWalkEase(this.motionSettings.WalkEase))
+            {
+                Debug.LogWarning("CharacterView rejected a Back or Elastic walk ease. Using Linear.");
+                return CombatMotionSettings.DefaultWalkEase;
+            }
+
+            return this.motionSettings.WalkEase;
+        }
+
+        private void StartPausedWalkTween(Vector3 from, Vector3 to, float duration, Ease ease)
+        {
+            this.StopWalkTween();
+            this.walkTween = Tween.Position(this.transform, from, to, duration, ease);
+            this.walkTween.isPaused = true;
+            this.hasWalkTween = this.walkTween.isAlive;
+            this.transform.position = from;
+        }
+
+        private void ApplyWalkProgress(float elapsed, float duration)
+        {
+            if (!this.hasWalkTween || !this.walkTween.isAlive)
+            {
+                return;
+            }
+
+            float normalized = duration <= 0f ? 1f : Mathf.Clamp01(elapsed / duration);
+            if (normalized >= 1f)
+            {
+                normalized = 0.9999f;
+            }
+
+            this.walkTween.progress = normalized;
+        }
+
+        private void StopWalkTween()
+        {
+            if (this.hasWalkTween && this.walkTween.isAlive)
+            {
+                this.walkTween.Stop();
+            }
+
+            this.hasWalkTween = false;
         }
 
         private IEnumerator Shrink()
