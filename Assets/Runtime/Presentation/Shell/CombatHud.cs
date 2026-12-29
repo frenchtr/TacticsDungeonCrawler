@@ -376,7 +376,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (this.wantsPause)
             {
-                this.ShowPause();
+                this.ApplyPauseOverlay();
             }
 
             if (this.wantsRewards)
@@ -1062,7 +1062,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.wantsOutset = true;
             this.wantsCampsite = false;
             this.ShowShellRoot();
-            this.SetVisible(this.outsetScreen, true);
+            this.SetVisible(this.outsetScreen, !this.wantsParty);
             this.SetVisible(this.campsiteScreen, false);
             this.SetVisible(this.partyBuild, this.wantsParty);
             if (this.wantsParty)
@@ -1168,7 +1168,11 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private bool PassesGameSessionToParty()
         {
-            return this.wantsPrepare || this.wantsOutfit || this.wantsCampsite || this.wantsOutset;
+            return this.wantsPrepare
+                || this.wantsOutfit
+                || this.wantsCampsite
+                || this.wantsOutset
+                || this.IsCombatEncounterActive;
         }
 
         private bool IsOutOfCombatSetup()
@@ -1414,8 +1418,13 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (this.wantsOutset)
             {
-                this.SetVisible(this.outsetScreen, true);
+                this.SetVisible(this.outsetScreen, false);
                 this.SetPrepareChromeVisible();
+            }
+
+            if (this.wantsPause)
+            {
+                this.ApplyPauseOverlay();
             }
 
             this.builtPreparePartyMember = null;
@@ -1497,6 +1506,11 @@ namespace Tactics.Runtime.Presentation.Shell
                 return;
             }
 
+            if (this.wantsPause)
+            {
+                this.ApplyPauseOverlay();
+            }
+
             this.chrome?.InvalidateActionBar();
         }
 
@@ -1504,19 +1518,29 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.wantsPause = true;
             this.ShowShellRoot();
-            if (this.pauseOverlay != null)
-            {
-                this.pauseOverlay.AddToClassList("visible");
-            }
+            this.ApplyPauseOverlay();
         }
 
         public void HidePause()
         {
             this.wantsPause = false;
-            if (this.pauseOverlay != null)
+            this.ApplyPauseOverlay();
+        }
+
+        private void ApplyPauseOverlay()
+        {
+            if (this.pauseOverlay == null)
             {
-                this.pauseOverlay.RemoveFromClassList("visible");
+                return;
             }
+
+            if (this.wantsPause && !this.wantsParty)
+            {
+                this.pauseOverlay.AddToClassList("visible");
+                return;
+            }
+
+            this.pauseOverlay.RemoveFromClassList("visible");
         }
 
         public void ShowRewards(string body)
@@ -1726,7 +1750,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetDisplay(this.party, DisplayStyle.None);
             this.SetDisplay(this.Root.Q("action-bar"), DisplayStyle.Flex);
             this.SetDisplay(this.combatLog, DisplayStyle.None);
-            this.SetDisplay(this.Root.Q("context-panel"), DisplayStyle.None);
+            this.SetDisplay(this.Root.Q("context-panel"), DisplayStyle.Flex);
             this.RefreshPartyToggle();
         }
 
@@ -1864,7 +1888,7 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.wantsOutset)
             {
                 this.ShowShellRoot();
-                this.SetVisible(this.outsetScreen, true);
+                this.SetVisible(this.outsetScreen, !this.wantsParty);
                 this.SetVisible(this.partyBuild, this.wantsParty);
                 if (this.wantsParty)
                 {
@@ -1939,7 +1963,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (this.wantsPause)
             {
-                this.ShowPause();
+                this.ApplyPauseOverlay();
             }
 
             this.SetCombatChromeVisible(true);
@@ -2365,6 +2389,12 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.inspectBody != null)
             {
                 this.inspectBody.text = this.TooltipFor(payload);
+            }
+
+            VisualElement inspect = this.Root != null ? this.Root.Q("inspect") : null;
+            if (inspect != null)
+            {
+                inspect.style.display = DisplayStyle.Flex;
             }
         }
 

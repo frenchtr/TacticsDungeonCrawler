@@ -47,6 +47,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(fixture.PartyToggleVisible());
             Assert.IsTrue(fixture.Hud.IsPartyOpen);
             Assert.IsTrue(fixture.PartyBuildVisible());
+            Assert.IsFalse(fixture.OutsetVisible());
         }
 
         [Test]
@@ -61,12 +62,14 @@ namespace Tactics.Tests.EditMode.Combat
             fixture.Hud.ShowParty(fixture.Catalog, fixture.Party);
 
             // Then
-            Assert.IsTrue(fixture.OutsetVisible());
+            Assert.IsTrue(fixture.PartyBuildVisible());
+            Assert.IsFalse(fixture.OutsetVisible());
             Assert.IsNotNull(fixture.Root.Q("outset-door-0"));
             Assert.IsNotNull(fixture.Root.Q("outset-door-1"));
             Assert.IsNull(fixture.PartyBuild.Q("outset-door-0"));
             Assert.IsNull(fixture.PartyBuild.Q("outset-door-1"));
             fixture.Hud.ClosePartyBuild();
+            Assert.IsTrue(fixture.OutsetVisible());
             Assert.AreEqual(-1, chosen);
         }
 
@@ -285,7 +288,8 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             Assert.IsTrue(fixture.PartyToggleVisible());
             Assert.IsTrue(fixture.Hud.IsPartyOpen);
-            Assert.IsTrue(fixture.PauseVisible());
+            Assert.IsTrue(fixture.PartyBuildVisible());
+            Assert.IsFalse(fixture.PauseVisible());
             Assert.AreEqual(turnUid, fixture.CombatSession.Selected);
         }
 
@@ -304,8 +308,29 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             Assert.IsFalse(fixture.Hud.IsPartyOpen);
+            Assert.IsFalse(fixture.PartyBuildVisible());
             Assert.IsTrue(fixture.PauseVisible());
             Assert.AreEqual(turnUid, fixture.CombatSession.Selected);
+        }
+
+        [Test]
+        public void GivenOutsetParty_WhenPlayerInspectsAnActionBarShortcut_ThenTheInspectPaneIsVisible()
+        {
+            // Given
+            PartyOverlayChromeFixture fixture = PartyOverlayChromeFixture.Outset();
+            fixture.Hud.ShowParty(fixture.Catalog, fixture.Party);
+            fixture.Hud.Refresh();
+            IAbilityTemplate ability = fixture.Party.ActionBarSlots(fixture.PartyMember)[0].Ability;
+            Assert.IsNotNull(ability);
+
+            // When
+            fixture.Hud.PerformDefault(fixture.ActionBarAbilityPayload(ability, 0));
+
+            // Then
+            VisualElement inspect = fixture.Root.Q("inspect");
+            Assert.IsNotNull(inspect);
+            Assert.AreNotEqual(DisplayStyle.None, inspect.style.display.value);
+            Assert.AreEqual(ability.Name, fixture.Root.Q<Label>("inspect-name").text);
         }
 
         [Test]

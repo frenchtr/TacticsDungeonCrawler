@@ -143,16 +143,21 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             PartyOverlaySituationFixture fixture = PartyOverlaySituationFixture.OutsetPartyWithHammerAndPotion();
-            fixture.View.ChooseInventorySort(ContainerSortKey.Name, ContainerSortDirection.Ascending);
-            fixture.View.ClickInventoryKindChip(ItemKindChip.Consumables);
+            TextField search = fixture.HudRoot.Q<TextField>("build-inventory-search");
+            Assert.IsNotNull(search);
 
             // When
-            IReadOnlyList<HudMenuAction> inspect = fixture.View.MenuFor(
-                fixture.LibraryAbilityPayload(fixture.Catalog.AttackAbility));
+            search.value = "potion";
+            fixture.View.ChooseInventorySort(ContainerSortKey.Name, ContainerSortDirection.Ascending);
+            fixture.View.ClickInventoryKindChip(ItemKindChip.Consumables);
+            fixture.View.Refresh();
+            IReadOnlyList<HudMenuAction> menu = fixture.View.MenuFor(
+                fixture.InventoryConsumablePayload(fixture.Potion, fixture.PotionSlot()));
 
             // Then
+            Assert.AreEqual("potion", search.value);
             Assert.AreEqual(ItemKindChip.Consumables, fixture.View.InventoryKindChip);
-            CollectionAssert.Contains(fixture.MenuLabels(inspect), "Inspect");
+            CollectionAssert.Contains(fixture.MenuLabels(menu), "Use");
             Assert.IsTrue(fixture.Party.ContainsInInventory(fixture.Potion));
         }
 
@@ -190,6 +195,29 @@ namespace Tactics.Tests.EditMode.Party
             fixture.View.PerformDefault(fixture.InventoryConsumablePayload(fixture.Potion, fixture.PotionSlot()));
 
             // Then
+            Assert.AreEqual(potionsBefore, fixture.Party.AvailableCount(fixture.Potion));
+        }
+
+        [Test]
+        public void GivenOutsetParty_WhenPlayerTriesToDropAnInventoryItem_ThenTheItemStaysInTheInventory()
+        {
+            // Given
+            PartyOverlaySituationFixture fixture = PartyOverlaySituationFixture.OutsetPartyWithHammerAndPotion();
+            int potionsBefore = fixture.Party.AvailableCount(fixture.Potion);
+            IReadOnlyList<HudMenuAction> menu = fixture.View.MenuFor(
+                fixture.InventoryConsumablePayload(fixture.Potion, fixture.PotionSlot()));
+
+            // When
+            foreach (HudMenuAction action in menu)
+            {
+                if (action.Label == "Drop")
+                {
+                    action.Invoke();
+                }
+            }
+
+            // Then
+            CollectionAssert.DoesNotContain(fixture.MenuLabels(menu), "Drop");
             Assert.AreEqual(potionsBefore, fixture.Party.AvailableCount(fixture.Potion));
         }
 
@@ -318,6 +346,52 @@ namespace Tactics.Tests.EditMode.Party
             Assert.AreEqual(DisplayStyle.None, outset.StashColumn.style.display.value);
             Assert.AreEqual(DisplayStyle.None, campsite.StashColumn.style.display.value);
             Assert.AreEqual(DisplayStyle.None, combat.StashColumn.style.display.value);
+        }
+
+        [Test]
+        public void GivenCampsiteParty_WhenRemainingCharactersAreShown_ThenEachRemainingCharacterShowsCurrentHealthAndCurrentMana()
+        {
+            // Given
+            PartyOverlaySituationFixture fixture = PartyOverlaySituationFixture.CampsiteParty();
+
+            // When
+            fixture.View.Refresh();
+
+            // Then
+            for (int i = 0; i < fixture.Party.PartyMembers.Count; i++)
+            {
+                fixture.AssertRemainingCharacterShowsHealthAndMana(i);
+            }
+        }
+
+        [Test]
+        public void GivenCombatParty_WhenRemainingCharactersAreShown_ThenCurrentHealthAndManaMatchTheEncounterSnapshot()
+        {
+            // Given
+            PartyOverlaySituationFixture fixture = PartyOverlaySituationFixture.CombatParty();
+            CombatEncounterSnapshot snapshot = fixture.Session.Adventure.CurrentCombat.EncounterSnapshot();
+
+            // When
+            fixture.View.Refresh();
+
+            // Then
+            CharacterSnapshot combatCharacter = null;
+            for (int i = 0; i < snapshot.Characters.Count; i++)
+            {
+                CharacterSnapshot candidate = snapshot.Characters[i];
+                if (candidate != null && candidate.TemplateId == fixture.PartyMember.Id)
+                {
+                    combatCharacter = candidate;
+                    break;
+                }
+            }
+
+            Assert.IsNotNull(combatCharacter);
+            Assert.AreEqual(combatCharacter.Health + " / " + combatCharacter.MaxHealth, fixture.RemainingHealthText(0));
+            if (combatCharacter.MaxMana > 0)
+            {
+                Assert.AreEqual(combatCharacter.Mana + " / " + combatCharacter.MaxMana, fixture.RemainingManaText(0));
+            }
         }
 
         [Test]

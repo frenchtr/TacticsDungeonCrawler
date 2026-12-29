@@ -60,7 +60,7 @@ namespace Tactics.Runtime.Presentation.Party
         private IItemTemplate selectedAbilityOrb;
         private bool combatEncounterActive;
         private CombatEncounterSnapshot combatEncounterSnapshot;
-        private bool loadoutLockedForCombat;
+        private bool loadoutLockedBySituation;
         private bool inventoryLockedForOutsetReview;
         private bool syncingSortDropdowns;
         private ContainerSortKey inventorySortKey = ContainerSortKey.Kind;
@@ -125,7 +125,7 @@ namespace Tactics.Runtime.Presentation.Party
         public void SetCombatEncounterActive(bool active)
         {
             this.combatEncounterActive = active;
-            this.ApplyLoadoutCombatLock();
+            this.ApplyLoadoutLock();
             if (this.catalog != null && this.loadout != null && this.root != null)
             {
                 this.Refresh();
@@ -270,7 +270,7 @@ namespace Tactics.Runtime.Presentation.Party
 
             this.SyncSearchQueriesFromFields();
             this.SyncKindChipButtons();
-            this.ApplyLoadoutCombatLock();
+            this.ApplyLoadoutLock();
             this.RefreshLoadoutLockedLabel();
             bool preserveDrag = this.host != null && this.host.HasActiveDrag;
             if (preserveDrag)
@@ -546,7 +546,10 @@ namespace Tactics.Runtime.Presentation.Party
                 else
                 {
                     actions.Add(new HudMenuAction("Use", () => this.PerformDefault(payload)));
-                    actions.Add(new HudMenuAction("Drop", () => this.DropPayload(payload)));
+                    if (!this.InventoryIsLocked())
+                    {
+                        actions.Add(new HudMenuAction("Drop", () => this.DropPayload(payload)));
+                    }
                 }
 
                 return actions;
@@ -2003,17 +2006,17 @@ namespace Tactics.Runtime.Presentation.Party
 
         private bool IsOutsetReviewOnly => this.game != null && this.game.IsAtOutset && !this.combatEncounterActive;
 
-        private void ApplyLoadoutCombatLock()
+        private void ApplyLoadoutLock()
         {
             if (this.ShouldLockLoadout())
             {
                 this.loadout?.LockLoadouts();
-                this.loadoutLockedForCombat = true;
+                this.loadoutLockedBySituation = true;
             }
-            else if (this.loadoutLockedForCombat)
+            else if (this.loadoutLockedBySituation)
             {
                 this.loadout?.UnlockLoadouts();
-                this.loadoutLockedForCombat = false;
+                this.loadoutLockedBySituation = false;
             }
 
             if (this.ShouldLockInventoryForOutsetReview())
@@ -3123,6 +3126,12 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             this.uiClicked?.Invoke();
+            if (this.InventoryIsLocked() && this.IsInventoryPayload(payload))
+            {
+                this.SetFeedback("Party is review only here.", true);
+                return;
+            }
+
             if (this.LoadoutMoveIsLocked(payload))
             {
                 this.SetFeedback("That Action Slot is locked.");
