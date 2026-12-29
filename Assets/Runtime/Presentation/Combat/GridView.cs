@@ -12,7 +12,9 @@ namespace Tactics.Runtime.Presentation.Combat
         private static readonly CellCoord None = CellCoord.None;
         private readonly GameObject cellPrefab;
         private readonly GameObject rockPrefab;
+        private readonly CombatFeedbackVisuals feedbackVisuals;
         private Transform root;
+        private RejectedMarkView rejectedMarkView;
 
         private static readonly Color CheckA = ColorUtil.Hex("6E6A62");
         private static readonly Color CheckB = ColorUtil.Hex("68645C");
@@ -27,10 +29,18 @@ namespace Tactics.Runtime.Presentation.Combat
         private static readonly Color Hover = ColorUtil.Hex("B0AAA0");
 
         public GridView(GameObject cellPrefab, GameObject rockPrefab)
+            : this(cellPrefab, rockPrefab, null)
+        {
+        }
+
+        public GridView(GameObject cellPrefab, GameObject rockPrefab, CombatFeedbackVisuals feedbackVisuals)
         {
             this.cellPrefab = cellPrefab;
             this.rockPrefab = rockPrefab;
+            this.feedbackVisuals = feedbackVisuals;
         }
+
+        public RejectedMarkView RejectedMark => this.rejectedMarkView;
 
         public void Build(CombatSession session)
         {
@@ -42,6 +52,7 @@ namespace Tactics.Runtime.Presentation.Combat
             this.Clear();
             CombatBoardSnapshot board = session.Board();
             this.root = new GameObject("Grid").transform;
+            this.rejectedMarkView = new RejectedMarkView(this.root, this.feedbackVisuals);
             foreach (CellCoord cell in Square.MapCells(board.Width, board.Height))
             {
                 GameObject tile = Object.Instantiate(this.cellPrefab, this.root);
@@ -124,9 +135,22 @@ namespace Tactics.Runtime.Presentation.Combat
             }
         }
 
+        public void RefreshRejectedMark(CombatEncounterSnapshot snapshot, Camera camera)
+        {
+            if (this.rejectedMarkView == null)
+            {
+                return;
+            }
+
+            CombatRejectedMark mark = snapshot != null ? snapshot.RejectedMark : CombatRejectedMark.None;
+            this.rejectedMarkView.Refresh(mark, camera);
+        }
+
         public void Clear()
         {
             this.tiles.Clear();
+            this.rejectedMarkView?.Destroy();
+            this.rejectedMarkView = null;
             if (this.root == null)
             {
                 return;

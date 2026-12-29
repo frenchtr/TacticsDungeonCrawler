@@ -40,6 +40,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public int PreviewManaSpend { get; }
         public IReadOnlyDictionary<int, CombatForecast> Forecasts { get; }
         public string InspectForecastLine { get; }
+        public CombatRejectedMark RejectedMark { get; }
 
         public CombatEncounterSnapshot(
             bool isReady,
@@ -70,7 +71,8 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             IReadOnlyDictionary<int, CombatForecast> forecasts,
             string inspectForecastLine,
             IReadOnlyList<ActionBarShortcut> actionBarSlots = null,
-            int previewManaSpend = 0)
+            int previewManaSpend = 0,
+            CombatRejectedMark rejectedMark = null)
         {
             this.IsReady = isReady;
             this.IsOver = isOver;
@@ -101,6 +103,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             this.PreviewManaSpend = previewManaSpend < 0 ? 0 : previewManaSpend;
             this.Forecasts = forecasts;
             this.InspectForecastLine = inspectForecastLine ?? string.Empty;
+            this.RejectedMark = rejectedMark ?? CombatRejectedMark.None;
         }
 
         public CharacterSnapshot Character(int uid)

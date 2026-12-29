@@ -37,6 +37,7 @@ namespace Tactics.Runtime.Presentation.Shell
         [SerializeField] private VisualTreeAsset hudAsset;
         [SerializeField] private HudArtCatalog art;
         [SerializeField] private PanelRenderer panelRenderer;
+        [SerializeField] private CombatFeedbackVisuals feedbackVisuals;
         private CombatSession session;
         private TacticsInput input;
         private Dictionary<int, CharacterView> views;
@@ -2166,7 +2167,7 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.chrome = new CombatHudChrome();
-            this.chrome.Bind(this.Root, this.iconHost, this, this);
+            this.chrome.Bind(this.Root, this.iconHost, this, this, this.feedbackVisuals);
         }
 
         private IReadOnlyList<CombatHudPlateAnchor> PlateAnchors()
@@ -2517,7 +2518,8 @@ namespace Tactics.Runtime.Presentation.Shell
                 int index = this.LegalActionIndex(payload);
                 if (index >= 0)
                 {
-                    this.session.Submit(CombatCommand.ChooseAbility(index));
+                    int slotIndex = payload.Location == "action-bar" ? payload.SlotIndex : -1;
+                    this.session.Submit(CombatCommand.ChooseAbility(index, slotIndex));
                 }
 
                 return;
@@ -2525,7 +2527,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (payload != null && payload.Kind == HudIconKind.Consumable && this.session != null && !this.IsOutOfCombatSetup())
             {
-                this.session.Submit(CombatCommand.UseItem(this.session.Selected, payload.Item));
+                this.session.Submit(CombatCommand.UseItem(this.session.Selected, payload.Item, payload.SlotIndex));
             }
         }
 

@@ -491,6 +491,7 @@ MonoBehaviour:
   floatingTextPrefab: {fileID: 349681451676465660, guid: 6a6368672290c445f93084408775b218, type: 3}
   sun: {fileID: 410087040}
   catalogAsset: {fileID: 11400000, guid: 0299ce78da7790a6a95bd2e6c13f4ca9, type: 2}
+  feedbackVisuals: {fileID: 11400000, guid: 71c067e8d6b94bd0b5b37da0bddc65aa, type: 2}
   rules:
     startAp: 6
     apPerRound: 6
@@ -582,6 +583,7 @@ MonoBehaviour:
   hudAsset: {fileID: 9197481963319205126, guid: 2d90d026a206777429b2000843d3b9c7, type: 3}
   art: {fileID: 11400000, guid: a6af59b11e575b34cac6a73ebd79a379, type: 2}
   panelRenderer: {fileID: 901000004}
+  feedbackVisuals: {fileID: 11400000, guid: 71c067e8d6b94bd0b5b37da0bddc65aa, type: 2}
 --- !u!1 &902000001
 GameObject:
   m_ObjectHideFlags: 0
