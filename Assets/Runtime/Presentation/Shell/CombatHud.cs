@@ -173,6 +173,7 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button prepareTitle;
         private VisualElement prepareShortPartyWarning;
         private Button buildClose;
+        private Label partyBuildTitle;
         private Button buildCampsiteContinue;
         private Button buildTitle;
         private Button buildOrbs;
@@ -501,6 +502,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.prepareTitle = this.Root.Q<Button>("prepare-title");
             this.prepareShortPartyWarning = this.Root.Q("prepare-short-party-warning");
             this.buildClose = this.Root.Q<Button>("build-close");
+            this.partyBuildTitle = this.Root.Q<Label>("party-build-title");
             this.buildCampsiteContinue = this.Root.Q<Button>("build-campsite-continue");
             this.buildTitle = this.Root.Q<Button>("build-title");
             this.buildOrbs = this.Root.Q<Button>("build-orbs");
@@ -1358,22 +1360,13 @@ namespace Tactics.Runtime.Presentation.Shell
 
             this.ShowShellRoot();
             this.SetVisible(this.prepareScreen, true);
-            this.SetVisible(this.partyBuild, openParty);
             this.SetPrepareChromeVisible();
             this.ApplyTownPrepareLayout();
-            if (openParty)
-            {
-                this.partyBuildView?.SetCombatEncounterActive(false);
-                this.partyBuildView?.Show(catalog, loadout, game);
-            }
-            else
-            {
-                this.iconHost?.BeginSurface(this);
-            }
-
+            this.ShowTownPreparePackingIfNeeded(openParty);
             this.builtPreparePartyMember = null;
             this.RefreshPrepareActionBar();
             this.ApplyTownPrepareChrome();
+            this.ApplyTownPreparePartySurface();
             this.ApplyAdventureQuestProgress();
         }
 
@@ -1445,6 +1438,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.partyBuildView?.SetCombatEncounterActive(this.IsCombatEncounterActive);
             this.partyBuildView?.Show(catalog, loadout, this.PassesGameSessionToParty() ? this.partyGame : null);
             this.ApplyTownPrepareChrome();
+            this.ApplyTownPreparePartySurface();
             if (isOpening)
             {
                 this.partyBuildView?.UnfocusSearchBoxes();
@@ -1520,6 +1514,12 @@ namespace Tactics.Runtime.Presentation.Shell
             this.HidePartyBuild();
             if (this.wantsPrepare)
             {
+                if (this.IsTownPrepare())
+                {
+                    this.RestoreTownPreparePacking();
+                    return;
+                }
+
                 this.iconHost?.BeginSurface(this);
                 this.builtPreparePartyMember = null;
                 this.RefreshPrepareActionBar();
@@ -1779,6 +1779,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetDisplay(this.Root.Q("action-bar"), display);
             this.SetDisplay(this.combatLog, display);
             this.SetDisplay(this.Root.Q("context-panel"), display);
+            this.SetActionPointChromeVisible(visible);
         }
 
         private void SetPrepareChromeVisible()
@@ -1793,6 +1794,7 @@ namespace Tactics.Runtime.Presentation.Shell
             this.SetDisplay(this.Root.Q("action-bar"), DisplayStyle.Flex);
             this.SetDisplay(this.combatLog, DisplayStyle.None);
             this.SetDisplay(this.Root.Q("context-panel"), DisplayStyle.Flex);
+            this.SetActionPointChromeVisible(false);
             this.RefreshPartyToggle();
         }
 
@@ -1823,6 +1825,58 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.partyBuild.EnableInClassList("town-prepare", this.IsTownPrepare());
+        }
+
+        private void ShowTownPreparePackingIfNeeded(bool openParty)
+        {
+            bool showPacking = openParty || this.IsTownPrepare();
+            this.SetVisible(this.partyBuild, showPacking);
+            if (showPacking)
+            {
+                this.partyBuildView?.SetCombatEncounterActive(false);
+                this.partyBuildView?.Show(this.partyCatalog, this.partyLoadout, this.partyGame);
+                return;
+            }
+
+            this.iconHost?.BeginSurface(this);
+        }
+
+        private void RestoreTownPreparePacking()
+        {
+            this.SetVisible(this.prepareScreen, true);
+            this.SetPrepareChromeVisible();
+            this.ApplyTownPrepareLayout();
+            this.ShowTownPreparePackingIfNeeded(false);
+            this.builtPreparePartyMember = null;
+            this.RefreshPrepareActionBar();
+            this.ApplyTownPrepareChrome();
+            this.ApplyTownPreparePartySurface();
+            this.ApplyAdventureQuestProgress();
+        }
+
+        private void ApplyTownPreparePartySurface()
+        {
+            bool townPrepareClosed = this.IsTownPrepare() && !this.wantsParty;
+            if (this.partyBuildTitle != null)
+            {
+                this.partyBuildTitle.text = townPrepareClosed ? "Prepare" : "Party";
+            }
+
+            if (this.buildClose != null)
+            {
+                this.buildClose.style.display = townPrepareClosed ? DisplayStyle.None : DisplayStyle.Flex;
+            }
+        }
+
+        private void SetActionPointChromeVisible(bool visible)
+        {
+            DisplayStyle display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            this.SetDisplay(this.characterAp, display);
+            this.SetDisplay(this.characterApText, display);
+            if (this.Root != null)
+            {
+                this.SetDisplay(this.Root.Q(className: "ap-block"), display);
+            }
         }
 
         private bool IsTownPrepare()
@@ -2030,8 +2084,16 @@ namespace Tactics.Runtime.Presentation.Shell
                 if (prepare)
                 {
                     this.SetPrepareChromeVisible();
+                    bool showPacking = this.wantsParty || this.IsTownPrepare();
+                    this.SetVisible(this.partyBuild, showPacking);
+                    if (showPacking)
+                    {
+                        this.partyBuildView?.Refresh();
+                    }
+
                     this.RefreshPrepareActionBar();
-                    this.SetVisible(this.partyBuild, this.wantsParty);
+                    this.ApplyTownPrepareChrome();
+                    this.ApplyTownPreparePartySurface();
                 }
                 else
                 {
@@ -2189,7 +2251,7 @@ namespace Tactics.Runtime.Presentation.Shell
                 this.characterPortraitIcon.style.backgroundImage = portrait != null ? new StyleBackground(portrait) : StyleKeyword.None;
             }
 
-            if (!this.wantsParty)
+            if (!this.wantsParty && !this.IsTownPrepare())
             {
                 this.iconHost?.BeginSurface(this);
             }
