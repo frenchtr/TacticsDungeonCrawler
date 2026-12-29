@@ -297,6 +297,131 @@ namespace Tactics.Runtime.Application.Adventure.Combat
             return this.Turns.AliveCharacters(this.Turns.Current);
         }
 
+        /// <summary>
+        /// EditMode settle seam. Completes a walk or resolve without a Unity coroutine.
+        /// </summary>
+        internal void SettlePresentation()
+        {
+            if (this.isWalking)
+            {
+                this.FinishWalk();
+            }
+
+            if (this.isResolving)
+            {
+                this.FinishResolve();
+            }
+        }
+
+        /// <summary>
+        /// EditMode continuation seam. After presentation settles, runs enemy Turns with
+        /// immediate settle until a Party member can act or the Encounter ends.
+        /// Play still continues enemy Turns through <see cref="RunFight"/>.
+        /// </summary>
+        internal void ContinueSettledUntilPartyCanAct()
+        {
+            const int continuationGuard = 64;
+            for (int step = 0; step < continuationGuard; step++)
+            {
+                if (this.isOver)
+                {
+                    return;
+                }
+
+                this.SettlePresentation();
+                if (this.CurrentSide == "party" && this.Turns.CanActNow().Count > 0)
+                {
+                    return;
+                }
+
+                if (this.CurrentSide == "enemy")
+                {
+                    this.RunAndSettleCurrentEnemyGroup();
+                    if (this.isOver)
+                    {
+                        return;
+                    }
+                }
+
+                this.AdvanceToNextGroup();
+            }
+
+            throw new InvalidOperationException("Combat Encounter could not reach a playable Party Turn.");
+        }
+
+        private void RunAndSettleCurrentEnemyGroup()
+        {
+            IReadOnlyList<int> alive = this.AliveInCurrentGroup();
+            for (int i = 0; i < alive.Count; i++)
+            {
+                int uid = alive[i];
+                if (!this.Characters.TryGetValue(uid, out Character character) || character == null || !character.IsAlive)
+                {
+                    continue;
+                }
+
+                this.Turns.ActingUid = uid;
+                this.PumpEnemyTurnSettlingBusy(uid);
+                if (this.CheckEnd())
+                {
+                    this.Turns.ActingUid = 0;
+                    return;
+                }
+            }
+
+            this.Turns.ActingUid = 0;
+        }
+
+        private void PumpEnemyTurnSettlingBusy(int uid)
+        {
+            const int enemyTurnPumpGuard = 256;
+            List<IEnumerator> turn = new List<IEnumerator> { this.Ai.TakeTurn(uid) };
+            for (int step = 0; step < enemyTurnPumpGuard; step++)
+            {
+                if (this.IsBusy)
+                {
+                    this.SettlePresentation();
+                }
+
+                if (!this.StepEnemyTurn(turn))
+                {
+                    this.SettlePresentation();
+                    return;
+                }
+            }
+
+            throw new InvalidOperationException("Enemy Turn did not finish.");
+        }
+
+        private bool StepEnemyTurn(List<IEnumerator> stack)
+        {
+            while (stack.Count > 0)
+            {
+                IEnumerator current = stack[stack.Count - 1];
+                if (!current.MoveNext())
+                {
+                    stack.RemoveAt(stack.Count - 1);
+                    continue;
+                }
+
+                object yielded = current.Current;
+                if (yielded is IEnumerator nested)
+                {
+                    stack.Add(nested);
+                    continue;
+                }
+
+                if (yielded is UnityEngine.YieldInstruction)
+                {
+                    continue;
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
         public IEnumerator RunFight()
         {
             yield return new WaitForSeconds(0.15f);
