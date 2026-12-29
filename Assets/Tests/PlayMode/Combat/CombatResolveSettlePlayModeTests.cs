@@ -515,7 +515,6 @@ namespace Tactics.Tests.PlayMode.Combat
             CombatCommandResult choose = this.fixture.Session.Submit(CombatCommand.ChooseAbility(this.fixture.AbilityIndex(mage, "s3_fireball")));
             CombatCommandResult endTurn = this.fixture.Session.Submit(CombatCommand.EndTurn());
             CombatCommandResult confirm = this.fixture.Session.Submit(CombatCommand.Confirm());
-            this.fixture.Session.Submit(CombatCommand.NextPartyMember());
             Assert.IsFalse(choose.IsOk);
             Assert.AreEqual(CombatResolvePlayModeFixture.WaitReason, choose.Reason);
             Assert.IsFalse(endTurn.IsOk);
