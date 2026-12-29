@@ -481,14 +481,14 @@ namespace Tactics.Tests.PlayMode.Audio
                 }
 
                 Assert.IsTrue(target.IsHitOrKillMotionPlaying, "Hit or Kill motion should be playing.");
-                int turnVoices = output.CountPlaying(turnClip) + output.CountPlaying(enemyTurnClip);
+                int turnVoices = CountClipVoices(output, turnClip) + CountClipVoices(output, enemyTurnClip);
                 int generation = encounter.LastAudioGeneration;
                 service.PlayAfterSettle("sfx_combat_victory", generation, "outcome:victory:" + generation);
                 while (target != null && target.IsHitOrKillMotionPlaying)
                 {
                     service.Tick(Time.unscaledDeltaTime);
                     Assert.IsTrue(session.IsBusy, "PresentationSettled must wait until hit and Kill motion finish.");
-                    Assert.AreEqual(turnVoices, output.CountPlaying(turnClip) + output.CountPlaying(enemyTurnClip), "Turn cue played before hit or Kill motion settled.");
+                    Assert.AreEqual(turnVoices, CountClipVoices(output, turnClip) + CountClipVoices(output, enemyTurnClip), "Turn cue played before hit or Kill motion settled.");
                     Assert.AreEqual(0, output.CountPlaying(victoryClip), "Outcome cue played before hit or Kill motion settled.");
                     yield return null;
                 }
@@ -721,6 +721,20 @@ namespace Tactics.Tests.PlayMode.Audio
             }
 
             return best;
+        }
+
+        private static int CountClipVoices(SpyAudioOutput output, AudioClip clip)
+        {
+            int count = 0;
+            for (int i = 0; i < output.Voices.Count; i++)
+            {
+                if (output.Voices[i].Clip == clip)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private static void AssignClips(AudioCueDefinition cue, AudioClip[] clips)
