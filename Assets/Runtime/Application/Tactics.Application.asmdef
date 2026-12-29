@@ -11,7 +11,8 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "internalsVisibleTo": [
-        "Tactics.Tests.EditMode"
+        "Tactics.Tests.EditMode",
+        "Tactics.Tests.PlayMode"
     ],
     "defineConstraints": [],
     "versionDefines": [],
