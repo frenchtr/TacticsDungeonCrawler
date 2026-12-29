@@ -1305,11 +1305,13 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.IsNotNull(camera);
             if (camera.pixelWidth <= 0 || camera.pixelHeight <= 0)
             {
+                Screen.SetResolution(640, 480, false);
+                camera.rect = new Rect(0f, 0f, 1f, 1f);
                 camera.pixelRect = new Rect(0f, 0f, 640f, 480f);
             }
 
-            Assert.Greater(camera.pixelWidth, 0);
-            Assert.Greater(camera.pixelHeight, 0);
+            Assert.Greater(camera.pixelWidth, 0, "Headless camera pixelWidth stayed 0. Screen " + Screen.width + "x" + Screen.height + ".");
+            Assert.Greater(camera.pixelHeight, 0, "Headless camera pixelHeight stayed 0. Screen " + Screen.width + "x" + Screen.height + ".");
             return camera;
         }
 
