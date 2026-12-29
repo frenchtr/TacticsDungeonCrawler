@@ -193,8 +193,8 @@
 .party {
     position: absolute;
     left: var(--space-16);
-    top: 84px;
-    bottom: 224px;
+    top: 108px;
+    bottom: 230px;
     width: 248px;
 }
 
@@ -209,7 +209,8 @@
     margin-bottom: 2px;
     padding: 2px;
     flex-shrink: 0;
-    max-height: 156px;
+    height: 118px;
+    max-height: 118px;
     overflow: hidden;
     background-color: rgba(12, 10, 8, 0.9);
     border-left-width: 2px;
