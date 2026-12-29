@@ -37,6 +37,7 @@ namespace Tactics.Editor.Combat
                 yield return this.CaptureCombat(sizes[i][0], sizes[i][1]);
             }
 
+            Time.timeScale = 1f;
             EditorApplication.Exit(0);
         }
 
@@ -146,6 +147,7 @@ namespace Tactics.Editor.Combat
             }
 
             yield return this.WaitFrames(24);
+            Time.timeScale = 0f;
         }
 
         private IEnumerator CaptureCombat(int width, int height)
@@ -153,6 +155,23 @@ namespace Tactics.Editor.Combat
             Tac93RejectedMarkCapture.SetGameViewSize(width, height);
             yield return this.WaitFrames(8);
             CombatHud hud = this.FindHud();
+            this.CollapseCombatLog(hud);
+            for (int i = 0; i < 60; i++)
+            {
+                Label inspectNameReady = hud.Root.Q<Label>("inspect-name");
+                Label characterNameReady = hud.Root.Q<Label>("character-name");
+                if (inspectNameReady != null
+                    && characterNameReady != null
+                    && !string.IsNullOrEmpty(inspectNameReady.text)
+                    && !string.IsNullOrEmpty(characterNameReady.text)
+                    && hud.Root.Q("action-bar").resolvedStyle.display != DisplayStyle.None)
+                {
+                    break;
+                }
+
+                yield return null;
+            }
+
             Label selectedName = hud.Root.Q<Label>("character-name");
             VisualElement card = this.FindPartyCardNamed(hud, selectedName != null ? selectedName.text : null);
             if (card == null)
@@ -194,6 +213,15 @@ namespace Tactics.Editor.Combat
             yield return this.Capture("combat-party", width, height);
             this.Click(hud, "build-close");
             yield return this.WaitFrames(4);
+        }
+
+        private void CollapseCombatLog(CombatHud hud)
+        {
+            VisualElement combatLog = hud.Root.Q("combat-log");
+            if (combatLog != null && !combatLog.ClassListContains("collapsed"))
+            {
+                this.Click(hud, "log-toggle");
+            }
         }
 
         private void SelectRemainingPartyNamed(CombatHud hud, string displayName)
