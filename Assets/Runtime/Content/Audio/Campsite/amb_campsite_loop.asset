@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: amb_campsite_loop
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: amb_campsite_loop
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: b825ceddeb0dd9a258e3d7a96adc6260, type: 3}
   channel: 1
   baseVolume: 1
   randomClipPick: 1

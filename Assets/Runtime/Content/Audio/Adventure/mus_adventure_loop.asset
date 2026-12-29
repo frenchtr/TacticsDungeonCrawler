@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: mus_adventure_loop
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: mus_adventure_loop
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 3b3126aef82c68b3da72c5e0fc6d9b6a, type: 3}
   channel: 0
   baseVolume: 1
   randomClipPick: 1

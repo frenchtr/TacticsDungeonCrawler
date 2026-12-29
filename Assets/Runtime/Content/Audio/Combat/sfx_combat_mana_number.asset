@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: sfx_combat_mana_number
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: sfx_combat_mana_number
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: ff4ff0f157568da2387d04380d7c4096, type: 3}
   channel: 2
   baseVolume: 1
   randomClipPick: 1
