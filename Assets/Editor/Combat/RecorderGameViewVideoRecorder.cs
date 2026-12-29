@@ -170,10 +170,7 @@ namespace Tactics.Editor.Combat
             System.Reflection.FieldInfo sessionsField = typeof(RecorderController).GetField(
                 "m_RecordingSessions",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
-            if (sessionsField == null)
-            {
-                return this.lastCapturedFrames;
-            }
+            RequireRecorderMember(sessionsField, "m_RecordingSessions");
 
             System.Collections.IEnumerable sessions = sessionsField.GetValue(this.controller) as System.Collections.IEnumerable;
             if (sessions == null)
@@ -190,14 +187,24 @@ namespace Tactics.Editor.Combat
                     System.Reflection.PropertyInfo framesProperty = session.recorder.GetType().GetProperty(
                         "RecordedFramesCount",
                         System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
-                    if (framesProperty != null)
-                    {
-                        frames += (int)framesProperty.GetValue(session.recorder);
-                    }
+                    RequireRecorderMember(framesProperty, "RecordedFramesCount");
+                    frames += (int)framesProperty.GetValue(session.recorder);
                 }
             }
 
             return frames;
+        }
+
+        public static void RequireRecorderMember(object member, string memberName)
+        {
+            if (member != null)
+            {
+                return;
+            }
+
+            string message = "Unity Recorder member '" + memberName + "' was not found.";
+            Debug.LogError(message);
+            throw new InvalidOperationException(message);
         }
 
         private static void OnPlayModeStateChanged(PlayModeStateChange change)
