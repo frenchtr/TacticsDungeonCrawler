@@ -40,6 +40,7 @@ namespace Tactics.Tests.PlayMode.Combat
         private CombatFight fight;
         private TacticsInput tacticsInput;
         private GameObject hostObject;
+        private RenderTexture cameraTarget;
 
         public GameCatalog Catalog { get; private set; }
 
@@ -62,6 +63,9 @@ namespace Tactics.Tests.PlayMode.Combat
             fixture.hostObject = fixture.CreateObject("combat-resolve-host");
             fixture.hostObject.AddComponent<CombatResolvePlayModeHost>();
             Camera camera = fixture.CreateObject("combat-resolve-camera").AddComponent<Camera>();
+            fixture.cameraTarget = new RenderTexture(1280, 720, 24);
+            camera.targetTexture = fixture.cameraTarget;
+            camera.rect = new Rect(0f, 0f, 1f, 1f);
             CombatHud hud = fixture.CreateHud();
             InputActionAsset inputActions = LoadAsset<InputActionAsset>(InputActionsPath);
             fixture.tacticsInput = new TacticsInput(inputActions);
@@ -315,6 +319,12 @@ namespace Tactics.Tests.PlayMode.Combat
             }
 
             this.spawned.Clear();
+            if (this.cameraTarget != null)
+            {
+                this.cameraTarget.Release();
+                Object.Destroy(this.cameraTarget);
+                this.cameraTarget = null;
+            }
         }
 
         public CombatCommandResult SubmitConfirmHover(CellCoord cell)
