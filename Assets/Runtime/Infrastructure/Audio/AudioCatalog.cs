@@ -52,7 +52,7 @@ namespace Tactics.Runtime.Infrastructure.Audio
             return this.lookup.TryGetValue(cueId, out definition) ? definition : null;
         }
 
-        internal void ConfigureForTests(
+        public void ConfigureForTests(
             AudioCueDefinition[] cueList,
             string townMusic,
             string townAmbience,

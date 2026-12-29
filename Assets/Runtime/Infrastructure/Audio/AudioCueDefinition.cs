@@ -24,6 +24,7 @@ namespace Tactics.Runtime.Infrastructure.Audio
         [SerializeField] private bool loop;
         [SerializeField] private AudioCueLifetime lifetime = AudioCueLifetime.Persistent;
         [SerializeField] private bool limitOneVoicePerOwner;
+        [SerializeField] private bool intentionallySilent;
 
         public string CueId => this.cueId;
 
@@ -55,10 +56,12 @@ namespace Tactics.Runtime.Infrastructure.Audio
 
         public bool LimitOneVoicePerOwner => this.limitOneVoicePerOwner;
 
+        public bool IntentionallySilent => this.intentionallySilent;
+
         /// <summary>
         /// Isolated test setup. Production assets are authored in the Inspector.
         /// </summary>
-        internal void ConfigureForTests(
+        public void ConfigureForTests(
             string id,
             AudioClip[] clipList,
             AudioChannel cueChannel,
@@ -73,7 +76,8 @@ namespace Tactics.Runtime.Infrastructure.Audio
             float retriggerSeconds,
             bool looping,
             AudioCueLifetime cueLifetime,
-            bool oneVoicePerOwner)
+            bool oneVoicePerOwner,
+            bool silent = false)
         {
             this.cueId = id;
             this.clips = clipList;
@@ -90,6 +94,7 @@ namespace Tactics.Runtime.Infrastructure.Audio
             this.loop = looping;
             this.lifetime = cueLifetime;
             this.limitOneVoicePerOwner = oneVoicePerOwner;
+            this.intentionallySilent = silent;
         }
 
         private void OnValidate()

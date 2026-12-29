@@ -49,7 +49,7 @@ namespace Tactics.Runtime.Infrastructure.Audio
 
         public int GlobalVoiceLimit => this.globalVoiceLimit;
 
-        internal void ConfigureForTests(
+        public void ConfigureForTests(
             float music,
             float ambience,
             float sfx,

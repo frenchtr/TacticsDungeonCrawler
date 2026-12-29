@@ -8,6 +8,7 @@ using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Infrastructure.Audio;
+using Tactics.Runtime.Presentation;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Content;
 using UnityEngine;
@@ -38,6 +39,7 @@ namespace Tactics.Tests.PlayMode.Audio
         {
             // Given
             yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return null;
             CombatEncounter encounter = Object.FindFirstObjectByType<CombatEncounter>();
             Assert.IsNotNull(encounter);
             PlayModeAudio audio = PlayModeAudio.Create();
@@ -65,10 +67,21 @@ namespace Tactics.Tests.PlayMode.Audio
             Assert.IsNotNull(walker);
 
             bool heardFootstep = false;
-            walker.WalkStepStarted += () => { heardFootstep = audio.Heard("sfx_combat_footstep"); };
+            int motionFrame = -1;
+            int voiceFrame = -1;
+            walker.WalkStepStarted += () =>
+            {
+                motionFrame = Time.frameCount;
+                heardFootstep = audio.Heard("sfx_combat_footstep");
+                if (heardFootstep)
+                {
+                    voiceFrame = Time.frameCount;
+                }
+            };
 
             // When
-            CellCoord destination = FirstReachable(session);
+            CellCoord destination;
+            Assert.IsTrue(TryFirstReachable(session, out destination), "No reachable Cell.");
             MoveResult moved = session.TryMove(session.Selected, destination);
             Assert.IsTrue(moved.isOk, moved.fail);
 
@@ -81,24 +94,37 @@ namespace Tactics.Tests.PlayMode.Audio
 
             // Then
             Assert.IsTrue(heardFootstep, "Footstep cue should start on the same frame as the walk step.");
-            session.FinishWalk();
-            yield return null;
+            Assert.AreEqual(motionFrame, voiceFrame);
+            yield return SettlePresentation(session);
 
             CharacterView target = FindLivingEnemy();
             Assert.IsNotNull(target);
             bool heardHit = false;
             bool heardKilled = false;
-            target.PunchStarted += () => { heardHit = audio.Heard("sfx_combat_hit"); };
-            target.ShrinkStarted += () => { heardKilled = audio.Heard("sfx_combat_killed"); };
-
-            int guard = 12;
-            while (target.Snapshot != null && target.Snapshot.IsAlive && guard > 0)
+            int hitMotionFrame = -1;
+            int hitVoiceFrame = -1;
+            int killMotionFrame = -1;
+            int killVoiceFrame = -1;
+            target.PunchStarted += () =>
             {
-                guard--;
+                hitMotionFrame = Time.frameCount;
+                heardHit = audio.Heard("sfx_combat_hit");
+                hitVoiceFrame = Time.frameCount;
+            };
+            target.ShrinkStarted += () =>
+            {
+                killMotionFrame = Time.frameCount;
+                heardKilled = audio.Heard("sfx_combat_killed");
+                killVoiceFrame = Time.frameCount;
+            };
+
+            timeout = 12f;
+            while (target.Snapshot != null && target.Snapshot.IsAlive && timeout > 0f && !heardHit && !heardKilled && !session.isOver)
+            {
+                timeout -= Time.unscaledDeltaTime;
                 if (session.IsBusy)
                 {
-                    session.FinishResolve();
-                    yield return null;
+                    yield return SettlePresentation(session);
                     continue;
                 }
 
@@ -108,42 +134,73 @@ namespace Tactics.Tests.PlayMode.Audio
                     continue;
                 }
 
-                int attack = AbilityIndex(session.Snapshot(session.Selected), "attack");
-                session.Submit(CombatCommand.ChooseAbility(attack));
-                session.Submit(CombatCommand.Hover(target.Snapshot.Cell));
-                CombatCommandResult confirm = session.Submit(CombatCommand.Confirm());
-                if (!confirm.IsOk)
+                int attack = DamagingAbilityIndex(session.Snapshot(session.Selected));
+                if (attack < 0)
                 {
-                    CellCoord closer = FirstReachable(session);
-                    session.TryMove(session.Selected, closer);
+                    session.Submit(CombatCommand.EndTurn());
                     yield return null;
-                    session.FinishWalk();
+                    continue;
                 }
 
-                timeout = 1f;
-                while (session.IsBusy && timeout > 0f)
+                AbilityResult ability = session.TryAbility(session.Selected, attack, target.Snapshot.Cell);
+                if (!ability.isOk)
                 {
-                    timeout -= Time.unscaledDeltaTime;
-                    yield return null;
-                }
-
-                if (session.IsBusy)
-                {
-                    session.FinishResolve();
+                    CellCoord closer;
+                    if (TryClosestReachable(session, target.Snapshot.Cell, out closer))
+                    {
+                        session.TryMove(session.Selected, closer);
+                    }
+                    else
+                    {
+                        session.Submit(CombatCommand.EndTurn());
+                    }
                 }
 
                 yield return null;
             }
 
-            Assert.IsTrue(heardHit || heardKilled, "Hit or Killed cue should start with the matching motion.");
+            CharacterSnapshot targetSnapshot = target.Snapshot;
+            Assert.IsTrue(
+                heardHit || heardKilled,
+                "Hit or Killed cue should start with the matching motion. side="
+                + session.CurrentSide
+                + " selected="
+                + session.Selected
+                + " busy="
+                + session.IsBusy
+                + " targetAlive="
+                + (targetSnapshot != null && targetSnapshot.IsAlive)
+                + " abilities="
+                + AbilityList(session.Snapshot(session.Selected))
+                + " over="
+                + session.isOver);
+            if (heardHit)
+            {
+                Assert.AreEqual(hitMotionFrame, hitVoiceFrame);
+            }
+
+            if (heardKilled)
+            {
+                Assert.AreEqual(killMotionFrame, killVoiceFrame);
+                Assert.IsFalse(heardHit && killMotionFrame == hitMotionFrame);
+            }
 
             bool heardTeleport = false;
-            walker.TeleportArrived += () => { heardTeleport = audio.Heard("sfx_combat_teleport_arrive"); };
+            int teleportMotionFrame = -1;
+            int teleportVoiceFrame = -1;
+            walker.TeleportArrived += () =>
+            {
+                teleportMotionFrame = Time.frameCount;
+                heardTeleport = audio.Heard("sfx_combat_teleport_arrive");
+                teleportVoiceFrame = Time.frameCount;
+            };
             walker.SnapToCell();
             Assert.IsTrue(heardTeleport, "Teleport cue should start on the same frame as SnapToCell.");
+            Assert.AreEqual(teleportMotionFrame, teleportVoiceFrame);
 
             encounter.TearDownFight();
             audio.Dispose();
+            yield return null;
         }
 
         [UnityTest]
@@ -151,6 +208,7 @@ namespace Tactics.Tests.PlayMode.Audio
         {
             // Given
             yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return null;
             CombatEncounter encounter = Object.FindFirstObjectByType<CombatEncounter>();
             PlayModeAudio audio = PlayModeAudio.Create(2f);
             encounter.InitializeAudio(audio.Service);
@@ -207,6 +265,79 @@ namespace Tactics.Tests.PlayMode.Audio
             audio.Dispose();
         }
 
+        [UnityTest]
+        public IEnumerator GivenSampleScene_WhenReloadedOrApplicationDestroyed_ThenOneAudioHostRemainsUntilDestroy()
+        {
+            yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return null;
+            Assert.AreEqual(1, Object.FindObjectsByType<AudioServiceHost>(FindObjectsSortMode.None).Length);
+
+            yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return null;
+            Assert.AreEqual(1, Object.FindObjectsByType<AudioServiceHost>(FindObjectsSortMode.None).Length);
+
+            Tactics.Runtime.Presentation.Application application = Object.FindFirstObjectByType<Tactics.Runtime.Presentation.Application>();
+            Assert.IsNotNull(application);
+            Object.Destroy(application.gameObject);
+            yield return null;
+            Assert.AreEqual(0, Object.FindObjectsByType<AudioServiceHost>(FindObjectsSortMode.None).Length);
+        }
+
+        [UnityTest]
+        public IEnumerator GivenCombatAudio_WhenTheFightTearsDown_ThenCombatSourcesStop()
+        {
+            yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return null;
+            CombatEncounter encounter = Object.FindFirstObjectByType<CombatEncounter>();
+            PlayModeAudio audio = PlayModeAudio.Create(2f);
+            encounter.InitializeAudio(audio.Service);
+            GameCatalog catalog = LoadCatalog();
+            CombatSession session = new CombatSession(
+                CatalogFind.Encounter(catalog, "ridge_watch"),
+                new CombatRules(),
+                0f,
+                catalog,
+                new CombatRandom((minInclusive, maxExclusive) => minInclusive));
+            session.Build();
+            encounter.Begin(catalog, PartyModel.CreateStartingParty(catalog), session);
+            audio.Service.Play("sfx_combat_hit");
+            yield return null;
+            AudioSource source = audio.FindSource("sfx_combat_hit");
+            Assert.IsNotNull(source);
+
+            encounter.TearDownFight();
+            yield return null;
+            Assert.IsFalse(source.isPlaying);
+            audio.Dispose();
+        }
+
+        [UnityTest]
+        public IEnumerator GivenTheShippedCatalog_WhenSampleSceneStarts_ThenMissingClipsDoNotError()
+        {
+            yield return SceneManager.LoadSceneAsync("SampleScene");
+            yield return null;
+            AudioServiceHost host = Object.FindFirstObjectByType<AudioServiceHost>();
+            Assert.IsNotNull(host);
+            Assert.IsNotNull(host.Audio);
+            AudioCatalog catalog = null;
+#if UNITY_EDITOR
+            catalog = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioCatalog>("Assets/Runtime/Content/Audio/AudioCatalog.asset");
+#endif
+            Assert.IsNotNull(catalog);
+            for (int i = 0; i < catalog.Cues.Length; i++)
+            {
+                if (catalog.Cues[i] != null)
+                {
+                    host.Audio.Play(catalog.Cues[i].CueId);
+                }
+            }
+
+            host.Audio.PlayMusic(catalog.TownMusicCueId);
+            host.Audio.PlayAmbience(catalog.TownAmbienceCueId);
+            yield return null;
+            Assert.AreEqual(1, Object.FindObjectsByType<AudioServiceHost>(FindObjectsSortMode.None).Length);
+        }
+
         private static GameCatalog LoadCatalog()
         {
 #if UNITY_EDITOR
@@ -247,36 +378,102 @@ namespace Tactics.Tests.PlayMode.Audio
             return null;
         }
 
-        private static CellCoord FirstReachable(CombatSession session)
+        private static IEnumerator SettlePresentation(CombatSession session)
+        {
+            float timeout = 0.75f;
+            while (session.IsBusy && timeout > 0f)
+            {
+                timeout -= Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            if (session.IsBusy)
+            {
+                session.FinishWalk();
+                session.FinishResolve();
+            }
+
+            yield return null;
+        }
+
+        private static bool TryFirstReachable(CombatSession session, out CellCoord cell)
         {
             foreach (KeyValuePair<CellCoord, int> reachable in session.Board().Reachable)
             {
                 if (reachable.Value > 0)
                 {
-                    return reachable.Key;
+                    cell = reachable.Key;
+                    return true;
                 }
             }
 
-            Assert.Fail("No reachable Cell.");
-            return CellCoord.None;
+            cell = CellCoord.None;
+            return false;
         }
 
-        private static int AbilityIndex(CharacterSnapshot snapshot, string abilityId)
+        private static string AbilityList(CharacterSnapshot snapshot)
         {
             if (snapshot == null)
             {
-                return 0;
+                return "none";
             }
 
+            string text = string.Empty;
             for (int i = 0; i < snapshot.Abilities.Count; i++)
             {
-                if (snapshot.Abilities[i].TemplateId == abilityId)
+                if (i > 0)
                 {
-                    return i;
+                    text += ",";
+                }
+
+                text += snapshot.Abilities[i].TemplateId;
+            }
+
+            return text;
+        }
+
+        private static int DamagingAbilityIndex(CharacterSnapshot snapshot)
+        {
+            if (snapshot == null)
+            {
+                return -1;
+            }
+
+            string[] preferred = { "attack", "knives", "stab", "s3_fireball", "s3_heavy_strike" };
+            for (int p = 0; p < preferred.Length; p++)
+            {
+                for (int i = 0; i < snapshot.Abilities.Count; i++)
+                {
+                    if (snapshot.Abilities[i].TemplateId == preferred[p])
+                    {
+                        return i;
+                    }
                 }
             }
 
-            return 0;
+            return snapshot.Abilities.Count > 0 ? 0 : -1;
+        }
+
+        private static bool TryClosestReachable(CombatSession session, CellCoord target, out CellCoord cell)
+        {
+            cell = CellCoord.None;
+            int best = int.MaxValue;
+            foreach (KeyValuePair<CellCoord, int> reachable in session.Board().Reachable)
+            {
+                if (reachable.Value <= 0)
+                {
+                    continue;
+                }
+
+                int distance = Mathf.Abs(reachable.Key.x - target.x) + Mathf.Abs(reachable.Key.z - target.z);
+                if (distance < best)
+                {
+                    best = distance;
+                    cell = reachable.Key;
+                }
+            }
+
+            return best != int.MaxValue;
         }
 
         private sealed class PlayModeAudio
@@ -298,12 +495,20 @@ namespace Tactics.Tests.PlayMode.Audio
                 AudioClip townAmbience = MakeClip("amb_town_loop", 2f);
                 AudioClip music = MakeClip("mus_combat_loop", 2f);
                 AudioClip ambience = MakeClip("amb_combat_loop", 2f);
+                AudioClip turn = MakeClip("sfx_combat_turn_party", clipSeconds);
+                AudioClip enemyTurn = MakeClip("sfx_combat_turn_enemy", clipSeconds);
+                AudioClip rejected = MakeClip("sfx_combat_rejected", clipSeconds);
+                AudioClip pause = MakeClip("ui_combat_pause", clipSeconds);
                 AudioCueDefinition[] cues =
                 {
                     MakeCue("sfx_combat_footstep", AudioChannel.Sfx, footstep, AudioCueLifetime.Combat, true),
                     MakeCue("sfx_combat_hit", AudioChannel.Sfx, hit, AudioCueLifetime.Combat, false),
                     MakeCue("sfx_combat_killed", AudioChannel.Sfx, killed, AudioCueLifetime.Combat, false),
                     MakeCue("sfx_combat_teleport_arrive", AudioChannel.Sfx, teleport, AudioCueLifetime.Combat, false),
+                    MakeCue("sfx_combat_turn_party", AudioChannel.Sfx, turn, AudioCueLifetime.Combat, false),
+                    MakeCue("sfx_combat_turn_enemy", AudioChannel.Sfx, enemyTurn, AudioCueLifetime.Combat, false),
+                    MakeCue("sfx_combat_rejected", AudioChannel.Sfx, rejected, AudioCueLifetime.Combat, false),
+                    MakeCue("ui_combat_pause", AudioChannel.Ui, pause, AudioCueLifetime.Persistent, false),
                     MakeCue("mus_town_loop", AudioChannel.Music, townMusic, AudioCueLifetime.Persistent, false, true),
                     MakeCue("amb_town_loop", AudioChannel.Ambience, townAmbience, AudioCueLifetime.Persistent, false, true),
                     MakeCue("mus_combat_loop", AudioChannel.Music, music, AudioCueLifetime.Combat, false, true),

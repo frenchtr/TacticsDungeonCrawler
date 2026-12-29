@@ -18,7 +18,8 @@ namespace Tactics.Runtime.Infrastructure.Audio
                 return defaultValue;
             }
 
-            return Mathf.Clamp01(PlayerPrefs.GetFloat(prefsKey, defaultValue));
+            float stored = PlayerPrefs.GetFloat(prefsKey, defaultValue);
+            return AudioMath.ClampVolume(stored);
         }
 
         public void Save(string key, float value)

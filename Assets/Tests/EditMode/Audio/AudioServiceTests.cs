@@ -618,16 +618,34 @@ namespace Tactics.Tests.EditMode.Audio
         {
             // Given
             AudioCueDefinition cue = AudioTestFactory.CreateCue("sfx_combat_miss", AudioChannel.Sfx, new AudioClip[0], rank: 2);
+            cue.ConfigureForTests(
+                "sfx_combat_miss",
+                new AudioClip[0],
+                AudioChannel.Sfx,
+                1f,
+                true,
+                true,
+                1f,
+                1f,
+                4,
+                AudioOverflowPolicy.Drop,
+                2,
+                0.05f,
+                false,
+                AudioCueLifetime.Combat,
+                false,
+                true);
             AudioTestFactory.ServiceHarness harness = AudioTestFactory.CreateHarness(
                 AudioTestFactory.CreateCatalog(cue),
                 AudioTestFactory.CreateMix());
-            LogAssert.Expect(LogType.Warning, "Audio cue 'sfx_combat_miss' has no clip. Playing nothing.");
 
             // When
+            harness.Service.Play("sfx_combat_miss");
             harness.Service.Play("sfx_combat_miss");
 
             // Then
             Assert.AreEqual(0, harness.Output.Voices.Count);
+            LogAssert.NoUnexpectedReceived();
         }
     }
 }

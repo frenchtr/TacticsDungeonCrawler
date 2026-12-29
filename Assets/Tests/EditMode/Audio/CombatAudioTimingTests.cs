@@ -5,6 +5,7 @@ using NUnit.Framework;
 using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
+using Tactics.Runtime.Domain.Combat.Turns;
 using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Infrastructure.Audio;
 using Tactics.Tests.EditMode.Combat;
@@ -28,8 +29,6 @@ namespace Tactics.Tests.EditMode.Audio
             audio.PlayAfterSettle("sfx_combat_turn_party", generation, "turn:" + generation + ":1");
             audio.PlayAfterSettle("sfx_combat_victory", generation, "outcome:victory:" + generation, "sfx_reward_show");
             audio.PlayAfterSettle("sfx_combat_defeat", generation, "outcome:defeat:" + generation);
-            audio.NotifyCombatEnded(generation);
-            audio.NotifyDestinationScreenEntered(generation);
             audio.PlayAfterSettle("sfx_combat_turn_party", generation, "turn:" + generation + ":1");
             audio.PlayAfterSettle("sfx_combat_victory", generation, "outcome:victory:" + generation, "sfx_reward_show");
 
@@ -43,6 +42,9 @@ namespace Tactics.Tests.EditMode.Audio
             audio.NotifyPresentationSettled();
             audio.NotifyPresentationSettled();
             Assert.AreEqual(1, audio.PlayCount("sfx_combat_turn_party"));
+            audio.NotifyCombatEnded(generation);
+            audio.NotifyDestinationScreenEntered(generation);
+            audio.NotifyPresentationSettled();
             Assert.AreEqual(1, audio.PlayCount("sfx_combat_victory"));
             Assert.AreEqual(1, audio.PlayCount("sfx_reward_show"));
             Assert.AreEqual(1, audio.PlayCount("sfx_combat_defeat"));
@@ -73,7 +75,7 @@ namespace Tactics.Tests.EditMode.Audio
         public void GivenAReadyEncounter_WhenConfirmSelectsAnotherPartyCharacter_ThenNoRejectionCuePlays()
         {
             // Given
-            CombatTestWorld world = OpenReadyPartyTurn();
+            CombatTestWorld world = OpenPartyTurnWithTwoReadyMembers();
             FakeAudioService audio = new FakeAudioService();
             world.Session.BusyRejected += () => audio.Play("sfx_combat_rejected");
             Character other = OtherReadyPartyMember(world, world.Session.Selected);
@@ -157,6 +159,53 @@ namespace Tactics.Tests.EditMode.Audio
             Character acting = world.SelectedCharacter();
             world.Ready(acting);
             world.Session.Select(acting.Uid);
+            return world;
+        }
+
+        private static CombatTestWorld OpenPartyTurnWithTwoReadyMembers()
+        {
+            CombatTestWorld world = new CombatTestWorld("ridge_watch");
+            world.BeginTurns();
+            TurnEntry entry = world.AdvanceTurn();
+            foreach (int uid in world.AliveIn(entry))
+            {
+                world.BeginTurnOf(uid);
+            }
+
+            world.Session.OnPlayerTurn();
+            for (int step = 0; step < 16; step++)
+            {
+                int readyCount = 0;
+                for (int i = 0; i < world.Session.PartyMemberUids.Count; i++)
+                {
+                    int uid = world.Session.PartyMemberUids[i];
+                    if (world.Session.CanAct(uid))
+                    {
+                        world.Ready(uid);
+                        readyCount++;
+                    }
+                }
+
+                if (readyCount >= 2 && world.Session.Selected > 0)
+                {
+                    return world;
+                }
+
+                if (world.Session.Selected > 0 && world.Session.CanAct(world.Session.Selected))
+                {
+                    world.Session.EndTurn();
+                }
+
+                entry = world.AdvanceTurn();
+                foreach (int uid in world.AliveIn(entry))
+                {
+                    world.BeginTurnOf(uid);
+                }
+
+                world.Session.OnPlayerTurn();
+            }
+
+            Assert.Fail("Two Party members could not act.");
             return world;
         }
 

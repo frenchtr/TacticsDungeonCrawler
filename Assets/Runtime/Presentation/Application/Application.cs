@@ -6,6 +6,7 @@ using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Infrastructure.Audio;
+using Tactics.Runtime.Presentation.Audio;
 using Tactics.Runtime.Presentation.Combat;
 using Tactics.Runtime.Presentation.Content;
 using Tactics.Runtime.Presentation.Party;
@@ -35,6 +36,8 @@ namespace Tactics.Runtime.Presentation
         private Adventure boundAdventure;
         private AudioServiceHost audioHost;
         private IAudioService audioService;
+        private ScreenBedRouter screenBeds;
+        private OutcomeCueRouter outcomeCues;
         private bool lastCombatVictory;
         private bool lastCombatEnded;
 
@@ -220,7 +223,7 @@ namespace Tactics.Runtime.Presentation
         {
             this.hud.HideAllShellScreens();
             this.hud.ShowPrepare(this.catalog, this.game.Party, this.game, true);
-            this.PlayTownBeds();
+            this.screenBeds?.PlayPrepare();
         }
 
         private void ShowOutset()
@@ -283,7 +286,14 @@ namespace Tactics.Runtime.Presentation
             this.combatEncounter.TearDownFight();
             this.hud.HideAllShellScreens();
             this.hud.ShowSummary(summary, this.catalog);
-            this.PlayDefeatOutcome();
+            if (this.lastCombatVictory)
+            {
+                this.PlayFinalVictoryOutcome();
+            }
+            else
+            {
+                this.PlayDefeatOutcome();
+            }
         }
 
         private void OnNewGame()
@@ -371,6 +381,11 @@ namespace Tactics.Runtime.Presentation
         {
             this.lastCombatVictory = victory;
             this.lastCombatEnded = true;
+            if (this.game == null)
+            {
+                return;
+            }
+
             this.game.CompleteCombatEncounter(victory);
         }
 
@@ -418,94 +433,64 @@ namespace Tactics.Runtime.Presentation
                 new System.Random());
             this.audioHost.Bind(service);
             this.audioService = service;
+            this.screenBeds = new ScreenBedRouter(this.audioService, this.audioCatalog);
+            this.outcomeCues = new OutcomeCueRouter(this.audioService);
         }
 
         private void PlayTownBeds()
         {
-            this.PlayBeds(
-                this.audioCatalog != null ? this.audioCatalog.TownMusicCueId : null,
-                this.audioCatalog != null ? this.audioCatalog.TownAmbienceCueId : null);
+            this.screenBeds?.PlayTown();
         }
 
         private void PlayAdventureBeds()
         {
-            this.PlayBeds(
-                this.audioCatalog != null ? this.audioCatalog.AdventureMusicCueId : null,
-                this.audioCatalog != null ? this.audioCatalog.AdventureAmbienceCueId : null);
+            this.screenBeds?.PlayAdventure();
         }
 
         private void PlayCampsiteBeds()
         {
-            this.PlayBeds(
-                this.audioCatalog != null ? this.audioCatalog.CampsiteMusicCueId : null,
-                this.audioCatalog != null ? this.audioCatalog.CampsiteAmbienceCueId : null);
+            this.screenBeds?.PlayCampsite();
         }
 
         private void PlayCombatBeds()
         {
-            this.PlayBeds(
-                this.audioCatalog != null ? this.audioCatalog.CombatMusicCueId : null,
-                this.audioCatalog != null ? this.audioCatalog.CombatAmbienceCueId : null);
-        }
-
-        private void PlayBeds(string musicCueId, string ambienceCueId)
-        {
-            if (this.audioService == null)
-            {
-                return;
-            }
-
-            if (!string.IsNullOrEmpty(musicCueId))
-            {
-                this.audioService.PlayMusic(musicCueId);
-            }
-
-            if (!string.IsNullOrEmpty(ambienceCueId))
-            {
-                this.audioService.PlayAmbience(ambienceCueId);
-            }
+            this.screenBeds?.PlayCombat();
         }
 
         private void PlayVictoryOutcome()
         {
-            if (this.audioService == null || !this.lastCombatEnded || !this.lastCombatVictory)
+            if (!this.lastCombatEnded || !this.lastCombatVictory)
             {
                 return;
             }
 
-            int generation = this.combatEncounter.LastAudioGeneration;
-            this.audioService.NotifyDestinationScreenEntered(generation);
-            // TODO(TAC-74): remove interim outcome-cue fallback once TAC-74 merges
-            this.audioService.PlayAfterSettle(
-                "sfx_combat_victory",
-                generation,
-                "outcome:victory:" + generation,
-                "sfx_reward_show");
+            this.outcomeCues?.PlayNonFinalVictory(this.combatEncounter.LastAudioGeneration);
+        }
+
+        private void PlayFinalVictoryOutcome()
+        {
+            if (!this.lastCombatEnded || !this.lastCombatVictory)
+            {
+                return;
+            }
+
+            this.outcomeCues?.PlayFinalVictory(this.combatEncounter.LastAudioGeneration);
         }
 
         private void PlayDefeatOutcome()
         {
-            if (this.audioService == null || !this.lastCombatEnded || this.lastCombatVictory)
+            if (!this.lastCombatEnded || this.lastCombatVictory)
             {
                 return;
             }
 
-            int generation = this.combatEncounter.LastAudioGeneration;
-            this.audioService.NotifyDestinationScreenEntered(generation);
-            // TODO(TAC-74): remove interim outcome-cue fallback once TAC-74 merges
-            this.audioService.PlayAfterSettle(
-                "sfx_combat_defeat",
-                generation,
-                "outcome:defeat:" + generation);
+            this.outcomeCues?.PlayDefeat(this.combatEncounter.LastAudioGeneration);
         }
 
         private void ClearOutcomeAudio()
         {
             this.lastCombatEnded = false;
-            if (this.audioService != null)
-            {
-                this.audioService.ClearDestinationScreen();
-            }
+            this.outcomeCues?.ReturnToTitleBeforeOutcome();
         }
 
         private void ValidateDependencies()

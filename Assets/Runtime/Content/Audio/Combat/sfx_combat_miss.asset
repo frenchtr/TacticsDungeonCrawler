@@ -27,3 +27,4 @@ MonoBehaviour:
   loop: 0
   lifetime: 0
   limitOneVoicePerOwner: 0
+  intentionallySilent: 1

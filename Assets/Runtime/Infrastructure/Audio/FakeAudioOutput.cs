@@ -6,7 +6,7 @@ namespace Tactics.Runtime.Infrastructure.Audio
     /// <summary>
     /// EditMode playback seam. Records voices without an audio device.
     /// </summary>
-    public sealed class FakeAudioOutput : IAudioOutput
+    public class FakeAudioOutput : IAudioOutput
     {
         private readonly List<FakeAudioVoice> voices = new List<FakeAudioVoice>();
 

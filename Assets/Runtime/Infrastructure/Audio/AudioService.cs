@@ -48,8 +48,13 @@ namespace Tactics.Runtime.Infrastructure.Audio
         private int combatGeneration;
         private int endedCombatGeneration;
         private int nextVoiceId = 1;
-        private float pauseDuckAmount;
-        private float rankDuckAmount;
+        private float combinedDuckDb;
+        private float duckFadeStartDb;
+        private float duckFadeTargetDb;
+        private float duckFadeElapsed;
+        private float duckFadeDuration;
+        private bool pauseDuckEngaged;
+        private bool rankDuckEngaged;
         private BedState musicBed = new BedState();
         private BedState ambienceBed = new BedState();
         private string pendingFollowUpCueId;
@@ -161,7 +166,7 @@ namespace Tactics.Runtime.Infrastructure.Audio
             this.combatBusy = false;
             this.destinationScreenReady = false;
             this.killedOwnersThisAction.Clear();
-            this.pauseDuckAmount = 0f;
+            this.ResetDuckEnvelope();
             return this.combatGeneration;
         }
 
@@ -203,6 +208,7 @@ namespace Tactics.Runtime.Infrastructure.Audio
             }
 
             this.FlushPendingCombatPlays();
+            this.TryReleaseSettleCues();
         }
 
         public void EndCombat(int generation)
@@ -215,6 +221,7 @@ namespace Tactics.Runtime.Infrastructure.Audio
             this.endedCombatGeneration = generation;
             this.combatPaused = false;
             this.combatBusy = false;
+            this.ResetDuckEnvelope();
             this.pendingCombatPlays.Clear();
             this.killedOwnersThisAction.Clear();
             this.DiscardTurnSettleCues(generation);
@@ -237,6 +244,8 @@ namespace Tactics.Runtime.Infrastructure.Audio
             {
                 this.StopBed(this.ambienceBed);
             }
+
+            this.ApplyAllVolumes();
         }
 
         public void PlayAfterSettle(string cueId, int combatGeneration, string deduplicationKey)
@@ -328,26 +337,42 @@ namespace Tactics.Runtime.Infrastructure.Audio
             this.volumesDirty = false;
         }
 
-        internal float DebugBedVolume(AudioChannel channel)
+        public float DebugBedVolume(AudioChannel channel)
         {
             BedState bed = channel == AudioChannel.Ambience ? this.ambienceBed : this.musicBed;
-            if (bed.CurrentVoice != null)
+            float loudest = 0f;
+            for (int i = 0; i < bed.Voices.Count; i++)
             {
-                return bed.CurrentVoice.Volume;
+                if (bed.Voices[i].Voice != null && bed.Voices[i].Voice.Volume > loudest)
+                {
+                    loudest = bed.Voices[i].Voice.Volume;
+                }
             }
 
-            if (bed.IncomingVoice != null)
-            {
-                return bed.IncomingVoice.Volume;
-            }
-
-            return 0f;
+            return loudest;
         }
 
-        internal string DebugCurrentBedCue(AudioChannel channel)
+        public string DebugCurrentBedCue(AudioChannel channel)
         {
             BedState bed = channel == AudioChannel.Ambience ? this.ambienceBed : this.musicBed;
-            return bed.IncomingCueId ?? bed.CurrentCueId;
+            string cueId = null;
+            float best = -1f;
+            for (int i = 0; i < bed.Voices.Count; i++)
+            {
+                if (bed.Voices[i].TargetFade > best)
+                {
+                    best = bed.Voices[i].TargetFade;
+                    cueId = bed.Voices[i].CueId;
+                }
+            }
+
+            return cueId;
+        }
+
+        public int DebugBedVoiceCount(AudioChannel channel)
+        {
+            BedState bed = channel == AudioChannel.Ambience ? this.ambienceBed : this.musicBed;
+            return bed.Voices.Count;
         }
 
         internal int DebugPlayingVoiceCount(string cueId)
@@ -420,7 +445,11 @@ namespace Tactics.Runtime.Infrastructure.Audio
             AudioClip clip = this.PickClip(definition);
             if (clip == null)
             {
-                this.WarnOnce(cueId, "Audio cue '" + cueId + "' has no clip. Playing nothing.");
+                if (!definition.IntentionallySilent)
+                {
+                    this.WarnOnce(cueId, "Audio cue '" + cueId + "' has no clip. Playing nothing.");
+                }
+
                 return;
             }
 
@@ -446,11 +475,6 @@ namespace Tactics.Runtime.Infrastructure.Audio
             record.StartedAt = this.clock.UnscaledTime;
             this.voices.Add(record);
             this.lastPlayTime[definition.CueId] = this.clock.UnscaledTime;
-
-            if (definition.PriorityRank == 1)
-            {
-                this.rankDuckAmount = Mathf.Max(this.rankDuckAmount, 0f);
-            }
         }
 
         private bool TryMakeRoom(AudioCueDefinition definition, int ownerCharacterId)
@@ -524,7 +548,13 @@ namespace Tactics.Runtime.Infrastructure.Audio
                 return;
             }
 
-            if (bed.CurrentCueId == cueId || bed.IncomingCueId == cueId)
+            BedVoice existing = this.FindBedVoice(bed, cueId);
+            if (existing != null && existing.TargetFade >= 1f && bed.Voices.Count == 1)
+            {
+                return;
+            }
+
+            if (existing != null && existing.TargetFade >= 1f && this.BedIsFadingTo(bed, cueId))
             {
                 return;
             }
@@ -541,64 +571,89 @@ namespace Tactics.Runtime.Infrastructure.Audio
                 return;
             }
 
-            AudioClip clip = this.PickClip(definition);
-            if (clip == null)
-            {
-                this.WarnOnce(cueId, "Audio cue '" + cueId + "' has no clip. Playing nothing.");
-                return;
-            }
-
             float duration = 1f;
             if (this.mix != null)
             {
                 duration = music ? this.mix.MusicCrossfadeSeconds : this.mix.AmbienceCrossfadeSeconds;
             }
 
-            if (bed.IncomingVoice != null)
+            if (existing != null)
             {
-                if (bed.IncomingFade >= bed.CurrentFade)
-                {
-                    this.StopVoice(bed.CurrentVoice);
-                    bed.CurrentVoice = bed.IncomingVoice;
-                    bed.CurrentCueId = bed.IncomingCueId;
-                    bed.CurrentFade = bed.IncomingFade;
-                    bed.Definition = bed.IncomingDefinition;
-                }
-                else
-                {
-                    this.StopVoice(bed.IncomingVoice);
-                }
-
-                bed.IncomingVoice = null;
-                bed.IncomingCueId = null;
-                bed.IncomingDefinition = null;
+                this.RetargetBed(bed, existing, duration);
+                return;
             }
 
-            IAudioVoice voice = this.output.Play(clip, 0f, 1f, true);
-            if (bed.CurrentVoice == null)
+            AudioClip clip = this.PickClip(definition);
+            if (clip == null)
             {
-                bed.CurrentVoice = voice;
-                bed.CurrentCueId = cueId;
-                bed.CurrentFade = 1f;
-                bed.Definition = definition;
+                if (!definition.IntentionallySilent)
+                {
+                    this.WarnOnce(cueId, "Audio cue '" + cueId + "' has no clip. Playing nothing.");
+                }
+
+                return;
+            }
+
+            if (bed.Voices.Count == 0)
+            {
+                IAudioVoice first = this.output.Play(clip, 0f, 1f, true);
+                BedVoice started = new BedVoice();
+                started.CueId = cueId;
+                started.Voice = first;
+                started.Definition = definition;
+                started.Fade = 1f;
+                started.StartFade = 1f;
+                started.TargetFade = 1f;
+                bed.Voices.Add(started);
                 bed.Lifetime = definition.Lifetime;
-                bed.IncomingVoice = null;
-                bed.FadeElapsed = duration;
                 bed.FadeDuration = duration;
+                bed.FadeElapsed = duration;
                 this.ApplyBedVolumes(bed);
                 return;
             }
 
-            bed.IncomingVoice = voice;
-            bed.IncomingCueId = cueId;
-            bed.IncomingDefinition = definition;
-            bed.IncomingFade = 0f;
-            bed.FadeElapsed = 0f;
-            bed.FadeDuration = duration;
+            IAudioVoice voice = this.output.Play(clip, 0f, 1f, true);
+            BedVoice incoming = new BedVoice();
+            incoming.CueId = cueId;
+            incoming.Voice = voice;
+            incoming.Definition = definition;
+            incoming.Fade = 0f;
+            incoming.StartFade = 0f;
+            incoming.TargetFade = 1f;
+            for (int i = 0; i < bed.Voices.Count; i++)
+            {
+                bed.Voices[i].StartFade = bed.Voices[i].Fade;
+                bed.Voices[i].TargetFade = 0f;
+            }
+
+            bed.Voices.Add(incoming);
             bed.Lifetime = definition.Lifetime;
+            bed.FadeDuration = duration;
+            bed.FadeElapsed = 0f;
             if (duration <= 0f)
             {
-                this.CompleteBedFade(bed);
+                this.FinishBedFade(bed);
+            }
+            else
+            {
+                this.ApplyBedVolumes(bed);
+            }
+        }
+
+        private void RetargetBed(BedState bed, BedVoice target, float duration)
+        {
+            for (int i = 0; i < bed.Voices.Count; i++)
+            {
+                BedVoice voice = bed.Voices[i];
+                voice.StartFade = voice.Fade;
+                voice.TargetFade = voice == target ? 1f : 0f;
+            }
+
+            bed.FadeDuration = duration;
+            bed.FadeElapsed = 0f;
+            if (duration <= 0f)
+            {
+                this.FinishBedFade(bed);
             }
             else
             {
@@ -614,7 +669,22 @@ namespace Tactics.Runtime.Infrastructure.Audio
 
         private void TickBed(BedState bed, float deltaTime)
         {
-            if (bed.IncomingVoice == null)
+            if (bed.Voices.Count == 0)
+            {
+                return;
+            }
+
+            bool fading = false;
+            for (int i = 0; i < bed.Voices.Count; i++)
+            {
+                if (!Mathf.Approximately(bed.Voices[i].Fade, bed.Voices[i].TargetFade))
+                {
+                    fading = true;
+                    break;
+                }
+            }
+
+            if (!fading)
             {
                 this.ApplyBedVolumes(bed);
                 return;
@@ -623,69 +693,139 @@ namespace Tactics.Runtime.Infrastructure.Audio
             bed.FadeElapsed += deltaTime;
             float duration = bed.FadeDuration <= 0f ? 0.0001f : bed.FadeDuration;
             float t = Mathf.Clamp01(bed.FadeElapsed / duration);
-            bed.CurrentFade = 1f - t;
-            bed.IncomingFade = t;
+            for (int i = 0; i < bed.Voices.Count; i++)
+            {
+                BedVoice voice = bed.Voices[i];
+                voice.Fade = Mathf.Lerp(voice.StartFade, voice.TargetFade, t);
+            }
+
             this.ApplyBedVolumes(bed);
             if (t >= 1f)
             {
-                this.CompleteBedFade(bed);
+                this.FinishBedFade(bed);
             }
         }
 
-        private void CompleteBedFade(BedState bed)
+        private void FinishBedFade(BedState bed)
         {
-            this.StopVoice(bed.CurrentVoice);
-            bed.CurrentVoice = bed.IncomingVoice;
-            bed.CurrentCueId = bed.IncomingCueId;
-            bed.CurrentFade = 1f;
-            bed.Definition = bed.IncomingDefinition;
-            bed.IncomingVoice = null;
-            bed.IncomingCueId = null;
-            bed.IncomingDefinition = null;
-            bed.IncomingFade = 0f;
+            for (int i = bed.Voices.Count - 1; i >= 0; i--)
+            {
+                BedVoice voice = bed.Voices[i];
+                voice.Fade = voice.TargetFade;
+                if (voice.TargetFade <= 0f)
+                {
+                    this.StopVoice(voice.Voice);
+                    bed.Voices.RemoveAt(i);
+                }
+            }
+
             this.ApplyBedVolumes(bed);
         }
 
         private void StopBed(BedState bed)
         {
-            this.StopVoice(bed.CurrentVoice);
-            this.StopVoice(bed.IncomingVoice);
-            bed.CurrentVoice = null;
-            bed.IncomingVoice = null;
-            bed.CurrentCueId = null;
-            bed.IncomingCueId = null;
-            bed.Definition = null;
-            bed.IncomingDefinition = null;
-            bed.CurrentFade = 0f;
-            bed.IncomingFade = 0f;
+            for (int i = 0; i < bed.Voices.Count; i++)
+            {
+                this.StopVoice(bed.Voices[i].Voice);
+            }
+
+            bed.Voices.Clear();
+        }
+
+        private BedVoice FindBedVoice(BedState bed, string cueId)
+        {
+            for (int i = 0; i < bed.Voices.Count; i++)
+            {
+                if (bed.Voices[i].CueId == cueId)
+                {
+                    return bed.Voices[i];
+                }
+            }
+
+            return null;
+        }
+
+        private bool BedIsFadingTo(BedState bed, string cueId)
+        {
+            BedVoice voice = this.FindBedVoice(bed, cueId);
+            return voice != null && voice.TargetFade >= 1f;
         }
 
         private void TickDucks(float deltaTime)
         {
-            float pauseTarget = this.combatPaused ? 1f : 0f;
+            bool pauseActive = this.combatPaused;
+            bool rankActive = this.HasRankOneVoice() && (this.mix == null || this.mix.DuckingEnabled);
             float pauseFade = this.mix != null ? this.mix.PauseFadeSeconds : 0.2f;
-            this.pauseDuckAmount = MoveTowardsAmount(this.pauseDuckAmount, pauseTarget, deltaTime, pauseFade);
+            float rankAttack = this.mix != null ? this.mix.DuckAttackSeconds : 0.05f;
+            float rankRelease = this.mix != null ? this.mix.DuckReleaseSeconds : 0.4f;
 
-            bool rankActive = this.HasRankOneVoice();
-            float rankTarget = rankActive && (this.mix == null || this.mix.DuckingEnabled) ? 1f : 0f;
-            float rankFade = 0.05f;
-            if (this.mix != null)
+            if (pauseActive != this.pauseDuckEngaged)
             {
-                rankFade = rankTarget > this.rankDuckAmount ? this.mix.DuckAttackSeconds : this.mix.DuckReleaseSeconds;
+                this.pauseDuckEngaged = pauseActive;
+                this.BeginDuckFade(this.TargetDuckDb(pauseActive, rankActive), pauseFade);
             }
 
-            this.rankDuckAmount = MoveTowardsAmount(this.rankDuckAmount, rankTarget, deltaTime, rankFade);
+            if (rankActive != this.rankDuckEngaged)
+            {
+                bool rankStarting = rankActive;
+                this.rankDuckEngaged = rankActive;
+                this.BeginDuckFade(this.TargetDuckDb(pauseActive, rankActive), rankStarting ? rankAttack : rankRelease);
+            }
+
+            this.AdvanceDuckFade(deltaTime);
         }
 
-        private static float MoveTowardsAmount(float current, float target, float deltaTime, float duration)
+        private float TargetDuckDb(bool pauseActive, bool rankActive)
         {
-            if (duration <= 0f)
+            float pauseDb = 0f;
+            float rankDb = 0f;
+            if (pauseActive)
             {
-                return target;
+                pauseDb = this.mix != null ? this.mix.PauseAttenuationDb : 6f;
             }
 
-            float step = deltaTime / duration;
-            return Mathf.MoveTowards(current, target, step);
+            if (rankActive)
+            {
+                rankDb = this.mix != null ? this.mix.DuckDepthDb : 4f;
+            }
+
+            return AudioMath.CombinedDuckDb(pauseDb, rankDb);
+        }
+
+        private void BeginDuckFade(float targetDb, float duration)
+        {
+            this.duckFadeStartDb = this.combinedDuckDb;
+            this.duckFadeTargetDb = targetDb;
+            this.duckFadeElapsed = 0f;
+            this.duckFadeDuration = duration;
+            if (duration <= 0f)
+            {
+                this.combinedDuckDb = targetDb;
+            }
+        }
+
+        private void AdvanceDuckFade(float deltaTime)
+        {
+            if (this.duckFadeDuration <= 0f)
+            {
+                this.combinedDuckDb = this.duckFadeTargetDb;
+                return;
+            }
+
+            this.duckFadeElapsed += deltaTime;
+            float t = Mathf.Clamp01(this.duckFadeElapsed / this.duckFadeDuration);
+            this.combinedDuckDb = Mathf.Lerp(this.duckFadeStartDb, this.duckFadeTargetDb, t);
+        }
+
+        private void ResetDuckEnvelope()
+        {
+            this.combinedDuckDb = 0f;
+            this.duckFadeStartDb = 0f;
+            this.duckFadeTargetDb = 0f;
+            this.duckFadeElapsed = 0f;
+            this.duckFadeDuration = 0f;
+            this.pauseDuckEngaged = false;
+            this.rankDuckEngaged = false;
         }
 
         private bool HasRankOneVoice()
@@ -704,23 +844,7 @@ namespace Tactics.Runtime.Infrastructure.Audio
 
         private float CurrentDuckGain()
         {
-            float pauseDb = 0f;
-            float rankDb = 0f;
-            if (this.mix != null)
-            {
-                pauseDb = this.pauseDuckAmount * this.mix.PauseAttenuationDb;
-                if (this.mix.DuckingEnabled)
-                {
-                    rankDb = this.rankDuckAmount * this.mix.DuckDepthDb;
-                }
-            }
-            else
-            {
-                pauseDb = this.pauseDuckAmount * 6f;
-                rankDb = this.rankDuckAmount * 4f;
-            }
-
-            return AudioMath.DbToLinear(AudioMath.CombinedDuckDb(pauseDb, rankDb));
+            return AudioMath.DbToLinear(this.combinedDuckDb);
         }
 
         private void ApplyAllVolumes()
@@ -742,14 +866,13 @@ namespace Tactics.Runtime.Infrastructure.Audio
 
         private void ApplyBedVolumes(BedState bed)
         {
-            if (bed.CurrentVoice != null && bed.Definition != null)
+            for (int i = 0; i < bed.Voices.Count; i++)
             {
-                bed.CurrentVoice.Volume = this.ComputeChannelVolume(bed.Definition.Channel, bed.Definition.BaseVolume, bed.CurrentFade);
-            }
-
-            if (bed.IncomingVoice != null && bed.IncomingDefinition != null)
-            {
-                bed.IncomingVoice.Volume = this.ComputeChannelVolume(bed.IncomingDefinition.Channel, bed.IncomingDefinition.BaseVolume, bed.IncomingFade);
+                BedVoice voice = bed.Voices[i];
+                if (voice.Voice != null && voice.Definition != null)
+                {
+                    voice.Voice.Volume = this.ComputeChannelVolume(voice.Definition.Channel, voice.Definition.BaseVolume, voice.Fade);
+                }
             }
         }
 
@@ -957,7 +1080,7 @@ namespace Tactics.Runtime.Infrastructure.Audio
                     return false;
                 }
 
-                return !this.combatBusy;
+                return !this.combatBusy && !this.combatPaused;
             }
 
             bool combatEnded = this.endedCombatGeneration == queued.Generation;
@@ -1153,16 +1276,19 @@ namespace Tactics.Runtime.Infrastructure.Audio
             public IAudioVoice Voice;
         }
 
+        private sealed class BedVoice
+        {
+            public string CueId;
+            public IAudioVoice Voice;
+            public AudioCueDefinition Definition;
+            public float Fade;
+            public float StartFade;
+            public float TargetFade;
+        }
+
         private sealed class BedState
         {
-            public string CurrentCueId;
-            public string IncomingCueId;
-            public IAudioVoice CurrentVoice;
-            public IAudioVoice IncomingVoice;
-            public AudioCueDefinition Definition;
-            public AudioCueDefinition IncomingDefinition;
-            public float CurrentFade;
-            public float IncomingFade;
+            public readonly System.Collections.Generic.List<BedVoice> Voices = new System.Collections.Generic.List<BedVoice>();
             public float FadeElapsed;
             public float FadeDuration;
             public AudioCueLifetime Lifetime;

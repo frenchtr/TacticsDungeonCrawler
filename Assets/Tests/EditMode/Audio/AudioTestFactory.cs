@@ -83,7 +83,7 @@ namespace Tactics.Tests.EditMode.Audio
 
         public static ServiceHarness CreateHarness(AudioCatalog catalog, AudioMixDefinition mix, MemoryAudioVolumeStore store = null)
         {
-            FakeAudioOutput output = new FakeAudioOutput();
+            SpyAudioOutput output = new SpyAudioOutput();
             FakeAudioClock clock = new FakeAudioClock();
             MemoryAudioVolumeStore volumeStore = store ?? new MemoryAudioVolumeStore();
             AudioService service = new AudioService(catalog, mix, output, volumeStore, clock, new System.Random(1));
@@ -99,13 +99,12 @@ namespace Tactics.Tests.EditMode.Audio
         {
             harness.Clock.Advance(seconds);
             harness.Service.Tick(seconds);
-            harness.Output.Tick(seconds);
         }
 
         internal sealed class ServiceHarness
         {
             public AudioService Service;
-            public FakeAudioOutput Output;
+            public SpyAudioOutput Output;
             public FakeAudioClock Clock;
             public MemoryAudioVolumeStore Store;
         }

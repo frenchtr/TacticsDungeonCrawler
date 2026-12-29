@@ -29,6 +29,8 @@ namespace Tactics.Tests.EditMode.Audio
 
         public IReadOnlyList<string> Played => this.played;
 
+        public int LastOwner { get; private set; }
+
         public float MasterVolume
         {
             get { return this.masterVolume; }
@@ -67,6 +69,7 @@ namespace Tactics.Tests.EditMode.Audio
 
         public void Play(string cueId, int ownerCharacterId)
         {
+            this.LastOwner = ownerCharacterId;
             this.played.Add(cueId);
         }
 
