@@ -118,6 +118,28 @@ namespace Tactics.Runtime.Presentation.Party
             {
                 properties.Add("Damage");
             }
+
+            if (support.SupportManaCost != 0)
+            {
+                properties.Add("Mana");
+            }
+
+            ItemDisplayedSearch.AddTags(properties, support.SupportRequiresAllTags);
+            ItemDisplayedSearch.AddTags(properties, support.SupportRequiresAnyTags);
+            ItemDisplayedSearch.AddTags(properties, support.SupportForbidsTags);
+        }
+
+        private static void AddTags(List<string> properties, string[] tags)
+        {
+            if (tags == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < tags.Length; i++)
+            {
+                ItemDisplayedSearch.AddIfPresent(properties, tags[i]);
+            }
         }
 
         private static void AddPassiveOrbProperties(List<string> properties, IItemTemplate passiveOrb)
@@ -139,6 +161,7 @@ namespace Tactics.Runtime.Presentation.Party
             ItemDisplayedSearch.AddStatNameIfShown(properties, "Speed", item.Speed);
             ItemDisplayedSearch.AddStatNameIfShown(properties, "Armor", item.Armor);
             ItemDisplayedSearch.AddStatNameIfShown(properties, "Max Health", item.MaxHealth);
+            ItemDisplayedSearch.AddStatNameIfShown(properties, "Max Mana", item.MaxMana);
             ItemDisplayedSearch.AddStatNameIfShown(properties, "Damage", item.Damage);
             ItemDisplayedSearch.AddStatNameIfShown(properties, "Crit", item.CritChance);
             if (item.Kind == ItemKind.Equipment && item.SlotKind == EquipmentSlot.Weapon && item.Range > 0)

@@ -292,9 +292,12 @@ namespace Tactics.Runtime.Domain.Abilities
             float damageMultiplier,
             IReadOnlyList<IEffectTemplate> addedEffects,
             IReadOnlyList<AbilityModifier> modifiers,
-            IReadOnlyList<string> supportNames)
+            IReadOnlyList<string> supportNames,
+            int manaCostDelta = 0)
         {
             this.ActionPoints = CombatMath.Max(MinimumActionPoints, this.ActionPoints + actionPointDelta);
+            this.ManaCost = CombatMath.Max(0, this.ManaCost + manaCostDelta);
+            this.Tags = AbilityMana.WithDerivedTag(this.Tags, this.ManaCost);
             if (this.Range > 0)
             {
                 this.Range += rangeDelta;

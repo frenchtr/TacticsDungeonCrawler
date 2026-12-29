@@ -38,22 +38,49 @@ namespace Tactics.Runtime.Domain.Party.Orbs
             }
 
             var ordered = accepted.OrderBy(s => s.Id, StringComparer.Ordinal).ToList();
+            var supportTemplates = new List<IItemTemplate>();
+            var supportNames = new List<string>();
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                supportTemplates.Add(ordered[i]);
+                supportNames.Add(ordered[i].Name);
+            }
+
+            Ability runtime = this.ComposeRuntime(definition, supportTemplates);
+
+            compatibility.Clear();
+            for (int i = 0; i < supportTemplates.Count; i++)
+            {
+                Ability abilityWithoutThisSupport = this.ComposeRuntime(
+                    definition,
+                    this.SupportsExcept(supportTemplates, i));
+                compatibility.Add(SupportCompatibility.Evaluate(
+                    abilityWithoutThisSupport,
+                    supportTemplates[i]));
+            }
+
+            return new ModifiedAbility(definition, runtime, supportTemplates, supportNames, compatibility);
+        }
+
+        private Ability ComposeRuntime(IAbilityTemplate definition, IReadOnlyList<IItemTemplate> supports)
+        {
             Ability runtime = AbilityComposition.Create(definition);
             int apDelta = 0;
+            int manaDelta = 0;
             int rangeDelta = 0;
             int aoeDelta = 0;
             int durationDelta = 0;
             int extraCasts = 0;
             float damageMult = 1f;
             var addedEffects = new List<IEffectTemplate>();
-            var supportTemplates = new List<IItemTemplate>();
             var supportNames = new List<string>();
             var modifiers = new List<AbilityModifier>();
 
-            for (int i = 0; i < ordered.Count; i++)
+            for (int i = 0; i < supports.Count; i++)
             {
-                IItemTemplate support = ordered[i];
+                IItemTemplate support = supports[i];
                 apDelta += support.SupportActionPoints;
+                manaDelta += support.SupportManaCost;
                 if (definition.Range > 0)
                 {
                     rangeDelta += support.SupportRange;
@@ -68,7 +95,6 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                     addedEffects.Add(support.PerkEffect);
                 }
 
-                supportTemplates.Add(support);
                 supportNames.Add(support.Name);
                 modifiers.Add(new AbilityModifier(support.Id, support.Name, "support"));
             }
@@ -82,9 +108,23 @@ namespace Tactics.Runtime.Domain.Party.Orbs
                 damageMult,
                 addedEffects,
                 modifiers,
-                supportNames);
+                supportNames,
+                manaDelta);
+            return runtime;
+        }
 
-            return new ModifiedAbility(definition, runtime, supportTemplates, supportNames, compatibility);
+        private List<IItemTemplate> SupportsExcept(IReadOnlyList<IItemTemplate> supports, int excludedIndex)
+        {
+            var remaining = new List<IItemTemplate>();
+            for (int i = 0; i < supports.Count; i++)
+            {
+                if (i != excludedIndex)
+                {
+                    remaining.Add(supports[i]);
+                }
+            }
+
+            return remaining;
         }
     }
 }

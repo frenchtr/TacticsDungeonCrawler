@@ -20,6 +20,7 @@ namespace Tactics.Runtime.Presentation.Party
                 .Append("  Toughness ").Append(build.Toughness)
                 .Append("  Speed ").Append(build.Speed);
             sb.Append("\nMax Health ").Append(build.MaxHealth)
+                .Append("   Max Mana ").Append(build.MaxMana)
                 .Append("   Armor ").Append(build.Armor)
                 .Append("   Crit ").Append(build.CritChance).Append("%")
                 .Append("   Damage +").Append(build.DamageBonus)
@@ -100,6 +101,10 @@ namespace Tactics.Runtime.Presentation.Party
                 sb.Append("\nBase 12");
                 sb.Append("\nToughness ").Append(build.Toughness).Append(": +").Append(build.Toughness * 4);
             }
+            else if (key == "Max Mana")
+            {
+                sb.Append("\nBase ").Append(build.PartyMember != null ? build.PartyMember.MaxMana : 0);
+            }
             else if (key == "Crit")
             {
                 sb.Append("\nSpeed ").Append(build.Speed);
@@ -128,7 +133,7 @@ namespace Tactics.Runtime.Presentation.Party
                     .Append(contribution.Amount);
             }
 
-            if (!any && key != "Max Health" && key != "Crit" && key != "Attack Range")
+            if (!any && key != "Max Health" && key != "Max Mana" && key != "Crit" && key != "Attack Range")
             {
                 sb.Append("\n\nNo additional contributions.");
             }
@@ -176,6 +181,7 @@ namespace Tactics.Runtime.Presentation.Party
                 AppendDelta(sb, "Speed", item.Speed - equipped.Speed);
                 AppendDelta(sb, "Armor", item.Armor - equipped.Armor);
                 AppendDelta(sb, "Max Health", item.MaxHealth - equipped.MaxHealth);
+                AppendDelta(sb, "Max Mana", item.MaxMana - equipped.MaxMana);
                 AppendDelta(sb, "Damage", item.Damage - equipped.Damage);
                 AppendDelta(sb, "Crit", item.CritChance - equipped.CritChance);
                 AppendDelta(sb, "Attack range", item.Range - equipped.Range);
@@ -343,9 +349,16 @@ namespace Tactics.Runtime.Presentation.Party
                 sb.Append("\n").Append(support.Description);
             }
 
+            AppendSupportRequires(sb, support);
+
             if (support.SupportActionPoints != 0)
             {
                 sb.Append("\nAP ").Append(support.SupportActionPoints > 0 ? "+" : "").Append(support.SupportActionPoints);
+            }
+
+            if (support.SupportManaCost != 0)
+            {
+                sb.Append("\nMana ").Append(support.SupportManaCost > 0 ? "+" : "").Append(support.SupportManaCost);
             }
 
             if (support.SupportRange != 0)
@@ -388,6 +401,7 @@ namespace Tactics.Runtime.Presentation.Party
             AppendDelta(sb, "Speed", candidate.Speed - equipped.Speed);
             AppendDelta(sb, "Armor", candidate.Armor - equipped.Armor);
             AppendDelta(sb, "Max Health", candidate.MaxHealth - equipped.MaxHealth);
+            AppendDelta(sb, "Max Mana", candidate.MaxMana - equipped.MaxMana);
             AppendDelta(sb, "Damage", candidate.Damage - equipped.Damage);
             AppendDelta(sb, "Crit", candidate.CritChance - equipped.CritChance);
             AppendDelta(sb, "Attack range", candidate.Range - equipped.Range);
@@ -397,6 +411,19 @@ namespace Tactics.Runtime.Presentation.Party
             }
 
             return sb.ToString();
+        }
+
+        private static void AppendSupportRequires(StringBuilder sb, IItemTemplate support)
+        {
+            if (support.SupportRequiresAllTags != null && support.SupportRequiresAllTags.Length > 0)
+            {
+                sb.Append("\nRequires ").Append(string.Join(", ", support.SupportRequiresAllTags));
+            }
+
+            if (support.SupportRequiresAnyTags != null && support.SupportRequiresAnyTags.Length > 0)
+            {
+                sb.Append("\nRequires one of: ").Append(string.Join(", ", support.SupportRequiresAnyTags));
+            }
         }
 
         private static void AppendItemStats(StringBuilder sb, string label, IItemTemplate item)
@@ -416,6 +443,7 @@ namespace Tactics.Runtime.Presentation.Party
             AppendNamedStat(sb, ref any, "Speed", item.Speed);
             AppendNamedStat(sb, ref any, "Armor", item.Armor);
             AppendNamedStat(sb, ref any, "Max Health", item.MaxHealth);
+            AppendNamedStat(sb, ref any, "Max Mana", item.MaxMana);
             AppendNamedStat(sb, ref any, "Damage", item.Damage);
             AppendNamedStat(sb, ref any, "Crit", item.CritChance);
             if (item.Kind == ItemKind.Equipment && item.SlotKind == EquipmentSlot.Weapon && item.Range > 0)
@@ -471,6 +499,11 @@ namespace Tactics.Runtime.Presentation.Party
                 return "Max Health";
             }
 
+            if (string.Equals(stat, "Mana", StringComparison.OrdinalIgnoreCase) || string.Equals(stat, "Max Mana", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Max Mana";
+            }
+
             if (string.Equals(stat, "Range", StringComparison.OrdinalIgnoreCase) || string.Equals(stat, "Attack Range", StringComparison.OrdinalIgnoreCase))
             {
                 return "Attack Range";
@@ -484,6 +517,11 @@ namespace Tactics.Runtime.Presentation.Party
             if (stat == "Max Health")
             {
                 return "Health";
+            }
+
+            if (stat == "Max Mana")
+            {
+                return "Mana";
             }
 
             if (stat == "Attack Range")
@@ -504,6 +542,11 @@ namespace Tactics.Runtime.Presentation.Party
             if (stat == "Max Health")
             {
                 return build.MaxHealth.ToString();
+            }
+
+            if (stat == "Max Mana")
+            {
+                return build.MaxMana.ToString();
             }
 
             if (stat == "Armor")
@@ -544,6 +587,11 @@ namespace Tactics.Runtime.Presentation.Party
             if (key == "Max Health")
             {
                 return contributionStat == "Max Health";
+            }
+
+            if (key == "Max Mana")
+            {
+                return contributionStat == "Max Mana";
             }
 
             if (key == "Crit")
