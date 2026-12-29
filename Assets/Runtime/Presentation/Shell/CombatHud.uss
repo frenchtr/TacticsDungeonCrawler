@@ -1888,6 +1888,10 @@
     background-color: rgba(0, 0, 0, 0);
 }
 
+.prepare-screen.town-prepare {
+    background-color: #0C0A08;
+}
+
 .prepare-quest {
     align-self: flex-start;
     margin-bottom: 6px;
@@ -1985,6 +1989,7 @@
 .party-build.town-prepare {
     top: 118px;
     bottom: 148px;
+    background-color: #080706;
 }
 
 .party-build.visible {
