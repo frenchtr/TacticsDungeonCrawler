@@ -2,8 +2,6 @@ using System.Collections.Generic;
 using Tactics.Runtime.Domain.Catalog;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Items;
-using Tactics.Runtime.Domain.Party.Loadouts;
-using Tactics.Runtime.Domain.Party.Orbs;
 using Tactics.Runtime.Domain.Town;
 using PartyModel = Tactics.Runtime.Domain.Party.Party;
 
@@ -20,29 +18,6 @@ namespace Tactics.Tests.EditMode.Combat
             TakeStartingStash(party, catalog);
             Outfit(party, catalog);
             return party;
-        }
-
-        public static PartyOrbLoadout CreateOrbLoadout(GameCatalog catalog)
-        {
-            PartyModel party = CreateOutfitted(catalog);
-            PartyOrbLoadout loadout = PartyOrbLoadout.CreateWithPools(catalog);
-            IReadOnlyList<ICharacterTemplate> members = party.PartyMembers;
-            for (int i = 0; i < members.Count; i++)
-            {
-                ICharacterTemplate member = members[i];
-                CharacterLoadout character = party.CharacterOrbs(member);
-                for (int a = 0; a < character.AbilityOrbs.Count; a++)
-                {
-                    EquippedAbilityOrb equipped = character.AbilityOrbs[a];
-                    loadout.TryEquipAbilityOrb(member, equipped.AbilityOrb);
-                    for (int s = 0; s < equipped.SupportOrbs.Count; s++)
-                    {
-                        loadout.TryLinkSupport(member, equipped.AbilityOrb, equipped.SupportOrbs[s]);
-                    }
-                }
-            }
-
-            return loadout;
         }
 
         private static void TakeStartingStash(PartyModel party, GameCatalog catalog)

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Tactics.Runtime.Domain.Abilities;
 using Tactics.Runtime.Domain.Catalog;
+using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Domain.Combat;
 using Tactics.Runtime.Domain.Effects;
 using Tactics.Runtime.Domain.Items;
@@ -173,7 +174,7 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = StartingPartyFixture.CreateOrbLoadout(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
 
             // When
             var modified = loadout.Compose(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "orb_fireball"));
@@ -191,9 +192,6 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = new PartyOrbLoadout(catalog);
-            loadout.EnsureCharacter(CatalogFind.Character(catalog, "alden"));
-            loadout.EnsureCharacter(CatalogFind.Character(catalog, "nyx"));
             var composer = new AbilityComposer();
 
             // When
@@ -216,16 +214,23 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = StartingPartyFixture.CreateOrbLoadout(catalog);
-            Assert.AreEqual(2, loadout.LoadoutAbilities(CatalogFind.Character(catalog, "alden")).Count);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            ICharacterTemplate alden = CatalogFind.Character(catalog, "alden");
+            IItemTemplate fireball = CatalogFind.Item(catalog, "orb_fireball");
+            IItemTemplate frostNova = CatalogFind.Item(catalog, "orb_frost_nova");
+            Assert.IsNotNull(loadout.CharacterOrbs(alden).FindAbility(fireball));
+            Assert.IsNotNull(loadout.CharacterOrbs(alden).FindAbility(frostNova));
 
             // When
-            var result = loadout.TryUnequipAbilityOrb(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "orb_fireball"));
+            var result = loadout.TryUnequipAbilityOrb(alden, fireball);
 
             // Then
             Assert.IsTrue(result.IsCompatible, result.Reason);
-            Assert.AreEqual(1, loadout.LoadoutAbilities(CatalogFind.Character(catalog, "alden")).Count);
-            Assert.AreEqual("s3_frost_nova", loadout.LoadoutAbilities(CatalogFind.Character(catalog, "alden"))[0].TemplateId);
+            Assert.IsNull(loadout.CharacterOrbs(alden).FindAbility(fireball));
+            Assert.IsNotNull(loadout.CharacterOrbs(alden).FindAbility(frostNova));
+            Assert.IsTrue(loadout.ContainsInInventory(fireball));
+            CollectionAssert.DoesNotContain(AbilityTemplateIds(loadout.LoadoutAbilities(alden)), "s3_fireball");
+            CollectionAssert.Contains(AbilityTemplateIds(loadout.LoadoutAbilities(alden)), "s3_frost_nova");
         }
 
         [Test]
@@ -233,8 +238,9 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = PartyOrbLoadout.CreateWithPools(catalog);
-            loadout.EnsureCharacter(CatalogFind.Character(catalog, "alden"));
+            var loadout = PartyModel.CreateStartingParty(catalog);
+            loadout.TryAddItem(CatalogFind.Item(catalog, "orb_fireball"));
+            loadout.TryAddItem(CatalogFind.Item(catalog, "support_increased_area"));
             var equipped = loadout.TryEquipAbilityOrb(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "orb_fireball"));
             Assert.IsTrue(equipped.IsCompatible, equipped.Reason);
 
@@ -249,7 +255,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(linked.IsCompatible, linked.Reason);
             Assert.AreEqual(ItemKind.SupportOrb, fireball.LinkedSupports[0].Kind);
             Assert.AreEqual("support_increased_area", fireball.LinkedSupports[0].TemplateId);
-            Assert.AreEqual(2, abilities[0].AreaRadius);
+            Assert.AreEqual(2, FindAbility(abilities, "s3_fireball").AreaRadius);
         }
 
         [Test]
@@ -257,7 +263,8 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = StartingPartyFixture.CreateOrbLoadout(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
+            loadout.TryAddItem(CatalogFind.Item(catalog, "support_burning"));
 
             // When
             var result = loadout.TryLinkSupport(CatalogFind.Character(catalog, "sera"), CatalogFind.Item(catalog, "orb_healing_light"), CatalogFind.Item(catalog, "support_burning"));
@@ -441,6 +448,31 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsTrue(result.isOk, result.fail);
             Assert.Less(onLine.Health, onLine.MaxHealth);
             Assert.AreEqual(offHp, offLine.Health);
+        }
+
+        private static string[] AbilityTemplateIds(System.Collections.Generic.List<Ability> abilities)
+        {
+            var ids = new string[abilities.Count];
+            for (int i = 0; i < abilities.Count; i++)
+            {
+                ids[i] = abilities[i].TemplateId;
+            }
+
+            return ids;
+        }
+
+        private static Ability FindAbility(System.Collections.Generic.List<Ability> abilities, string templateId)
+        {
+            for (int i = 0; i < abilities.Count; i++)
+            {
+                if (abilities[i].TemplateId == templateId)
+                {
+                    return abilities[i];
+                }
+            }
+
+            Assert.Fail("Missing Ability " + templateId + ".");
+            return null;
         }
 
         private static int CountKind(GameCatalog catalog, ItemKind kind)

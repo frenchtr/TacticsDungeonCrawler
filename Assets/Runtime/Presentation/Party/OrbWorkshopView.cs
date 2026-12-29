@@ -50,7 +50,7 @@ namespace Tactics.Runtime.Presentation.Party
         private readonly List<VisualElement> dropTargets = new List<VisualElement>();
 
         private GameCatalog catalog;
-        private PartyOrbLoadout loadout;
+        private PartyModel party;
         private ICharacterTemplate partyMember;
         private IItemTemplate abilityOrb;
         private IItemTemplate supportOrb;
@@ -91,10 +91,10 @@ namespace Tactics.Runtime.Presentation.Party
             this.HideScrollChrome(this.supportPool);
         }
 
-        public void Show(GameCatalog workshopCatalog, PartyOrbLoadout workshopLoadout)
+        public void Show(GameCatalog workshopCatalog, PartyModel workshopParty)
         {
             this.catalog = workshopCatalog;
-            this.loadout = workshopLoadout;
+            this.party = workshopParty;
             IReadOnlyList<ICharacterTemplate> partyMembers = this.PartyMembers();
             if (this.partyMember == null && partyMembers.Count > 0)
             {
@@ -106,7 +106,7 @@ namespace Tactics.Runtime.Presentation.Party
 
         public void Refresh()
         {
-            if (this.catalog == null || this.loadout == null || this.heroRow == null)
+            if (this.catalog == null || this.party == null || this.heroRow == null)
             {
                 return;
             }
@@ -126,7 +126,7 @@ namespace Tactics.Runtime.Presentation.Party
 
         private void EnsureSelection()
         {
-            var character = this.loadout.Character(this.partyMember);
+            var character = this.party.CharacterOrbs(this.partyMember);
             if (this.abilityOrb == null && character.AbilityOrbs.Count > 0)
             {
                 this.abilityOrb = character.AbilityOrbs[0].AbilityOrb;
@@ -203,7 +203,7 @@ namespace Tactics.Runtime.Presentation.Party
         private void FillAbilityPool()
         {
             this.abilityPool.contentContainer.Clear();
-            bool empty = this.loadout.AbilityOrbPool.Count == 0;
+            bool empty = this.party.AbilityOrbPool.Count == 0;
             this.abilityPool.EnableInClassList("orb-pool-compact", empty);
             if (empty)
             {
@@ -211,7 +211,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            foreach (IItemTemplate orb in this.loadout.AbilityOrbPool)
+            foreach (IItemTemplate orb in this.party.AbilityOrbPool)
             {
                 IItemTemplate captured = orb;
                 var ability = orb.GrantedAbility;
@@ -234,17 +234,17 @@ namespace Tactics.Runtime.Presentation.Party
                     : "Select an Ability Orb, then drag or click a compatible support.";
             }
 
-            if (this.loadout.SupportOrbPool.Count == 0)
+            if (this.party.SupportOrbPool.Count == 0)
             {
                 this.supportPool.contentContainer.Add(this.EmptyLabel("Every Support Orb is linked. Drag one back here, or use Unlink on a link slot."));
                 return;
             }
 
-            foreach (IItemTemplate support in this.loadout.SupportOrbPool)
+            foreach (IItemTemplate support in this.party.SupportOrbPool)
             {
                 IItemTemplate captured = support;
                 CompatibilityResult preview = hasAbility
-                    ? this.loadout.PreviewLink(this.partyMember, this.abilityOrb, support)
+                    ? this.party.PreviewLink(this.partyMember, this.abilityOrb, support)
                     : CompatibilityResult.Incompatible("Select an equipped Ability Orb first.");
                 string meta = preview.IsCompatible ? support.Description : preview.Reason;
                 var tile = this.CreatePoolTile(support.Name, meta, this.SupportSprite(support), !preview.IsCompatible, preview.IsCompatible);
@@ -259,7 +259,7 @@ namespace Tactics.Runtime.Presentation.Party
         {
             this.linkGrid.Clear();
             var partyMember = this.partyMember;
-            var character = this.loadout.Character(this.partyMember);
+            var character = this.party.CharacterOrbs(this.partyMember);
             if (this.boardName != null)
             {
                 this.boardName.text = partyMember.DisplayName + "'s build";
@@ -431,7 +431,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            var equipped = this.loadout.Character(this.partyMember).FindAbility(this.abilityOrb);
+            var equipped = this.party.CharacterOrbs(this.partyMember).FindAbility(this.abilityOrb);
             if (equipped == null)
             {
                 this.previewName.text = "No Ability Orb selected";
@@ -442,7 +442,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            var modified = this.loadout.Compose(this.partyMember, this.abilityOrb);
+            var modified = this.party.Compose(this.partyMember, this.abilityOrb);
             var ability = modified.Runtime;
             this.SetSprite(this.previewIcon, this.AbilitySprite(modified.BaseTemplate));
             this.previewName.text = ability.Name;
@@ -505,7 +505,7 @@ namespace Tactics.Runtime.Presentation.Party
         private void AssignAbility(IItemTemplate abilityOrb)
         {
             this.Click();
-            var result = this.loadout.TryEquipAbilityOrb(this.partyMember, abilityOrb);
+            var result = this.party.TryEquipAbilityOrb(this.partyMember, abilityOrb);
             this.SetFeedback(result.IsCompatible ? "" : result.Reason);
             if (result.IsCompatible)
             {
@@ -525,7 +525,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            var result = this.loadout.TryLinkSupport(this.partyMember, targetAbilityOrb, supportOrb);
+            var result = this.party.TryLinkSupport(this.partyMember, targetAbilityOrb, supportOrb);
             this.SetFeedback(result.IsCompatible ? "" : result.Reason);
             if (result.IsCompatible)
             {
@@ -545,7 +545,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            var result = this.loadout.TryUnequipAbilityOrb(this.partyMember, this.abilityOrb);
+            var result = this.party.TryUnequipAbilityOrb(this.partyMember, this.abilityOrb);
             this.SetFeedback(result.IsCompatible ? "" : result.Reason);
             if (result.IsCompatible)
             {
@@ -565,7 +565,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return;
             }
 
-            var result = this.loadout.TryUnlinkSupport(this.partyMember, this.abilityOrb, this.supportOrb);
+            var result = this.party.TryUnlinkSupport(this.partyMember, this.abilityOrb, this.supportOrb);
             this.SetFeedback(result.IsCompatible ? "" : result.Reason);
             if (result.IsCompatible)
             {
@@ -894,7 +894,7 @@ namespace Tactics.Runtime.Presentation.Party
                     return;
                 }
 
-                var unlink = this.loadout.TryUnlinkSupport(this.partyMember, payload.SourceAbilityOrb, payload.Orb);
+                var unlink = this.party.TryUnlinkSupport(this.partyMember, payload.SourceAbilityOrb, payload.Orb);
                 if (!unlink.IsCompatible)
                 {
                     this.SetFeedback(unlink.Reason);
@@ -986,7 +986,7 @@ namespace Tactics.Runtime.Presentation.Party
                 return CompatibilityResult.Incompatible("That Support Orb link is already filled.");
             }
 
-            return this.loadout.PreviewLink(this.partyMember, target.AbilityOrb, payload.Orb);
+            return this.party.PreviewLink(this.partyMember, target.AbilityOrb, payload.Orb);
         }
 
         private void CreateGhost(OrbDragPayload payload)
@@ -1328,12 +1328,12 @@ namespace Tactics.Runtime.Presentation.Party
 
         private IReadOnlyList<ICharacterTemplate> PartyMembers()
         {
-            if (this.catalog == null)
+            if (this.party == null)
             {
                 return System.Array.Empty<ICharacterTemplate>();
             }
 
-            return PartyModel.CreateStartingParty(this.catalog).PartyMembers;
+            return this.party.PartyMembers;
         }
     }
 }

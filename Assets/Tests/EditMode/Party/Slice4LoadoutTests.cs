@@ -230,7 +230,7 @@ namespace Tactics.Tests.EditMode.Party
         {
             // Given
             var catalog = new GameCatalog();
-            var loadout = StartingPartyFixture.CreateOrbLoadout(catalog);
+            var loadout = StartingPartyFixture.CreateOutfitted(catalog);
 
             // When
             var fireball = loadout.Compose(CatalogFind.Character(catalog, "alden"), CatalogFind.Item(catalog, "orb_fireball"));
