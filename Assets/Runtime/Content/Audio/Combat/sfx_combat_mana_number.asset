@@ -15,7 +15,6 @@ MonoBehaviour:
   cueId: sfx_combat_mana_number
   clips:
   - {fileID: 8300000, guid: ff4ff0f157568da2387d04380d7c4096, type: 3}
-  - {fileID: 8300000, guid: 30e6cc9028156d0e49c7da566bd08da2, type: 3}
   channel: 2
   baseVolume: 1
   randomClipPick: 1

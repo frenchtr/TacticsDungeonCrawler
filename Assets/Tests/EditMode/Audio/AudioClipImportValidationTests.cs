@@ -104,6 +104,35 @@ namespace Tactics.Tests.EditMode.Audio
             Assert.AreEqual(0, miss.Clips.Length);
             Assert.IsTrue(File.Exists(AudioRoot + "Combat/sfx_combat_miss_01.wav"));
             Assert.IsTrue(File.Exists(AudioRoot + "Combat/sfx_combat_miss_02.wav"));
+            Assert.IsTrue(File.Exists(AudioRoot + "Combat/ui_combat_pause_02.wav"));
+            Assert.IsTrue(File.Exists(AudioRoot + "Combat/sfx_combat_mana_number_02.wav"));
+            Assert.IsTrue(File.Exists(AudioRoot + "Combat/ui_combat_confirm_02.wav"));
+        }
+
+        [Test]
+        public void GivenMeaningDistinctCues_WhenTheCommittedCatalogIsRead_ThenEachHasOneClipOrRandomPickOff()
+        {
+            // Given
+            AudioCatalog catalog = AssetDatabase.LoadAssetAtPath<AudioCatalog>(AudioRoot + "AudioCatalog.asset");
+            Assert.IsNotNull(catalog);
+            string[] meaningDistinctCueIds =
+            {
+                "ui_combat_pause",
+                "sfx_combat_mana_number",
+                "ui_combat_confirm"
+            };
+
+            // When
+            // Then
+            for (int i = 0; i < meaningDistinctCueIds.Length; i++)
+            {
+                AudioCueDefinition cue = catalog.Find(meaningDistinctCueIds[i]);
+                Assert.IsNotNull(cue, meaningDistinctCueIds[i]);
+                Assert.IsNotNull(cue.Clips, meaningDistinctCueIds[i]);
+                Assert.IsTrue(
+                    cue.Clips.Length == 1 || !cue.RandomClipPick,
+                    meaningDistinctCueIds[i] + " has meaning-distinct clips and must keep one clip or turn random pick off.");
+            }
         }
 
         [Test]
@@ -221,7 +250,7 @@ namespace Tactics.Tests.EditMode.Audio
             map.Add("sfx_combat_turn_enemy", new[] { "Combat/sfx_combat_turn_enemy_01.wav" });
             map.Add("sfx_combat_telegraph", new[] { "Combat/sfx_combat_telegraph_01.wav" });
             map.Add("ui_combat_select", new[] { "Combat/ui_combat_select_01.wav" });
-            map.Add("ui_combat_confirm", new[] { "Combat/ui_combat_confirm_01.wav", "Combat/ui_combat_confirm_02.wav" });
+            map.Add("ui_combat_confirm", new[] { "Combat/ui_combat_confirm_01.wav" });
             map.Add("sfx_combat_rejected", new[] { "Combat/sfx_combat_rejected_01.wav" });
             map.Add("sfx_combat_footstep", new[] { "Combat/sfx_combat_footstep_01.wav", "Combat/sfx_combat_footstep_02.wav", "Combat/sfx_combat_footstep_03.wav" });
             map.Add("sfx_combat_teleport_arrive", new[] { "Combat/sfx_combat_teleport_arrive_01.wav" });
@@ -232,10 +261,10 @@ namespace Tactics.Tests.EditMode.Audio
             map.Add("sfx_combat_health_potion", new[] { "Combat/sfx_combat_health_potion_01.wav" });
             map.Add("sfx_combat_mana_potion", new[] { "Combat/sfx_combat_mana_potion_01.wav" });
             map.Add("sfx_combat_heal_number", new[] { "Combat/sfx_combat_heal_number_01.wav" });
-            map.Add("sfx_combat_mana_number", new[] { "Combat/sfx_combat_mana_number_01.wav", "Combat/sfx_combat_mana_number_02.wav" });
+            map.Add("sfx_combat_mana_number", new[] { "Combat/sfx_combat_mana_number_01.wav" });
             map.Add("sfx_combat_victory", new[] { "Combat/sfx_combat_victory_01.wav" });
             map.Add("sfx_combat_defeat", new[] { "Combat/sfx_combat_defeat_01.wav" });
-            map.Add("ui_combat_pause", new[] { "Combat/ui_combat_pause_01.wav", "Combat/ui_combat_pause_02.wav" });
+            map.Add("ui_combat_pause", new[] { "Combat/ui_combat_pause_01.wav" });
             map.Add("sfx_reward_show", new[] { "Reward/sfx_reward_show_01.wav" });
             map.Add("ui_adventure_close", new[] { "Adventure/ui_adventure_close_01.wav" });
             map.Add("ui_adventure_continue", new[] { "Adventure/ui_adventure_continue_01.wav" });

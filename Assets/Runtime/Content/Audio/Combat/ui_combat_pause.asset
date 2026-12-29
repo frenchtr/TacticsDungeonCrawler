@@ -15,7 +15,6 @@ MonoBehaviour:
   cueId: ui_combat_pause
   clips:
   - {fileID: 8300000, guid: db1ed07c60cc3c1a89f1ab8af5d24b3c, type: 3}
-  - {fileID: 8300000, guid: d9c3c1b640e6004d38be83cae05f48ec, type: 3}
   channel: 3
   baseVolume: 1
   randomClipPick: 1
