@@ -65,6 +65,7 @@ namespace Tactics.Runtime.Presentation
             this.hud.RecruitRequested += this.OnRecruit;
             this.hud.PartyTitleRequested += this.OnReturnToTitle;
             this.hud.PartyFightRequested += this.OnEmbark;
+            this.hud.PrepareTownRequested += this.OnPrepareTown;
             this.hud.EncounterBackRequested += this.OnOpenPrepare;
             this.hud.PauseResumeRequested += this.OnPauseResume;
             this.hud.PauseTitleRequested += this.OnReturnToTitle;
@@ -94,6 +95,7 @@ namespace Tactics.Runtime.Presentation
             this.hud.RecruitRequested -= this.OnRecruit;
             this.hud.PartyTitleRequested -= this.OnReturnToTitle;
             this.hud.PartyFightRequested -= this.OnEmbark;
+            this.hud.PrepareTownRequested -= this.OnPrepareTown;
             this.hud.EncounterBackRequested -= this.OnOpenPrepare;
             this.hud.PauseResumeRequested -= this.OnPauseResume;
             this.hud.PauseTitleRequested -= this.OnReturnToTitle;
@@ -290,6 +292,11 @@ namespace Tactics.Runtime.Presentation
             this.game.OpenPrepare();
         }
 
+        private void OnPrepareTown()
+        {
+            this.game.EnterTown();
+        }
+
         private void OnEmbark()
         {
             if (this.game != null && this.game.Adventure != null && this.game.Adventure.IsAwaitingOutfit)
@@ -300,7 +307,6 @@ namespace Tactics.Runtime.Presentation
 
             if (this.game.Party.PartyMembers.Count == 0)
             {
-                this.game.EnterTown();
                 return;
             }
 
