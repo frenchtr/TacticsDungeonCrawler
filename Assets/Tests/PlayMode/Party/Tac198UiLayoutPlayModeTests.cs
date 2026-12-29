@@ -299,8 +299,9 @@ namespace Tactics.Tests.PlayMode.Party
             VisualElement lastCard = hud.Root.Q("party").childCount > 0
                 ? hud.Root.Q("party")[hud.Root.Q("party").childCount - 1]
                 : null;
-            yield return WaitForLayout(lastCard);
-            yield return WaitForLayout(hud.Root.Q("action-bar"));
+            yield return WaitForWorldLayout(lastCard);
+            yield return WaitForWorldLayout(hud.Root.Q("action-bar"));
+            yield return WaitForWorldLayout(hud.Root.Q("character"));
             AssertLastPartyCardClearOfActionBar(hud);
             Click(hud, "hud-party");
             yield return WaitFrames(6);
@@ -364,8 +365,8 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.IsNotNull(party);
             Assert.Greater(party.childCount, 0);
             VisualElement last = party[party.childCount - 1];
-            Assert.IsTrue(HasLayout(last), "last party card layout " + last.worldBound);
-            Assert.IsTrue(HasLayout(actionBar), "action bar layout " + actionBar.worldBound);
+            Assert.IsTrue(HasWorldLayout(last), "last party card layout " + last.worldBound);
+            Assert.IsTrue(HasWorldLayout(actionBar), "action bar layout " + actionBar.worldBound);
             Assert.LessOrEqual(
                 last.worldBound.yMax,
                 actionBar.worldBound.yMin + 1f,
@@ -373,7 +374,7 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.IsFalse(Overlaps(last.worldBound, actionBar.worldBound));
             VisualElement character = hud.Root.Q("character");
             Assert.IsNotNull(character);
-            Assert.IsTrue(HasLayout(character), "character panel layout " + character.worldBound);
+            Assert.IsTrue(HasWorldLayout(character), "character panel layout " + character.worldBound);
             Assert.IsFalse(
                 Overlaps(last.worldBound, character.worldBound),
                 "last party card " + last.worldBound + " overlaps character panel " + character.worldBound);
@@ -710,6 +711,33 @@ namespace Tactics.Tests.PlayMode.Party
             for (int i = 0; i < 90; i++)
             {
                 if (LayoutHeight(element) > 8f)
+                {
+                    yield break;
+                }
+
+                yield return null;
+            }
+        }
+
+        private static bool HasWorldLayout(VisualElement element)
+        {
+            if (element == null)
+            {
+                return false;
+            }
+
+            Rect bound = element.worldBound;
+            return !float.IsNaN(bound.width)
+                && bound.width > 0f
+                && !float.IsNaN(bound.height)
+                && bound.height > 0f;
+        }
+
+        private static IEnumerator WaitForWorldLayout(VisualElement element)
+        {
+            for (int i = 0; i < 90; i++)
+            {
+                if (HasWorldLayout(element))
                 {
                     yield break;
                 }
