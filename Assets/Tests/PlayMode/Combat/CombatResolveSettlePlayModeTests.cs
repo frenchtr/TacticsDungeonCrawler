@@ -10,6 +10,7 @@ using Tactics.Runtime.Domain.Grid;
 using Tactics.Runtime.Presentation.Combat;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace Tactics.Tests.PlayMode.Combat
@@ -17,6 +18,8 @@ namespace Tactics.Tests.PlayMode.Combat
     public class CombatResolveSettlePlayModeTests
     {
         private CombatResolvePlayModeFixture fixture;
+        private Character actingMage;
+        private Character hitTarget;
 
         [UnityTearDown]
         public IEnumerator TearDown()
@@ -29,7 +32,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenLivingCharacterHit_WhenOldResolveBeatElapses_ThenEncounterStaysBusyUntilPunchFinishes()
         {
-            yield return this.OpenHit(out Character mage, out Character target);
+            yield return this.OpenHit();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             CharacterView view = this.fixture.CharacterViewFor(target.Uid);
             Vector3 baseScale = Vector3.one * target.BodyScale;
 
@@ -50,7 +55,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenKillableCharacter_WhenOldResolveBeatElapses_ThenEncounterStaysBusyUntilDeathViewHides()
         {
-            yield return this.OpenKill(out Character mage, out Character target);
+            yield return this.OpenKill();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             CharacterView view = this.fixture.CharacterViewFor(target.Uid);
 
             yield return this.fixture.Advance(0.16f);
@@ -71,7 +78,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenLivingCharacterHit_WhenPunchIsStillPlaying_ThenEncounterStaysBusy()
         {
-            yield return this.OpenHit(out Character mage, out Character target);
+            yield return this.OpenHit();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             CharacterView view = this.fixture.CharacterViewFor(target.Uid);
             Vector3 original = view.transform.localScale;
             Assert.Less(target.Health, target.MaxHealth);
@@ -183,7 +192,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenFinishedShrinkScale_WhenDeathViewHasNotHidden_ThenEncounterStaysBusy()
         {
-            yield return this.OpenKill(out Character mage, out Character target);
+            yield return this.OpenKill();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             CharacterView view = this.fixture.CharacterViewFor(target.Uid);
 
             yield return this.fixture.Advance(0.36f);
@@ -201,7 +212,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenHitOrDeathMotion_WhenViewsSyncRepeatedly_ThenMotionFinishesOnce()
         {
-            yield return this.OpenHit(out Character mage, out Character target);
+            yield return this.OpenHit();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             CharacterView view = this.fixture.CharacterViewFor(target.Uid);
             for (int i = 0; i < 5; i++)
             {
@@ -390,7 +403,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenHitMotionFinished_WhenFloatingNumbersRemain_ThenEncounterStillSettles()
         {
-            yield return this.OpenHit(out Character mage, out Character target);
+            yield return this.OpenHit();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             yield return this.fixture.AdvanceUntilIdle();
             Assert.IsFalse(this.fixture.Session.IsBusy);
             Assert.IsTrue(this.fixture.Session.CanAct(mage.Uid));
@@ -445,7 +460,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenBusyHitOrDeathMotion_WhenPlayerSubmitsAction_ThenCommandIsRejectedWithoutStateChange()
         {
-            yield return this.OpenHit(out Character mage, out Character target);
+            yield return this.OpenHit();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             int ap = mage.Ap;
             int mana = mage.Mana;
             int health = target.Health;
@@ -479,7 +496,9 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.AreEqual(side, this.fixture.Session.CurrentSide);
 
             yield return this.fixture.AdvanceUntilIdle();
-            yield return this.OpenKill(out mage, out target);
+            yield return this.OpenKill();
+            mage = this.actingMage;
+            target = this.hitTarget;
             CombatCommandResult killConfirm = this.fixture.Session.Submit(CombatCommand.Confirm());
             CombatCommandResult killEnd = this.fixture.Session.Submit(CombatCommand.EndTurn());
             Assert.IsFalse(killConfirm.IsOk);
@@ -490,7 +509,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenBusyHitOrDeathMotion_WhenKeyboardOrGridInputOccurs_ThenNoActionStarts()
         {
-            yield return this.OpenHit(out Character mage, out Character target);
+            yield return this.OpenHit();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             int pending = this.fixture.Session.Pending;
             int selected = this.fixture.Session.Selected;
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
@@ -521,7 +542,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenSettledHitAbility_WhenPlayerConfirmsLegalMoveOrAbility_ThenActionSucceeds()
         {
-            yield return this.OpenHit(out Character mage, out Character target);
+            yield return this.OpenHit();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             yield return this.fixture.AdvanceUntilIdle();
             this.fixture.Ready(mage);
             this.fixture.Session.Select(mage.Uid);
@@ -538,7 +561,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenFinishedHitOrDeathMotion_WhenResolveSettles_ThenTurnContinuesOnce()
         {
-            yield return this.OpenHit(out Character mage, out Character target);
+            yield return this.OpenHit();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             int health = target.Health;
             int ap = mage.Ap;
             yield return this.fixture.Advance(0.10f);
@@ -647,7 +672,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenPausedHitOrDeathMotion_WhenCombatResumes_ThenEncounterRemainsBusyUntilMotionFinishes()
         {
-            yield return this.OpenHit(out Character mage, out Character target);
+            yield return this.OpenHit();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             CharacterView view = this.fixture.CharacterViewFor(target.Uid);
             yield return this.fixture.Advance(0.08f);
             Vector3 mid = view.transform.localScale;
@@ -675,7 +702,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenPunchPlaying_WhenEncounterTearsDown_ThenNoLateResolveContinuesTurn()
         {
-            yield return this.OpenHit(out Character mage, out Character target);
+            yield return this.OpenHit();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             yield return this.fixture.Advance(0.08f);
             this.fixture.Fight.TearDown();
             yield return null;
@@ -686,7 +715,9 @@ namespace Tactics.Tests.PlayMode.Combat
         [UnityTest]
         public IEnumerator GivenDeathOrMultiHitResolve_WhenNewEncounterBegins_ThenOldMotionDoesNotAffectNewEncounter()
         {
-            yield return this.OpenKill(out Character mage, out Character target);
+            yield return this.OpenKill();
+            Character mage = this.actingMage;
+            Character target = this.hitTarget;
             yield return this.fixture.Advance(0.10f);
             this.fixture.TearDown();
             yield return null;
@@ -749,30 +780,30 @@ namespace Tactics.Tests.PlayMode.Combat
             this.fixture.SelectActing("alden");
         }
 
-        private IEnumerator OpenHit(out Character mage, out Character target)
+        private IEnumerator OpenHit()
         {
             yield return this.OpenReadyMage();
-            mage = this.fixture.PartyMember("alden");
-            target = this.fixture.Enemy("skirmish_bruiser");
-            this.fixture.Place(mage, new CellCoord(2, 4));
-            this.fixture.Place(target, new CellCoord(5, 4));
-            target.SetHealth(target.MaxHealth);
-            int before = target.Health;
-            this.fixture.UseAbility(mage, "s3_fireball", target.Cell);
-            Assert.Less(target.Health, before);
-            Assert.IsTrue(target.IsAlive);
+            this.actingMage = this.fixture.PartyMember("alden");
+            this.hitTarget = this.fixture.Enemy("skirmish_bruiser");
+            this.fixture.Place(this.actingMage, new CellCoord(2, 4));
+            this.fixture.Place(this.hitTarget, new CellCoord(5, 4));
+            this.hitTarget.SetHealth(this.hitTarget.MaxHealth);
+            int before = this.hitTarget.Health;
+            this.fixture.UseAbility(this.actingMage, "s3_fireball", this.hitTarget.Cell);
+            Assert.Less(this.hitTarget.Health, before);
+            Assert.IsTrue(this.hitTarget.IsAlive);
         }
 
-        private IEnumerator OpenKill(out Character mage, out Character target)
+        private IEnumerator OpenKill()
         {
             yield return this.OpenReadyMage();
-            mage = this.fixture.PartyMember("alden");
-            target = this.fixture.Enemy("skirmish_bruiser");
-            this.fixture.Place(mage, new CellCoord(2, 4));
-            this.fixture.Place(target, new CellCoord(5, 4));
-            target.SetHealth(1);
-            this.fixture.UseAbility(mage, "s3_fireball", target.Cell);
-            Assert.IsFalse(target.IsAlive);
+            this.actingMage = this.fixture.PartyMember("alden");
+            this.hitTarget = this.fixture.Enemy("skirmish_bruiser");
+            this.fixture.Place(this.actingMage, new CellCoord(2, 4));
+            this.fixture.Place(this.hitTarget, new CellCoord(5, 4));
+            this.hitTarget.SetHealth(1);
+            this.fixture.UseAbility(this.actingMage, "s3_fireball", this.hitTarget.Cell);
+            Assert.IsFalse(this.hitTarget.IsAlive);
         }
 
         private void AssertPlayerCommandsRejected(Character actor)
