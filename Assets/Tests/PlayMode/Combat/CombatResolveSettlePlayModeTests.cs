@@ -586,13 +586,14 @@ namespace Tactics.Tests.PlayMode.Combat
             this.fixture.Place(victim, new CellCoord(7, 6));
             this.fixture.Ready(enemy);
             victim.SetHealth(victim.MaxHealth);
-            int ap = enemy.Ap;
             AbilityResult result = this.fixture.Session.TryAbility(enemy.Uid, this.fixture.AbilityIndex(enemy, "attack"), victim.Cell);
             Assert.IsTrue(result.isOk, result.fail);
+            int ap = enemy.Ap;
 
             yield return this.fixture.Advance(0.10f);
             Assert.IsTrue(this.fixture.Session.IsBusy);
             Assert.AreEqual(ap, enemy.Ap);
+            Assert.AreEqual("enemy", this.fixture.Session.CurrentSide);
             yield return this.fixture.AdvanceUntilIdle();
         }
 
@@ -921,10 +922,27 @@ namespace Tactics.Tests.PlayMode.Combat
         private void GrantTelegraphedAttack(Character enemy)
         {
             IAbilityTemplate attack = CatalogFind.Ability(this.fixture.Catalog, "attack");
-            CatalogAbilityTemplate telegraphed = ((CatalogAbilityTemplate)attack).Telegraphed();
-            var granted = new List<Ability>();
-            granted.Add(telegraphed.Create());
-            enemy.ReplaceAbilities(granted);
+            Ability telegraphed = new CatalogAbilityTemplate(
+                "test_telegraph_attack",
+                attack.Name,
+                attack.Icon,
+                attack.Description,
+                attack.ActionPoints,
+                attack.Range,
+                attack.AreaRadius,
+                attack.Cooldown,
+                attack.Target,
+                attack.Affects,
+                attack.AreaShape,
+                true,
+                attack.Tags,
+                attack.Effects,
+                attack.Projectiles,
+                attack.Casts,
+                attack.DurationBonus,
+                attack.DamageMultiplier,
+                attack.ManaCost).Create();
+            enemy.AppendAbilities(new[] { telegraphed });
         }
 
         private static int ExpectedFireballDamage(Character mage, Character target)
