@@ -23,7 +23,7 @@ Issues live in Jira project TAC on frenchtr.atlassian.net (board 73). See `Docs/
 
 ### Software factory
 
-The TAC software factory is retired and superseded by the TAC bot studio. TAC config is in `Docs/agents/factory-config.tac.md` (`Factory` is `off`). Work now flows through the studio's agents. Jira TAC (board 73) is the tracker. Travis's Review is the only human gate before merge to `main`.
+The TAC software factory is retired and superseded by the TAC bot studio. The retired TAC config in `Docs/agents/factory-config.tac.md` records `Factory` as `off` and is not a live start record. Work now flows through the studio's agents. Jira TAC (board 73) is the tracker. Travis's Review is the only human gate before merge to `main`.
 
 ### Triage labels
 
