@@ -1408,6 +1408,8 @@ namespace Tactics.Runtime.Presentation.Shell
 
         public bool HasFocusedPartySearch => this.partyBuildView != null && this.partyBuildView.HasFocusedSearch;
 
+        public bool IsCombatChromeVisible => this.IsCombatEncounterActive;
+
         private bool IsCombatEncounterActive => this.session != null
             && !this.session.isOver
             && (this.session.isReady || this.wantsPause);
