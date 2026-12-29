@@ -179,16 +179,71 @@ namespace Tactics.Editor.Combat
             this.CopyMidStills(framesDir, frameIndex, log);
 
             yield return this.CaptureStill("arrived", log);
+            this.LogWalkerState(session, walker.Uid, "arrived", log);
 
-            yield return this.ClickCell(FindLongMove(session, session.Selected, 2));
+            CellCoord pauseDestination = FindLongMove(session, session.Selected, 3);
+            log.Add("pauseDestination=" + pauseDestination.x + "," + pauseDestination.z);
+            yield return this.ClickCell(pauseDestination);
+            if (!session.IsBusy)
+            {
+                session.Submit(CombatCommand.Hover(pauseDestination));
+                session.Submit(CombatCommand.Confirm());
+            }
+
+            AssertMoveStarted(session);
+            CharacterView pauseView = FindView(walker.Uid);
+            if (pauseView == null)
+            {
+                throw new System.InvalidOperationException("Pause walk is missing the Character view.");
+            }
+
+            float betweenDeadline = Time.realtimeSinceStartup + 4f;
+            while (session.IsBusy && !IsBetweenCellCenters(pauseView.transform.position) && Time.realtimeSinceStartup < betweenDeadline)
+            {
+                yield return null;
+            }
+
+            if (!session.IsBusy || !IsBetweenCellCenters(pauseView.transform.position))
+            {
+                throw new System.InvalidOperationException("Escape did not land while the Character was between Cell centers.");
+            }
+
+            Vector3 pausedPosition = pauseView.transform.position;
+            log.Add("pausedView=" + pausedPosition.x.ToString("0.00") + "," + pausedPosition.z.ToString("0.00"));
             yield return this.PressEscape(encounter);
+            this.LogWalkerState(session, walker.Uid, "afterPause", log);
             log.Add("pausedTimeScale=" + Time.timeScale);
+            if (Time.timeScale != 0f || !session.IsBusy)
+            {
+                throw new System.InvalidOperationException("Pause did not freeze the in-progress walk.");
+            }
+
             yield return this.CaptureStill("paused", log);
             yield return null;
             yield return null;
+            if (Vector3.Distance(pauseView.transform.position, pausedPosition) > 0.001f)
+            {
+                throw new System.InvalidOperationException("Paused walk moved between paused stills.");
+            }
+
             yield return this.CaptureStill("paused-later", log);
             yield return this.PressEscape(encounter);
             log.Add("resumedTimeScale=" + Time.timeScale);
+            float resumeDeadline = Time.realtimeSinceStartup + 4f;
+            while (session.IsBusy
+                && Vector3.Distance(pauseView.transform.position, pausedPosition) < 0.04f
+                && Time.realtimeSinceStartup < resumeDeadline)
+            {
+                yield return null;
+            }
+
+            if (!session.IsBusy || Vector3.Distance(pauseView.transform.position, pausedPosition) < 0.04f)
+            {
+                throw new System.InvalidOperationException("Resumed walk did not continue from the paused position.");
+            }
+
+            yield return this.CaptureStill("resumed-mid", log);
+            this.LogWalkerState(session, walker.Uid, "resumed-mid", log);
             deadline = Time.realtimeSinceStartup + 8f;
             while (session.IsBusy && Time.realtimeSinceStartup < deadline)
             {
@@ -196,6 +251,7 @@ namespace Tactics.Editor.Combat
             }
 
             yield return this.CaptureStill("resumed", log);
+            this.LogWalkerState(session, walker.Uid, "resumed", log);
             Tac93RejectedMarkCapture.SetGameViewSize(1280, 720);
             yield return null;
             yield return null;
@@ -341,6 +397,31 @@ namespace Tactics.Editor.Combat
             }
 
             return null;
+        }
+
+        private void LogWalkerState(CombatSession session, int uid, string label, List<string> log)
+        {
+            Character walker = session.Characters[uid];
+            CharacterView view = FindView(uid);
+            Vector3 position = view != null ? view.transform.position : Vector3.zero;
+            string line = label
+                + " ap=" + walker.Ap
+                + " cell=" + walker.Cell.x + "," + walker.Cell.z
+                + " busy=" + session.IsBusy
+                + " walking=" + session.isWalking
+                + " view=" + position.x.ToString("0.00") + "," + position.z.ToString("0.00")
+                + " hover=" + session.Hover.x + "," + session.Hover.z;
+            log.Add(line);
+            Debug.Log("TAC75DIAG " + line);
+        }
+
+        private static bool IsBetweenCellCenters(Vector3 position)
+        {
+            CellCoord nearest = GridWorld.FromWorld(position);
+            Vector3 center = GridWorld.ToWorld(nearest);
+            Vector3 flat = position;
+            flat.y = center.y;
+            return Vector3.Distance(flat, center) > 0.08f;
         }
 
         private static void AssertMoveStarted(CombatSession session)

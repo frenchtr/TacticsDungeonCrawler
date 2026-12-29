@@ -26,6 +26,8 @@ namespace Tactics.Tests.PlayMode.Combat
         private readonly List<InputDevice> addedDevices = new List<InputDevice>();
         private InputSettings.BackgroundBehavior previousBackgroundBehavior;
         private InputSettings.EditorInputBehaviorInPlayMode previousEditorInputBehavior;
+        private float previousTimeScale;
+        private RenderTexture pointerTarget;
 
         [UnityTearDown]
         public IEnumerator TearDown()
@@ -56,7 +58,20 @@ namespace Tactics.Tests.PlayMode.Combat
                 InputSystem.settings.editorInputBehaviorInPlayMode = this.previousEditorInputBehavior;
             }
 
-            Time.timeScale = 1f;
+            if (this.pointerTarget != null)
+            {
+                Camera camera = Camera.main ?? Object.FindAnyObjectByType<Camera>();
+                if (camera != null && camera.targetTexture == this.pointerTarget)
+                {
+                    camera.targetTexture = null;
+                }
+
+                this.pointerTarget.Release();
+                Object.Destroy(this.pointerTarget);
+                this.pointerTarget = null;
+            }
+
+            Time.timeScale = this.previousTimeScale;
             yield return null;
         }
 
@@ -356,13 +371,24 @@ namespace Tactics.Tests.PlayMode.Combat
 
             Assert.Greater(Vector3.Distance(enemyView.transform.position, walkStart), 0.5f);
             this.PumpUntilBusyOrDone(turn);
-            if (this.fixture.Session.isResolving)
+            CharacterView victimView = this.fixture.CharacterViewFor(victim.Uid);
+            float restScale = victimView.transform.localScale.x;
+            bool sawPunch = false;
+            float punchDeadline = 0f;
+            while (this.fixture.Session.IsBusy && punchDeadline < 2f)
             {
-                yield return this.fixture.Advance(0.10f);
-                Assert.IsTrue(this.fixture.Session.IsBusy);
-                yield return this.fixture.AdvanceUntilIdle();
+                if (victimView.IsHitOrKillMotionPlaying
+                    || Mathf.Abs(victimView.transform.localScale.x - restScale) > 0.02f)
+                {
+                    sawPunch = true;
+                    Assert.IsTrue(this.fixture.Session.IsBusy);
+                }
+
+                yield return this.fixture.Advance(CombatResolvePlayModeFixture.Step);
+                punchDeadline += CombatResolvePlayModeFixture.Step;
             }
 
+            Assert.IsTrue(sawPunch, "Punch motion did not play after the enemy walk.");
             Assert.IsFalse(this.fixture.Session.IsBusy);
         }
 
@@ -407,7 +433,32 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.IsTrue(moved.isOk, moved.fail);
             yield return this.fixture.AdvanceUntilIdle();
             this.fixture.UseAbility(walker, "s3_fireball", enemy.Cell);
-            yield return this.fixture.AdvanceUntilIdle();
+            CharacterView view = this.fixture.CharacterViewFor(enemy.Uid);
+            float startScale = view.transform.localScale.x;
+            bool sawDeathMotion = false;
+            bool hidAfterMotion = false;
+            float deathDeadline = 0f;
+            while (this.fixture.Session.IsBusy && deathDeadline < 2f)
+            {
+                if (view.gameObject.activeSelf
+                    && (view.IsHitOrKillMotionPlaying || view.transform.localScale.x < startScale - 0.02f))
+                {
+                    sawDeathMotion = true;
+                    Assert.IsTrue(this.fixture.Session.IsBusy);
+                }
+
+                if (sawDeathMotion && !view.gameObject.activeSelf)
+                {
+                    hidAfterMotion = true;
+                }
+
+                yield return this.fixture.Advance(CombatResolvePlayModeFixture.Step);
+                deathDeadline += CombatResolvePlayModeFixture.Step;
+            }
+
+            Assert.IsTrue(sawDeathMotion, "Death motion did not play before the final Kill hid the view.");
+            Assert.IsTrue(hidAfterMotion || !view.gameObject.activeSelf);
+            Assert.IsFalse(view.gameObject.activeSelf);
             Assert.IsTrue(this.fixture.Session.isOver);
             Assert.IsTrue(this.fixture.Session.Outcome().IsVictory);
         }
@@ -492,7 +543,32 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.IsTrue(moved.isOk, moved.fail);
             yield return this.fixture.AdvanceUntilIdle();
             this.fixture.Session.TryAbility(walker.Uid, this.fixture.AbilityIndex(walker, "attack"), enemy.Cell);
-            yield return this.fixture.AdvanceUntilIdle();
+            CharacterView attackerView = this.fixture.CharacterViewFor(walker.Uid);
+            float startScale = attackerView.transform.localScale.x;
+            bool sawDeathMotion = false;
+            bool hidAfterMotion = false;
+            float deathDeadline = 0f;
+            while (this.fixture.Session.IsBusy && deathDeadline < 2f)
+            {
+                if (attackerView.gameObject.activeSelf
+                    && (attackerView.IsHitOrKillMotionPlaying || attackerView.transform.localScale.x < startScale - 0.02f))
+                {
+                    sawDeathMotion = true;
+                    Assert.IsTrue(this.fixture.Session.IsBusy);
+                }
+
+                if (sawDeathMotion && !attackerView.gameObject.activeSelf)
+                {
+                    hidAfterMotion = true;
+                }
+
+                yield return this.fixture.Advance(CombatResolvePlayModeFixture.Step);
+                deathDeadline += CombatResolvePlayModeFixture.Step;
+            }
+
+            Assert.IsTrue(sawDeathMotion, "Attacker death motion did not play after lethal Retaliation.");
+            Assert.IsTrue(hidAfterMotion || !attackerView.gameObject.activeSelf);
+            Assert.IsFalse(attackerView.gameObject.activeSelf);
             Assert.IsFalse(this.fixture.Session.IsBusy);
         }
 
@@ -507,35 +583,36 @@ namespace Tactics.Tests.PlayMode.Combat
             Assert.IsTrue(moved.isOk, moved.fail);
             int ap = walker.Ap;
             yield return this.fixture.Advance(0.08f);
-            Camera camera = Camera.main ?? Object.FindAnyObjectByType<Camera>();
-            bool canHoverFromPointer = camera != null && camera.pixelWidth > 0 && camera.pixelHeight > 0;
-            this.fixture.Fight.SetPlaytestOwnsCommands(!canHoverFromPointer);
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Camera camera = this.ConfigurePointerCamera();
+            this.fixture.Fight.SetPlaytestOwnsCommands(false);
+
+            int busyRejected = 0;
+            this.fixture.Session.BusyRejected += () => busyRejected++;
 
             CombatHud hud = Object.FindAnyObjectByType<CombatHud>();
             Assert.IsNotNull(hud);
             Button endTurn = hud.Root.Q<Button>("end-turn");
             Assert.IsNotNull(endTurn);
             this.ClickHud(endTurn);
-            Assert.AreEqual(CombatResolvePlayModeFixture.WaitReason, this.LastRejectReason());
+            Assert.Greater(busyRejected, 0, "HUD End Turn click did not reject while the walk was busy.");
+            Assert.AreEqual(ap, walker.Ap);
+            Assert.IsTrue(this.fixture.Session.IsBusy);
 
             this.PressKey(Key.Space);
             this.fixture.Fight.Tick();
             this.PressKey(Key.Digit1);
             this.fixture.Fight.Tick();
-            if (canHoverFromPointer)
-            {
-                this.ClickWorld(new CellCoord(4, 4));
-            }
-            else
-            {
-                Mouse mouse = this.EnsureMouse();
-                InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(960f, 540f), buttons = 1 });
-                InputSystem.Update();
-                InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(960f, 540f) });
-                InputSystem.Update();
-            }
 
+            CellCoord clickCell = new CellCoord(4, 4);
+            Vector3 screen = camera.WorldToScreenPoint(GridWorld.ToWorld(clickCell));
+            Assert.Greater(screen.z, 0f);
+            Assert.Greater(camera.pixelWidth, 0);
+            Assert.Greater(camera.pixelHeight, 0);
+            yield return this.ClickWorld(clickCell);
             this.fixture.Fight.Tick();
+            Assert.AreEqual(clickCell, this.fixture.Session.Hover);
 
             Assert.AreEqual(ap, walker.Ap);
             Assert.AreEqual(selected, this.fixture.Session.Selected);
@@ -951,6 +1028,7 @@ namespace Tactics.Tests.PlayMode.Combat
         {
             this.previousBackgroundBehavior = InputSystem.settings.backgroundBehavior;
             this.previousEditorInputBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
+            this.previousTimeScale = Time.timeScale;
             yield return null;
         }
 
@@ -1232,21 +1310,45 @@ namespace Tactics.Tests.PlayMode.Combat
             InputSystem.Update();
         }
 
-        private void ClickWorld(CellCoord cell)
+        private Camera ConfigurePointerCamera()
+        {
+            Camera camera = Camera.main ?? Object.FindAnyObjectByType<Camera>();
+            Assert.IsNotNull(camera);
+            if (camera.pixelWidth <= 0 || camera.pixelHeight <= 0)
+            {
+                this.pointerTarget = new RenderTexture(1920, 1080, 16);
+                camera.targetTexture = this.pointerTarget;
+            }
+
+            Assert.Greater(camera.pixelWidth, 0);
+            Assert.Greater(camera.pixelHeight, 0);
+            return camera;
+        }
+
+        private IEnumerator ClickWorld(CellCoord cell)
         {
             Camera camera = Camera.main ?? Object.FindAnyObjectByType<Camera>();
             Assert.IsNotNull(camera);
             Vector3 screen = camera.WorldToScreenPoint(GridWorld.ToWorld(cell));
             Mouse mouse = this.EnsureMouse();
+            mouse.MakeCurrent();
             var move = new MouseState { position = new Vector2(screen.x, screen.y) };
             InputSystem.QueueStateEvent(mouse, move);
             InputSystem.Update();
+            InputState.Change(mouse, move);
+            yield return null;
+            this.fixture.Fight.Tick();
             move.buttons = 1;
             InputSystem.QueueStateEvent(mouse, move);
             InputSystem.Update();
+            InputState.Change(mouse, move);
+            yield return null;
+            this.fixture.Fight.Tick();
             move.buttons = 0;
             InputSystem.QueueStateEvent(mouse, move);
             InputSystem.Update();
+            InputState.Change(mouse, move);
+            yield return null;
         }
 
         private void ClickHud(Button button)
@@ -1256,12 +1358,12 @@ namespace Tactics.Tests.PlayMode.Combat
                 click.target = button;
                 button.SendEvent(click);
             }
-        }
 
-        private string LastRejectReason()
-        {
-            CombatCommandResult endTurn = this.fixture.Session.Submit(CombatCommand.EndTurn());
-            return endTurn.Reason;
+            using (NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = button;
+                button.SendEvent(submit);
+            }
         }
 
         private static bool StepEnemyTurn(List<IEnumerator> stack)
