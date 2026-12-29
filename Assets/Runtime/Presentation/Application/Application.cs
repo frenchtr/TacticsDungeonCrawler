@@ -84,13 +84,14 @@ namespace Tactics.Runtime.Presentation
             this.hud.ContinueRequested += this.OnContinue;
             this.hud.TownPrepareRequested += this.OnTownPrepare;
             this.hud.TownRecruitRequested += this.OnTownRecruit;
+            this.hud.TownPartyRequested += this.OnTownParty;
+            this.hud.TownEmbarkRequested += this.OnEmbark;
             this.hud.TownTitleRequested += this.OnReturnToTitle;
             this.hud.RecruitTownRequested += this.OnRecruitTown;
             this.hud.RecruitRequested += this.OnRecruit;
             this.hud.PartyTitleRequested += this.OnReturnToTitle;
             this.hud.PartyFightRequested += this.OnEmbark;
             this.hud.PrepareTownRequested += this.OnPrepareTown;
-            this.hud.EncounterBackRequested += this.OnOpenPrepare;
             this.hud.PauseResumeRequested += this.OnPauseResume;
             this.hud.PauseTitleRequested += this.OnReturnToTitle;
             this.hud.SummaryTownRequested += this.OnSummaryReturnToTown;
@@ -114,13 +115,14 @@ namespace Tactics.Runtime.Presentation
             this.hud.ContinueRequested -= this.OnContinue;
             this.hud.TownPrepareRequested -= this.OnTownPrepare;
             this.hud.TownRecruitRequested -= this.OnTownRecruit;
+            this.hud.TownPartyRequested -= this.OnTownParty;
+            this.hud.TownEmbarkRequested -= this.OnEmbark;
             this.hud.TownTitleRequested -= this.OnReturnToTitle;
             this.hud.RecruitTownRequested -= this.OnRecruitTown;
             this.hud.RecruitRequested -= this.OnRecruit;
             this.hud.PartyTitleRequested -= this.OnReturnToTitle;
             this.hud.PartyFightRequested -= this.OnEmbark;
             this.hud.PrepareTownRequested -= this.OnPrepareTown;
-            this.hud.EncounterBackRequested -= this.OnOpenPrepare;
             this.hud.PauseResumeRequested -= this.OnPauseResume;
             this.hud.PauseTitleRequested -= this.OnReturnToTitle;
             this.hud.SummaryTownRequested -= this.OnSummaryReturnToTown;
@@ -138,7 +140,6 @@ namespace Tactics.Runtime.Presentation
             this.UnbindGame();
             this.game = startedGame;
             this.game.TownRequested += this.ShowTown;
-            this.game.PrepareRequested += this.ShowPrepare;
             this.game.AdventureChanged += this.BindAdventure;
             this.game.SummaryRequested += this.ShowSummary;
             this.townScreen = new PresentationTown(this.hud, this.game.Town);
@@ -154,7 +155,6 @@ namespace Tactics.Runtime.Presentation
             }
 
             this.game.TownRequested -= this.ShowTown;
-            this.game.PrepareRequested -= this.ShowPrepare;
             this.game.AdventureChanged -= this.BindAdventure;
             this.game.SummaryRequested -= this.ShowSummary;
             this.UnbindAdventure();
@@ -207,6 +207,7 @@ namespace Tactics.Runtime.Presentation
         private void ShowTown()
         {
             this.combatEncounter.TearDownFight();
+            this.hud.SetAdventureParty(this.catalog, this.game.Party, this.game);
             if (this.townScreen != null)
             {
                 this.townScreen.Show();
@@ -217,13 +218,6 @@ namespace Tactics.Runtime.Presentation
             this.hud.HideAllShellScreens();
             this.hud.ShowTown();
             this.PlayTownBeds();
-        }
-
-        private void ShowPrepare()
-        {
-            this.hud.HideAllShellScreens();
-            this.hud.ShowPrepare(this.catalog, this.game.Party, this.game, false);
-            this.screenBeds?.PlayPrepare();
         }
 
         private void ShowOutset()
@@ -308,7 +302,13 @@ namespace Tactics.Runtime.Presentation
 
         private void OnTownPrepare()
         {
-            this.game.OpenPrepare();
+            this.OnTownParty();
+        }
+
+        private void OnTownParty()
+        {
+            this.hud.SetAdventureParty(this.catalog, this.game.Party, this.game);
+            this.hud.ShowParty(this.catalog, this.game.Party);
         }
 
         private void OnTownRecruit()
@@ -329,11 +329,6 @@ namespace Tactics.Runtime.Presentation
             this.hud.SetRecruitFeedback(result.IsCompatible
                 ? recruit.DisplayName + " joined the Party."
                 : result.Reason);
-        }
-
-        private void OnOpenPrepare()
-        {
-            this.game.OpenPrepare();
         }
 
         private void OnPrepareTown()

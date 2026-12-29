@@ -143,6 +143,8 @@ namespace Tactics.Runtime.Presentation.Shell
         private Button titleContinue;
         private Button townRecruit;
         private Button townPrepare;
+        private Button townParty;
+        private Button townEmbark;
         private Button townTitle;
         private Button recruitTown;
         private VisualElement recruitList;
@@ -219,6 +221,8 @@ namespace Tactics.Runtime.Presentation.Shell
         public System.Action ContinueRequested;
         public System.Action TownPrepareRequested;
         public System.Action TownRecruitRequested;
+        public System.Action TownPartyRequested;
+        public System.Action TownEmbarkRequested;
         public System.Action TownTitleRequested;
         public System.Action RecruitTownRequested;
         public System.Action<ICharacterTemplate> RecruitRequested;
@@ -476,6 +480,8 @@ namespace Tactics.Runtime.Presentation.Shell
             this.titleContinue = this.Root.Q<Button>("title-continue");
             this.townRecruit = this.Root.Q<Button>("town-recruit");
             this.townPrepare = this.Root.Q<Button>("town-prepare");
+            this.townParty = this.Root.Q<Button>("town-party");
+            this.townEmbark = this.Root.Q<Button>("town-embark");
             this.townTitle = this.Root.Q<Button>("town-title");
             this.recruitTown = this.Root.Q<Button>("recruit-town");
             this.recruitList = this.Root.Q("recruit-list");
@@ -563,6 +569,8 @@ namespace Tactics.Runtime.Presentation.Shell
             this.BindEncounterPick(this.titleContinue, this.OnTitleContinue);
             this.BindEncounterPick(this.townRecruit, this.OnTownRecruit);
             this.BindEncounterPick(this.townPrepare, this.OnTownPrepare);
+            this.BindEncounterPick(this.townParty, this.OnTownParty);
+            this.BindEncounterPick(this.townEmbark, this.OnTownEmbark);
             this.BindEncounterPick(this.townTitle, this.OnTownTitle);
             this.BindEncounterPick(this.recruitTown, this.OnRecruitTown);
             this.BindEncounterPick(this.summaryTown, this.OnSummaryTown);
@@ -692,6 +700,25 @@ namespace Tactics.Runtime.Presentation.Shell
         {
             this.NotifyUiClicked();
             this.TownPrepareRequested?.Invoke();
+        }
+
+        private void OnTownParty()
+        {
+            this.NotifyUiClicked();
+            this.TownPartyRequested?.Invoke();
+            this.ShowParty(this.partyCatalog, this.partyLoadout);
+        }
+
+        private void OnTownEmbark()
+        {
+            this.NotifyUiClicked();
+            if (this.PartyMemberCount() == 0)
+            {
+                return;
+            }
+
+            this.TownEmbarkRequested?.Invoke();
+            this.PartyFightRequested?.Invoke();
         }
 
         private void OnRecruitTown()
@@ -965,10 +992,14 @@ namespace Tactics.Runtime.Presentation.Shell
         public void ShowTown()
         {
             this.wantsTown = true;
+            this.wantsPrepare = false;
             this.ShowShellRoot();
-            this.SetVisible(this.townScreen, true);
+            this.SetVisible(this.prepareScreen, false);
+            this.SetVisible(this.townScreen, !this.wantsParty);
+            this.SetVisible(this.partyBuild, this.wantsParty);
             this.SetCombatChromeVisible(false);
             this.SetPartyToggleVisible(false);
+            this.ApplyTownPartySurface();
         }
 
         public void HideTown()
@@ -1207,7 +1238,8 @@ namespace Tactics.Runtime.Presentation.Shell
 
         private bool PassesGameSessionToParty()
         {
-            return this.wantsPrepare
+            return this.wantsTown
+                || this.wantsPrepare
                 || this.wantsOutfit
                 || this.wantsCampsite
                 || this.wantsOutset
@@ -1432,6 +1464,12 @@ namespace Tactics.Runtime.Presentation.Shell
             this.wantsParty = true;
             this.ShowShellRoot();
             this.SetVisible(this.partyBuild, true);
+            this.SetCombatChromeVisible(this.IsCombatEncounterActive);
+            if (this.wantsTown)
+            {
+                this.SetVisible(this.townScreen, false);
+            }
+
             if (this.wantsPrepare)
             {
                 this.SetPrepareChromeVisible();
@@ -1516,6 +1554,12 @@ namespace Tactics.Runtime.Presentation.Shell
         public void ClosePartyBuild()
         {
             this.HidePartyBuild();
+            if (this.wantsTown)
+            {
+                this.ShowTown();
+                return;
+            }
+
             if (this.wantsPrepare)
             {
                 if (this.IsTownPrepare())
@@ -1692,7 +1736,8 @@ namespace Tactics.Runtime.Presentation.Shell
             }
 
             this.HideRewards();
-            this.ShowPrepare(this.partyCatalog, this.partyLoadout, this.partyGame, true);
+            this.wantsOutfit = true;
+            this.ShowParty(this.partyCatalog, this.partyLoadout);
         }
 
         public void HideRewards()
@@ -1795,9 +1840,9 @@ namespace Tactics.Runtime.Presentation.Shell
 
             this.SetDisplay(this.Root.Q("top-row"), DisplayStyle.None);
             this.SetDisplay(this.party, DisplayStyle.None);
-            this.SetDisplay(this.Root.Q("action-bar"), DisplayStyle.Flex);
+            this.SetDisplay(this.Root.Q("action-bar"), DisplayStyle.None);
             this.SetDisplay(this.combatLog, DisplayStyle.None);
-            this.SetDisplay(this.Root.Q("context-panel"), DisplayStyle.Flex);
+            this.SetDisplay(this.Root.Q("context-panel"), DisplayStyle.None);
             this.SetActionPointChromeVisible(false);
             this.RefreshPartyToggle();
         }
@@ -1876,6 +1921,26 @@ namespace Tactics.Runtime.Presentation.Shell
             }
         }
 
+        private void ApplyTownPartySurface()
+        {
+            if (this.townScreen != null)
+            {
+                this.townScreen.pickingMode = this.wantsParty ? PickingMode.Ignore : PickingMode.Position;
+                this.townScreen.SetEnabled(!this.wantsParty);
+            }
+
+            if (this.partyBuild != null)
+            {
+                this.partyBuild.pickingMode = PickingMode.Position;
+                this.partyBuild.style.backgroundColor = new Color(8f / 255f, 7f / 255f, 6f / 255f, 1f);
+            }
+
+            if (this.townEmbark != null)
+            {
+                this.townEmbark.SetEnabled(this.PartyMemberCount() > 0);
+            }
+        }
+
         private void SetActionPointChromeVisible(bool visible)
         {
             DisplayStyle display = visible ? DisplayStyle.Flex : DisplayStyle.None;
@@ -1911,11 +1976,11 @@ namespace Tactics.Runtime.Presentation.Shell
                 || this.wantsCampsite
                 || this.wantsOutset
                 || (this.session != null && !this.session.isOver && (this.session.isReady || this.wantsPause));
-            bool blocked = this.wantsTitle || this.wantsTown || this.wantsRecruit || this.wantsSummary || this.wantsRewards;
+            bool blocked = this.wantsTitle || this.wantsTown || this.wantsRecruit || this.wantsSummary || this.wantsRewards || this.wantsParty;
             this.SetPartyToggleVisible(inRun && !blocked);
             if (this.hudParty != null)
             {
-                this.hudParty.text = this.wantsParty ? "Close Party" : "Party";
+                this.hudParty.text = "Party";
                 this.hudParty.EnableInClassList("combat", this.session != null && this.session.isReady);
             }
         }
@@ -2004,9 +2069,21 @@ namespace Tactics.Runtime.Presentation.Shell
             if (this.wantsTown)
             {
                 this.ShowShellRoot();
-                this.SetVisible(this.townScreen, true);
+                this.SetVisible(this.townScreen, !this.wantsParty);
+                this.SetVisible(this.partyBuild, this.wantsParty);
                 this.SetCombatChromeVisible(false);
                 this.SetPartyToggleVisible(false);
+                if (this.wantsParty)
+                {
+                    this.partyBuildView?.SetCombatEncounterActive(false);
+                    this.FeedCombatPartySnapshot();
+                    this.partyBuildView?.Show(
+                        this.partyCatalog,
+                        this.partyLoadout,
+                        this.partyGame);
+                }
+
+                this.ApplyTownPartySurface();
                 return;
             }
 
@@ -2206,7 +2283,7 @@ namespace Tactics.Runtime.Presentation.Shell
             var bar = this.Root.Q("action-bar");
             if (bar != null)
             {
-                bar.style.display = DisplayStyle.Flex;
+                bar.style.display = this.IsCombatEncounterActive ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
             if (this.endTurn != null)
@@ -2249,7 +2326,7 @@ namespace Tactics.Runtime.Presentation.Shell
 
             if (this.characterApText != null)
             {
-                int maxAp = new CombatRules().maxAp;
+                int maxAp = new CombatRules().maxAp + build.Speed;
                 this.characterApText.text = maxAp + " / " + maxAp + " AP";
             }
 

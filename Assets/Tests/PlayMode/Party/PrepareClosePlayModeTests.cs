@@ -33,7 +33,7 @@ namespace Tactics.Tests.PlayMode.Party
             CombatHud hud = FindHud();
             AssertPrepareRestored(hud);
 
-            Click(hud, "hud-party");
+            Click(hud, "town-party");
             yield return WaitFrames(2);
             Assert.IsTrue(hud.IsPartyOpen);
             Assert.AreEqual("Party", VisibleHeading(hud));
@@ -48,7 +48,7 @@ namespace Tactics.Tests.PlayMode.Party
         {
             yield return LoadTownPrepare();
             CombatHud hud = FindHud();
-            Click(hud, "hud-party");
+            Click(hud, "town-party");
             yield return WaitFrames(2);
             Assert.IsTrue(hud.IsPartyOpen);
 
@@ -69,15 +69,15 @@ namespace Tactics.Tests.PlayMode.Party
             AssertPrepareRestored(hud);
             Assert.IsFalse(hud.Root.Q("pause-overlay").ClassListContains("visible"));
 
-            Click(hud, "hud-party");
+            Click(hud, "town-party");
             yield return WaitFrames(1);
             Click(hud, "build-close");
             yield return WaitFrames(2);
             AssertPrepareRestored(hud);
 
-            Click(hud, "hud-party");
+            Click(hud, "town-party");
             yield return WaitFrames(1);
-            Click(hud, "hud-party");
+            Click(hud, "build-close");
             yield return WaitFrames(2);
             AssertPrepareRestored(hud);
         }
@@ -87,24 +87,22 @@ namespace Tactics.Tests.PlayMode.Party
         {
             yield return LoadTownPrepare();
             CombatHud hud = FindHud();
-            Click(hud, "hud-party");
+            Click(hud, "town-party");
             yield return WaitFrames(2);
             Click(hud, "build-close");
             yield return WaitFrames(3);
 
-            VisualElement prepare = hud.Root.Q("prepare-screen");
+            VisualElement town = hud.Root.Q("town-screen");
             VisualElement actionBar = hud.Root.Q("action-bar");
-            yield return WaitForLayout(prepare);
-            Assert.IsTrue(prepare.ClassListContains("visible"));
-            Assert.IsTrue(prepare.ClassListContains("town-prepare"));
-            Assert.AreEqual(1f, prepare.resolvedStyle.backgroundColor.a, 0.01f);
-            Assert.AreEqual(1f, prepare.resolvedStyle.opacity, 0.01f);
-            if (HasLayout(prepare) && HasLayout(hud.Root) && HasLayout(actionBar))
+            yield return WaitForLayout(town);
+            Assert.IsTrue(town.ClassListContains("visible"));
+            Assert.IsFalse(hud.Root.Q("prepare-screen").ClassListContains("visible"));
+            Assert.AreEqual(DisplayStyle.None, actionBar.resolvedStyle.display);
+            Assert.AreEqual(1f, town.resolvedStyle.opacity, 0.01f);
+            if (HasLayout(town) && HasLayout(hud.Root))
             {
-                Assert.Greater(prepare.worldBound.width, 0f);
-                Assert.GreaterOrEqual(prepare.worldBound.yMin, hud.Root.worldBound.yMin - 1f);
-                Assert.LessOrEqual(prepare.worldBound.yMax, actionBar.worldBound.yMax + 1f);
-                Assert.AreEqual(hud.Root.worldBound.width, prepare.worldBound.width, 2f);
+                Assert.Greater(town.worldBound.width, 0f);
+                Assert.AreEqual(hud.Root.worldBound.width, town.worldBound.width, 2f);
             }
         }
 
@@ -113,15 +111,15 @@ namespace Tactics.Tests.PlayMode.Party
         {
             yield return LoadTownPrepare();
             CombatHud hud = FindHud();
-            yield return AssertActionBarBelowPrepare(hud);
+            yield return AssertActionBarHiddenOutsideCombat(hud);
 
-            Click(hud, "hud-party");
+            Click(hud, "town-party");
             yield return WaitFrames(2);
-            yield return AssertActionBarBelowPrepare(hud);
+            yield return AssertActionBarHiddenOutsideCombat(hud);
 
             Click(hud, "build-close");
             yield return WaitFrames(2);
-            yield return AssertActionBarBelowPrepare(hud);
+            yield return AssertActionBarHiddenOutsideCombat(hud);
         }
 
         [UnityTest]
@@ -129,7 +127,7 @@ namespace Tactics.Tests.PlayMode.Party
         {
             yield return LoadTownPrepare();
             CombatHud hud = FindHud();
-            Click(hud, "hud-party");
+            Click(hud, "town-party");
             yield return WaitFrames(2);
 
             VisualElement tooltip = hud.Root.Q("hud-tooltip");
@@ -176,11 +174,11 @@ namespace Tactics.Tests.PlayMode.Party
         {
             yield return LoadTownPrepare();
             CombatHud hud = FindHud();
-            Click(hud, "hud-party");
+            Click(hud, "town-party");
             yield return WaitFrames(1);
             Click(hud, "build-close");
             yield return WaitFrames(1);
-            Click(hud, "prepare-title");
+            Click(hud, "town-title");
             yield return WaitFrames(3);
 
             Assert.IsTrue(hud.Root.Q("title-screen").ClassListContains("visible"));
@@ -188,8 +186,6 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.IsFalse(hud.IsPartyOpen);
 
             Click(hud, "title-start");
-            yield return WaitFrames(3);
-            Click(hud, "town-prepare");
             yield return WaitFrames(3);
             AssertPrepareRestored(hud);
         }
@@ -200,7 +196,7 @@ namespace Tactics.Tests.PlayMode.Party
             yield return LoadTownPrepare();
             CombatHud hud = FindHud();
             AssertPrepareRestored(hud);
-            Click(hud, "hud-party");
+            Click(hud, "town-party");
             yield return WaitFrames(2);
             Click(hud, "build-close");
             yield return WaitFrames(3);
@@ -214,8 +210,6 @@ namespace Tactics.Tests.PlayMode.Party
             yield return WaitFrames(3);
             CombatHud hud = FindHud();
             Click(hud, "title-start");
-            yield return WaitFrames(3);
-            Click(hud, "town-prepare");
             yield return WaitFrames(3);
         }
 
@@ -241,11 +235,10 @@ namespace Tactics.Tests.PlayMode.Party
         private static void AssertPrepareRestored(CombatHud hud)
         {
             Assert.IsFalse(hud.IsPartyOpen);
-            Assert.IsTrue(hud.Root.Q("prepare-screen").ClassListContains("visible"));
-            Assert.AreEqual("Prepare", VisibleHeading(hud));
-            Assert.AreEqual("Party", hud.Root.Q<Button>("hud-party").text);
-            Assert.AreNotEqual(DisplayStyle.None, hud.Root.Q("prepare-seats").resolvedStyle.display);
-            Assert.IsTrue(hud.Root.Q("party-build").ClassListContains("visible"));
+            Assert.IsTrue(hud.Root.Q("town-screen").ClassListContains("visible"));
+            Assert.IsFalse(hud.Root.Q("prepare-screen").ClassListContains("visible"));
+            Assert.AreEqual(DisplayStyle.None, hud.Root.Q("action-bar").resolvedStyle.display);
+            Assert.IsTrue(hud.Root.Q<Button>("town-party").enabledSelf);
         }
 
         private static string VisibleHeading(CombatHud hud)
@@ -255,31 +248,12 @@ namespace Tactics.Tests.PlayMode.Party
             return title.text;
         }
 
-        private static IEnumerator AssertActionBarBelowPrepare(CombatHud hud)
+        private static IEnumerator AssertActionBarHiddenOutsideCombat(CombatHud hud)
         {
             yield return WaitFrames(2);
             VisualElement actionBar = hud.Root.Q("action-bar");
-            VisualElement packing = hud.Root.Q("party-build");
-            Assert.Greater(actionBar.worldBound.height, 0f);
-            Assert.Greater(packing.worldBound.height, 0f);
-            Assert.GreaterOrEqual(actionBar.worldBound.yMin, packing.worldBound.yMax - 2f);
-            VisualElement shortcut = hud.Root.Q("abilities");
-            Assert.Greater(shortcut.childCount, 0);
-            Vector2 center = shortcut[0].worldBound.center;
-            if (!float.IsNaN(shortcut[0].worldBound.width))
-            {
-                Assert.Greater(shortcut[0].worldBound.width, 0f);
-                Assert.Greater(shortcut[0].worldBound.height, 0f);
-            }
-
-            if (hud.Root.panel != null && !float.IsNaN(center.x) && !float.IsNaN(center.y))
-            {
-                VisualElement picked = hud.Root.panel.Pick(center);
-                if (picked != null)
-                {
-                    Assert.IsTrue(shortcut[0] == picked || shortcut[0].Contains(picked));
-                }
-            }
+            Assert.AreEqual(DisplayStyle.None, actionBar.resolvedStyle.display);
+            Assert.IsFalse(hud.Root.Q("prepare-screen").ClassListContains("visible"));
         }
 
         private static void PressEscape(Keyboard keyboard, bool pressed)

@@ -1831,15 +1831,16 @@ namespace Tactics.Runtime.Presentation.Party
             role.pickingMode = PickingMode.Ignore;
             seat.Add(role);
 
-            int shownHealth = this.ShownHealthFor(capturedMember, build);
-            int shownMaxHealth = this.ShownMaxHealth(build);
+            PartyCharacterResources resources = this.ResourcesFor(capturedMember);
+            int shownHealth = resources.Health;
+            int shownMaxHealth = resources.MaxHealth;
             var health = new Label("Health " + shownHealth + " / " + shownMaxHealth);
             health.name = "prepare-seat-health";
             health.AddToClassList("prepare-seat-health");
             health.pickingMode = PickingMode.Ignore;
             seat.Add(health);
 
-            var mana = new Label("Mana " + this.ShownManaFor(capturedMember, build) + " / " + this.ShownMaxMana(build));
+            var mana = new Label("Mana " + resources.Mana + " / " + resources.MaxMana);
             mana.name = "prepare-seat-mana";
             mana.AddToClassList("prepare-seat-mana");
             mana.pickingMode = PickingMode.Ignore;
@@ -1916,36 +1917,13 @@ namespace Tactics.Runtime.Presentation.Party
             this.host?.BindIcon(tile, payload, false);
         }
 
-        private int ShownHealthFor(ICharacterTemplate member, EvaluatedLoadout build)
+        private PartyCharacterResources ResourcesFor(ICharacterTemplate member)
         {
-            if (!this.UsesAdventureConsumable || member == null || this.game == null)
-            {
-                return build.MaxHealth;
-            }
-
-            int carriedHealth = this.game.OutfitHealth(member);
-            if (carriedHealth > build.MaxHealth)
-            {
-                return build.MaxHealth;
-            }
-
-            return carriedHealth < 0 ? 0 : carriedHealth;
-        }
-
-        private int ShownManaFor(ICharacterTemplate member, EvaluatedLoadout build)
-        {
-            if (!this.UsesAdventureConsumable || member == null || this.game == null)
-            {
-                return build.MaxMana;
-            }
-
-            int carriedMana = this.game.OutfitMana(member);
-            if (carriedMana > build.MaxMana)
-            {
-                return build.MaxMana;
-            }
-
-            return carriedMana < 0 ? 0 : carriedMana;
+            return PartyCharacterResources.Resolve(
+                this.loadout,
+                member,
+                this.game,
+                this.combatEncounterActive ? this.combatEncounterSnapshot : null);
         }
 
         private void RebuildRoles(string roles)
@@ -1982,20 +1960,20 @@ namespace Tactics.Runtime.Presentation.Party
             if (this.resourceBars != null)
             {
                 this.resourceBars.Clear();
-                int maxAp = new CombatRules().maxAp;
-                int shownHealth = this.ShownHealth(build);
-                int shownMaxHealth = this.ShownMaxHealth(build);
+                PartyCharacterResources resources = this.ResourcesFor(this.partyMember);
+                int shownHealth = resources.Health;
+                int shownMaxHealth = resources.MaxHealth;
                 this.AddResourceBar(this.resourceBars, "Health", shownHealth, shownMaxHealth, "health", () => LoadoutInspector.DescribeStat(build, "Health"));
-                if (build.MaxMana > 0)
+                if (resources.MaxMana > 0)
                 {
-                    int shownMana = this.ShownMana(build);
-                    int shownMaxMana = this.ShownMaxMana(build);
+                    int shownMana = resources.Mana;
+                    int shownMaxMana = resources.MaxMana;
                     this.AddResourceBar(this.resourceBars, "Mana", shownMana, shownMaxMana, "mana", () => LoadoutInspector.DescribeStat(build, "Mana"));
                 }
 
                 this.AddResourceBar(this.resourceBars, "Armor", build.Armor, build.Armor, "armor", () => LoadoutInspector.DescribeStat(build, "Armor"));
-                int shownAp = maxAp + build.Speed;
-                this.AddResourceBar(this.resourceBars, "AP", shownAp, shownAp, "ap", () => "AP " + shownAp + "\nAction points available each turn.");
+                int shownAp = resources.ActionPoints;
+                this.AddResourceBar(this.resourceBars, "AP", shownAp, resources.MaxActionPoints, "ap", () => "AP " + shownAp + "\nAction points available each turn.");
             }
 
             if (this.statRow == null)
@@ -2162,7 +2140,7 @@ namespace Tactics.Runtime.Presentation.Party
                         }
                         else
                         {
-                            var emptySupport = new HudIconTile("Support", null, 0, false, true, false);
+                            var emptySupport = new HudIconTile("Support", null, 0, false, true, true);
                             emptySupport.AddToClassList("build-support-link");
                             supportGroup.Add(emptySupport);
                             this.host?.RegisterDropTarget(emptySupport, new HudDropTarget("support-orb", true, this.partyMember, equipped.AbilityOrb, EquipmentSlot.Weapon, false, ActionButtonKinds.SupportOrbOnly, supportIndex, equipped.SupportActionSlot(supportIndex)));
@@ -2418,91 +2396,24 @@ namespace Tactics.Runtime.Presentation.Party
                 || target.Kind == "party";
         }
 
-        private int ShownHealth(EvaluatedLoadout build)
-        {
-            return this.ShownHealth(this.partyMember, build);
-        }
-
-        private int ShownHealth(ICharacterTemplate partyMember, EvaluatedLoadout build)
-        {
-            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter(partyMember);
-            if (combatCharacter != null)
-            {
-                return combatCharacter.Health;
-            }
-
-            if (!this.UsesCarriedAdventureResources || partyMember == null)
-            {
-                return build.MaxHealth;
-            }
-
-            int carriedHealth = this.game.OutfitHealth(partyMember);
-            if (carriedHealth > build.MaxHealth)
-            {
-                return build.MaxHealth;
-            }
-
-            return carriedHealth < 0 ? 0 : carriedHealth;
-        }
-
-        private int ShownMana(EvaluatedLoadout build)
-        {
-            return this.ShownMana(this.partyMember, build);
-        }
-
-        private int ShownMana(ICharacterTemplate partyMember, EvaluatedLoadout build)
-        {
-            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter(partyMember);
-            if (combatCharacter != null)
-            {
-                return combatCharacter.Mana;
-            }
-
-            if (!this.UsesCarriedAdventureResources || partyMember == null || this.game == null)
-            {
-                return build.MaxMana;
-            }
-
-            int carriedMana = this.game.OutfitMana(partyMember);
-            if (carriedMana > build.MaxMana)
-            {
-                return build.MaxMana;
-            }
-
-            return carriedMana < 0 ? 0 : carriedMana;
-        }
-
-        private int ShownMaxHealth(EvaluatedLoadout build)
-        {
-            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter(this.partyMember);
-            return combatCharacter != null ? combatCharacter.MaxHealth : build.MaxHealth;
-        }
-
-        private int ShownMaxMana(EvaluatedLoadout build)
-        {
-            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter(this.partyMember);
-            return combatCharacter != null ? combatCharacter.MaxMana : build.MaxMana;
-        }
-
         private void AddRemainingCharacterReadout(VisualElement copy, ICharacterTemplate partyMember)
         {
             var readout = new VisualElement();
             readout.AddToClassList("build-partyMember-readout");
             readout.pickingMode = PickingMode.Ignore;
-            EvaluatedLoadout build = this.loadout.Evaluate(partyMember);
-            CharacterSnapshot combatCharacter = this.CombatSnapshotCharacter(partyMember);
-            int shownHealth = this.ShownHealth(partyMember, build);
-            int shownMaxHealth = combatCharacter != null ? combatCharacter.MaxHealth : build.MaxHealth;
+            PartyCharacterResources resources = this.ResourcesFor(partyMember);
+            int shownHealth = resources.Health;
+            int shownMaxHealth = resources.MaxHealth;
             var health = new Label(shownHealth + " / " + shownMaxHealth);
             health.name = "build-partyMember-health";
             health.AddToClassList("build-partyMember-health");
             health.pickingMode = PickingMode.Ignore;
             readout.Add(health);
 
-            int maxMana = combatCharacter != null ? combatCharacter.MaxMana : build.MaxMana;
+            int maxMana = resources.MaxMana;
             if (maxMana > 0)
             {
-                int shownMana = this.ShownMana(partyMember, build);
+                int shownMana = resources.Mana;
                 var mana = new Label(shownMana + " / " + maxMana);
                 mana.name = "build-partyMember-mana";
                 mana.AddToClassList("build-partyMember-mana");

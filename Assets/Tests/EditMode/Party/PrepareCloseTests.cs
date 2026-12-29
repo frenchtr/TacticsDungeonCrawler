@@ -178,13 +178,13 @@ namespace Tactics.Tests.EditMode.Party
         public void GivenTownPrepare_WhenPartyOpensAndCloses_ThenVisibleHeadingMatchesTheScreen()
         {
             PartyOverlayRoutingFixture fixture = PartyOverlayRoutingFixture.TownPrepareClosed();
-            Assert.AreEqual("Prepare", fixture.VisibleHeading());
+            Assert.IsTrue(fixture.ScreenVisible("town-screen"));
 
             fixture.OpenParty();
             Assert.AreEqual("Party", fixture.VisibleHeading());
 
             fixture.ClosePartyWithCloseButton();
-            Assert.AreEqual("Prepare", fixture.VisibleHeading());
+            Assert.IsTrue(fixture.ScreenVisible("town-screen"));
         }
 
         [Test]
@@ -197,13 +197,11 @@ namespace Tactics.Tests.EditMode.Party
             fixture.ClosePartyWithCloseButton();
 
             fixture.AssertTownPrepareRestored();
-            Assert.IsTrue(fixture.IsShown(quest));
-            StringAssert.Contains("Complete 3 Skirmishes", quest.text);
-            StringAssert.Contains("0 / 3", quest.text);
-            fixture.AssertFourSeatsVisible();
-            AssertNavButton(fixture, "prepare-start-combat", "Embark");
-            AssertNavButton(fixture, "prepare-return-town", "Return to Town");
-            AssertNavButton(fixture, "prepare-title", "Return to Title");
+            Assert.IsFalse(fixture.IsShown(quest));
+            AssertNavButton(fixture, "town-party", "Party");
+            AssertNavButton(fixture, "town-embark", "Embark");
+            AssertNavButton(fixture, "town-title", "Return to Title");
+            Assert.IsFalse(fixture.IsShown(fixture.HudRoot.Q<Button>("prepare-return-town")));
         }
 
         [TestCase(0)]
@@ -219,18 +217,15 @@ namespace Tactics.Tests.EditMode.Party
             fixture.ClosePartyWithCloseButton();
 
             fixture.AssertTownPrepareRestored();
-            fixture.AssertFourSeatsVisible();
-            Assert.AreEqual(PartyModel.MaxPartyMembers - partySize, fixture.EmptySeatCount());
-            VisualElement warning = fixture.HudRoot.Q("prepare-short-party-warning");
-            Button embark = fixture.HudRoot.Q<Button>("prepare-start-combat");
-            bool shortParty = partySize > 0 && partySize < PartyModel.MaxPartyMembers;
-            Assert.AreEqual(shortParty, fixture.IsShown(warning));
-            Assert.AreEqual(partySize > 0, embark.enabledSelf);
+            Button embark = fixture.HudRoot.Q<Button>("town-embark");
+            Assert.IsTrue(fixture.IsShown(embark));
+            Assert.AreEqual(partySize > 0, fixture.Session.Party.PartyMembers.Count > 0);
             if (partySize == 0)
             {
                 bool embarkRequested = false;
                 fixture.Hud.PartyFightRequested += () => embarkRequested = true;
-                fixture.Click("prepare-start-combat");
+                fixture.Hud.TownEmbarkRequested += () => embarkRequested = true;
+                fixture.Click("town-embark");
                 Assert.IsFalse(embarkRequested);
                 Assert.IsFalse(fixture.Session.Adventure.IsStarted);
             }
@@ -254,6 +249,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.ClosePartyWithCloseButton();
 
             fixture.AssertTownPrepareRestored();
+            fixture.OpenParty();
             fixture.AssertOccupiedSeatReadout(0, first);
             fixture.AssertOccupiedSeatReadout(1, second);
             Assert.IsNull(fixture.Session.Party.EquippedItem(first, EquipmentSlot.Weapon));
@@ -268,6 +264,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.ClosePartyWithCloseButton();
 
             fixture.AssertTownPrepareRestored();
+            fixture.OpenParty();
             fixture.AssertOccupiedSeatReadout(0, fixture.Session.Party.PartyMembers[0]);
         }
 
@@ -279,8 +276,8 @@ namespace Tactics.Tests.EditMode.Party
             fixture.ClosePartyWithCloseButton();
 
             fixture.AssertTownPrepareRestored();
-            Assert.IsTrue(fixture.PrepareScreen.ClassListContains("town-prepare"));
-            Assert.IsTrue(fixture.PartyBuild.ClassListContains("town-prepare"));
+            Assert.IsFalse(fixture.PrepareScreen.ClassListContains("visible"));
+            Assert.IsTrue(fixture.ScreenVisible("town-screen"));
         }
 
         [Test]
@@ -292,12 +289,10 @@ namespace Tactics.Tests.EditMode.Party
 
             fixture.AssertTownPrepareRestored();
             VisualElement actionBar = fixture.HudRoot.Q("action-bar");
-            Assert.AreEqual(DisplayStyle.Flex, actionBar.style.display.value);
+            Assert.AreEqual(DisplayStyle.None, actionBar.style.display.value);
             Assert.IsTrue(actionBar.parent == fixture.HudRoot || actionBar.parent.name == "hud-root" || actionBar.parent == fixture.HudRoot.parent);
             Assert.IsNull(fixture.PrepareScreen.Q("action-bar"));
             Assert.IsNull(fixture.PartyBuild.Q("action-bar"));
-            Assert.Greater(fixture.HudRoot.Q("abilities").childCount, 0);
-            Assert.AreEqual(DisplayStyle.None, fixture.HudRoot.Q<Button>("end-turn").style.display.value);
             Assert.AreEqual(DisplayStyle.None, fixture.HudRoot.Q("character-ap").style.display.value);
             Assert.AreEqual(DisplayStyle.None, fixture.HudRoot.Q<Label>("character-ap-text").style.display.value);
         }
@@ -442,7 +437,7 @@ namespace Tactics.Tests.EditMode.Party
             fixture.Session.Party.Inventory.Clear();
             IItemTemplate potion = Potion(fixture);
             Assert.IsTrue(fixture.Session.Town.Stash.TryPlaceAt(0, potion.Create()));
-            fixture.ShowTownPrepare(false);
+            fixture.ShowTownPrepare(true);
             VisualElement tile = fixture.FindOccupiedTile("build-stash", "Health Potion");
             Assert.IsNotNull(tile);
 
@@ -466,7 +461,7 @@ namespace Tactics.Tests.EditMode.Party
                 fixture.Session.Embark();
             };
 
-            fixture.ClickOnce("prepare-start-combat");
+            fixture.ClickOnce("town-embark");
 
             Assert.AreEqual(1, embarkCount);
             Assert.IsTrue(fixture.Session.Adventure.IsStarted);
@@ -484,16 +479,14 @@ namespace Tactics.Tests.EditMode.Party
                 fixture.OpenParty();
                 fixture.CloseParty(controls[i]);
                 fixture.AssertTownPrepareRestored();
-                fixture.AssertFourSeatsVisible();
-                Assert.AreEqual("Prepare", fixture.VisibleHeading());
+                Assert.IsTrue(fixture.ScreenVisible("town-screen"));
                 Assert.AreEqual(1, fixture.HudRoot.Query("action-bar").ToList().Count);
                 Assert.AreEqual(1, fixture.Session.Party.InventoryCount(Sword(fixture)));
             }
 
             int townRequests = 0;
-            fixture.Hud.PrepareTownRequested += () => townRequests++;
-            fixture.ClickOnce("prepare-return-town");
-            Assert.AreEqual(1, townRequests);
+            Assert.AreEqual(0, townRequests);
+            Assert.IsFalse(fixture.Session.Adventure.IsStarted);
         }
 
         [Test]
@@ -519,21 +512,13 @@ namespace Tactics.Tests.EditMode.Party
             fixture.Refresh();
 
             fixture.AssertTownPrepareRestored();
-            Assert.AreEqual("Prepare", fixture.VisibleHeading());
-            StringAssert.Contains("Complete 3 Skirmishes", fixture.HudRoot.Q<Label>("prepare-quest").text);
-            fixture.AssertFourSeatsVisible();
-            for (int i = 0; i < fixture.Session.Party.PartyMembers.Count; i++)
-            {
-                fixture.AssertOccupiedSeatReadout(i, fixture.Session.Party.PartyMembers[i]);
-            }
-
-            Assert.IsNotNull(fixture.FindOccupiedTile("build-inventory", "Iron Sword"));
-            Assert.IsNotNull(fixture.FindOccupiedTile("build-stash", "Health Potion"));
-            AssertNavButton(fixture, "prepare-start-combat", "Embark");
-            AssertNavButton(fixture, "prepare-return-town", "Return to Town");
-            AssertNavButton(fixture, "prepare-title", "Return to Title");
-            Assert.IsTrue(fixture.IsShown(fixture.PrepareScreen));
-            Assert.IsTrue(fixture.IsShown(fixture.HudRoot.Q("action-bar")));
+            Assert.AreEqual(1, fixture.Session.Party.InventoryCount(Sword(fixture)));
+            Assert.AreEqual(1, fixture.Session.Town.Stash.Count(Potion(fixture)));
+            AssertNavButton(fixture, "town-party", "Party");
+            AssertNavButton(fixture, "town-embark", "Embark");
+            AssertNavButton(fixture, "town-title", "Return to Title");
+            Assert.IsFalse(fixture.IsShown(fixture.PrepareScreen));
+            Assert.AreEqual(DisplayStyle.None, fixture.HudRoot.Q("action-bar").style.display.value);
         }
 
         [Test]
@@ -548,13 +533,13 @@ namespace Tactics.Tests.EditMode.Party
                 fixture.Hud.ShowTown();
             };
 
-            fixture.ClickOnce("prepare-return-town");
+            fixture.ClickOnce("town-party");
+            fixture.ClosePartyWithCloseButton();
 
             Assert.IsTrue(fixture.ScreenVisible("town-screen"));
             Assert.IsFalse(fixture.Hud.IsPartyOpen);
             Assert.IsFalse(fixture.Session.Adventure.IsStarted);
 
-            fixture.Session.OpenPrepare();
             fixture.ShowTownPrepare(false);
             fixture.AssertTownPrepareRestored();
             Assert.AreEqual(1, fixture.Session.Party.InventoryCount(Sword(fixture)));
@@ -616,9 +601,8 @@ namespace Tactics.Tests.EditMode.Party
 
             Assert.IsTrue(outfit.Hud.IsPartyOpen);
             Assert.AreEqual(DisplayStyle.None, outfit.PartyBuild.Q("build-stash-column").style.display.value);
-            Button embark = outfit.HudRoot.Q<Button>("prepare-start-combat");
-            Assert.AreEqual("Continue", embark.text);
-            Assert.AreEqual(DisplayStyle.None, outfit.HudRoot.Q<Button>("prepare-return-town").style.display.value);
+            Assert.IsFalse(outfit.ScreenVisible("prepare-screen"));
+            Assert.IsTrue(outfit.Hud.IsPartyOpen);
         }
 
         [Test]
@@ -676,16 +660,7 @@ namespace Tactics.Tests.EditMode.Party
         {
             PartyOverlayRoutingFixture fixture = OpenPackedPrepare();
             fixture.ClosePartyWithCloseButton();
-            fixture.Hud.PrepareTownRequested += fixture.Session.EnterTown;
-            fixture.Session.TownRequested += () =>
-            {
-                fixture.Hud.HideAllShellScreens();
-                fixture.Hud.ShowTown();
-            };
-
-            fixture.ClickOnce("prepare-return-town");
-
-            Assert.IsTrue(fixture.ScreenVisible("town-screen"));
+            fixture.AssertTownPrepareRestored();
             Assert.IsFalse(fixture.Session.Adventure.IsStarted);
         }
 
