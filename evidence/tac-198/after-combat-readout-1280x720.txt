@@ -1,0 +1,9 @@
+cardHealth=28/28
+cardMana=12/12
+cardAp=AP 16/16
+inspect=Tamsin
+Rogue  ·  Damage
+Health 28/28   Mana 12/12   AP 16/16   Armor 1/1   Crit 30%
+Power 6  Toughness 4  Speed 10
+Equipment: Viper Fang, Leather Coat, Luck Charm
+Precision
