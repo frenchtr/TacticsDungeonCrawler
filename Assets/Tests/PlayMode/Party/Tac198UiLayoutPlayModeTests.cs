@@ -300,6 +300,7 @@ namespace Tactics.Tests.PlayMode.Party
                 ? hud.Root.Q("party")[hud.Root.Q("party").childCount - 1]
                 : null;
             yield return WaitForWorldLayout(lastCard);
+            ForceLayout(hud.Root);
             yield return WaitForWorldLayout(hud.Root.Q("action-bar"));
             yield return WaitForWorldLayout(hud.Root.Q("character"));
             AssertLastPartyCardClearOfActionBar(hud);
@@ -366,7 +367,15 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.Greater(party.childCount, 0);
             VisualElement last = party[party.childCount - 1];
             Assert.IsTrue(HasWorldLayout(last), "last party card layout " + last.worldBound);
-            Assert.IsTrue(HasWorldLayout(actionBar), "action bar layout " + actionBar.worldBound);
+            Assert.IsTrue(
+                HasWorldLayout(actionBar),
+                "action bar layout " + actionBar.worldBound
+                    + " layout=" + actionBar.layout
+                    + " resolved=" + actionBar.resolvedStyle.width + "x" + actionBar.resolvedStyle.height
+                    + " display=" + actionBar.resolvedStyle.display
+                    + " parent=" + (actionBar.parent != null ? actionBar.parent.worldBound.ToString() : "none")
+                    + " root=" + hud.Root.worldBound
+                    + " panel=" + (actionBar.panel != null));
             Assert.LessOrEqual(
                 last.worldBound.yMax,
                 actionBar.worldBound.yMin + 1f,
@@ -716,6 +725,22 @@ namespace Tactics.Tests.PlayMode.Party
                 }
 
                 yield return null;
+            }
+        }
+
+        private static void ForceLayout(VisualElement root)
+        {
+            if (root == null || root.panel == null)
+            {
+                return;
+            }
+
+            MethodInfo validate = root.panel.GetType().GetMethod(
+                "ValidateLayout",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (validate != null)
+            {
+                validate.Invoke(root.panel, null);
             }
         }
 
