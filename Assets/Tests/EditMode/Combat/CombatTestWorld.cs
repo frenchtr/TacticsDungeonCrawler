@@ -90,6 +90,7 @@ namespace Tactics.Tests.EditMode.Combat
                 this.Session.Encounter,
                 new CombatRandom((min, max) => min),
                 this.Session.Catalog));
+            character.BindEncounterEffects(this.Session.Effects);
             this.Session.Characters[uid] = character;
             this.Session.EnemyUids.Add(uid);
             this.Session.Grid.Register(character);

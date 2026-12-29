@@ -33,6 +33,7 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public GameCatalog Catalog { get; }
         public Party Party { get; }
         internal Grid Grid { get; private set; }
+        internal EffectResolver Effects => this.effects;
         internal ActionSystem Actions { get; private set; }
         internal TurnFlow Turns { get; private set; }
         internal EnemyTurn Ai { get; private set; }
@@ -212,7 +213,9 @@ namespace Tactics.Runtime.Application.Adventure.Combat
                 throw new ArgumentException("Encounter spawn is missing a Character template.");
             }
 
-            return template.Create(new CharacterSpawn(uid, side, cell, this.Rules, this.Encounter, this.random, this.Catalog));
+            Character character = template.Create(new CharacterSpawn(uid, side, cell, this.Rules, this.Encounter, this.random, this.Catalog));
+            character.BindEncounterEffects(this.effects);
+            return character;
         }
 
         public CharacterSnapshot Snapshot(int uid)
