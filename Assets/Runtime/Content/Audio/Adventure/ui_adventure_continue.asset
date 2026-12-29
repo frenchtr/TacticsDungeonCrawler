@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: ui_adventure_continue
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: ui_adventure_continue
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: f70a87f6797aab223932e41cb4f7d377, type: 3}
   channel: 3
   baseVolume: 1
   randomClipPick: 1

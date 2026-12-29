@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: ui_town_recruit_confirm
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: ui_town_recruit_confirm
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 734b9e35085a6415e8a963c3e65980da, type: 3}
   channel: 3
   baseVolume: 1
   randomClipPick: 1

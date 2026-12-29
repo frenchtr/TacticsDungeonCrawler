@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: ui_combat_select
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: ui_combat_select
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 790c6f44346f15399977a58f951cf911, type: 3}
   channel: 3
   baseVolume: 1
   randomClipPick: 1

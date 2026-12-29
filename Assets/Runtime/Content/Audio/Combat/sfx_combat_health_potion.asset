@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: sfx_combat_health_potion
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: sfx_combat_health_potion
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 00827727a50e18ea5a38c30db6cfab29, type: 3}
   channel: 2
   baseVolume: 1
   randomClipPick: 1

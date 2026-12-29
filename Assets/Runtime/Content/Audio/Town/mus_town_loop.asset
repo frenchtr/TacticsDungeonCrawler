@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: mus_town_loop
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: mus_town_loop
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 357ef50ac765e10fe885fd7918fa3dc0, type: 3}
   channel: 0
   baseVolume: 1
   randomClipPick: 1

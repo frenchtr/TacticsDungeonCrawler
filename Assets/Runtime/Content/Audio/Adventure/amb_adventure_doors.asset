@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: amb_adventure_doors
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: amb_adventure_doors
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 0f3048a7981b9bc1f95f34a24dd13a0b, type: 3}
   channel: 1
   baseVolume: 1
   randomClipPick: 1

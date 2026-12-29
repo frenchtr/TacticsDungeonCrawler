@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: sfx_combat_teleport_arrive
   m_EditorClassIdentifier: Tactics.Infrastructure::Tactics.Runtime.Infrastructure.Audio.AudioCueDefinition
   cueId: sfx_combat_teleport_arrive
-  clips: []
+  clips:
+  - {fileID: 8300000, guid: 24cafe7de21d9abb48f9c94d8ddd9b8b, type: 3}
   channel: 2
   baseVolume: 1
   randomClipPick: 1
