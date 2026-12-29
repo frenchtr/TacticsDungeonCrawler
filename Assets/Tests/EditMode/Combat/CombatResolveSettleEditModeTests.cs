@@ -10,6 +10,7 @@ namespace Tactics.Tests.EditMode.Combat
     public class CombatResolveSettleEditModeTests
     {
         private const string WaitReason = "Wait for the current action";
+        private const int GridSize = 16;
 
         [Test]
         public void GivenInvalidAbility_WhenPlayerUsesIt_ThenEncounterStaysIdleAndNothingIsSpent()
@@ -165,7 +166,7 @@ namespace Tactics.Tests.EditMode.Combat
             Assert.IsTrue(last.DidSettle);
             Assert.IsNotNull(last.Snapshot);
             Assert.IsFalse(last.Snapshot.IsBusy);
-            CellCoord destination = FirstReachableSnapshotCell(session.Snapshot());
+            CellCoord destination = FirstReachableSnapshotCell(session);
             session.Hover(destination);
             CombatCommandResult moved = session.Confirm();
             Assert.IsTrue(moved.IsOk, moved.Reason);
@@ -339,60 +340,20 @@ namespace Tactics.Tests.EditMode.Combat
                 CombatLegalAction ability = FirstLegalTargetedAbility(snapshot);
                 if (ability != null)
                 {
-                    CharacterSnapshot selected = snapshot.Character(snapshot.Selected);
-                    for (int i = 0; i < snapshot.Characters.Count; i++)
+                    CharacterSnapshot target = EnemyInAbilityRange(session, snapshot, ability);
+                    if (target != null)
                     {
-                        CharacterSnapshot enemy = snapshot.Characters[i];
-                        if (enemy == null || enemy.Side != "enemy" || !enemy.IsAlive || selected == null)
-                        {
-                            continue;
-                        }
-
-                        int distance = System.Math.Abs(enemy.Cell.x - selected.Cell.x) + System.Math.Abs(enemy.Cell.z - selected.Cell.z);
-                        if (distance <= 6)
-                        {
-                            return enemy;
-                        }
+                        return target;
                     }
                 }
 
-                CharacterSnapshot firstEnemy = null;
-                for (int i = 0; i < snapshot.Characters.Count; i++)
-                {
-                    CharacterSnapshot enemy = snapshot.Characters[i];
-                    if (enemy != null && enemy.Side == "enemy" && enemy.IsAlive)
-                    {
-                        firstEnemy = enemy;
-                        break;
-                    }
-                }
-
-                if (firstEnemy == null)
+                CharacterSnapshot enemy = FirstEnemy(snapshot);
+                if (enemy == null)
                 {
                     break;
                 }
 
-                CharacterSnapshot actor = snapshot.Character(snapshot.Selected);
-                CellCoord stepCell = CellCoord.None;
-                if (actor != null)
-                {
-                    int best = int.MaxValue;
-                    for (int x = 0; x < 16; x++)
-                    {
-                        for (int z = 0; z < 16; z++)
-                        {
-                            var cell = new CellCoord(x, z);
-                            int walk = System.Math.Abs(cell.x - actor.Cell.x) + System.Math.Abs(cell.z - actor.Cell.z);
-                            int toward = System.Math.Abs(cell.x - firstEnemy.Cell.x) + System.Math.Abs(cell.z - firstEnemy.Cell.z);
-                            if (walk == 1 && toward < best)
-                            {
-                                best = toward;
-                                stepCell = cell;
-                            }
-                        }
-                    }
-                }
-
+                CellCoord stepCell = ReachableCellToward(session, snapshot, enemy.Cell);
                 if (stepCell == CellCoord.None)
                 {
                     session.EndTurn();
@@ -402,19 +363,102 @@ namespace Tactics.Tests.EditMode.Combat
 
                 session.Hover(stepCell);
                 CombatCommandResult moved = session.Confirm();
-                if (moved.IsOk)
+                Assert.IsTrue(moved.IsOk, moved.Reason);
+                session.Settle();
+            }
+
+            Assert.Fail("A legal targeted Ability never reached an enemy Cell.");
+            return null;
+        }
+
+        private static CharacterSnapshot EnemyInAbilityRange(CombatPlaytestSession session, CombatEncounterSnapshot snapshot, CombatLegalAction ability)
+        {
+            for (int i = 0; i < snapshot.Characters.Count; i++)
+            {
+                CharacterSnapshot character = snapshot.Characters[i];
+                if (character == null || character.Side != "enemy" || !character.IsAlive)
                 {
-                    session.Settle();
+                    continue;
                 }
-                else
+
+                session.ChooseAbility(ability.Index);
+                session.Hover(character.Cell);
+                session.HoverAction(ability.Index);
+                CombatForecast forecast = session.Snapshot().ForecastFor(character.Uid);
+                session.Cancel();
+                session.HoverAction(-1);
+                if (forecast.DamageMax > 0 || forecast.Heal > 0)
                 {
-                    session.EndTurn();
-                    session.Settle();
+                    return character;
                 }
             }
 
-            Assert.Fail("Playtest session could not reach a legal targeted Ability.");
             return null;
+        }
+
+        private static CharacterSnapshot FirstEnemy(CombatEncounterSnapshot snapshot)
+        {
+            for (int i = 0; i < snapshot.Characters.Count; i++)
+            {
+                CharacterSnapshot character = snapshot.Characters[i];
+                if (character != null && character.Side == "enemy" && character.IsAlive)
+                {
+                    return character;
+                }
+            }
+
+            return null;
+        }
+
+        private static CellCoord ReachableCellToward(CombatPlaytestSession session, CombatEncounterSnapshot snapshot, CellCoord target)
+        {
+            CharacterSnapshot selected = snapshot.Character(snapshot.Selected);
+            CellCoord best = CellCoord.None;
+            int bestDistance = Distance(selected.Cell, target);
+            for (int x = 0; x < GridSize; x++)
+            {
+                for (int z = 0; z < GridSize; z++)
+                {
+                    CellCoord cell = new CellCoord(x, z);
+                    if (cell == selected.Cell)
+                    {
+                        continue;
+                    }
+
+                    session.Hover(cell);
+                    CombatEncounterSnapshot hovered = session.Snapshot();
+                    if (hovered.PreviewSpend <= 0 || hovered.Pending >= 0)
+                    {
+                        continue;
+                    }
+
+                    int distance = Distance(cell, target);
+                    if (distance < bestDistance)
+                    {
+                        bestDistance = distance;
+                        best = cell;
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        private static int Distance(CellCoord from, CellCoord to)
+        {
+            int dx = from.x - to.x;
+            int dz = from.z - to.z;
+            if (dx < 0)
+            {
+                dx = -dx;
+            }
+
+            if (dz < 0)
+            {
+                dz = -dz;
+            }
+
+            return dx + dz;
         }
 
         private static CombatLegalAction FirstLegalTargetedAbility(CombatEncounterSnapshot snapshot)
@@ -432,11 +476,31 @@ namespace Tactics.Tests.EditMode.Combat
             return default;
         }
 
-        private static CellCoord FirstReachableSnapshotCell(CombatEncounterSnapshot snapshot)
+        private static CellCoord FirstReachableSnapshotCell(CombatPlaytestSession session)
         {
+            CombatEncounterSnapshot snapshot = session.Snapshot();
             CharacterSnapshot selected = snapshot.Character(snapshot.Selected);
             Assert.IsNotNull(selected);
-            return new CellCoord(selected.Cell.x + 1, selected.Cell.z);
+            for (int x = 0; x < GridSize; x++)
+            {
+                for (int z = 0; z < GridSize; z++)
+                {
+                    CellCoord cell = new CellCoord(x, z);
+                    if (cell == selected.Cell)
+                    {
+                        continue;
+                    }
+
+                    session.Hover(cell);
+                    if (session.Snapshot().PreviewSpend > 0 && session.Snapshot().Pending < 0)
+                    {
+                        return cell;
+                    }
+                }
+            }
+
+            Assert.Fail("No reachable Cell after settle.");
+            return CellCoord.None;
         }
     }
 }
