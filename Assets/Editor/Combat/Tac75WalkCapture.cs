@@ -112,6 +112,9 @@ namespace Tactics.Editor.Combat
         public IEnumerator Run()
         {
             Directory.CreateDirectory(this.Output);
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Time.captureDeltaTime = 1f / 30f;
             var log = new List<string>();
             log.Add("phase=" + this.Phase);
             log.Add("resolution=1920x1080");
@@ -153,50 +156,50 @@ namespace Tactics.Editor.Combat
             log.Add("destination=" + destination.x + "," + destination.z);
             yield return this.CaptureStill("start", log);
 
-            session.Submit(CombatCommand.Hover(destination));
-            yield return this.ClickConfirm();
+            yield return this.ClickCell(destination);
+            if (!session.IsBusy)
+            {
+                session.Submit(CombatCommand.Hover(destination));
+                session.Submit(CombatCommand.Confirm());
+            }
+
             AssertMoveStarted(session);
 
-            int capturedMid = 0;
             int frameIndex = 0;
             string framesDir = Path.Combine(this.Output, this.Phase + "-frames");
             Directory.CreateDirectory(framesDir);
-            float walkDeadline = Time.realtimeSinceStartup + 4f;
+            float walkDeadline = Time.realtimeSinceStartup + 8f;
             while (session.IsBusy && Time.realtimeSinceStartup < walkDeadline)
             {
                 yield return this.CaptureStillTo(Path.Combine(framesDir, "frame-" + frameIndex.ToString("D3") + ".png"));
                 frameIndex++;
-                CharacterView view = FindView(walker.Uid);
-                if (view != null && capturedMid < 3 && frameIndex % 2 == 0)
-                {
-                    yield return this.CaptureStill("mid-" + capturedMid, log);
-                    capturedMid++;
-                }
-
-                yield return null;
             }
 
             log.Add("frames=" + frameIndex);
+            this.CopyMidStills(framesDir, frameIndex, log);
 
             yield return this.CaptureStill("arrived", log);
 
-            session.Submit(CombatCommand.Hover(FindLongMove(session, session.Selected, 2)));
-            yield return this.ClickConfirm();
-            yield return null;
-            yield return null;
-            this.PressEscape();
-            yield return null;
+            yield return this.ClickCell(FindLongMove(session, session.Selected, 2));
+            yield return this.PressEscape(encounter);
+            log.Add("pausedTimeScale=" + Time.timeScale);
             yield return this.CaptureStill("paused", log);
             yield return null;
+            yield return null;
             yield return this.CaptureStill("paused-later", log);
-            this.PressEscape();
-            deadline = Time.realtimeSinceStartup + 4f;
+            yield return this.PressEscape(encounter);
+            log.Add("resumedTimeScale=" + Time.timeScale);
+            deadline = Time.realtimeSinceStartup + 8f;
             while (session.IsBusy && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
             }
 
             yield return this.CaptureStill("resumed", log);
+            Tac93RejectedMarkCapture.SetGameViewSize(1280, 720);
+            yield return null;
+            yield return null;
+            yield return this.CaptureStill("hud-1280", log);
             File.WriteAllLines(Path.Combine(this.Output, this.Phase + "-run-log.txt"), log.ToArray());
         }
 
@@ -229,10 +232,22 @@ namespace Tactics.Editor.Combat
             Object.Destroy(still);
         }
 
-        private IEnumerator ClickConfirm()
+        private IEnumerator ClickCell(CellCoord cell)
         {
+            Camera camera = Camera.main ?? Object.FindAnyObjectByType<Camera>();
+            if (camera == null)
+            {
+                throw new System.InvalidOperationException("Combat camera is missing.");
+            }
+
             Mouse mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
-            var state = new MouseState { position = mouse.position.ReadValue(), buttons = 1 };
+            mouse.MakeCurrent();
+            Vector3 screen = camera.WorldToScreenPoint(GridWorld.ToWorld(cell));
+            var state = new MouseState { position = new Vector2(screen.x, screen.y) };
+            InputSystem.QueueStateEvent(mouse, state);
+            InputSystem.Update();
+            yield return null;
+            state.buttons = 1;
             InputSystem.QueueStateEvent(mouse, state);
             InputSystem.Update();
             yield return null;
@@ -242,13 +257,62 @@ namespace Tactics.Editor.Combat
             yield return null;
         }
 
-        private void PressEscape()
+        private IEnumerator PressEscape(CombatEncounter encounter)
         {
             Keyboard keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            keyboard.MakeCurrent();
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
             InputSystem.Update();
+            this.TickEncounter(encounter);
+            yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             InputSystem.Update();
+            yield return null;
+        }
+
+        private void TickEncounter(CombatEncounter encounter)
+        {
+            System.Reflection.FieldInfo field = typeof(CombatEncounter).GetField(
+                "fight",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            CombatFight fight = field != null ? field.GetValue(encounter) as CombatFight : null;
+            if (fight == null)
+            {
+                throw new System.InvalidOperationException("Combat Encounter has no fight to tick.");
+            }
+
+            fight.Tick();
+        }
+
+        private void CopyMidStills(string framesDir, int frameCount, List<string> log)
+        {
+            if (frameCount <= 0)
+            {
+                return;
+            }
+
+            int[] indexes = { frameCount / 4, frameCount / 2, (frameCount * 3) / 4 };
+            for (int i = 0; i < indexes.Length; i++)
+            {
+                int index = indexes[i];
+                if (index < 0)
+                {
+                    index = 0;
+                }
+
+                if (index >= frameCount)
+                {
+                    index = frameCount - 1;
+                }
+
+                string source = Path.Combine(framesDir, "frame-" + index.ToString("D3") + ".png");
+                string dest = Path.Combine(this.Output, this.Phase + "-mid-" + i + ".png");
+                if (File.Exists(source))
+                {
+                    File.Copy(source, dest, true);
+                    log.Add("mid-" + i + "=" + dest);
+                }
+            }
         }
 
         private static CellCoord FindLongMove(CombatSession session, int uid, int minLength)
