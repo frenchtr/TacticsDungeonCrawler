@@ -13,14 +13,16 @@ namespace Tactics.Runtime.Application.Adventure.Combat
         public int Index { get; }
         public CellCoord Cell { get; }
         public IItemTemplate Item { get; }
+        public int SlotIndex { get; }
 
-        private CombatCommand(CombatCommandKind kind, int uid, int index, CellCoord cell, IItemTemplate item)
+        private CombatCommand(CombatCommandKind kind, int uid, int index, CellCoord cell, IItemTemplate item, int slotIndex = -1)
         {
             this.Kind = kind;
             this.Uid = uid;
             this.Index = index;
             this.Cell = cell;
             this.Item = item;
+            this.SlotIndex = slotIndex;
         }
 
         public static CombatCommand Select(int uid)
@@ -35,7 +37,12 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         public static CombatCommand UseItem(int uid, IItemTemplate item)
         {
-            return new CombatCommand(CombatCommandKind.UseItem, uid, -1, CellCoord.None, item);
+            return UseItem(uid, item, -1);
+        }
+
+        public static CombatCommand UseItem(int uid, IItemTemplate item, int slotIndex)
+        {
+            return new CombatCommand(CombatCommandKind.UseItem, uid, -1, CellCoord.None, item, slotIndex);
         }
 
         public static CombatCommand Cancel()
@@ -50,7 +57,12 @@ namespace Tactics.Runtime.Application.Adventure.Combat
 
         public static CombatCommand ChooseAbility(int index)
         {
-            return new CombatCommand(CombatCommandKind.ChooseAbility, 0, index, CellCoord.None, null);
+            return ChooseAbility(index, -1);
+        }
+
+        public static CombatCommand ChooseAbility(int index, int slotIndex)
+        {
+            return new CombatCommand(CombatCommandKind.ChooseAbility, 0, index, CellCoord.None, null, slotIndex);
         }
 
         public static CombatCommand NextPartyMember()
