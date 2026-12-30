@@ -7,6 +7,7 @@ using Tactics.Runtime.Domain.Items;
 using Tactics.Runtime.Domain.Party;
 using Tactics.Runtime.Presentation.ActionSlots;
 using Tactics.Runtime.Presentation.Combat;
+using Tactics.Runtime.Presentation.Party;
 using Tactics.Runtime.Presentation.Shell;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -406,14 +407,20 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             cls.AddToClassList("party-class");
             var ap = new Label { name = "party-ap" };
             ap.AddToClassList("party-ap");
+            var meta = new VisualElement();
+            meta.AddToClassList("party-meta");
+            meta.Add(cls);
+            meta.Add(ap);
+            var resources = new VisualElement();
+            resources.AddToClassList("party-resources");
+            resources.Add(MakeHpRow("party-hp-fill", "party-hp-preview", "party-hp"));
+            resources.Add(MakeManaRow("party-mana-row", "party-mana-fill", "party-mana"));
             var effects = new Label { name = "party-effects" };
             effects.AddToClassList("party-effects");
             effects.enableRichText = true;
             copy.Add(top);
-            copy.Add(cls);
-            copy.Add(MakeHpRow("party-hp-fill", "party-hp-preview", "party-hp"));
-            copy.Add(MakeManaRow("party-mana-row", "party-mana-fill", "party-mana"));
-            copy.Add(ap);
+            copy.Add(meta);
+            copy.Add(resources);
             copy.Add(effects);
             card.Add(copy);
             int captured = index;
@@ -606,9 +613,10 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             this.inspect.style.display = DisplayStyle.Flex;
             this.inspect.EnableInClassList("ally", character.Side == "party");
             this.inspectName.text = character.DisplayName;
-            string resources = character.MaxMana > 0
-                ? $"Health {character.Health}/{character.MaxHealth}   Mana {character.Mana}/{character.MaxMana}   AP {character.Ap}/{character.MaxAp}   Armor {character.Armor}/{character.MaxArmor}"
-                : $"Health {character.Health}/{character.MaxHealth}   AP {character.Ap}/{character.MaxAp}   Armor {character.Armor}/{character.MaxArmor}";
+            PartyCharacterResources readout = PartyCharacterResources.FromCombat(character);
+            string resources = readout.MaxMana > 0
+                ? $"Health {readout.Health}/{readout.MaxHealth}   Mana {readout.Mana}/{readout.MaxMana}   AP {readout.ActionPoints}/{readout.MaxActionPoints}   Armor {character.Armor}/{character.MaxArmor}"
+                : $"Health {readout.Health}/{readout.MaxHealth}   AP {readout.ActionPoints}/{readout.MaxActionPoints}   Armor {character.Armor}/{character.MaxArmor}";
             string body = $"{character.PresetName}  ·  {character.Roles}\n{resources}   Crit {character.CritChance}%\nPower {character.Power}  Toughness {character.Toughness}  Speed {character.Speed}";
             if (character.Items.Count > 0)
             {

@@ -321,7 +321,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsNull(partyBuild.Q("action-bar"));
             Assert.AreNotSame(actionBar.parent, partyBuild);
             Assert.IsNull(fixture.Paperdoll.Q("action-bar"));
-            StringAssert.Contains(".party-build {\n    bottom: 100px;", fixture.ReadHudUss());
+            StringAssert.Contains(".party-build {\n    bottom: 0;", fixture.ReadHudUss());
         }
 
         [Test]
@@ -339,7 +339,7 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsNotNull(partyBuild);
             Assert.IsNull(partyBuild.Q("action-bar"));
             Assert.IsNull(fixture.Paperdoll.Q("action-bar"));
-            StringAssert.Contains(".party-build {\n    bottom: 100px;", fixture.ReadHudUss());
+            StringAssert.Contains(".party-build {\n    bottom: 0;", fixture.ReadHudUss());
         }
 
         [Test]
@@ -436,7 +436,7 @@ namespace Tactics.Tests.EditMode.Party
             int healthIndex = fixture.ResourceBarIndex("Health");
             int manaIndex = fixture.ResourceBarIndex("Mana");
             int armorIndex = fixture.ResourceBarIndex("Armor");
-            int actionPointIndex = fixture.ResourceBarIndex("AP");
+            int actionPointIndex = fixture.ResourceBarIndex("Action Points");
             Assert.AreEqual(healthIndex + 1, manaIndex);
             Assert.AreEqual(manaIndex + 1, armorIndex);
             Assert.AreEqual(armorIndex + 1, actionPointIndex);
@@ -790,10 +790,15 @@ namespace Tactics.Tests.EditMode.Party
             Assert.AreEqual("Embark", embark.text);
             Assert.IsNotNull(town);
             Assert.AreEqual("Return to Town", town.text);
+            Assert.IsTrue(
+                town.style.display.value == DisplayStyle.None
+                || town.resolvedStyle.display == DisplayStyle.None
+                || town.style.display.keyword == StyleKeyword.Null);
             Assert.IsNotNull(title);
             Assert.AreEqual("Return to Title", title.text);
             Assert.IsNotNull(fixture.HudRoot.Q("prepare-seats"));
-            Assert.IsNotNull(fixture.HudRoot.Q("prepare-short-party-warning"));
+            Assert.IsNotNull(fixture.HudRoot.Q("town-party"));
+            Assert.IsNotNull(fixture.HudRoot.Q("town-embark"));
         }
 
         [Test]

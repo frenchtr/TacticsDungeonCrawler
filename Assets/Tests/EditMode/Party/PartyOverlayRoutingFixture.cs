@@ -192,7 +192,14 @@ namespace Tactics.Tests.EditMode.Party
         public void ShowTownPrepare(bool openParty)
         {
             this.Hud.HideAllShellScreens();
-            this.Hud.ShowPrepare(this.Catalog, this.Session.Party, this.Session, openParty);
+            this.Hud.SetAdventureParty(this.Catalog, this.Session.Party, this.Session);
+            this.Hud.ShowTown();
+            this.Hud.ShowAdventureQuest(this.Session.Adventure.Quest);
+            if (openParty)
+            {
+                this.Hud.ShowParty(this.Catalog, this.Session.Party);
+            }
+
             this.Hud.Refresh();
         }
 
@@ -216,7 +223,15 @@ namespace Tactics.Tests.EditMode.Party
 
         public void OpenParty()
         {
-            this.Click("hud-party");
+            if (this.ScreenVisible("town-screen"))
+            {
+                this.Click("town-party");
+            }
+            else
+            {
+                this.Click("hud-party");
+            }
+
             this.Hud.Refresh();
         }
 
@@ -411,24 +426,27 @@ namespace Tactics.Tests.EditMode.Party
         {
             this.Hud.Refresh();
             Assert.IsFalse(this.Hud.IsPartyOpen);
-            Assert.AreEqual("Prepare", this.VisibleHeading());
-            Assert.AreEqual("Party", this.PartyToggleText());
-            Assert.IsTrue(this.ScreenVisible("prepare-screen"));
-            Assert.IsFalse(this.ScreenVisible("town-screen"));
+            Assert.IsTrue(this.ScreenVisible("town-screen"));
+            Assert.IsFalse(this.ScreenVisible("prepare-screen"));
             Assert.IsFalse(this.ScreenVisible("title-screen"));
             Assert.IsFalse(this.ScreenVisible("outset-screen"));
             Assert.IsFalse(this.ScreenVisible("campsite-screen"));
             Assert.IsFalse(this.ScreenVisible("rewards-overlay"));
             Assert.IsFalse(this.ScreenVisible("pause-overlay"));
-            this.AssertPackingReadoutVisible();
+            Assert.AreEqual(DisplayStyle.None, this.HudRoot.Q("action-bar").style.display.value);
+            Assert.IsTrue(this.IsShown(this.HudRoot.Q<Button>("town-party")));
+            Assert.IsTrue(this.IsShown(this.HudRoot.Q<Button>("town-embark")));
+            Assert.IsTrue(this.IsShown(this.HudRoot.Q<Button>("town-title")));
         }
 
         public void AssertPartyOpenOnPrepare()
         {
             Assert.IsTrue(this.Hud.IsPartyOpen);
             Assert.AreEqual("Party", this.VisibleHeading());
-            Assert.AreEqual("Close Party", this.PartyToggleText());
+            Assert.AreEqual("Party", this.PartyToggleText());
+            Assert.IsFalse(this.HudRoot.Q<Button>("hud-party").ClassListContains("visible"));
             Assert.IsTrue(this.IsShown(this.HudRoot.Q<Button>("build-close")));
+            Assert.AreEqual("Close", this.HudRoot.Q<Button>("build-close").text);
             this.AssertPackingReadoutVisible();
         }
 

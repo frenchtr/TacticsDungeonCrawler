@@ -27,7 +27,7 @@ namespace Tactics.Tests.EditMode.Party
             int healthIndex = fixture.ResourceBarIndex("Health");
             int manaIndex = fixture.ResourceBarIndex("Mana");
             int armorIndex = fixture.ResourceBarIndex("Armor");
-            int actionPointIndex = fixture.ResourceBarIndex("AP");
+            int actionPointIndex = fixture.ResourceBarIndex("Action Points");
             Assert.GreaterOrEqual(healthIndex, 0);
             Assert.AreEqual(healthIndex + 1, manaIndex);
             Assert.AreEqual(manaIndex + 1, armorIndex);
@@ -40,7 +40,23 @@ namespace Tactics.Tests.EditMode.Party
             Assert.IsNotNull(statRow);
             Assert.Greater(fixture.PaperdollOrder(fixture.ResourceBars), fixture.PaperdollOrder(statRow));
             Assert.Less(fixture.PaperdollOrder(fixture.ResourceBars), fixture.PaperdollOrder(abilitySlots));
-            Assert.AreSame(paperdoll, fixture.ResourceBars.parent);
+            Assert.IsTrue(IsInside(paperdoll, fixture.ResourceBars));
+        }
+
+        private static bool IsInside(VisualElement ancestor, VisualElement element)
+        {
+            VisualElement current = element;
+            while (current != null)
+            {
+                if (current == ancestor)
+                {
+                    return true;
+                }
+
+                current = current.parent;
+            }
+
+            return false;
         }
 
         [Test]

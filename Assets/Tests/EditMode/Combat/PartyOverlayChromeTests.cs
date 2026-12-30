@@ -44,9 +44,10 @@ namespace Tactics.Tests.EditMode.Combat
             fixture.Hud.TogglePartyBuild();
 
             // Then
-            Assert.IsTrue(fixture.PartyToggleVisible());
+            Assert.IsFalse(fixture.PartyToggleVisible());
             Assert.IsTrue(fixture.Hud.IsPartyOpen);
             Assert.IsTrue(fixture.PartyBuildVisible());
+            Assert.AreEqual("Close", fixture.Root.Q<Button>("build-close").text);
             Assert.IsFalse(fixture.OutsetVisible());
         }
 
@@ -107,7 +108,7 @@ namespace Tactics.Tests.EditMode.Combat
             // Then
             VisualElement actionBar = fixture.Root.Q("action-bar");
             Assert.IsNotNull(actionBar);
-            Assert.AreEqual(DisplayStyle.Flex, actionBar.style.display.value);
+            Assert.AreEqual(DisplayStyle.None, actionBar.style.display.value);
             Assert.IsNull(fixture.PartyBuild.Q("action-bar"));
         }
 
@@ -286,9 +287,10 @@ namespace Tactics.Tests.EditMode.Combat
             fixture.Hud.Refresh();
 
             // Then
-            Assert.IsTrue(fixture.PartyToggleVisible());
+            Assert.IsFalse(fixture.PartyToggleVisible());
             Assert.IsTrue(fixture.Hud.IsPartyOpen);
             Assert.IsTrue(fixture.PartyBuildVisible());
+            Assert.AreEqual("Close", fixture.Root.Q<Button>("build-close").text);
             Assert.IsFalse(fixture.PauseVisible());
             Assert.AreEqual(turnUid, fixture.CombatSession.Selected);
         }
@@ -343,10 +345,11 @@ namespace Tactics.Tests.EditMode.Combat
             fixture.Hud.Refresh();
 
             // Then
-            Assert.IsNotNull(fixture.Root.Q("prepare-screen"));
-            Assert.IsNotNull(fixture.Root.Q<Button>("prepare-start-combat"));
-            Assert.AreEqual("Embark", fixture.Root.Q<Button>("prepare-start-combat").text);
-            Assert.AreEqual("Return to Title", fixture.Root.Q<Button>("prepare-title").text);
+            Assert.IsTrue(fixture.Hud.IsPartyOpen);
+            Assert.IsFalse(fixture.Root.Q("prepare-screen").ClassListContains("visible"));
+            Assert.AreEqual("Party", fixture.Root.Q<Button>("town-party").text);
+            Assert.AreEqual("Embark", fixture.Root.Q<Button>("town-embark").text);
+            Assert.AreEqual("Return to Title", fixture.Root.Q<Button>("town-title").text);
             Assert.IsNotNull(fixture.Root.Q("prepare-seats"));
             Assert.IsNotNull(fixture.Root.Q("prepare-short-party-warning"));
             Assert.IsNotNull(fixture.Root.Q("build-partyMember-row"));
@@ -418,7 +421,9 @@ namespace Tactics.Tests.EditMode.Combat
             public static PartyOverlayChromeFixture Prepare()
             {
                 PartyOverlayChromeFixture fixture = CreateSession();
-                fixture.Hud.ShowPrepare(fixture.Catalog, fixture.Party, fixture.Session, true);
+                fixture.Hud.SetAdventureParty(fixture.Catalog, fixture.Party, fixture.Session);
+                fixture.Hud.ShowTown();
+                fixture.Hud.ShowParty(fixture.Catalog, fixture.Party);
                 fixture.Hud.Refresh();
                 return fixture;
             }
