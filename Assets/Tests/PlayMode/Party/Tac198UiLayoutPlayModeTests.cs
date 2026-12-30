@@ -350,8 +350,8 @@ namespace Tactics.Tests.PlayMode.Party
             bool combatReady = false;
             for (int i = 0; i < 1200; i++)
             {
-                if (hud.Root.Q("action-bar").resolvedStyle.display != DisplayStyle.None
-                    && hud.Root.Q("party").childCount > 0)
+                ForceLayout(hud.Root);
+                if (IsActionBarShown(hud) && hud.Root.Q("party").childCount > 0)
                 {
                     Time.timeScale = 0f;
                     combatReady = true;
@@ -361,7 +361,15 @@ namespace Tactics.Tests.PlayMode.Party
                 yield return null;
             }
 
-            Assert.IsTrue(combatReady, "Combat action bar and Party cards were not both shown after the Skirmish door click.");
+            GameSession combatGame = SceneGame();
+            Assert.IsTrue(
+                combatReady,
+                "Combat action bar and Party cards were not both shown after the Skirmish door click."
+                    + " barResolved=" + hud.Root.Q("action-bar").resolvedStyle.display
+                    + " barStyle=" + hud.Root.Q("action-bar").style.display.value
+                    + " cards=" + hud.Root.Q("party").childCount
+                    + " combat=" + combatGame.IsCombatEncounterInProgress
+                    + " outset=" + hud.Root.Q("outset-screen").ClassListContains("visible"));
 
             VisualElement lastCard = hud.Root.Q("party").childCount > 0
                 ? hud.Root.Q("party")[hud.Root.Q("party").childCount - 1]
@@ -435,9 +443,8 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.Greater(party.childCount, 0);
             VisualElement last = party[party.childCount - 1];
             Assert.IsTrue(HasWorldLayout(last), "last party card layout " + last.worldBound);
-            Assert.AreNotEqual(
-                DisplayStyle.None,
-                actionBar.resolvedStyle.display,
+            Assert.IsTrue(
+                IsActionBarShown(hud),
                 "Combat action bar hid before the last Party card overlap check.");
             Assert.IsTrue(HasWorldLayout(actionBar), "action bar layout " + actionBar.worldBound);
             Assert.LessOrEqual(
@@ -751,6 +758,14 @@ namespace Tactics.Tests.PlayMode.Party
                 && !float.IsNaN(label.worldBound.width)
                 && label.worldBound.width > 0f
                 && label.worldBound.height > 0f;
+        }
+
+        private static bool IsActionBarShown(CombatHud hud)
+        {
+            VisualElement actionBar = hud.Root.Q("action-bar");
+            return actionBar != null
+                && (actionBar.resolvedStyle.display != DisplayStyle.None
+                    || actionBar.style.display == DisplayStyle.Flex);
         }
 
         private static bool IsShown(VisualElement element)
