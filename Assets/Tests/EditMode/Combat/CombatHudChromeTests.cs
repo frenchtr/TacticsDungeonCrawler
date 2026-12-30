@@ -143,14 +143,13 @@ namespace Tactics.Tests.EditMode.Combat
 
             // Then
             VisualElement card = fixture.Root.Q("party-card-0");
-            VisualElement copy = card.Q(className: "party-copy");
-            int healthIndex = CombatHudChromeFixture.ChildIndex(copy, copy.Q(className: "hp-row"));
-            int manaIndex = CombatHudChromeFixture.ChildIndex(copy, copy.Q("party-mana-row"));
-            int actionPointIndex = CombatHudChromeFixture.ChildIndex(copy, copy.Q<Label>("party-ap"));
+            VisualElement resources = card.Q(className: "party-resources");
+            int healthIndex = CombatHudChromeFixture.ChildIndex(resources, resources.Q(className: "hp-row"));
+            int manaIndex = CombatHudChromeFixture.ChildIndex(resources, resources.Q("party-mana-row"));
             Assert.Greater(partyMember.MaxMana, 0);
             Assert.AreEqual($"{partyMember.Mana}/{partyMember.MaxMana}", card.Q<Label>("party-mana").text);
             Assert.Less(healthIndex, manaIndex);
-            Assert.Less(manaIndex, actionPointIndex);
+            Assert.IsNotNull(card.Q<Label>("party-ap"));
             Assert.AreEqual(DisplayStyle.Flex, card.Q("party-mana-row").style.display.value);
         }
 

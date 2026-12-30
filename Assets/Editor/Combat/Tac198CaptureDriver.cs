@@ -84,7 +84,10 @@ namespace Tactics.Editor.Combat
                 yield return this.WaitFrames(8);
             }
 
-            this.DumpPartyReadout(hud, width, height);
+            this.SelectFirstTownPartyMember(hud);
+            hud.Refresh();
+            yield return this.WaitFrames(4);
+            this.DumpPartyReadout(hud, width, height, "party-readout");
             yield return this.Capture("party", width, height);
             ScrollView partyScroll = hud.Root.Q<ScrollView>("party-character-scroll");
             VisualElement lastSeat = hud.Root.Q("prepare-seat-3") ?? hud.Root.Q("prepare-seat-2");
@@ -250,7 +253,7 @@ namespace Tactics.Editor.Combat
 
             this.DumpCombatReadout(hud, width, height);
             yield return this.Capture("combat", width, height);
-            yield return this.Capture("combat-inspect", width, height);
+            yield return this.CaptureInspectStill(hud, width, height);
             this.Click(hud, "hud-party");
             yield return this.WaitFrames(6);
             hud.Refresh();
@@ -267,7 +270,7 @@ namespace Tactics.Editor.Combat
                 yield return this.WaitFrames(4);
             }
 
-            this.DumpPartyReadout(hud, width, height);
+            this.DumpPartyReadout(hud, width, height, "combat-party-readout");
             yield return this.Capture("combat-party", width, height);
             this.Click(hud, "build-close");
             yield return this.WaitFrames(4);
@@ -334,7 +337,73 @@ namespace Tactics.Editor.Combat
             yield return this.WaitFrames(2);
         }
 
-        private void DumpPartyReadout(CombatHud hud, int width, int height)
+        private IEnumerator CaptureInspectStill(CombatHud hud, int width, int height)
+        {
+            Label inspectName = hud.Root.Q<Label>("inspect-name");
+            string current = inspectName != null ? inspectName.text : null;
+            VisualElement other = this.FindOtherLivingPartyCard(hud, current);
+            if (other != null)
+            {
+                using (ClickEvent click = ClickEvent.GetPooled())
+                {
+                    click.target = other;
+                    other.SendEvent(click);
+                }
+
+                yield return this.WaitFrames(6);
+                hud.Refresh();
+                yield return this.WaitFrames(4);
+            }
+
+            this.DumpCombatReadout(hud, width, height, "combat-inspect-readout");
+            yield return this.Capture("combat-inspect", width, height);
+        }
+
+        private void SelectFirstTownPartyMember(CombatHud hud)
+        {
+            Tactics.Runtime.Presentation.Application app = Object.FindAnyObjectByType<Tactics.Runtime.Presentation.Application>();
+            if (app == null || hud.PartyLoadout == null)
+            {
+                return;
+            }
+
+            System.Reflection.FieldInfo field = typeof(Tactics.Runtime.Presentation.Application).GetField(
+                "game",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            GameSession game = field != null ? field.GetValue(app) as GameSession : null;
+            if (game == null || game.Party.PartyMembers.Count == 0)
+            {
+                return;
+            }
+
+            hud.PartyLoadout.SelectPartyMember(game.Party.PartyMembers[0]);
+        }
+
+        private VisualElement FindOtherLivingPartyCard(CombatHud hud, string currentName)
+        {
+            VisualElement party = hud.Root.Q("party");
+            if (party == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < party.childCount; i++)
+            {
+                Label name = party[i].Q<Label>("party-name");
+                Label condition = party[i].Q<Label>("party-condition");
+                if (name != null
+                    && !string.IsNullOrEmpty(name.text)
+                    && name.text != currentName
+                    && (condition == null || condition.text != "Killed"))
+                {
+                    return party[i];
+                }
+            }
+
+            return null;
+        }
+
+        private void DumpPartyReadout(CombatHud hud, int width, int height, string fileStem)
         {
             var lines = new System.Text.StringBuilder();
             Label seatHealth = hud.Root.Q("prepare-seat-0") != null
@@ -373,8 +442,10 @@ namespace Tactics.Editor.Combat
                 }
             }
 
+            Label selectedName = hud.Root.Q<Label>("build-partyMember-name");
+            lines.Append("selected=").Append(selectedName != null ? selectedName.text : "missing").Append('\n');
             File.WriteAllText(
-                Path.Combine(this.Output, this.Phase + "-party-readout-" + width + "x" + height + ".txt"),
+                Path.Combine(this.Output, this.Phase + "-" + fileStem + "-" + width + "x" + height + ".txt"),
                 lines.ToString());
         }
 
@@ -439,6 +510,11 @@ namespace Tactics.Editor.Combat
 
         private void DumpCombatReadout(CombatHud hud, int width, int height)
         {
+            this.DumpCombatReadout(hud, width, height, "combat-readout");
+        }
+
+        private void DumpCombatReadout(CombatHud hud, int width, int height, string fileStem)
+        {
             Label inspectName = hud.Root.Q<Label>("inspect-name");
             VisualElement card = this.FindPartyCardNamed(hud, inspectName != null ? inspectName.text : null);
             if (card == null)
@@ -450,7 +526,7 @@ namespace Tactics.Editor.Combat
             Label cardMana = card != null ? card.Q<Label>("party-mana") : null;
             Label cardAp = card != null ? card.Q<Label>("party-ap") : null;
             File.WriteAllText(
-                Path.Combine(this.Output, this.Phase + "-combat-readout-" + width + "x" + height + ".txt"),
+                Path.Combine(this.Output, this.Phase + "-" + fileStem + "-" + width + "x" + height + ".txt"),
                 "cardHealth=" + (cardHealth != null ? cardHealth.text : "missing")
                     + "\ncardMana=" + (cardMana != null ? cardMana.text : "missing")
                     + "\ncardAp=" + (cardAp != null ? cardAp.text : "missing")

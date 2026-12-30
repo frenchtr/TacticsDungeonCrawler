@@ -195,7 +195,7 @@
     left: var(--space-16);
     top: 108px;
     bottom: 230px;
-    width: 248px;
+    width: 300px;
 }
 
 .party-card .portrait-frame {
@@ -209,9 +209,7 @@
     margin-bottom: 2px;
     padding: 2px;
     flex-shrink: 0;
-    height: 118px;
-    max-height: 118px;
-    overflow: hidden;
+    overflow: visible;
     background-color: rgba(12, 10, 8, 0.9);
     border-left-width: 2px;
     border-left-color: rgba(0, 0, 0, 0);
@@ -245,11 +243,15 @@
     color: var(--text);
     font-size: var(--body);
     -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
 }
 
 .party-condition {
     color: var(--muted);
     font-size: var(--caption);
+    margin: 0;
+    padding: 0;
 }
 
 .party-card.selected .party-condition {
@@ -259,6 +261,28 @@
 .party-class {
     color: var(--muted);
     font-size: var(--caption);
+    margin: 0;
+    padding: 0;
+    flex-shrink: 1;
+}
+
+.party-meta,
+.party-resources {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.party-resources .hp-row {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: 6px;
+    margin-top: 0;
+}
+
+.party-card .hp-row {
+    margin-top: 0;
 }
 
 .hp-row {
@@ -300,6 +324,17 @@
     color: var(--muted);
     font-size: var(--caption);
     min-width: 72px;
+}
+
+.party-card .hp-text {
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    flex-shrink: 0;
+}
+
+.party-card .hp-track {
+    min-width: 16px;
 }
 
 .mana-fill {
@@ -837,7 +872,9 @@
 .party-ap {
     color: var(--accent);
     font-size: var(--caption);
-    margin-top: 2px;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
 }
 
 .party-effects {
@@ -845,7 +882,8 @@
     font-size: var(--caption);
     white-space: nowrap;
     overflow: hidden;
-    margin-top: 2px;
+    margin: 0;
+    padding: 0;
     max-height: 24px;
 }
 
