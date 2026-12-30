@@ -1,9 +1,9 @@
-seat0=Health 40 / 40
-remaining0=Corin 40 / 40 24 / 24
-remaining1=Tamsin 28 / 28 12 / 12
-remaining2=Bram 28 / 28 24 / 24
-remaining3=Nessa 0 / 28 24 / 24
-Health=28 / 28
+seat0=Health 0 / 28
+remaining0=Pike 0 / 28 24 / 24
+remaining1=Niall 40 / 40 24 / 24
+remaining2=Cora 48 / 48 24 / 24
+remaining3=Sorrel 32 / 32 12 / 12
+Health=32 / 32
 Mana=12 / 12
 Armor=1 / 1
-Action Points=16 / 16
+Action Points=15 / 15
