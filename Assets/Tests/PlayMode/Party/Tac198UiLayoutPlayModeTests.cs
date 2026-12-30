@@ -348,7 +348,8 @@ namespace Tactics.Tests.PlayMode.Party
             yield return this.EnterSkirmishThroughOutset(hud);
 
             bool combatReady = false;
-            for (int i = 0; i < 1200; i++)
+            float combatDeadline = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < combatDeadline)
             {
                 ForceLayout(hud.Root);
                 if (IsActionBarShown(hud) && hud.Root.Q("party").childCount > 0)
@@ -362,6 +363,9 @@ namespace Tactics.Tests.PlayMode.Party
             }
 
             GameSession combatGame = SceneGame();
+            bool canAct = combatGame.Adventure != null
+                && combatGame.Adventure.CurrentCombat != null
+                && combatGame.Adventure.CurrentCombat.EncounterSnapshot().CanActSelected;
             Assert.IsTrue(
                 combatReady,
                 "Combat action bar and Party cards were not both shown after the Skirmish door click."
@@ -369,6 +373,8 @@ namespace Tactics.Tests.PlayMode.Party
                     + " barStyle=" + hud.Root.Q("action-bar").style.display.value
                     + " cards=" + hud.Root.Q("party").childCount
                     + " combat=" + combatGame.IsCombatEncounterInProgress
+                    + " canAct=" + canAct
+                    + " busy=" + (combatGame.Adventure != null && combatGame.Adventure.CurrentCombat != null && combatGame.Adventure.CurrentCombat.IsBusy)
                     + " outset=" + hud.Root.Q("outset-screen").ClassListContains("visible"));
 
             VisualElement lastCard = hud.Root.Q("party").childCount > 0
