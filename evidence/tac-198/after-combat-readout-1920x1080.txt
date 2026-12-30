@@ -1,9 +1,9 @@
-cardHealth=32/32
-cardMana=12/12
-cardAp=AP 15/15
-inspect=Sorrel
-Ranger  ·  Damage
-Health 32/32   Mana 12/12   AP 15/15   Armor 1/1   Crit 22%
-Power 6  Toughness 5  Speed 9
-Equipment: Oak Bow, Scout Cloak, Luck Charm
-Deadeye
+cardHealth=40/40
+cardMana=24/24
+cardAp=AP 9/9
+inspect=Hesta
+Cleric  ·  Healer
+Health 40/40   Mana 24/24   AP 9/9   Armor 1/1   Crit 3%
+Power 11  Toughness 7  Speed 3
+Equipment: Blessed Mace, Silk Robe, Holy Symbol
+Renewal

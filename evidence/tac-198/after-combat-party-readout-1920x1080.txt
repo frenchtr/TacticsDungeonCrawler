@@ -1,0 +1,10 @@
+seat0=Health 40 / 40
+remaining0=Hesta 40 / 40 24 / 24
+remaining1=Orrin 0 / 28 24 / 24
+remaining2=Zinnia 32 / 32 12 / 12
+remaining3=Sorrel 50 / 50 12 / 12
+Health=32 / 32
+Mana=12 / 12
+Armor=1 / 1
+Action Points=15 / 15
+selected=Zinnia

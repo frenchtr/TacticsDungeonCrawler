@@ -1,0 +1,9 @@
+cardHealth=32/32
+cardMana=12/12
+cardAp=AP 15/15
+inspect=Zinnia
+Ranger  ·  Damage
+Health 32/32   Mana 12/12   AP 15/15   Armor 1/1   Crit 22%
+Power 6  Toughness 5  Speed 9
+Equipment: Oak Bow, Scout Cloak, Luck Charm
+Deadeye

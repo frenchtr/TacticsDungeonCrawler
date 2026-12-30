@@ -1,0 +1,9 @@
+cardHealth=40/40
+cardMana=24/24
+cardAp=AP 9/9
+inspect=Hesta
+Cleric  ·  Healer
+Health 40/40   Mana 24/24   AP 9/9   Armor 1/1   Crit 3%
+Power 11  Toughness 7  Speed 3
+Equipment: Blessed Mace, Silk Robe, Holy Symbol
+Renewal
