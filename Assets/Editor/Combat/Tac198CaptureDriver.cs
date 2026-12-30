@@ -127,27 +127,85 @@ namespace Tactics.Editor.Combat
                 yield return this.WaitFrames(12);
             }
 
-            VisualElement door = null;
-            for (int i = 0; i < 60 && door == null; i++)
+            yield return this.EnterSkirmishThroughOutset(hud);
+
+            for (int i = 0; i < 1200; i++)
             {
-                door = this.FindSkirmishDoor(hud);
-                if (door == null)
+                if (hud.Root.Q("action-bar").resolvedStyle.display != DisplayStyle.None
+                    && hud.Root.Q("party").childCount > 0)
                 {
+                    break;
+                }
+
+                yield return null;
+            }
+
+            Time.timeScale = 0f;
+        }
+
+        private IEnumerator EnterSkirmishThroughOutset(CombatHud hud)
+        {
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                VisualElement skirmish = null;
+                for (int i = 0; i < 60 && skirmish == null; i++)
+                {
+                    skirmish = this.FindSkirmishDoor(hud);
+                    if (skirmish == null && this.FindDoorByType(hud, "Campsite") != null)
+                    {
+                        break;
+                    }
+
+                    if (skirmish == null)
+                    {
+                        yield return null;
+                    }
+                }
+
+                if (skirmish != null)
+                {
+                    using (ClickEvent click = ClickEvent.GetPooled())
+                    {
+                        click.target = skirmish;
+                        skirmish.SendEvent(click);
+                    }
+
+                    yield break;
+                }
+
+                VisualElement campsite = this.FindDoorByType(hud, "Campsite");
+                if (campsite == null)
+                {
+                    yield break;
+                }
+
+                using (ClickEvent campsiteClick = ClickEvent.GetPooled())
+                {
+                    campsiteClick.target = campsite;
+                    campsite.SendEvent(campsiteClick);
+                }
+
+                for (int i = 0; i < 60; i++)
+                {
+                    if (hud.Root.Q("campsite-screen").ClassListContains("visible"))
+                    {
+                        break;
+                    }
+
+                    yield return null;
+                }
+
+                this.Click(hud, "campsite-continue");
+                for (int i = 0; i < 60; i++)
+                {
+                    if (hud.Root.Q("outset-screen").ClassListContains("visible"))
+                    {
+                        break;
+                    }
+
                     yield return null;
                 }
             }
-
-            if (door != null)
-            {
-                using (ClickEvent click = ClickEvent.GetPooled())
-                {
-                    click.target = door;
-                    door.SendEvent(click);
-                }
-            }
-
-            yield return this.WaitFrames(24);
-            Time.timeScale = 0f;
         }
 
         private IEnumerator CaptureCombat(int width, int height)
@@ -156,7 +214,7 @@ namespace Tactics.Editor.Combat
             yield return this.WaitFrames(8);
             CombatHud hud = this.FindHud();
             this.CollapseCombatLog(hud);
-            for (int i = 0; i < 60; i++)
+            for (int i = 0; i < 120; i++)
             {
                 Label inspectNameReady = hud.Root.Q<Label>("inspect-name");
                 Label characterNameReady = hud.Root.Q<Label>("character-name");
@@ -322,10 +380,15 @@ namespace Tactics.Editor.Combat
 
         private VisualElement FindSkirmishDoor(CombatHud hud)
         {
+            return this.FindDoorByType(hud, "Skirmish");
+        }
+
+        private VisualElement FindDoorByType(CombatHud hud, string doorType)
+        {
             for (int i = 0; i < 2; i++)
             {
                 Label type = hud.Root.Q<Label>("outset-door-" + i + "-type");
-                if (type != null && type.text == "Skirmish")
+                if (type != null && type.text == doorType)
                 {
                     return hud.Root.Q("outset-door-" + i);
                 }
