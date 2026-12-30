@@ -392,9 +392,6 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
         {
             var card = new VisualElement { name = "party-card-" + index };
             card.AddToClassList("party-card");
-            card.style.height = 118f;
-            card.style.maxHeight = 118f;
-            card.style.overflow = Overflow.Hidden;
             card.Add(MakePortraitFrame("party-portrait", "party-portrait-icon", "party-initial", false));
             var copy = new VisualElement();
             copy.AddToClassList("party-copy");
@@ -410,14 +407,20 @@ namespace Tactics.Runtime.Presentation.Combat.Hud
             cls.AddToClassList("party-class");
             var ap = new Label { name = "party-ap" };
             ap.AddToClassList("party-ap");
+            var meta = new VisualElement();
+            meta.AddToClassList("party-meta");
+            meta.Add(cls);
+            meta.Add(ap);
+            var resources = new VisualElement();
+            resources.AddToClassList("party-resources");
+            resources.Add(MakeHpRow("party-hp-fill", "party-hp-preview", "party-hp"));
+            resources.Add(MakeManaRow("party-mana-row", "party-mana-fill", "party-mana"));
             var effects = new Label { name = "party-effects" };
             effects.AddToClassList("party-effects");
             effects.enableRichText = true;
             copy.Add(top);
-            copy.Add(cls);
-            copy.Add(MakeHpRow("party-hp-fill", "party-hp-preview", "party-hp"));
-            copy.Add(MakeManaRow("party-mana-row", "party-mana-fill", "party-mana"));
-            copy.Add(ap);
+            copy.Add(meta);
+            copy.Add(resources);
             copy.Add(effects);
             card.Add(copy);
             int captured = index;

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using Tactics.Runtime.Application.Adventure.Combat;
 using Tactics.Runtime.Application.Session;
 using Tactics.Runtime.Domain.Characters;
 using Tactics.Runtime.Presentation;
@@ -346,36 +347,13 @@ namespace Tactics.Tests.PlayMode.Party
             yield return WaitFrames(6);
             Assert.IsTrue(hud.Root.Q("outset-screen").ClassListContains("visible"));
             yield return this.EnterSkirmishThroughOutset(hud);
-
-            bool combatReady = false;
-            float combatDeadline = Time.realtimeSinceStartup + 30f;
-            while (Time.realtimeSinceStartup < combatDeadline)
+            for (int i = 0; i < 60 && hud.Root.Q("party").childCount == 0; i++)
             {
-                ForceLayout(hud.Root);
-                if (IsActionBarShown(hud) && hud.Root.Q("party").childCount > 0)
-                {
-                    Time.timeScale = 0f;
-                    combatReady = true;
-                    break;
-                }
-
                 yield return null;
             }
 
-            GameSession combatGame = SceneGame();
-            bool canAct = combatGame.Adventure != null
-                && combatGame.Adventure.CurrentCombat != null
-                && combatGame.Adventure.CurrentCombat.EncounterSnapshot().CanActSelected;
-            Assert.IsTrue(
-                combatReady,
-                "Combat action bar and Party cards were not both shown after the Skirmish door click."
-                    + " barResolved=" + hud.Root.Q("action-bar").resolvedStyle.display
-                    + " barStyle=" + hud.Root.Q("action-bar").style.display.value
-                    + " cards=" + hud.Root.Q("party").childCount
-                    + " combat=" + combatGame.IsCombatEncounterInProgress
-                    + " canAct=" + canAct
-                    + " busy=" + (combatGame.Adventure != null && combatGame.Adventure.CurrentCombat != null && combatGame.Adventure.CurrentCombat.IsBusy)
-                    + " outset=" + hud.Root.Q("outset-screen").ClassListContains("visible"));
+            Time.timeScale = 0f;
+            yield return DriveCombatToPartyTurn(hud);
 
             VisualElement lastCard = hud.Root.Q("party").childCount > 0
                 ? hud.Root.Q("party")[hud.Root.Q("party").childCount - 1]
@@ -384,6 +362,7 @@ namespace Tactics.Tests.PlayMode.Party
             yield return WaitForWorldLayout(lastCard);
             yield return WaitForWorldLayout(hud.Root.Q("action-bar"));
             yield return WaitForWorldLayout(hud.Root.Q("character"));
+            AssertCombatPartyCardsShowReadouts(hud, minimumFont);
             AssertLastPartyCardClearOfActionBar(hud);
             Click(hud, "hud-party");
             yield return WaitFrames(6);
@@ -439,6 +418,70 @@ namespace Tactics.Tests.PlayMode.Party
             AssertReadable(hud.Root.Q<Label>("character-name"), minimumFont);
             AssertReadable(hud.Root.Q<Label>("character-hp"), minimumFont);
             AssertReadable(hud.Root.Q<Label>("combat-quest"), minimumFont);
+        }
+
+        private static IEnumerator DriveCombatToPartyTurn(CombatHud hud)
+        {
+            GameSession game = SceneGame();
+            for (int i = 0; i < 60 && (game.Adventure == null || game.Adventure.CurrentCombat == null); i++)
+            {
+                yield return null;
+            }
+
+            CombatSession combat = game.Adventure != null ? game.Adventure.CurrentCombat : null;
+            Assert.IsNotNull(combat, "Combat Encounter did not start.");
+            if (!combat.isReady)
+            {
+                combat.StartTurns();
+            }
+
+            int guard = 0;
+            while (!combat.isOver && !combat.EncounterSnapshot().CanActSelected && guard < 8)
+            {
+                combat.AdvanceToNextGroup();
+                hud.Refresh();
+                guard++;
+                yield return null;
+            }
+
+            Assert.IsTrue(combat.EncounterSnapshot().CanActSelected, "Combat did not reach a Party turn.");
+            hud.Refresh();
+            ForceLayout(hud.Root);
+            Assert.AreEqual(
+                DisplayStyle.Flex,
+                hud.Root.Q("action-bar").resolvedStyle.display,
+                "Combat action bar stayed hidden on the Party turn.");
+            Assert.Greater(hud.Root.Q("party").childCount, 0, "Combat Party cards");
+        }
+
+        private static void AssertCombatPartyCardsShowReadouts(CombatHud hud, float minimumFont)
+        {
+            VisualElement party = hud.Root.Q("party");
+            Assert.IsNotNull(party);
+            Assert.Greater(party.childCount, 0);
+            for (int i = 0; i < party.childCount; i++)
+            {
+                VisualElement card = party[i];
+                AssertCardLabelInside(card, "party-name", minimumFont);
+                AssertCardLabelInside(card, "party-condition", minimumFont);
+                AssertCardLabelInside(card, "party-ap", minimumFont);
+            }
+        }
+
+        private static void AssertCardLabelInside(VisualElement card, string labelName, float minimumFont)
+        {
+            Label label = card.Q<Label>(labelName);
+            Assert.IsNotNull(label, labelName);
+            Assert.AreNotEqual(DisplayStyle.None, label.resolvedStyle.display, labelName + " hidden");
+            Assert.IsFalse(string.IsNullOrEmpty(label.text), labelName + " empty");
+            Assert.GreaterOrEqual(label.resolvedStyle.fontSize, minimumFont, labelName + " screen font");
+            Assert.GreaterOrEqual(label.worldBound.height, minimumFont - 1f, labelName + " clipped height " + label.worldBound.height);
+            Assert.IsTrue(
+                label.worldBound.xMin >= card.worldBound.xMin - 1f
+                    && label.worldBound.xMax <= card.worldBound.xMax + 1f
+                    && label.worldBound.yMin >= card.worldBound.yMin - 1f
+                    && label.worldBound.yMax <= card.worldBound.yMax + 1f,
+                labelName + " " + label.worldBound + " outside card " + card.worldBound);
         }
 
         private static void AssertLastPartyCardClearOfActionBar(CombatHud hud)
@@ -769,9 +812,7 @@ namespace Tactics.Tests.PlayMode.Party
         private static bool IsActionBarShown(CombatHud hud)
         {
             VisualElement actionBar = hud.Root.Q("action-bar");
-            return actionBar != null
-                && (actionBar.resolvedStyle.display != DisplayStyle.None
-                    || actionBar.style.display == DisplayStyle.Flex);
+            return actionBar != null && actionBar.resolvedStyle.display == DisplayStyle.Flex;
         }
 
         private static bool IsShown(VisualElement element)

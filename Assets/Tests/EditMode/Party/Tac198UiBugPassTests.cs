@@ -349,6 +349,14 @@ namespace Tactics.Tests.EditMode.Party
         }
 
         [Test]
+        public void GivenCombatPartyCards_WhenTheScreenIsShown_ThenEachCardShowsNameConditionAndActionPointsInsideTheCard()
+        {
+            AssertCombatPartyCardReadoutsInsideCards(1920f, 1080f, 21f);
+            PartyOverlayRoutingFixture.DestroyPanels();
+            AssertCombatPartyCardReadoutsInsideCards(1280f, 720f, 14f);
+        }
+
+        [Test]
         public void GivenTownPartyOrCombat_WhenTextIsResolved_ThenTouchedFontSizesMeetTheMinimumScale()
         {
             AssertTouchedFonts(1920f, 1080f, 21f);
@@ -376,6 +384,78 @@ namespace Tactics.Tests.EditMode.Party
             AssertMinScreenFont(combat.HudRoot.Q<Label>("combat-quest"), width, minimumScreenSize);
             AssertMinScreenFont(combat.HudRoot.Q<Label>("character-name"), width, minimumScreenSize);
             AssertMinScreenFont(combat.HudRoot.Q<Label>("character-hp"), width, minimumScreenSize);
+        }
+
+        private static void AssertCombatPartyCardReadoutsInsideCards(float width, float height, float minimumScreenSize)
+        {
+            PartyOverlayRoutingFixture combat = PartyOverlayRoutingFixture.Combat();
+            CombatSession combatSession = combat.Session.Adventure.CurrentCombat;
+            if (!combatSession.isReady)
+            {
+                combatSession.StartTurns();
+            }
+
+            int guard = 0;
+            while (!combatSession.EncounterSnapshot().CanActSelected && !combatSession.isOver && guard < 8)
+            {
+                combatSession.AdvanceToNextGroup();
+                guard++;
+            }
+
+            combat.Hud.Refresh();
+            LayoutAt(combat, width, height);
+            VisualElement party = combat.HudRoot.Q("party");
+            Assert.IsNotNull(party);
+            Assert.Greater(party.childCount, 0);
+            for (int i = 0; i < party.childCount; i++)
+            {
+                VisualElement card = party[i];
+                AssertCardLabelInside(card, "party-name", width, minimumScreenSize);
+                AssertCardLabelInside(card, "party-condition", width, minimumScreenSize);
+                AssertCardLabelInside(card, "party-ap", width, minimumScreenSize);
+                Label classLabel = card.Q<Label>("party-class");
+                Assert.IsNotNull(classLabel);
+                Assert.IsFalse(string.IsNullOrEmpty(classLabel.text), "party-class");
+                Assert.IsTrue(RectInside(card.worldBound, classLabel.worldBound), "party-class outside card " + classLabel.worldBound + " card " + card.worldBound);
+                Label health = card.Q<Label>("party-hp");
+                Assert.IsNotNull(health);
+                Assert.IsFalse(string.IsNullOrEmpty(health.text), "party-hp");
+                Assert.IsTrue(RectInside(card.worldBound, health.worldBound), "party-hp outside card " + health.worldBound + " card " + card.worldBound);
+                Label mana = card.Q<Label>("party-mana");
+                if (mana != null && mana.resolvedStyle.display != DisplayStyle.None)
+                {
+                    Assert.IsTrue(RectInside(card.worldBound, mana.worldBound), "party-mana outside card " + mana.worldBound + " card " + card.worldBound);
+                }
+            }
+
+            VisualElement last = party[party.childCount - 1];
+            VisualElement actionBar = combat.HudRoot.Q("action-bar");
+            VisualElement character = combat.HudRoot.Q("character");
+            Assert.AreEqual(DisplayStyle.Flex, actionBar.resolvedStyle.display);
+            Assert.LessOrEqual(last.worldBound.yMax, actionBar.worldBound.yMin + 1f, "last party card overlaps action bar");
+            Assert.IsFalse(Overlaps(last.worldBound, character.worldBound), "last party card overlaps character panel");
+        }
+
+        private static void AssertCardLabelInside(VisualElement card, string labelName, float layoutWidth, float minimumScreenSize)
+        {
+            Label label = card.Q<Label>(labelName);
+            Assert.IsNotNull(label, labelName);
+            Assert.AreNotEqual(DisplayStyle.None, label.resolvedStyle.display, labelName + " hidden");
+            Assert.IsFalse(string.IsNullOrEmpty(label.text), labelName + " empty");
+            Assert.Greater(label.worldBound.width, 0f, labelName + " width");
+            Assert.GreaterOrEqual(label.worldBound.height, minimumScreenSize - 1f, labelName + " clipped height " + label.worldBound.height);
+            Assert.IsTrue(
+                RectInside(card.worldBound, label.worldBound),
+                labelName + " " + label.worldBound + " outside card " + card.worldBound);
+            AssertMinScreenFont(label, layoutWidth, minimumScreenSize);
+        }
+
+        private static bool RectInside(Rect outer, Rect inner)
+        {
+            return inner.xMin >= outer.xMin - 1f
+                && inner.xMax <= outer.xMax + 1f
+                && inner.yMin >= outer.yMin - 1f
+                && inner.yMax <= outer.yMax + 1f;
         }
 
         private static void LayoutAt(PartyOverlayRoutingFixture fixture, float width, float height)
