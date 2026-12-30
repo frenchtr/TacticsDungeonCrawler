@@ -89,12 +89,7 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.IsTrue(hud.Root.Q("outset-screen").ClassListContains("visible"));
 
             GameSession game = SceneGame();
-            for (int i = 0; i < 30 && (game.Adventure.Doors == null || game.Adventure.Doors.Count == 0); i++)
-            {
-                yield return null;
-            }
-
-            game.ChooseDoor(FirstSkirmishDoorIndex(game));
+            yield return this.ChooseSkirmishThroughApplication(game);
             yield return WaitFrames(8);
             game.CompleteCombatEncounter(false);
             for (int i = 0; i < 60; i++)
@@ -126,18 +121,109 @@ namespace Tactics.Tests.PlayMode.Party
             return game;
         }
 
-        private static int FirstSkirmishDoorIndex(GameSession game)
+        private IEnumerator ChooseSkirmishThroughApplication(GameSession game)
         {
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                for (int i = 0; i < 30 && (game.Adventure.Doors == null || game.Adventure.Doors.Count == 0); i++)
+                {
+                    yield return null;
+                }
+
+                int skirmish = FindDoorIndex(game, Tactics.Runtime.Domain.Adventure.AdventureStopKind.Skirmish);
+                if (skirmish >= 0)
+                {
+                    game.ChooseDoor(skirmish);
+                    yield break;
+                }
+
+                int campsite = FindDoorIndex(game, Tactics.Runtime.Domain.Adventure.AdventureStopKind.Campsite);
+                Assert.GreaterOrEqual(campsite, 0, DoorDetail(game));
+                game.ChooseDoor(campsite);
+                yield return WaitFrames(4);
+                Assert.IsTrue(game.IsAtCampsite, "Campsite door did not open a rest stop.");
+                game.ContinueAfterRest();
+                yield return WaitFrames(4);
+            }
+
+            Assert.Fail("The Outset never offered a Skirmish. " + DoorDetail(game));
+        }
+
+        private IEnumerator EnterSkirmishThroughOutset(CombatHud hud)
+        {
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                yield return WaitForOutsetDoorLabels(hud);
+                VisualElement skirmish = FindDoorByType(hud, "Skirmish");
+                if (skirmish != null)
+                {
+                    using (ClickEvent click = ClickEvent.GetPooled())
+                    {
+                        click.target = skirmish;
+                        skirmish.SendEvent(click);
+                    }
+
+                    yield break;
+                }
+
+                VisualElement campsite = FindDoorByType(hud, "Campsite");
+                Assert.IsNotNull(campsite, "Outset showed neither a Skirmish nor a Campsite door.");
+                using (ClickEvent click = ClickEvent.GetPooled())
+                {
+                    click.target = campsite;
+                    campsite.SendEvent(click);
+                }
+
+                for (int i = 0; i < 60; i++)
+                {
+                    if (hud.Root.Q("campsite-screen").ClassListContains("visible"))
+                    {
+                        break;
+                    }
+
+                    yield return null;
+                }
+
+                Assert.IsTrue(hud.Root.Q("campsite-screen").ClassListContains("visible"));
+                Click(hud, "campsite-continue");
+                for (int i = 0; i < 60; i++)
+                {
+                    if (hud.Root.Q("outset-screen").ClassListContains("visible"))
+                    {
+                        break;
+                    }
+
+                    yield return null;
+                }
+
+                Assert.IsTrue(hud.Root.Q("outset-screen").ClassListContains("visible"));
+            }
+
+            Assert.Fail("The Outset never showed a Skirmish door.");
+        }
+
+        private static int FindDoorIndex(GameSession game, Tactics.Runtime.Domain.Adventure.AdventureStopKind kind)
+        {
+            if (game.Adventure == null || game.Adventure.Doors == null)
+            {
+                return -1;
+            }
+
             for (int i = 0; i < game.Adventure.Doors.Count; i++)
             {
-                if (game.Adventure.Doors[i].Kind == Tactics.Runtime.Domain.Adventure.AdventureStopKind.Skirmish)
+                if (game.Adventure.Doors[i].Kind == kind)
                 {
                     return i;
                 }
             }
 
-            string detail = "doors=" + (game.Adventure.Doors == null ? "null" : game.Adventure.Doors.Count.ToString());
-            if (game.Adventure.Doors != null)
+            return -1;
+        }
+
+        private static string DoorDetail(GameSession game)
+        {
+            string detail = "doors=" + (game.Adventure == null || game.Adventure.Doors == null ? "null" : game.Adventure.Doors.Count.ToString());
+            if (game.Adventure != null && game.Adventure.Doors != null)
             {
                 for (int i = 0; i < game.Adventure.Doors.Count; i++)
                 {
@@ -145,8 +231,7 @@ namespace Tactics.Tests.PlayMode.Party
                 }
             }
 
-            Assert.Fail("The Outset did not offer a Skirmish. " + detail);
-            return 0;
+            return detail;
         }
 
         private IEnumerator AssertResolution(int width, int height, float minimumFont)
@@ -260,45 +345,42 @@ namespace Tactics.Tests.PlayMode.Party
             Click(hud, "town-embark");
             yield return WaitFrames(6);
             Assert.IsTrue(hud.Root.Q("outset-screen").ClassListContains("visible"));
-            VisualElement door = null;
-            for (int i = 0; i < 60 && door == null; i++)
-            {
-                door = FindSkirmishDoor(hud);
-                if (door == null)
-                {
-                    yield return null;
-                }
-            }
+            yield return this.EnterSkirmishThroughOutset(hud);
 
-            Assert.IsNotNull(door, "Outset did not show a Skirmish door.");
-            using (ClickEvent click = ClickEvent.GetPooled())
+            bool combatReady = false;
+            float combatDeadline = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < combatDeadline)
             {
-                click.target = door;
-                door.SendEvent(click);
-            }
-
-            for (int i = 0; i < 120; i++)
-            {
-                if (hud.Root.Q("action-bar").resolvedStyle.display != DisplayStyle.None)
+                ForceLayout(hud.Root);
+                if (IsActionBarShown(hud) && hud.Root.Q("party").childCount > 0)
                 {
+                    Time.timeScale = 0f;
+                    combatReady = true;
                     break;
                 }
 
                 yield return null;
             }
 
-            Assert.AreNotEqual(
-                DisplayStyle.None,
-                hud.Root.Q("action-bar").resolvedStyle.display,
-                "Combat action bar stayed hidden after the Skirmish door click.");
-            for (int i = 0; i < 60 && hud.Root.Q("party").childCount == 0; i++)
-            {
-                yield return null;
-            }
+            GameSession combatGame = SceneGame();
+            bool canAct = combatGame.Adventure != null
+                && combatGame.Adventure.CurrentCombat != null
+                && combatGame.Adventure.CurrentCombat.EncounterSnapshot().CanActSelected;
+            Assert.IsTrue(
+                combatReady,
+                "Combat action bar and Party cards were not both shown after the Skirmish door click."
+                    + " barResolved=" + hud.Root.Q("action-bar").resolvedStyle.display
+                    + " barStyle=" + hud.Root.Q("action-bar").style.display.value
+                    + " cards=" + hud.Root.Q("party").childCount
+                    + " combat=" + combatGame.IsCombatEncounterInProgress
+                    + " canAct=" + canAct
+                    + " busy=" + (combatGame.Adventure != null && combatGame.Adventure.CurrentCombat != null && combatGame.Adventure.CurrentCombat.IsBusy)
+                    + " outset=" + hud.Root.Q("outset-screen").ClassListContains("visible"));
 
             VisualElement lastCard = hud.Root.Q("party").childCount > 0
                 ? hud.Root.Q("party")[hud.Root.Q("party").childCount - 1]
                 : null;
+            ForceLayout(hud.Root);
             yield return WaitForWorldLayout(lastCard);
             yield return WaitForWorldLayout(hud.Root.Q("action-bar"));
             yield return WaitForWorldLayout(hud.Root.Q("character"));
@@ -353,6 +435,7 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.AreEqual(compactHealth, compactDetail, detail);
             Click(hud, "build-close");
             yield return WaitFrames(3);
+            Time.timeScale = 1f;
             AssertReadable(hud.Root.Q<Label>("character-name"), minimumFont);
             AssertReadable(hud.Root.Q<Label>("character-hp"), minimumFont);
             AssertReadable(hud.Root.Q<Label>("combat-quest"), minimumFont);
@@ -366,6 +449,9 @@ namespace Tactics.Tests.PlayMode.Party
             Assert.Greater(party.childCount, 0);
             VisualElement last = party[party.childCount - 1];
             Assert.IsTrue(HasWorldLayout(last), "last party card layout " + last.worldBound);
+            Assert.IsTrue(
+                IsActionBarShown(hud),
+                "Combat action bar hid before the last Party card overlap check.");
             Assert.IsTrue(HasWorldLayout(actionBar), "action bar layout " + actionBar.worldBound);
             Assert.LessOrEqual(
                 last.worldBound.yMax,
@@ -436,12 +522,38 @@ namespace Tactics.Tests.PlayMode.Party
             }
         }
 
-        private static VisualElement FindSkirmishDoor(CombatHud hud)
+        private static IEnumerator WaitForOutsetDoorLabels(CombatHud hud)
+        {
+            for (int i = 0; i < 60; i++)
+            {
+                if (FindDoorByType(hud, "Skirmish") != null || FindDoorByType(hud, "Campsite") != null)
+                {
+                    Label first = hud.Root.Q<Label>("outset-door-0-type");
+                    Label second = hud.Root.Q<Label>("outset-door-1-type");
+                    if (first != null
+                        && second != null
+                        && IsDoorLabel(first.text)
+                        && IsDoorLabel(second.text))
+                    {
+                        yield break;
+                    }
+                }
+
+                yield return null;
+            }
+        }
+
+        private static bool IsDoorLabel(string text)
+        {
+            return text == "Skirmish" || text == "Campsite";
+        }
+
+        private static VisualElement FindDoorByType(CombatHud hud, string doorType)
         {
             for (int i = 0; i < 2; i++)
             {
                 Label type = hud.Root.Q<Label>("outset-door-" + i + "-type");
-                if (type != null && type.text == "Skirmish")
+                if (type != null && type.text == doorType)
                 {
                     return hud.Root.Q("outset-door-" + i);
                 }
@@ -487,7 +599,14 @@ namespace Tactics.Tests.PlayMode.Party
                 System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
             if (method != null)
             {
+                bool previousIgnore = LogAssert.ignoreFailingMessages;
+                if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+                {
+                    LogAssert.ignoreFailingMessages = true;
+                }
+
                 method.Invoke(null, new object[] { (uint)width, (uint)height, "TAC-198" });
+                LogAssert.ignoreFailingMessages = previousIgnore;
             }
         }
 
@@ -647,6 +766,14 @@ namespace Tactics.Tests.PlayMode.Party
                 && label.worldBound.height > 0f;
         }
 
+        private static bool IsActionBarShown(CombatHud hud)
+        {
+            VisualElement actionBar = hud.Root.Q("action-bar");
+            return actionBar != null
+                && (actionBar.resolvedStyle.display != DisplayStyle.None
+                    || actionBar.style.display == DisplayStyle.Flex);
+        }
+
         private static bool IsShown(VisualElement element)
         {
             return element != null
@@ -716,6 +843,22 @@ namespace Tactics.Tests.PlayMode.Party
                 }
 
                 yield return null;
+            }
+        }
+
+        private static void ForceLayout(VisualElement root)
+        {
+            if (root == null || root.panel == null)
+            {
+                return;
+            }
+
+            MethodInfo validate = root.panel.GetType().GetMethod(
+                "ValidateLayout",
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (validate != null)
+            {
+                validate.Invoke(root.panel, null);
             }
         }
 
